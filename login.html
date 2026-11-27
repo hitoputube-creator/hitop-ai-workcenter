@@ -6,72 +6,64 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <style>
-    :root{--navy-deep:#081840;--navy:#0A1F5C;--gold:#C9A84C;--bg:#EEF1F7;--surface:#FFFFFF;--line:#E1E5EF;--line-strong:#C7CEDE;--ink:#162041;--mist:#5E6684;--danger:#B6392F}
-    *{box-sizing:border-box}
-    html,body{height:100%}
-    body{margin:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;font-family:Pretendard,"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",Arial,sans-serif;color:var(--ink);color-scheme:light}
-    :focus-visible{outline:2px solid var(--navy);outline-offset:2px}
-    .card{width:100%;max-width:360px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:16px;padding:36px 32px;box-shadow:0 1px 2px rgba(10,22,60,.05),0 12px 28px rgba(10,22,60,.07)}
-    .brand{text-align:center;margin-bottom:28px}
-    .logo{width:52px;height:52px;background:var(--navy);color:var(--gold);border:1px solid rgba(201,168,76,.5);border-radius:12px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:900}
-    .brand h1{font-size:1.25rem;font-weight:800;color:var(--navy-deep);letter-spacing:-.01em;margin:0}
-    .brand p{font-size:.8rem;color:var(--mist);margin:5px 0 0}
-    input{width:100%;padding:13px 14px;font-size:1rem;background:var(--surface);border:1px solid var(--line-strong);border-radius:10px;color:var(--ink);outline:none;margin-bottom:10px;font-family:inherit}
-    input:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(10,31,92,.1)}
-    input::placeholder{color:#9199B2}
-    #loginError{font-size:.82rem;color:var(--danger);text-align:center;min-height:20px;margin-bottom:6px}
-    .btn{display:block;box-sizing:border-box;width:100%;padding:13px;border-radius:10px;font-size:.95rem;font-weight:700;cursor:pointer;text-align:center;text-decoration:none;font-family:inherit}
-    .btn-primary{background:var(--navy);color:#fff;border:none;margin-top:4px}
-    .btn-primary:hover{background:var(--navy-deep)}
-    .btn-ghost{margin-top:10px;background:transparent;color:var(--navy);border:1px solid var(--line-strong)}
-    .btn-ghost:hover{background:#F6F7FB;border-color:var(--navy)}
-    [hidden]{display:none !important}
-    #pinTitle{text-align:center;font-weight:700;margin:0 0 14px}
-    #pinDots{display:flex;justify-content:center;gap:14px}
-    #pinDots i{width:15px;height:15px;border-radius:50%;border:2px solid var(--line-strong)}
-    #pinDots i.on{background:var(--navy);border-color:var(--navy)}
-    #pinMessage{font-size:.85rem;color:var(--mist);text-align:center;min-height:44px;margin:12px 0 6px;line-height:1.5}
-    #pinMessage.error{color:var(--danger)}
-    #pinPad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-    #pinPad button{height:58px;border:1px solid var(--line);border-radius:12px;background:#F6F7FB;color:var(--navy-deep);font-family:inherit;font-weight:700;font-size:1.35rem;cursor:pointer;touch-action:manipulation}
-    #pinPad button.sub{font-size:.85rem}
-    #pinPad button:active{background:#E3E8F5}
-    #pinPad button:disabled{opacity:.5;cursor:wait}
-    #resetMessage{font-size:.85rem;color:var(--mist);line-height:1.6;text-align:center;margin:14px 0 0}
-  </style>
+  <link rel="stylesheet" href="login-warm.css?v=20261127-warm1">
 </head>
-<body>
-  <div class="card">
-    <div class="brand">
-      <div class="logo" aria-hidden="true">HT</div>
-      <h1>HITOP 부동산</h1>
-      <p>AI 부동산 업무센터 관리자 로그인</p>
-    </div>
-
-    <div id="pinView" hidden>
-      <p id="pinTitle">간편비밀번호 6자리</p>
-      <div id="pinDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <div id="pinMessage" role="status" aria-live="polite"></div>
-      <div id="pinPad">
-        <button type="button">1</button><button type="button">2</button><button type="button">3</button>
-        <button type="button">4</button><button type="button">5</button><button type="button">6</button>
-        <button type="button">7</button><button type="button">8</button><button type="button">9</button>
-        <button type="button" data-key="clear" class="sub">전체삭제</button><button type="button">0</button><button type="button" data-key="back" class="sub" aria-label="한 글자 지우기">⌫</button>
+<body class="warm-login">
+  <main class="wl-wrap">
+    <header class="wl-hero">
+      <p class="wl-hello" id="wlHello">좋은 하루예요, 소장님</p>
+      <h1>오늘도 파주·운정의<br>좋은 매물을 찾아요</h1>
+      <svg class="wl-art" viewBox="0 0 440 150" aria-hidden="true" focusable="false">
+        <circle cx="352" cy="46" r="26" fill="#F2C38B"></circle>
+        <path d="M0 110 C 80 70, 150 80, 220 100 S 360 80, 440 96 L 440 150 L 0 150 Z" fill="#E7D6BC"></path>
+        <rect class="acc" x="70" y="66" width="34" height="58" rx="6" opacity=".85"></rect>
+        <rect class="acc" x="110" y="44" width="40" height="80" rx="6" opacity=".6"></rect>
+        <rect x="156" y="78" width="30" height="46" rx="6" fill="#C9A47A" opacity=".8"></rect>
+        <rect x="250" y="74" width="44" height="50" rx="6" fill="#C9A47A" opacity=".7"></rect>
+        <path class="acc" d="M300 124 L 322 96 L 344 124 Z" opacity=".55"></path>
+        <path d="M0 128 C 100 112, 200 130, 300 118 S 400 120, 440 116 L 440 150 L 0 150 Z" fill="#DCC6A5"></path>
+      </svg>
+      <script>
+        (function () {
+          var h = new Date().getHours();
+          document.getElementById("wlHello").textContent =
+            h >= 5 && h < 11 ? "좋은 아침이에요, 소장님" :
+            h >= 11 && h < 17 ? "좋은 오후예요, 소장님" :
+            h >= 17 && h < 22 ? "오늘도 수고 많으셨어요, 소장님" : "늦은 시간까지 수고 많으세요, 소장님";
+        })();
+      </script>
+    </header>
+    <section class="wl-sheet card">
+      <div class="wl-offices" role="group" aria-label="부동산 선택">
+        <button type="button" class="wl-office on" aria-pressed="true">하이탑</button>
+        <a class="wl-office" href="https://hitoputube-creator.github.io/haitop-realty-system/login.html?office=ktop">케이탑</a>
       </div>
-      <button id="pinAltBtn" type="button" class="btn btn-ghost">이메일로 로그인</button>
-    </div>
+      <p class="wl-sub">하이탑 AI 부동산 업무센터</p>
 
-    <div id="emailView" hidden>
-    <input id="loginEmail" type="email" placeholder="이메일" autocomplete="username" />
-    <input id="loginPassword" type="password" placeholder="비밀번호" autocomplete="current-password" />
-    <div id="loginError"></div>
-    <button id="loginBtn" class="btn btn-primary">로그인</button>
-    <button id="resetBtn" type="button" class="btn btn-ghost">비밀번호 재설정</button>
-    <a id="commonHomeLink" href="https://hitoputube-creator.github.io/haitop-realty-system/login.html" class="btn btn-ghost">공통 홈으로</a>
-    <p id="resetMessage" role="status" aria-live="polite"></p>
-    </div>
-  </div>
+      <div id="pinView" hidden>
+        <p id="pinTitle">간편비밀번호 6자리</p>
+        <div id="pinDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div id="pinMessage" role="status" aria-live="polite"></div>
+        <div id="pinPad">
+          <button type="button">1</button><button type="button">2</button><button type="button">3</button>
+          <button type="button">4</button><button type="button">5</button><button type="button">6</button>
+          <button type="button">7</button><button type="button">8</button><button type="button">9</button>
+          <button type="button" data-key="clear" class="sub">전체삭제</button><button type="button">0</button><button type="button" data-key="back" class="sub" aria-label="한 글자 지우기">⌫</button>
+        </div>
+        <button id="pinAltBtn" type="button">이메일로 로그인</button>
+      </div>
+
+      <div id="emailView" hidden>
+        <input id="loginEmail" class="wl-field" type="email" placeholder="이메일" autocomplete="username" aria-label="이메일" />
+        <input id="loginPassword" class="wl-field" type="password" placeholder="비밀번호" autocomplete="current-password" aria-label="비밀번호" />
+        <div id="loginError" class="wl-error"></div>
+        <button id="loginBtn" class="wl-btn wl-btn-primary">로그인</button>
+        <button id="resetBtn" type="button" class="wl-btn wl-btn-text">비밀번호 재설정</button>
+        <a id="commonHomeLink" href="https://hitoputube-creator.github.io/haitop-realty-system/login.html" class="wl-btn wl-btn-ghost">공통 홈으로</a>
+        <p id="resetMessage" class="wl-note" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
 
   <script src="pin-gate.js"></script>
 
