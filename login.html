@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <link rel="stylesheet" href="login-warm.css?v=20261127-warm1">
+  <link rel="stylesheet" href="login-warm.css?v=20261127-warm2">
 </head>
 <body class="warm-login">
   <main class="wl-wrap">
@@ -40,20 +40,7 @@
       </div>
       <p class="wl-sub">하이탑 AI 부동산 업무센터</p>
 
-      <div id="pinView" hidden>
-        <p id="pinTitle">간편비밀번호 6자리</p>
-        <div id="pinDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <div id="pinMessage" role="status" aria-live="polite"></div>
-        <div id="pinPad">
-          <button type="button">1</button><button type="button">2</button><button type="button">3</button>
-          <button type="button">4</button><button type="button">5</button><button type="button">6</button>
-          <button type="button">7</button><button type="button">8</button><button type="button">9</button>
-          <button type="button" data-key="clear" class="sub">전체삭제</button><button type="button">0</button><button type="button" data-key="back" class="sub" aria-label="한 글자 지우기">⌫</button>
-        </div>
-        <button id="pinAltBtn" type="button">이메일로 로그인</button>
-      </div>
-
-      <div id="emailView" hidden>
+      <div id="emailView">
         <input id="loginEmail" class="wl-field" type="email" placeholder="이메일" autocomplete="username" aria-label="이메일" />
         <input id="loginPassword" class="wl-field" type="password" placeholder="비밀번호" autocomplete="current-password" aria-label="비밀번호" />
         <div id="loginError" class="wl-error"></div>
@@ -64,8 +51,6 @@
       </div>
     </section>
   </main>
-
-  <script src="pin-gate.js"></script>
 
   <script>
     (function () {
@@ -142,178 +127,8 @@
           return;
         }
         pwEl.value = "";
-        // 이 기기에 간편비밀번호가 없으면 바로 등록 화면을 보여준다.
-        if (!getDevice()) { startSetup(); return; }
-        enter();
-      }
-
-      // ===== 6자리 간편로그인 =====
-      const gate = window.hitopPinGate;
-      const pinView = document.getElementById("pinView");
-      const emailView = document.getElementById("emailView");
-      const pinTitle = document.getElementById("pinTitle");
-      const pinMessage = document.getElementById("pinMessage");
-      const pinAltBtn = document.getElementById("pinAltBtn");
-      const dots = document.querySelectorAll("#pinDots i");
-      const keys = document.querySelectorAll("#pinPad button");
-      let mode = "login"; // login | setup | confirm
-      let pin = "";
-      let firstPin = "";
-      let busy = false;
-
-      function getDevice() {
-        try {
-          const d = JSON.parse(localStorage.getItem(gate.DEVICE_KEY));
-          return d && d.id && d.secret ? d : null;
-        } catch (e) { return null; }
-      }
-      function forgetDevice() {
-        try { localStorage.removeItem(gate.DEVICE_KEY); } catch (e) {}
-      }
-      function enter() {
-        gate.unlock();
         location.replace(getRedirectTarget());
       }
-      function say(text, isError) {
-        pinMessage.textContent = text || "";
-        pinMessage.className = isError ? "error" : "";
-      }
-      function draw() {
-        dots.forEach(function (dot, i) { dot.classList.toggle("on", i < pin.length); });
-      }
-      function setBusy(value) {
-        busy = value;
-        keys.forEach(function (k) { k.disabled = value; });
-        pinAltBtn.disabled = value;
-      }
-      function showEmail(text) {
-        pinView.hidden = true;
-        emailView.hidden = false;
-        errEl.textContent = text || "";
-        emailEl.focus();
-      }
-      function showPin(nextMode, title, text) {
-        mode = nextMode;
-        pin = "";
-        draw();
-        pinTitle.textContent = title;
-        say(text);
-        pinAltBtn.textContent = nextMode === "login" ? "이메일로 로그인" : "나중에 등록하기";
-        emailView.hidden = true;
-        pinView.hidden = false;
-        if (document.activeElement) document.activeElement.blur();
-      }
-      function startSetup() {
-        firstPin = "";
-        showPin("setup", "새 간편비밀번호 6자리", "다음부터 이 숫자로 로그인합니다.");
-      }
-
-      // 해제된 기기는 남아 있는 로그인 상태까지 지워야 잠금을 우회할 수 없다.
-      async function dropDevice(text) {
-        forgetDevice();
-        gate.lock();
-        try { await authClient.auth.signOut({ scope: "local" }); } catch (e) {}
-        showEmail(text);
-      }
-
-      async function callPin(body) {
-        const { data, error } = await authClient.functions.invoke("pin-login", { body: body });
-        if (error || !data) throw error || new Error("empty");
-        return data;
-      }
-
-      async function submitLogin(value) {
-        const device = getDevice();
-        if (!device) { showEmail(); return; }
-        say("확인 중...");
-        const result = await callPin({ action: "login", deviceId: device.id, secret: device.secret, pin: value });
-        if (result.status === "ok") {
-          const { error } = await authClient.auth.verifyOtp({ token_hash: result.tokenHash, type: "email" });
-          if (error) throw error;
-          enter();
-          return true;
-        }
-        if (result.status === "wrong") {
-          say("비밀번호가 맞지 않습니다. 남은 횟수 " + result.remaining + "번", true);
-        } else if (result.status === "locked") {
-          await dropDevice("5번 틀려 간편비밀번호가 해제되었습니다. 이메일로 로그인하세요.");
-        } else if (result.status === "revoked" || result.status === "unknown") {
-          await dropDevice("간편비밀번호를 다시 등록해야 합니다. 이메일로 로그인하세요.");
-        } else {
-          throw new Error(result.status);
-        }
-      }
-
-      async function submitSetup(value) {
-        const secret = Array.from(crypto.getRandomValues(new Uint8Array(32)), function (b) {
-          return b.toString(16).padStart(2, "0");
-        }).join("");
-        say("등록 중...");
-        const result = await callPin({ action: "register", secret: secret, pin: value });
-        if (result.status === "ok") {
-          localStorage.setItem(gate.DEVICE_KEY, JSON.stringify({ id: result.deviceId, secret: secret }));
-          enter();
-          return true;
-        }
-        if (result.status === "weak") {
-          startSetup();
-          say("123456, 111111처럼 쉬운 숫자는 쓸 수 없습니다.", true);
-        } else if (result.status === "reauth" || result.status === "unauthorized") {
-          showEmail("이메일로 다시 로그인한 뒤 등록하세요.");
-        } else {
-          throw new Error(result.status);
-        }
-      }
-
-      async function complete() {
-        const value = pin;
-        if (mode === "setup") {
-          firstPin = value;
-          showPin("confirm", "한 번 더 입력하세요", "같은 숫자 6자리를 입력하세요.");
-          return;
-        }
-        if (mode === "confirm" && value !== firstPin) {
-          startSetup();
-          say("두 번호가 다릅니다. 처음부터 다시 입력하세요.", true);
-          return;
-        }
-        setBusy(true);
-        let leaving = false;
-        try {
-          leaving = mode === "login" ? await submitLogin(value) : await submitSetup(value);
-        } catch (e) {
-          say("연결에 실패했습니다. 잠시 후 다시 입력하거나 아래 버튼을 누르세요.", true);
-        } finally {
-          if (!leaving) { pin = ""; draw(); setBusy(false); }
-        }
-      }
-
-      function press(key) {
-        if (busy || pinView.hidden) return;
-        if (key === "clear") pin = "";
-        else if (key === "back") pin = pin.slice(0, -1);
-        else if (pin.length < 6) {
-          if (!pin) say("");
-          pin += key;
-        }
-        draw();
-        if (pin.length === 6) complete();
-      }
-      keys.forEach(function (k) {
-        k.addEventListener("click", function () { press(k.dataset.key || k.textContent); });
-      });
-      // PC 키보드(숫자패드 포함) 입력
-      document.addEventListener("keydown", function (e) {
-        if (pinView.hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-        if (/^[0-9]$/.test(e.key)) { e.preventDefault(); press(e.key); }
-        else if (e.key === "Backspace") { e.preventDefault(); press("back"); }
-        else if (e.key === "Escape") { press("clear"); }
-      });
-      pinAltBtn.addEventListener("click", function () {
-        if (busy) return;
-        if (mode === "login") showEmail();
-        else enter();
-      });
 
       btnEl.addEventListener("click", tryLogin);
       [emailEl, pwEl].forEach(function (el) {
@@ -322,19 +137,11 @@
         });
       });
 
-      if (getDevice()) {
-        // 간편비밀번호를 등록한 기기: 로그인 상태가 남아 있어도, 이번에 확인하지 않았으면 6자리를 묻는다.
-        authClient.auth.getSession().then(function (res) {
-          if (res.data.session && !gate.needsPin()) location.replace(getRedirectTarget());
-          else showPin("login", "간편비밀번호 6자리", "");
-        });
-      } else {
-        // 이미 유효한 세션이 있으면 로그인 화면을 보여주지 않고 바로 이동한다.
-        authClient.auth.getSession().then(function (res) {
-          if (res.data.session) location.replace(getRedirectTarget());
-          else showEmail();
-        });
-      }
+      // 이미 유효한 세션이 있으면 로그인 화면을 보여주지 않고 바로 이동한다.
+      authClient.auth.getSession().then(function (res) {
+        if (res.data.session) location.replace(getRedirectTarget());
+        else emailEl.focus();
+      });
     })();
   </script>
 </body>

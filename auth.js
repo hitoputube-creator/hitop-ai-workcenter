@@ -19,7 +19,6 @@ function hitopWcRedirectToLogin() {
 
 async function hitopWcLogout() {
   try {
-    if (window.hitopPinGate) window.hitopPinGate.lock();
     await hitopWcAuthClient.auth.signOut();
   } finally {
     hitopWcApplyAuthToken(null);
