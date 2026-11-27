@@ -4,18 +4,18 @@
 //  - login/remove: 기기에 저장된 비밀값이 맞아야 하며, login은 6자리까지 확인 (5회 실패 시 해제)
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const ALLOWED_ORIGIN = "https://hitoputube-creator.github.io";
-const cors = {
-  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+// 업무센터·매물관리(github.io)와 업무일지(vercel)
+const ALLOWED_ORIGINS = [
+  "https://hitoputube-creator.github.io",
+  "https://haitop-realestate-diary.vercel.app",
+];
+const corsFor = (req: Request) => ({
+  "Access-Control-Allow-Origin": ALLOWED_ORIGINS.includes(req.headers.get("origin") || "")
+    ? req.headers.get("origin")! : ALLOWED_ORIGINS[0],
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
-};
-const reply = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
-  });
+});
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SECRET = /^[0-9a-f]{64}$/;
@@ -43,6 +43,12 @@ function recentPasswordLogin(token: string) {
 }
 
 Deno.serve(async (req: Request) => {
+  const cors = corsFor(req);
+  const reply = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ status: "error" }, 405);
 
