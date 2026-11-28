@@ -8,7 +8,7 @@
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <script src="admin-guard.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="auth.js?v=20261128-sso"></script>
+<script src="auth.js?v=20261128-sso2"></script>
 <style>
 :root{
   --navy-deep:#081840;--navy:#0A1F5C;--navy-ink:#0A1F5C;
@@ -656,8 +656,8 @@ function render(){
   setEditButton(pubEdit,st.edit.public);
   renderBiz();renderContent();renderOther();renderPublic();
 }
-function open(l){if(l&&l.url&&l.url.indexOf('haitop-realestate-diary.vercel.app')>=0&&window.hitopWcSsoUrl){openSso(l);return}if(!l||!l.url){alert('URL이 없습니다. 편집에서 입력해주세요.');return}if(l.newTab||ext(l.url))window.open(l.url,'_blank','noopener');else location.href=l.url}
-// 업무일지: 1회용 로그인 표를 붙여 열어 다시 로그인하지 않게 한다.
+function open(l){if(l&&l.url&&/haitop-realestate-diary\.vercel\.app|hitoprealty\.com|github\.io\/hitop-property-platform/.test(l.url)&&window.hitopWcSsoUrl){openSso(l);return}if(!l||!l.url){alert('URL이 없습니다. 편집에서 입력해주세요.');return}if(l.newTab||ext(l.url))window.open(l.url,'_blank','noopener');else location.href=l.url}
+// 업무일지·홈페이지(다른 주소): 1회용 로그인 표를 붙여 열어 다시 로그인하지 않게 한다.
 function openSso(l){
   var newTab=l.newTab||ext(l.url);
   var w=newTab?window.open('about:blank','_blank'):null;
