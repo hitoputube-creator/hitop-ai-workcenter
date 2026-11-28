@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>하이탑 AI 작업창</title>
+<script src="admin-guard.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="auth.js"></script>
+<link rel="icon" href="favicon.ico">
+<style>
+:root{--bg:#F4F5F2;--card:#fff;--ink:#1F2421;--mist:#646B66;--line:#DDE1DC;--accent:#2F6B4F;--accent-2:#E5F0EA;--warn:#A4462E;--r:12px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+header h1{margin:0;font-size:20px}
+.badge{padding:3px 10px;border-radius:999px;background:var(--accent-2);color:var(--accent);font-weight:700;font-size:13px}
+.badge.bad{background:#F8E7E2;color:var(--warn)}
+header .sp{margin-left:auto}
+.rule{background:#FFF8E6;border:1px solid #EBD9A6;border-radius:var(--r);padding:10px 14px;font-size:13px;margin-bottom:12px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+nav button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;cursor:pointer;font-weight:700}
+nav button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row > *{flex:1 1 140px}
+label{display:block;font-size:12px;color:var(--mist);font-weight:700;margin-bottom:3px}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#FBFCFB}
+textarea{min-height:90px;resize:vertical}
+.btn{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;flex:0 0 auto}
+.btn.ghost{background:#fff;color:var(--accent)}
+.list{display:grid;gap:8px}
+.item{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.item h3{margin:0 0 4px;font-size:15px}
+.item .meta{font-size:12px;color:var(--mist)}
+.item p{margin:6px 0 0;white-space:pre-wrap;font-size:13.5px}
+.item .acts{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.msg{font-size:13px;margin-top:8px;min-height:1em}
+.msg.err{color:var(--warn)}
+.empty{color:var(--mist);font-size:13px;padding:10px}
+@media (max-width:560px){.wrap{padding:10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>하이탑 AI 작업창</h1>
+    <span class="badge" id="who">확인 중</span>
+    <button class="btn ghost sp" type="button" onclick="hitopWcLogout()">로그아웃</button>
+  </header>
+
+  <div class="rule">
+    이 화면은 AI 직원 전용입니다. 고객·소유자의 이름과 전화번호는 가려져 보입니다(예: 김*희, 010-****-1234).
+    삭제 기능은 없습니다. 가려진 값을 추측하거나 다른 곳에서 찾아 채워 넣지 마세요.
+  </div>
+
+  <nav role="tablist" id="tabs">
+    <button type="button" role="tab" data-tab="listings" aria-selected="true">매물 찾기</button>
+    <button type="button" role="tab" data-tab="diary" aria-selected="false">업무일지</button>
+    <button type="button" role="tab" data-tab="consult" aria-selected="false">상담 기록</button>
+    <button type="button" role="tab" data-tab="sched" aria-selected="false">일정</button>
+    <button type="button" role="tab" data-tab="notes" aria-selected="false">개인일지</button>
+    <button type="button" role="tab" data-tab="intake" aria-selected="false">매물 접수</button>
+  </nav>
+
+  <!-- 매물 찾기 -->
+  <section id="tab-listings" class="on">
+    <div class="card">
+      <h2>매물 찾기</h2>
+      <div class="row">
+        <div><label for="l-q">검색어 (제목·주소·설명)</label><input id="l-q" placeholder="예) 운정 1층 상가"></div>
+        <div><label for="l-deal">거래 형태</label><input id="l-deal" placeholder="예) 월세"></div>
+        <div><label for="l-status">상태</label><input id="l-status" placeholder="예) 거래가능"></div>
+        <button class="btn" type="button" id="l-go">검색</button>
+      </div>
+      <div class="msg" id="l-msg"></div>
+    </div>
+    <div class="list" id="l-list"></div>
+  </section>
+
+  <!-- 업무일지 -->
+  <section id="tab-diary">
+    <div class="card">
+      <h2>업무일지 새로 쓰기</h2>
+      <div class="row">
+        <div><label for="d-title">제목</label><input id="d-title"></div>
+        <div><label for="d-date">날짜</label><input id="d-date" type="date"></div>
+        <div><label for="d-status">상태</label>
+          <select id="d-status"><option value="normal">보통</option><option value="important">중요</option><option value="later">나중에</option><option value="done">완료</option></select></div>
+        <div><label for="d-listing">연결 매물 ID (선택)</label><input id="d-listing"></div>
+      </div>
+      <label for="d-content" style="margin-top:8px">내용</label>
+      <textarea id="d-content"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" type="button" id="d-save">저장</button></div>
+      <div class="msg" id="d-msg"></div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <div><label for="d-q">업무일지 검색</label><input id="d-q" placeholder="제목·내용"></div>
+        <button class="btn ghost" type="button" id="d-go">불러오기</button>
+      </div>
+    </div>
+    <div class="list" id="d-list"></div>
+  </section>
+
+  <!-- 상담 -->
+  <section id="tab-consult">
+    <div class="card">
+      <div class="row">
+        <div><label for="c-q">상담 검색</label><input id="c-q" placeholder="제목·내용·매물"></div>
+        <button class="btn ghost" type="button" id="c-go">불러오기</button>
+      </div>
+      <div class="msg">상담 기록은 읽기 전용입니다. 후속 처리는 업무일지에 남겨 주세요.</div>
+    </div>
+    <div class="list" id="c-list"></div>
+  </section>
+
+  <!-- 일정 -->
+  <section id="tab-sched">
+    <div class="card">
+      <h2>일정 추가</h2>
+      <div class="row">
+        <div><label for="s-title">제목</label><input id="s-title"></div>
+        <div><label for="s-date">날짜</label><input id="s-date" type="date"></div>
+        <div><label for="s-time">시간 (선택)</label><input id="s-time" type="time"></div>
+      </div>
+      <label for="s-memo" style="margin-top:8px">메모</label>
+      <input id="s-memo">
+      <div class="row" style="margin-top:8px"><button class="btn" type="button" id="s-save">추가</button></div>
+      <div class="msg" id="s-msg"></div>
+    </div>
+    <div class="list" id="s-list"></div>
+  </section>
+
+  <!-- 개인일지 -->
+  <section id="tab-notes">
+    <div class="card">
+      <h2 id="n-head">개인일지 새로 쓰기</h2>
+      <input type="hidden" id="n-id">
+      <div class="row">
+        <div><label for="n-title">제목</label><input id="n-title"></div>
+        <div><label for="n-cat">분류</label>
+          <select id="n-cat"><option>개인적인기록</option><option>업무기록</option></select></div>
+        <div><label for="n-status">상태</label>
+          <select id="n-status"><option>예정</option><option>진행중</option><option>보류</option><option>완료</option></select></div>
+        <div><label for="n-pri">중요도</label>
+          <select id="n-pri"><option>보통</option><option>높음</option><option>낮음</option></select></div>
+      </div>
+      <label for="n-memo" style="margin-top:8px">내용</label>
+      <textarea id="n-memo"></textarea>
+      <label for="n-next" style="margin-top:8px">다음 할 일 (선택)</label>
+      <input id="n-next">
+      <div class="row" style="margin-top:8px">
+        <button class="btn" type="button" id="n-save">저장</button>
+        <button class="btn ghost" type="button" id="n-new">새 글로</button>
+      </div>
+      <div class="msg" id="n-msg"></div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <div><label for="n-q">개인일지 검색</label><input id="n-q"></div>
+        <button class="btn ghost" type="button" id="n-go">불러오기</button>
+      </div>
+    </div>
+    <div class="list" id="n-list"></div>
+  </section>
+
+  <!-- 매물 접수 -->
+  <section id="tab-intake">
+    <div class="card">
+      <h2>새 매물 접수</h2>
+      <div class="msg">여기 넣은 매물은 바로 매물표에 올라가지 않고 '매물 접수함'에 들어갑니다. 대표님이 확인 후 등록합니다. 소유자 연락처는 적지 마세요.</div>
+      <div class="row">
+        <div><label for="i-title">매물 제목</label><input id="i-title"></div>
+        <div><label for="i-addr">주소</label><input id="i-addr"></div>
+      </div>
+      <div class="row">
+        <div><label for="i-c1">대분류</label><input id="i-c1" placeholder="예) 상가"></div>
+        <div><label for="i-c2">소분류</label><input id="i-c2"></div>
+        <div><label for="i-deal">거래 형태</label><input id="i-deal" placeholder="매매·전세·월세"></div>
+        <div><label for="i-floor">층</label><input id="i-floor"></div>
+      </div>
+      <div class="row">
+        <div><label for="i-price">매매가</label><input id="i-price"></div>
+        <div><label for="i-dep">보증금</label><input id="i-dep"></div>
+        <div><label for="i-rent">월세</label><input id="i-rent"></div>
+        <div><label for="i-area">면적(㎡)</label><input id="i-area" inputmode="decimal"></div>
+      </div>
+      <label for="i-detail" style="margin-top:8px">설명</label>
+      <textarea id="i-detail"></textarea>
+      <label for="i-note" style="margin-top:8px">출처·메모 (어디서 찾았는지)</label>
+      <input id="i-note">
+      <div class="row" style="margin-top:8px"><button class="btn" type="button" id="i-save">접수</button></div>
+      <div class="msg" id="i-msg"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+'use strict';
+var sb = hitopWcAuthClient;
+var me = null;
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function today(){ var d=new Date(Date.now()+9*3600e3); return d.toISOString().slice(0,10); }
+function say(id,t,bad){ var m=$(id); m.textContent=t; m.className='msg'+(bad?' err':''); }
+function errText(e){ return (e && (e.message||e.details)) || '오류가 났습니다'; }
+function like(q){ return '%'+String(q).replace(/[%_,()]/g,' ').trim()+'%'; }
+function money(v){ return v ? esc(v) : '-'; }
+
+/* 탭 */
+$('tabs').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-tab]'); if(!b) return;
+  [].forEach.call(document.querySelectorAll('#tabs button'), function(x){ x.setAttribute('aria-selected', x===b?'true':'false'); });
+  [].forEach.call(document.querySelectorAll('section'), function(s){ s.classList.toggle('on', s.id==='tab-'+b.dataset.tab); });
+  var loaders={listings:loadListings,diary:loadDiary,consult:loadConsult,sched:loadSched,notes:loadNotes};
+  if(loaders[b.dataset.tab]) loaders[b.dataset.tab]();
+});
+
+/* 매물 */
+function loadListings(){
+  var q=$('l-q').value.trim(), deal=$('l-deal').value.trim(), st=$('l-status').value.trim();
+  var r=sb.from('ai_listings').select('id,title,address,display_address,status,category1,category2,deal_type,sale_price,deposit,monthly_rent,area_m2,area_py,floor_info,zoning,description,owner_name_masked,owner_phone_masked,last_verified_at').order('created_at',{ascending:false}).limit(60);
+  if(q) r=r.or('title.ilike.'+like(q)+',address.ilike.'+like(q)+',display_address.ilike.'+like(q)+',description.ilike.'+like(q));
+  if(deal) r=r.ilike('deal_type',like(deal));
+  if(st) r=r.ilike('status',like(st));
+  say('l-msg','불러오는 중…');
+  r.then(function(res){
+    if(res.error){ say('l-msg',errText(res.error),true); return; }
+    say('l-msg',res.data.length+'건 (최대 60건)');
+    $('l-list').innerHTML = res.data.length ? res.data.map(function(x){
+      return '<article class="item"><h3>'+esc(x.title||'(제목 없음)')+'</h3>'+
+        '<div class="meta">ID '+esc(x.id)+' · '+esc(x.status||'-')+' · '+esc([x.category1,x.category2].filter(Boolean).join('/'))+' · '+esc(x.deal_type||'')+'</div>'+
+        '<div class="meta">주소 '+esc(x.display_address||x.address||'-')+' · 층 '+esc(x.floor_info||'-')+' · 면적 '+esc(x.area_m2||'-')+'㎡'+(x.area_py?' ('+esc(x.area_py)+'평)':'')+'</div>'+
+        '<div class="meta">매매 '+money(x.sale_price)+' · 보증금 '+money(x.deposit)+' · 월세 '+money(x.monthly_rent)+(x.zoning?' · '+esc(x.zoning):'')+'</div>'+
+        (x.owner_phone_masked?'<div class="meta">소유자 '+esc(x.owner_name_masked||'-')+' '+esc(x.owner_phone_masked)+'</div>':'')+
+        (x.description?'<p>'+esc(x.description)+'</p>':'')+'</article>';
+    }).join('') : '<div class="empty">조건에 맞는 매물이 없습니다</div>';
+  });
+}
+$('l-go').onclick=loadListings;
+$('l-q').addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.isComposing) loadListings(); });
+
+/* 업무일지 */
+function loadDiary(){
+  var q=$('d-q').value.trim();
+  var r=sb.from('ai_work_diary').select('id,title,content,status,date,writer,customer_name,customer_phone,listing_id').order('date',{ascending:false}).order('created_at',{ascending:false}).limit(50);
+  if(q) r=r.or('title.ilike.'+like(q)+',content.ilike.'+like(q));
+  r.then(function(res){
+    if(res.error){ $('d-list').innerHTML='<div class="empty">'+esc(errText(res.error))+'</div>'; return; }
+    $('d-list').innerHTML = res.data.length ? res.data.map(function(x){
+      var mine = x.writer===me;
+      return '<article class="item"><h3>'+esc(x.title||'(제목 없음)')+'</h3>'+
+        '<div class="meta">'+esc(x.date)+' · '+esc(x.writer||'')+' · '+esc(x.status)+(x.customer_name||x.customer_phone?' · 고객 '+esc(x.customer_name||'')+' '+esc(x.customer_phone||''):'')+(x.listing_id?' · 매물 '+esc(x.listing_id):'')+'</div>'+
+        '<p>'+esc(x.content)+'</p>'+
+        (mine?'<div class="acts"><button class="btn ghost" type="button" data-dstat="done" data-id="'+esc(x.id)+'">완료로</button><button class="btn ghost" type="button" data-dstat="normal" data-id="'+esc(x.id)+'">보통으로</button></div>':'')+'</article>';
+    }).join('') : '<div class="empty">업무일지가 없습니다</div>';
+  });
+}
+$('d-go').onclick=loadDiary;
+$('d-list').addEventListener('click',function(e){
+  var b=e.target.closest('[data-dstat]'); if(!b) return;
+  sb.rpc('ai_set_diary_status',{p_id:b.dataset.id,p_status:b.dataset.dstat}).then(function(res){ if(res.error) alert(errText(res.error)); else loadDiary(); });
+});
+$('d-save').onclick=function(){
+  var content=$('d-content').value.trim();
+  if(!content){ say('d-msg','내용을 적어 주세요',true); return; }
+  say('d-msg','저장 중…');
+  sb.rpc('ai_add_diary',{p_title:$('d-title').value.trim()||null,p_content:content,p_date:$('d-date').value||null,p_status:$('d-status').value,p_listing_id:$('d-listing').value.trim()||null}).then(function(res){
+    if(res.error){ say('d-msg',errText(res.error),true); return; }
+    say('d-msg','저장했습니다'); $('d-title').value=''; $('d-content').value=''; $('d-listing').value=''; loadDiary();
+  });
+};
+
+/* 상담 */
+function loadConsult(){
+  var q=$('c-q').value.trim();
+  var r=sb.from('ai_consultations').select('*').order('created_at',{ascending:false}).limit(50);
+  if(q) r=r.or('title.ilike.'+like(q)+',message.ilike.'+like(q)+',listing_title.ilike.'+like(q));
+  r.then(function(res){
+    if(res.error){ $('c-list').innerHTML='<div class="empty">'+esc(errText(res.error))+'</div>'; return; }
+    $('c-list').innerHTML = res.data.length ? res.data.map(function(x){
+      return '<article class="item"><h3>'+esc(x.title||x.inquiry_type||'상담')+'</h3>'+
+        '<div class="meta">'+esc((x.created_at||'').slice(0,10))+' · '+esc(x.status||'')+' · '+esc(x.name||'')+' '+esc(x.phone||'')+(x.listing_title?' · '+esc(x.listing_title):'')+'</div>'+
+        (x.message?'<p>'+esc(x.message)+'</p>':'')+'</article>';
+    }).join('') : '<div class="empty">상담 기록이 없습니다</div>';
+  });
+}
+$('c-go').onclick=loadConsult;
+
+/* 일정 */
+function loadSched(){
+  var from=new Date(Date.now()+9*3600e3-14*864e5).toISOString().slice(0,10);
+  sb.from('ai_schedules').select('*').gte('schedule_date',from).order('schedule_date').order('schedule_time',{nullsFirst:true}).limit(100).then(function(res){
+    if(res.error){ $('s-list').innerHTML='<div class="empty">'+esc(errText(res.error))+'</div>'; return; }
+    $('s-list').innerHTML = res.data.length ? res.data.map(function(x){
+      return '<article class="item"><h3>'+(x.is_done?'✅ ':'')+esc(x.title)+'</h3>'+
+        '<div class="meta">'+esc(x.schedule_date)+(x.schedule_time?' '+esc(String(x.schedule_time).slice(0,5)):'')+'</div>'+
+        (x.memo?'<p>'+esc(x.memo)+'</p>':'')+
+        '<div class="acts"><button class="btn ghost" type="button" data-sdone="'+(x.is_done?'0':'1')+'" data-id="'+esc(x.id)+'">'+(x.is_done?'완료 취소':'완료')+'</button></div></article>';
+    }).join('') : '<div class="empty">최근 2주 이후 일정이 없습니다</div>';
+  });
+}
+$('s-list').addEventListener('click',function(e){
+  var b=e.target.closest('[data-sdone]'); if(!b) return;
+  sb.rpc('ai_set_schedule_done',{p_id:b.dataset.id,p_done:b.dataset.sdone==='1'}).then(function(res){ if(res.error) alert(errText(res.error)); else loadSched(); });
+});
+$('s-save').onclick=function(){
+  var t=$('s-title').value.trim(), d=$('s-date').value;
+  if(!t||!d){ say('s-msg','제목과 날짜를 적어 주세요',true); return; }
+  sb.rpc('ai_add_schedule',{p_title:t,p_date:d,p_time:$('s-time').value||null,p_memo:$('s-memo').value.trim()||null}).then(function(res){
+    if(res.error){ say('s-msg',errText(res.error),true); return; }
+    say('s-msg','추가했습니다'); $('s-title').value=''; $('s-memo').value=''; loadSched();
+  });
+};
+
+/* 개인일지 */
+var notesCache={};
+function loadNotes(){
+  var q=$('n-q').value.trim();
+  var r=sb.from('ai_private_notes').select('*').order('created_at',{ascending:false}).limit(60);
+  if(q) r=r.or('title.ilike.'+like(q)+',memo.ilike.'+like(q));
+  r.then(function(res){
+    if(res.error){ $('n-list').innerHTML='<div class="empty">'+esc(errText(res.error))+'</div>'; return; }
+    notesCache={};
+    $('n-list').innerHTML = res.data.length ? res.data.map(function(x){
+      notesCache[x.id]=x;
+      return '<article class="item"><h3>'+esc(x.title)+'</h3>'+
+        '<div class="meta">'+esc((x.created_at||'').slice(0,10))+' · '+esc(x.writer_name||'')+' · '+esc(x.category)+' · '+esc(x.status)+' · '+esc(x.priority)+'</div>'+
+        (x.memo?'<p>'+esc(x.memo)+'</p>':'')+(x.next_action?'<div class="meta">다음: '+esc(x.next_action)+'</div>':'')+
+        '<div class="acts"><button class="btn ghost" type="button" data-nedit="'+esc(x.id)+'">고치기</button></div></article>';
+    }).join('') : '<div class="empty">개인일지가 없습니다</div>';
+  });
+}
+function resetNote(){ $('n-id').value=''; $('n-head').textContent='개인일지 새로 쓰기'; ['n-title','n-memo','n-next'].forEach(function(i){ $(i).value=''; }); }
+$('n-go').onclick=loadNotes;
+$('n-new').onclick=resetNote;
+$('n-list').addEventListener('click',function(e){
+  var b=e.target.closest('[data-nedit]'); if(!b) return;
+  var x=notesCache[b.dataset.nedit]; if(!x) return;
+  $('n-id').value=x.id; $('n-head').textContent='개인일지 고치기';
+  $('n-title').value=x.title||''; $('n-memo').value=x.memo||''; $('n-next').value=x.next_action||'';
+  $('n-cat').value=x.category; $('n-status').value=x.status; $('n-pri').value=x.priority;
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+$('n-save').onclick=function(){
+  var id=$('n-id').value, title=$('n-title').value.trim();
+  if(!title){ say('n-msg','제목을 적어 주세요',true); return; }
+  var p = id
+    ? sb.rpc('ai_update_note',{p_id:id,p_title:title,p_memo:$('n-memo').value,p_status:$('n-status').value,p_priority:$('n-pri').value,p_next_action:$('n-next').value})
+    : sb.rpc('ai_add_note',{p_title:title,p_memo:$('n-memo').value,p_category:$('n-cat').value,p_status:$('n-status').value,p_priority:$('n-pri').value,p_next_action:$('n-next').value||null});
+  p.then(function(res){
+    if(res.error){ say('n-msg',errText(res.error),true); return; }
+    say('n-msg','저장했습니다'); resetNote(); loadNotes();
+  });
+};
+
+/* 매물 접수 */
+$('i-save').onclick=function(){
+  var t=$('i-title').value.trim();
+  if(!t){ say('i-msg','매물 제목을 적어 주세요',true); return; }
+  var area=parseFloat($('i-area').value);
+  sb.rpc('ai_add_listing_intake',{p_title:t,p_address:$('i-addr').value.trim()||null,p_category1:$('i-c1').value.trim()||null,p_category2:$('i-c2').value.trim()||null,p_deal_type:$('i-deal').value.trim()||null,p_sale_price:$('i-price').value.trim()||null,p_deposit:$('i-dep').value.trim()||null,p_monthly_rent:$('i-rent').value.trim()||null,p_area_m2:isNaN(area)?null:area,p_floor_info:$('i-floor').value.trim()||null,p_detail:$('i-detail').value.trim()||null,p_note:$('i-note').value.trim()||null}).then(function(res){
+    if(res.error){ say('i-msg',errText(res.error),true); return; }
+    say('i-msg','접수했습니다. 대표님 확인을 기다립니다.');
+    ['i-title','i-addr','i-c1','i-c2','i-deal','i-floor','i-price','i-dep','i-rent','i-area','i-detail','i-note'].forEach(function(i){ $(i).value=''; });
+  });
+};
+
+/* 시작: 출입증 확인 */
+$('d-date').value=today(); $('s-date').value=today();
+sb.auth.getSession().then(function(){ return sb.rpc('ai_whoami'); }).then(function(res){
+  me = res && !res.error ? res.data : null;
+  if(me){ $('who').textContent=me+' 출입증'; loadListings(); }
+  else { $('who').textContent='AI 출입증이 없는 계정'; $('who').className='badge bad'; say('l-msg','이 계정에는 AI 출입증이 없어 아무것도 보이지 않습니다.',true); }
+});
+})();
+</script>
+</body>
+</html>
