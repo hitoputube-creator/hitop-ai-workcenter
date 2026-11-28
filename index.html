@@ -656,7 +656,16 @@ function render(){
   setEditButton(pubEdit,st.edit.public);
   renderBiz();renderContent();renderOther();renderPublic();
 }
-function open(l){if(!l||!l.url){alert('URL이 없습니다. 편집에서 입력해주세요.');return}if(l.newTab||ext(l.url))window.open(l.url,'_blank','noopener');else location.href=l.url}
+function open(l){if(l&&l.url&&l.url.indexOf('haitop-realestate-diary.vercel.app')>=0&&window.hitopWcSsoUrl){openSso(l);return}if(!l||!l.url){alert('URL이 없습니다. 편집에서 입력해주세요.');return}if(l.newTab||ext(l.url))window.open(l.url,'_blank','noopener');else location.href=l.url}
+// 업무일지: 1회용 로그인 표를 붙여 열어 다시 로그인하지 않게 한다.
+function openSso(l){
+  var newTab=l.newTab||ext(l.url);
+  var w=newTab?window.open('about:blank','_blank'):null;
+  if(w){try{w.opener=null}catch(e){}}
+  window.hitopWcSsoUrl(l.url).then(function(u){
+    if(w)w.location.href=u;else location.href=u;
+  });
+}
 function show(m){document.getElementById(m).classList.add('show')}
 function hide(m){document.getElementById(m).classList.remove('show')}
 function toast(s){var t=document.getElementById('toast');t.textContent=s;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('show')},1600)}

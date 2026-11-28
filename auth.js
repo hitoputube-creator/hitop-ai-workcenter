@@ -43,3 +43,19 @@ hitopWcAuthClient.auth.onAuthStateChange(function (event, session) {
   }
   hitopWcApplyAuthToken(session);
 });
+
+// ===== 업무일지 한 번 로그인(SSO) =====
+// 업무센터에 로그인된 관리자면 서버(sso-handoff)에서 1회용 로그인 표를 받아
+// 업무일지 주소 뒤(#sso=)에 붙여 연다. 실패하면 그냥 원래 주소로 연다.
+async function hitopWcSsoUrl(url) {
+  try {
+    const { data } = await hitopWcAuthClient.auth.getSession();
+    if (!data.session) return url;
+    const { data: res, error } = await hitopWcAuthClient.functions.invoke("sso-handoff", { body: {} });
+    if (error || !res || res.status !== "ok" || !res.tokenHash) return url;
+    return url.split("#")[0] + "#sso=" + encodeURIComponent(res.tokenHash);
+  } catch (e) {
+    return url;
+  }
+}
+window.hitopWcSsoUrl = hitopWcSsoUrl;
