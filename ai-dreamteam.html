@@ -184,6 +184,29 @@ body:not([data-view=cal]) .v-cal{display:none!important}
 .ev a.evt{font-size:14px;font-weight:700;line-height:1.35;text-decoration:none;overflow-wrap:anywhere;word-break:keep-all}
 .ev a.evt:hover{text-decoration:underline;text-underline-offset:2px}
 .ev .acts2{display:flex;gap:4px;flex-wrap:wrap}
+.todo{margin:0 0 12px;scroll-margin-top:12px}
+.todo .th{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.todo .th h2{margin:0;font-size:clamp(17px,2.2vw,20px);letter-spacing:-.3px}
+.todo .th .cnt{font:800 13px "Noto Sans KR",sans-serif;padding:4px 10px;border-radius:999px;background:var(--red);color:#fff}
+.todo .th .cnt.zero{background:var(--faint);color:var(--soft)}
+.todo ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.todo li.step{border:1px solid var(--faint);border-radius:14px;padding:10px 12px}
+.todo li.step.done{opacity:.6}
+.todo .sh{display:flex;align-items:center;gap:10px;cursor:pointer;background:none;border:0;padding:0;width:100%;text-align:left;color:inherit;font:inherit}
+.todo .no{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 13px "Noto Sans KR",sans-serif;background:var(--blue);color:#fff}
+.todo li.done .no{background:var(--faint);color:var(--soft)}
+.todo .tt{flex:1;min-width:0;font-weight:700;font-size:15px}
+.todo .tt small{display:block;font-weight:400;font-size:12px;color:var(--soft);margin-top:1px}
+.todo .n{font:800 14px "Noto Sans KR",sans-serif;color:var(--redink);white-space:nowrap}
+.todo li.done .n{color:var(--soft);font-weight:600}
+.todo .items{list-style:none;margin:10px 0 2px;padding:0;display:grid;gap:6px}
+.todo .items li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 10px;border-radius:10px;background:var(--bg)}
+.todo .items .it{flex:1 1 220px;min-width:0;font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
+.todo .items .it a{color:inherit}
+.todo .items .it span{display:block;font-size:11.5px;font-weight:400;color:var(--soft)}
+.todo .items .ac{display:flex;flex-wrap:wrap;gap:5px}
+.mini.pick{background:var(--blue);color:#fff}
+a.mini{text-decoration:none;display:inline-flex;align-items:center}
 .mini{border:0;border-radius:8px;font:700 12px "Noto Sans KR",sans-serif;padding:5px 8px;min-height:28px;cursor:pointer;background:var(--faint);color:var(--ink);white-space:nowrap}
 .mini.go{background:var(--amberink);color:#fff}
 .ev.r .mini.go,.ev.h .mini.go{background:light-dark(#a86a00,#ffc864);color:light-dark(#fff,#2a1e00)}
@@ -348,6 +371,10 @@ dialog .hint.warn{color:var(--amberink);font-weight:500}
   <div class="views" role="tablist" aria-label="화면 선택">
     <button class="view" role="tab" id="vt-status" data-v="status" aria-selected="true" aria-controls="viewStatus">진행 현황</button>
     <button class="view" role="tab" id="vt-cal" data-v="cal" aria-selected="false" aria-controls="viewCal">콘텐츠 달력</button>
+  </div>
+  <div class="card todo v-status" id="todo" aria-live="polite">
+    <div class="th"><h2>오늘 소장님 할 일</h2><span class="cnt zero" id="todoCnt">-</span></div>
+    <ol id="todoList"><li class="step"><div class="sh"><span class="no">·</span><span class="tt">불러오는 중이에요</span></div></li></ol>
   </div>
   <div class="office v-status" id="office" aria-label="AI 오피스: 지금 AI 직원들의 작업 상태">
     <img class="aio-bg" src="images/ai-office/office.jpg" alt="" width="1600" height="900" loading="lazy" decoding="async" fetchpriority="low">
@@ -617,10 +644,11 @@ const renderAppr=()=>{
   document.querySelectorAll("#appr [data-sh]").forEach(b=>b.addEventListener("click",()=>sendShorts(b.dataset.sh,b)));
 };
 
+let CANDS=[];
 const apply=(data)=>{
-  const all=[];let cand=0;
+  const all=[];let cand=0;CANDS=[];
   for(const d of ["haitop","romang"]){for(const r of (data[d]||[])){
-    if(r["상태"]==="후보"){cand++;continue}
+    if(r["상태"]==="후보"){cand++;CANDS.push({id:r.id,d,t:r["소재"]||"제목 없음",url:safeUrl(r.url),at:r["마지막수정"]||""});continue}
     const cur=STEPS[d].findIndex(s=>s[0]===r["현재단계"]);
     if(cur<0)continue;
     all.push({id:r.id,d,t:r["소재"]||"제목 없음",cur,st:r["단계상태"]||"대기",url:safeUrl(r.url),file:r["파일링크"]||"",at:r["마지막수정"]||""});
@@ -634,6 +662,7 @@ const apply=(data)=>{
   APPR=all.filter(j=>STEPS[j.d][j.cur][1]==="소장님");
   detectHandoffs(all);
   renderAppr();
+  renderTodo(all);
   $("s-run").textContent=all.filter(j=>STEPS[j.d][j.cur][1]!=="소장님").length+"건";
   $("s-cand").textContent=cand+"건";
   // AI 보고 상태: 오늘·어제 = 초록, 2일 이상 없음 = 노랑, 기록 없음 = 회색
@@ -702,6 +731,47 @@ async function sendShorts(id,btn){
   }catch(e){toast("대본을 가져오지 못했어요: "+e.message,4200)}
   finally{btn.disabled=false;btn.textContent=o}
 }
+
+// ===== 오늘 소장님 할 일: 순서대로, 누르면 바로 처리 =====
+const TODO_OPEN=new Set();
+function renderTodo(all){
+  const today=todayKST();
+  const steps=[];
+  // ① 소재 고르기
+  steps.push({k:"cand",t:"소재 고르기",sub:"만들 소재를 [만들기]로 고르면 다음 아침 07:52에 릴레이가 시작돼요",
+    items:CANDS.slice(0,12).map(c=>({id:c.id,t:c.t,url:c.url,meta:TAG[c.d],acts:`<button class="mini pick" data-pick="${esc(c.id)}" data-to="선택" type="button">만들기</button><button class="mini" data-pick="${esc(c.id)}" data-to="보류" type="button">보류</button>`})),n:CANDS.length,unit:"개"});
+  // ② 승인
+  steps.push({k:"appr",t:"승인하기",sub:"AI 검수를 마친 글이에요. 읽어 보고 승인 또는 반려",
+    items:APPR.map((j,i)=>({id:j.id,t:j.t,url:j.url,meta:TAG[j.d],acts:`<button class="mini pick" data-tok="${i}" type="button">승인</button><button class="mini" data-tno="${i}" type="button">반려</button>${j.d==="haitop"?`<button class="mini" data-sh="${esc(j.id)}" type="button">🎬 쇼츠</button>`:""}`})),n:APPR.length,unit:"건"});
+  // ③ 오늘 올리기 (발행일이 오늘이거나 지난 발행대기)
+  const due=CAL.filter(r=>r.state==="발행대기"&&r.date&&r.date<=today).sort((a,b)=>a.date.localeCompare(b.date));
+  steps.push({k:"post",t:"오늘 올리기",sub:"글을 열어 복사해서 올리고, 다 올리면 [올렸어요]",
+    items:due.map(r=>{const left=leftOf(r);return {id:r.id,t:r.t,url:r.url,meta:TAG[r.d]+" · "+(r.date<today?"⚠ "+fmtDay(r.date)+" 예정이었어요":"오늘")+(left.length?" · 남은 채널 "+left.join("·"):""),
+      acts:`${r.url?`<a class="mini" href="${esc(r.url)}" target="_blank" rel="noopener">📄 글 열기</a>`:""}${r.d==="haitop"?`<button class="mini" data-sh="${esc(r.id)}" type="button">🎬 쇼츠</button>`:""}<button class="mini go" data-pub="${esc(r.id)}" type="button">올렸어요</button>`}}),n:due.length,unit:"건"});
+  // ④ 막힌 일
+  const stuck=all.filter(j=>j.st==="문제있음");
+  steps.push({k:"stuck",t:"막힌 일 확인",sub:"AI가 '문제있음'으로 멈춘 줄이에요. 노션에서 이유를 보고 고쳐 주세요",
+    items:stuck.map(j=>({id:j.id,t:j.t,url:j.url,meta:TAG[j.d]+" · "+STEPS[j.d][j.cur][1]+" "+STEPS[j.d][j.cur][2]+" 단계",acts:j.url?`<a class="mini" href="${esc(j.url)}" target="_blank" rel="noopener">노션 열기</a>`:""})),n:stuck.length,unit:"건"});
+  const total=steps.reduce((a,x)=>a+x.n,0);
+  const firstOpen=steps.find(x=>x.n);
+  $("todoCnt").textContent=total?`할 일 ${total}개`:"모두 끝 ✓";
+  $("todoCnt").className="cnt"+(total?"":" zero");
+  try{document.title=(total?`(${total}) `:"")+document.title.replace(/^\(\d+\)\s*/,"")}catch(e){}
+  $("todoList").innerHTML=steps.map((x,i)=>{const open=x.n&&(TODO_OPEN.has(x.k)||(!TODO_OPEN.size&&x===firstOpen));
+    return `<li class="step${x.n?"":" done"}" data-k="${x.k}"><button class="sh" type="button" aria-expanded="${open?"true":"false"}" data-tg="${x.k}"><span class="no">${x.n?i+1:"✓"}</span><span class="tt">${esc(x.t)}<small>${x.n?esc(x.sub):"할 일 없음"}</small></span><span class="n">${x.n?x.n+x.unit+" ▾":"끝"}</span></button>${open?`<ul class="items">${x.items.map(it=>`<li><div class="it">${it.url?`<a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.t)}</a>`:esc(it.t)}<span>${esc(it.meta||"")}</span></div><div class="ac">${it.acts}</div></li>`).join("")}${x.k==="cand"&&x.n>12?`<li><div class="it"><span>외 ${x.n-12}개는 노션 진행표에서 볼 수 있어요</span></div></li>`:""}</ul>`:""}</li>`}).join("");
+}
+document.getElementById("todo").addEventListener("click",async ev=>{
+  const tg=ev.target.closest("[data-tg]");
+  if(tg){const k=tg.dataset.tg;if(TODO_OPEN.has(k))TODO_OPEN.delete(k);else{TODO_OPEN.clear();TODO_OPEN.add(k)}if(!TODO_OPEN.size)TODO_OPEN.add("__none");renderTodo(JOBS);return}
+  const pk=ev.target.closest("[data-pick]");
+  if(pk){const to=pk.dataset.to;pk.disabled=true;const o=pk.textContent;pk.textContent="처리 중…";
+    try{await call("POST",{action:"pick",pageId:pk.dataset.pick,to});toast(to==="선택"?"골랐어요. 다음 아침 07:52에 릴레이가 시작돼요":"보류했어요");TODO_OPEN.clear();TODO_OPEN.add("cand");await load(true)}
+    catch(e){toast("처리하지 못했어요: "+e.message,4200);pk.disabled=false;pk.textContent=o}return}
+  const ok=ev.target.closest("[data-tok]");if(ok){openOk(APPR[+ok.dataset.tok]);return}
+  const no=ev.target.closest("[data-tno]");if(no){openNo(APPR[+no.dataset.tno]);return}
+  const sh=ev.target.closest("[data-sh]");if(sh){sendShorts(sh.dataset.sh,sh);return}
+  const pub=ev.target.closest("[data-pub]");if(pub){const r=CAL.find(x=>x.id===pub.dataset.pub);if(r)openPub(r);return}
+});
 
 // 승인
 let cur=null;

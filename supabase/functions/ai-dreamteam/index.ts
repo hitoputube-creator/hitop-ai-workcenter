@@ -7,6 +7,7 @@
 //          {action:"reject", pageId, toStage, reason}
 //          {action:"reschedule", pageId, date:"YYYY-MM-DD"} → 발행일만 변경
 //          {action:"published", pageId, channels:[{name,url}]} → 올린 채널·링크·올린 날 기록, 예정 채널을 다 올리면 상태 '완료'
+//          {action:"pick", pageId, to:"선택"|"보류"} → 후보 줄만 상태 변경
 //          {action:"candidate", title, summary, source, sourceUrl?, 분류?} → 하이탑 진행표에 '후보' 1줄 (리서치 붙여서)
 //          {action:"draft", title, material, drafts:{블로그:"…",…}, 분류?} → 하이탑 진행표에 글이 다 된 1줄, '4 썸네일 (큐)' 대기로
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -300,6 +301,17 @@ Deno.serve(async (req) => {
       const id = String(body.pageId || "");
       if (!/^[0-9a-f-]{32,36}$/i.test(id)) return fail(400, "bad_page_id", "pageId가 올바르지 않아요.");
 
+      // 후보 → '선택'(만들기) 또는 '보류' — 후보 줄만 바꿈
+      if (body.action === "pick") {
+        const to = String(body.to || "");
+        if (!["선택", "보류"].includes(to)) return fail(400, "bad_pick", "to는 '선택' 또는 '보류'예요.");
+        const { board, page } = await boardOf(id);
+        if (sel(page.properties?.["상태"]) !== "후보") return fail(409, "not_candidate", "이미 후보가 아니에요. 새로고침해 주세요.");
+        await notion(`/pages/${id}`, "PATCH", { properties: { "상태": { select: { name: to } } } });
+        cache = null;
+        return json({ ok: true, action: "pick", board, 상태: to });
+      }
+
       if (body.action === "approve") {
         const { board, page } = await boardOf(id);
         const had = dateOnly(page.properties?.["발행일"]?.date?.start);
@@ -373,7 +385,7 @@ Deno.serve(async (req) => {
         cache = null;
         return json({ ok: true, action: "reject", board, 현재단계: toStage, 단계상태: "대기" });
       }
-      return fail(400, "bad_action", "action은 approve, reject, reschedule, published, candidate, draft 중 하나예요.");
+      return fail(400, "bad_action", "action은 approve, reject, reschedule, published, pick, candidate, draft 중 하나예요.");
     }
     return fail(405, "method_not_allowed", "GET 또는 POST만 쓸 수 있어요.");
   } catch (e) {
