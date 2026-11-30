@@ -270,6 +270,14 @@ dialog .hint.warn{color:var(--amberink);font-weight:500}
 .aio-ch:focus-visible .aio-fig{outline:3px solid var(--blue);outline-offset:2px;border-radius:20%}
 .aio-fig{position:absolute;inset:0;display:block;transition:opacity .2s}
 .aio-fig img{width:100%;height:100%;display:block;filter:drop-shadow(0 .4cqw .5cqw rgba(30,40,60,.18))}
+/* 자세 그림: 기본 / 걷기(_walk, 오른쪽을 봄 → 왼쪽으로 갈 땐 뒤집기) / 만세(_yay) */
+.aio-fig img.p-walk,.aio-fig img.p-yay{position:absolute;inset:0;opacity:0}
+.aio-ch.walk .aio-fig img.p-base,.aio-ch.yay .aio-fig img.p-base{opacity:0}
+.aio-ch.walk .aio-fig img.p-walk{opacity:1}
+.aio-ch.walk.left .aio-fig img.p-walk{transform:scaleX(-1)}
+.aio-ch.yay:not(.walk) .aio-fig img.p-yay{opacity:1}
+.aio-ch.yay:not(.walk) .aio-fig{animation:aioYay .6s ease-out 2}
+@keyframes aioYay{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-10%) scale(1.06)}}
 .aio-ch:hover .aio-fig{transform:translateY(-3%)}
 .aio-ch.s-work .aio-fig{animation:aioBob 2s ease-in-out infinite}
 @keyframes aioBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5%)}}
@@ -969,15 +977,17 @@ const reduceMotion=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 const posOf=(a,st)=>OVR[a.id]||(st.s==="appr"?BOSS:SEAT[a.id]);
 function chInner(a,st){
   const bub=OVB[a.id]!=null?{t:OVB[a.id]}:st.bub?{t:st.bub,pre:st.pre}:null;
-  return `<span class="aio-fig"><img src="images/ai-office/${IMG[a.id]}.png" alt="" width="288" height="288" loading="lazy" decoding="async"></span>`+
+  const f=IMG[a.id];
+  return `<span class="aio-fig"><img class="p-base" src="images/ai-office/${f}.png" alt="" width="288" height="288" loading="lazy" decoding="async"><img class="p-walk" src="images/ai-office/${f}_walk.png" alt="" width="288" height="288" loading="lazy" decoding="async"><img class="p-yay" src="images/ai-office/${f}_yay.png" alt="" width="288" height="288" loading="lazy" decoding="async"></span>`+
     (bub?`<span class="aio-bub">${bub.pre?`<small>${bub.pre}</small>`:""}${esc(bub.t)}</span>`:"")+
     (st.s==="bad"?'<span class="aio-bad" aria-hidden="true">!</span>':"")+
     (st.s==="idle"&&!OVR[a.id]?'<span class="aio-cup" aria-hidden="true">☕</span>':"")+
     (CARRY.has(a.id)?'<span class="aio-carry" aria-hidden="true">📄</span>':"")+
     `<span class="aio-tag"><i class="${teamDot(a)}"></i>${esc(a.n)} · ${esc(EN[a.id])}</span><span class="aio-st" aria-hidden="true"></span>`;
 }
-function walkCls(b){if(reduceMotion())return;b.classList.add("walk");b.style.zIndex=99;clearTimeout(b._w);
-  b._w=setTimeout(()=>{b.classList.remove("walk");b.style.zIndex=b.dataset.z},WALK_MS)}
+const YAY=new Set();
+function walkCls(b,left){if(reduceMotion())return;b.classList.add("walk");b.classList.toggle("left",!!left);b.style.zIndex=99;clearTimeout(b._w);
+  b._w=setTimeout(()=>{b.classList.remove("walk","left");b.style.zIndex=b.dataset.z},WALK_MS)}
 // 캐릭터는 한 번 만들고 그 자리에서 고쳐요 → 자리가 바뀌면 걸어가는 모습이 보여요
 function renderOffice(){
   const box=$("aioChars");if(!box)return;
@@ -985,10 +995,10 @@ function renderOffice(){
     let b=box.querySelector(`.aio-ch[data-ai="${a.id}"]`);
     const L=p[0]+"%",T=p[1]+"%";
     if(!b){b=document.createElement("button");b.type="button";b.dataset.ai=a.id;b.style.setProperty("--dl",((i*0.73)%3).toFixed(2)+"s");b.style.left=L;b.style.top=T;box.appendChild(b)}
-    const walking=b.classList.contains("walk");
-    const cls=`aio-ch s-${st.s}${walking?" walk":""}`;if(b.className!==cls)b.className=cls;
+    const walking=b.classList.contains("walk"),goLeft=b.classList.contains("left");
+    const cls=`aio-ch s-${st.s}${walking?" walk":""}${walking&&goLeft?" left":""}${YAY.has(a.id)&&!reduceMotion()?" yay":""}`;if(b.className!==cls)b.className=cls;
     b.dataset.z=OVR[a.id]?99:Math.round(p[1]);
-    if(b.style.left!==L||b.style.top!==T){b.style.left=L;b.style.top=T;walkCls(b)}
+    if(b.style.left!==L||b.style.top!==T){const was=parseFloat(b.style.left);b.style.left=L;b.style.top=T;walkCls(b,!isNaN(was)&&p[0]<was)}
     else if(!b.classList.contains("walk"))b.style.zIndex=b.dataset.z;
     const lbl=`${a.n} · ${EN[a.id]} · ${STATE_TXT[st.s]}${st.rows&&st.rows.length?" · 맡은 일 "+st.rows.length+"건":""}`;
     if(b.title!==lbl){b.title=lbl;b.setAttribute("aria-label",lbl)}
@@ -1010,8 +1020,10 @@ async function playOne({from,to}){
   OVR[A.id]=toBoss?BOSS:near(SEAT[B.id],start);
   OVB[A.id]=toBoss?"승인 부탁드려요":`${to}에게 전달`;CARRY.add(A.id);renderOffice();
   await wait(WALK_MS+200);
-  CARRY.delete(A.id);OVB[A.id]=toBoss?"보고 완료!":"부탁해요!";if(B)OVB[B.id]="받았어요 👍";renderOffice();
+  CARRY.delete(A.id);OVB[A.id]=toBoss?"보고 완료!":"부탁해요!";if(B)OVB[B.id]="받았어요 👍";
+  YAY.add(A.id);if(B)YAY.add(B.id);renderOffice();
   await wait(1800);
+  YAY.delete(A.id);if(B)YAY.delete(B.id);
   delete OVR[A.id];delete OVB[A.id];if(B)delete OVB[B.id];renderOffice();
   await wait(WALK_MS);
 }
