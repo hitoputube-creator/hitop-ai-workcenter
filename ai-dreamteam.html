@@ -600,9 +600,10 @@ let APPR=[];
 const renderAppr=()=>{
   $("headline").innerHTML=APPR.length?`소장님, 오늘 승인할 게<br>${APPR.length}건 있어요`:"소장님, 오늘은<br>승인할 게 없어요";
   $("appr-n").textContent=APPR.length+"건";
-  $("appr").innerHTML=APPR.length?APPR.map((j,i)=>`<li><div class="ln">${j.url?`<a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.t)}</a>`:esc(j.t)}<span>${TAG[j.d]}</span></div><div class="acts"><button class="btn ok" data-ok="${i}" type="button">승인</button><button class="btn no" data-no="${i}" type="button">반려</button></div></li>`).join(""):`<li><div class="ln">릴레이가 끝나면 여기에 떠요<span>대기</span></div></li>`;
+  $("appr").innerHTML=APPR.length?APPR.map((j,i)=>`<li><div class="ln">${j.url?`<a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.t)}</a>`:esc(j.t)}<span>${TAG[j.d]}</span></div><div class="acts"><button class="btn ok" data-ok="${i}" type="button">승인</button><button class="btn no" data-no="${i}" type="button">반려</button>${j.d==="haitop"?`<button class="btn ghost" data-sh="${esc(j.id)}" type="button" title="이 글의 쇼츠 대본을 쇼츠 스튜디오로 보내요">🎬 쇼츠</button>`:""}</div></li>`).join(""):`<li><div class="ln">릴레이가 끝나면 여기에 떠요<span>대기</span></div></li>`;
   document.querySelectorAll("[data-ok]").forEach(b=>b.addEventListener("click",()=>openOk(APPR[+b.dataset.ok])));
   document.querySelectorAll("[data-no]").forEach(b=>b.addEventListener("click",()=>openNo(APPR[+b.dataset.no])));
+  document.querySelectorAll("#appr [data-sh]").forEach(b=>b.addEventListener("click",()=>sendShorts(b.dataset.sh,b)));
 };
 
 const apply=(data)=>{
@@ -667,6 +668,29 @@ async function load(fresh){
   }finally{loading=false;$("rf").disabled=false}
 }
 
+// 쇼츠 보내기: 노션 본문에서 쇼츠 대본만 꺼내 쇼츠 스튜디오로 (같은 사이트 localStorage 통로 'hitopShortsImport')
+function pickShorts(t){
+  t=String(t||"");
+  // '### 쇼츠' 또는 '쇼츠' 제목 아래 ~ 다음 제목 전까지
+  const m=t.match(/(?:^|\n)##\s*(?:[0-9.\s]*)?(?:쇼츠|유튜브\s*쇼츠|쇼츠\s*대본)[^\n]*\n([\s\S]*?)(?=\n##\s|$)/);
+  if(m&&m[1].trim())return m[1].trim();
+  const k=t.indexOf("[TTS 대본]");
+  if(k>=0){const from=t.lastIndexOf("[제목 후보]",k);return t.slice(from>=0?from:k).split(/\n##\s/)[0].trim()}
+  return "";
+}
+async function sendShorts(id,btn){
+  const o=btn.textContent;btn.disabled=true;btn.textContent="대본 찾는 중…";
+  try{
+    const r=await call("GET",null,"?page="+encodeURIComponent(id));
+    const sc=pickShorts(r.text);
+    if(!sc){toast("이 글에서 쇼츠 대본을 찾지 못했어요. 노션 본문에 '쇼츠' 제목이나 [TTS 대본]이 있어야 해요.",4200);return}
+    try{localStorage.setItem("hitopShortsImport",JSON.stringify({text:sc,ts:Date.now()}))}catch(e){}
+    const w=window.open("shorts-studio/index.html?office=hitop","_blank");
+    toast(w?"쇼츠 스튜디오로 보냈어요. 새 탭에서 사진과 음성만 넣으면 돼요":"팝업이 막혔어요. 쇼츠 스튜디오를 열면 대본이 들어가 있어요",4200);
+  }catch(e){toast("대본을 가져오지 못했어요: "+e.message,4200)}
+  finally{btn.disabled=false;btn.textContent=o}
+}
+
 // 승인
 let cur=null;
 function openOk(j){cur=j;$("okSub").textContent=`"${j.t}" (${TAG[j.d]}) · 노션에서 현재 단계가 '${PUBLISH[j.d]}', 상태가 '발행대기'로 바뀌어요. 발행일이 비어 있으면 내일부터 가장 빠른 빈 ${SLOT_TXT[j.d]}요일로 잡아요.`;$("okErr").textContent="";$("okGo").disabled=false;$("dlgOk").showModal()}
@@ -709,7 +733,7 @@ const evHTML=r=>{const k=kindOf(r);const cls=r.d==="haitop"?"h":"r";
   const badge=part?`⏳ ${r.planned.length-left.length}/${r.planned.length} 채널`:KIND[k];
   const chips=r.posted.length?`<div class="chs">${chipsHTML(r)}</div>`:"";
   const leftT=part?`<div class="left-t">남은 채널: ${esc(left.join("·"))}</div>`:"";
-  return `<div class="ev ${cls} k-${k}"><div class="top2"><span class="who">${TAG[r.d]}</span><span class="badge"${part?` title="남은 채널: ${esc(left.join(", "))}"`:""}>${badge}</span></div>${title}${chips}${leftT}<div class="acts2">${k==="wait"?`<button class="mini go" type="button" data-pub="${esc(r.id)}">올렸어요</button>`:""}<button class="mini" type="button" data-mv="${esc(r.id)}">날짜 바꾸기</button></div></div>`};
+  return `<div class="ev ${cls} k-${k}"><div class="top2"><span class="who">${TAG[r.d]}</span><span class="badge"${part?` title="남은 채널: ${esc(left.join(", "))}"`:""}>${badge}</span></div>${title}${chips}${leftT}<div class="acts2">${k==="wait"?`<button class="mini go" type="button" data-pub="${esc(r.id)}">올렸어요</button>`:""}${k==="wait"&&r.d==="haitop"?`<button class="mini" type="button" data-sh="${esc(r.id)}" title="쇼츠 대본을 쇼츠 스튜디오로">🎬 쇼츠</button>`:""}<button class="mini" type="button" data-mv="${esc(r.id)}">날짜 바꾸기</button></div></div>`};
 
 function renderCal(){
   if(!$("calGrid"))return;
@@ -772,6 +796,7 @@ $("cMonth").addEventListener("click",()=>{const t=todayKST();
 const findRow=id=>CAL.find(r=>r.id===id);
 document.getElementById("viewCal").addEventListener("click",async ev=>{
   const pub=ev.target.closest("[data-pub]");const mv=ev.target.closest("[data-mv]");
+  const sh=ev.target.closest("[data-sh]");if(sh){sendShorts(sh.dataset.sh,sh);return}
   if(pub){const r=findRow(pub.dataset.pub);if(r)openPub(r);return}
   if(mv){const r=findRow(mv.dataset.mv);if(r)openMv(r)}
 });

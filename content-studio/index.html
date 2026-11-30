@@ -95,6 +95,13 @@
   .law-chip.miss { background:#fff4f2; border-color:#f5c6bd; color:#b42318; }
   .law-note { font-size:11.5px; color:var(--mute); line-height:1.5; margin:4px 0 0; }
   .law-note.warn { color:#b42318; }
+  .res-tabs { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; }
+  .res-tab { cursor:pointer; border-radius:8px; padding:6px 11px; font-size:12px; font-weight:700; background:#fff; border:1px solid var(--line); color:var(--mute); font-family:inherit; }
+  .res-tab.active { background:var(--navy); border-color:var(--navy); color:#fff; }
+  .channel-row { flex-wrap:nowrap; gap:6px; }
+  .channel-row .channel-btn { width:auto; flex:1 1 0; min-width:0; }
+  .channel-btn.all { background:#fff7e0; border-color:#f0d58a; }
+  .channel-btn.all.active { border:2px solid var(--navy); }
   .guard { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:0 0 12px; }
   .guard h4 { margin:0 0 6px; font-size:12.5px; color:var(--ink); }
   .guard.ok { border-color:#bfe5cd; background:#f4fbf6; }
@@ -203,6 +210,8 @@ const CHANNELS = [
   { key: "threads", label: "스레드", icon: "🧵" },
   { key: "youtube", label: "유튜브", icon: "▶" },
 ];
+const ALL_CHANNEL = { key: "all", label: "전체", icon: "✨" };
+const NOTION_CH = { blog: "블로그", cafe: "카페", insta: "인스타", threads: "스레드", youtube: "쇼츠" };
 const COLUMNS = ["기획중", "작성중", "검토중", "발행완료"];
 const REWRITE_STYLE = {
   blog: `경기도 파주시 운정신도시 23년차 공인중개사 "스마일 소장님"의 네이버 블로그 글. 담백하고 신뢰감 있는 말투. 마크다운 기호(#, *, **, 번호 목록 기호)는 쓰지 말고 일반 글로만 쓰세요. 아래 틀을 빠짐없이, 순서대로 채우세요.
@@ -248,8 +257,8 @@ const BUILDING_ITEMS = [
   { k: "총 층수", re: /(총\s*\d+\s*층|\d+\s*층\s*중|\d+\s*\/\s*\d+\s*층|지하\s*\d+\s*층|지상\s*\d+\s*층|총층|\d+층\s*건물)/ },
   { k: "사용승인일", re: /사용\s*승인|준공|사용검사|입주\s*\d{4}|\d{4}\s*년\s*(준공|식|건축)|연식|\d{4}\s*년식/ },
   { k: "방향", re: /(남|북|동|서|남동|남서|북동|북서)\s*향/ },
-  { k: "방 수", re: /방\s*\d|\d\s*룸|원룸|투룸|쓰리룸|방\s*(한|두|세|네)\s*개/ },
-  { k: "욕실 수", re: /욕실\s*\d|화장실\s*\d|욕실\s*(한|두)|화장실\s*(한|두)|공용\s*화장실|화장실\s*(있|별도|내부)/ },
+  { k: "방 수", re: /방\s*(없|해당\s*없)|방\s*\d|\d\s*룸|원룸|투룸|쓰리룸|방\s*(한|두|세|네)\s*개/ },
+  { k: "욕실 수", re: /(욕실|화장실)\s*(없|해당\s*없)|욕실\s*\d|화장실\s*\d|욕실\s*(한|두)|화장실\s*(한|두)|공용\s*화장실|화장실\s*(있|별도|내부)/ },
   { k: "입주가능일", re: /입주\s*(가능|일|협의|즉시)|즉시\s*입주|협의\s*입주|\d+\s*월\s*(입주|이후)/ },
   { k: "주차", re: /주차/ },
   { k: "관리비", re: /관리비/ },
@@ -328,6 +337,11 @@ let state = {
   selectedChannel: "blog",
   reinforce: true,
   resultText: "",
+  results: {},
+  resultTab: "blog",
+  provider: "",
+  notionMsg: "",
+  notionErr: false,
   resultError: "",
   genLoading: false,
   newsLoading: false,
@@ -359,6 +373,74 @@ async function callClaude(prompt, useSearch) {
   return (data.text || "").trim();
 }
 
+async function callClaudeFull(prompt, useSearch) {
+  const res = await fetch(SB_URL + "/functions/v1/content-studio-generate", {
+    method: "POST",
+    headers: { apikey: SB_KEY, Authorization: "Bearer " + (_authToken || SB_KEY), "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt, useSearch: !!useSearch }),
+  });
+  const data = await res.json();
+  if (!res.ok || data.error) throw new Error(data.error || "API 오류");
+  return { text: (data.text || "").trim(), provider: data.provider || "" };
+}
+// AI 드림팀 노션 중계 함수 (대표님 계정만)
+async function dreamteam(body) {
+  const res = await fetch(SB_URL + "/functions/v1/ai-dreamteam", {
+    method: "POST",
+    headers: { apikey: SB_KEY, Authorization: "Bearer " + (_authToken || SB_KEY), "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) throw new Error((data.error && (data.error.message || data.error)) || ("오류 " + res.status));
+  return data;
+}
+function guessCategory(text, kind) {
+  const t = String(text || "") + " " + String(kind || "");
+  if (/세법|법령|세금|양도세|취득세|재산세|종부세|임대차|공인중개사법|계약|대출|청약|보증보험/.test(t)) return "세금법률팁";
+  if (/GTX|지하철|철도|도로|교통|역세권/.test(t)) return "GTX교통";
+  if (/공장|창고|토지|임야|산업단지|물류/.test(t)) return "공장창고토지";
+  if (/상가|오피스텔|사무실|점포|지식산업센터/.test(t)) return "상가오피스텔";
+  if (/아파트|주택|빌라|전세|월세|분양|재건축|재개발/.test(t)) return "아파트주거";
+  return null;
+}
+async function saveToNotion(btn) {
+  const keys = Object.keys(state.results || {});
+  if (!keys.length) return;
+  const drafts = {};
+  keys.forEach(k => { drafts[NOTION_CH[k]] = state.results[k]; });
+  const material = currentMaterial();
+  const first = state.results.blog || state.results[keys[0]];
+  const title = (state.materialMode === "news" && state.newsDetail ? state.newsDetail.title : extractTitle(/제목\s*[:：]/.test(first) ? first : material)) || "제목 없음";
+  btn.disabled = true; btn.textContent = "노션에 저장하는 중...";
+  try {
+    const r = await dreamteam({ action: "draft", title, material, drafts, 분류: guessCategory(material, state.newsDetail && state.newsDetail.kind) });
+    state.notionMsg = "✅ 진행표에 저장했어요: “" + title + "” — 큐 썸네일 → 아침 검수 → AI 드림팀 승인 화면 순서로 올라와요.";
+    state.notionErr = false;
+    state.notionUrl = r.url || "";
+  } catch (e) {
+    state.notionMsg = "노션에 저장하지 못했어요: " + e.message + (/관리자|403/.test(e.message) ? " (대표님 계정으로 로그인해야 해요)" : "");
+    state.notionErr = true;
+  }
+  render();
+}
+async function addCandidate(btn) {
+  const d = state.newsDetail;
+  if (!d) return;
+  btn.disabled = true; btn.textContent = "후보로 올리는 중...";
+  const url = (String(d.source).match(/https:\/\/\S+/) || [""])[0].replace(/[),.]+$/, "");
+  try {
+    await dreamteam({ action: "candidate", title: d.title, summary: d.summary, source: d.source, sourceUrl: url, 분류: guessCategory(d.title + " " + d.summary, d.kind) });
+    btn.textContent = "✅ 후보로 올렸어요 (AI 드림팀 후보 목록)";
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = "💡 후보로 올리기 — 다시 시도";
+    alertLine(btn, "후보로 올리지 못했어요: " + e.message);
+  }
+}
+function alertLine(after, msg) {
+  const p = document.createElement("p"); p.className = "error-text"; p.textContent = msg;
+  after.insertAdjacentElement("afterend", p);
+}
 function esc(s) {
   return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
@@ -482,6 +564,13 @@ function render() {
         + '<p class="nc-label">요약</p><p class="nc-sum">' + esc(d.summary) + '</p>'
         + '<p class="nc-label">출처</p><p class="nc-src">' + esc(d.source) + '</p>';
       area.appendChild(card);
+      const cand = document.createElement("button");
+      cand.type = "button";
+      cand.className = "ghost-btn";
+      cand.textContent = "💡 후보로 올리기 (나중에 AI 팀이 만들게)";
+      cand.title = "노션 하이탑 진행표에 요약·출처를 붙인 '후보'로 올려요. 소장님이 '선택'하면 다음 날 릴레이가 시작돼요.";
+      cand.onclick = () => addCandidate(cand);
+      area.appendChild(cand);
       const back = document.createElement("button");
       back.type = "button";
       back.className = "link-btn";
@@ -507,9 +596,9 @@ function render() {
 
   const chRow = document.getElementById("channelRow");
   chRow.innerHTML = "";
-  CHANNELS.forEach(c => {
+  CHANNELS.concat([ALL_CHANNEL]).forEach(c => {
     const btn = document.createElement("button");
-    btn.className = "channel-btn" + (state.selectedChannel === c.key ? " active" : "");
+    btn.className = "channel-btn" + (state.selectedChannel === c.key ? " active" : "") + (c.key === "all" ? " all" : "");
     btn.title = c.label;
     btn.innerHTML = `<span class="ic">${c.icon}</span><span class="lb">${c.label}</span>`;
     btn.onclick = () => { state.selectedChannel = c.key; render(); };
@@ -526,18 +615,35 @@ function render() {
 
   const resultArea = document.getElementById("resultArea");
   resultArea.innerHTML = "";
-  if (!state.resultText && !state.resultError && !state.genLoading) {
+  if (!Object.keys(state.results || {}).length && !state.resultError && !state.genLoading) {
     resultArea.innerHTML = '<p class="muted">재료를 고르고 채널을 선택한 뒤 생성 실행을 눌러보세요.</p>';
   }
   if (state.genLoading) {
-    resultArea.innerHTML = `<p style="color:${GOLD};font-size:12px;">작성 중이에요, 잠시만요...</p>`;
+    resultArea.innerHTML = `<p style="color:${GOLD};font-size:12px;">${state.selectedChannel === "all" ? "5개 채널을 한꺼번에 쓰는 중이에요. 1분쯤 걸려요..." : "작성 중이에요, 잠시만요..."}</p>`;
   }
   if (state.resultError && !state.genLoading) {
     resultArea.innerHTML = `<p class="error-text">생성 중 오류가 발생했어요: ${state.resultError.replace(/</g, "&lt;")}</p>`;
   }
-  if (state.resultText) {
-    const label = CHANNELS.find(c => c.key === state.selectedChannel).label;
-    const warns = lawCheck(state.resultText, currentMaterial(), state.materialMode);
+  const keys = Object.keys(state.results || {});
+  if (keys.length) {
+    if (keys.length > 1) {
+      const tabs = document.createElement("div");
+      tabs.className = "res-tabs";
+      keys.forEach(k => {
+        const b = document.createElement("button");
+        b.type = "button";
+        const w = lawCheck(state.results[k], currentMaterial(), state.materialMode).length;
+        b.className = "res-tab" + (state.resultTab === k ? " active" : "");
+        b.textContent = CHANNELS.find(c => c.key === k).label + (w ? " ⚠" + w : " ✓");
+        b.onclick = () => { state.resultTab = k; render(); };
+        tabs.appendChild(b);
+      });
+      resultArea.appendChild(tabs);
+    }
+    const key = keys.includes(state.resultTab) ? state.resultTab : keys[0];
+    const out = state.results[key];
+    const label = CHANNELS.find(c => c.key === key).label;
+    const warns = lawCheck(out, currentMaterial(), state.materialMode);
     const g = document.createElement("div");
     g.className = "guard " + (warns.length ? "warn" : "ok");
     const gh = document.createElement("h4");
@@ -547,30 +653,42 @@ function render() {
     else { const p = document.createElement("p"); p.className = "law-note"; p.textContent = state.materialMode === "listing" ? "과장 표현·다른 전화번호·개인정보가 없고, 필수 항목과 사무소 정보가 들어 있어요." : "과장 표현·다른 전화번호·개인정보가 보이지 않아요."; g.appendChild(p); }
     resultArea.appendChild(g);
     const box = document.createElement("div");
-    box.innerHTML = `<p style="color:${GOLD};font-size:12px;font-weight:600;margin:0 0 6px;">${label}</p>
-      <div class="result-box">${state.resultText.replace(/</g,"&lt;")}</div>`;
+    const lb = document.createElement("p");
+    lb.style.cssText = "color:" + GOLD + ";font-size:12px;font-weight:600;margin:0 0 6px;";
+    lb.textContent = label + (state.provider ? " · " + state.provider + "로 작성" : "");
+    const rb = document.createElement("div");
+    rb.className = "result-box";
+    rb.textContent = out;
+    box.appendChild(lb); box.appendChild(rb);
     resultArea.appendChild(box);
     if (!state.genLoading) {
-      const saveBtn = document.createElement("button");
-      saveBtn.className = "ghost-btn";
-      saveBtn.style.marginTop = "4px";
-      saveBtn.textContent = "칸반보드에 저장";
-      saveBtn.onclick = saveToBoard;
-      resultArea.appendChild(saveBtn);
+      const nb = document.createElement("button");
+      nb.className = "gen-btn";
+      nb.style.marginBottom = "8px";
+      nb.textContent = keys.length > 1 ? "📦 진행표에 저장 — 채널 " + keys.length + "개 한 번에 (썸네일·검수로)" : "📦 진행표에 저장 (썸네일·검수로)";
+      nb.title = "노션 하이탑 진행표에 1줄로 저장해요. 큐가 썸네일을 만들고, 아침 검수 뒤 AI 드림팀 승인 화면에 올라와요.";
+      nb.onclick = () => saveToNotion(nb);
+      resultArea.appendChild(nb);
       const copyBtn = document.createElement("button");
       copyBtn.className = "ghost-btn";
-      copyBtn.textContent = "복사";
-      copyBtn.onclick = () => copyText(state.resultText, copyBtn);
+      copyBtn.textContent = label + " 복사";
+      copyBtn.onclick = () => copyText(out, copyBtn);
       resultArea.appendChild(copyBtn);
-      if (state.selectedChannel === "youtube") {
+      if (key === "youtube") {
         const shortsBtn = document.createElement("button");
         shortsBtn.className = "ghost-btn";
         shortsBtn.style.cssText = "background:#0B2A6B;color:#fff;border-color:#0B2A6B;";
         shortsBtn.textContent = "🎬 쇼츠로 보내기 (대본 자동 정리)";
         shortsBtn.title = "TTS 대본만 골라 한 줄 = 한 컷으로 나눠서 쇼츠 탭의 정보 영상에 넣어요";
-        shortsBtn.onclick = () => sendToShorts(shortsBtn);
+        shortsBtn.onclick = () => sendToShorts(shortsBtn, out);
         resultArea.appendChild(shortsBtn);
       }
+      const saveBtn = document.createElement("button");
+      saveBtn.className = "link-btn";
+      saveBtn.textContent = "예전 칸반보드에 저장";
+      saveBtn.onclick = () => saveToBoard(key, out);
+      resultArea.appendChild(saveBtn);
+      if (state.notionMsg) { const m = document.createElement("p"); m.className = state.notionErr ? "error-text" : "law-note"; m.textContent = state.notionMsg; resultArea.appendChild(m); }
     }
   }
 
@@ -578,9 +696,9 @@ function render() {
 }
 
 // AI 글쓰기 결과(유튜브 대본)를 쇼츠 탭으로 넘긴다. 같은 사이트라 localStorage로 전달하고, 제작실의 쇼츠 탭을 연다.
-function sendToShorts(btn) {
-  try { localStorage.setItem("hitopShortsImport", JSON.stringify({ text: state.resultText, ts: Date.now() })); }
-  catch (e) { copyText(state.resultText, btn); return; }
+function sendToShorts(btn, text) {
+  try { localStorage.setItem("hitopShortsImport", JSON.stringify({ text, ts: Date.now() })); }
+  catch (e) { copyText(text, btn); return; }
   let moved = false;
   try {
     const tab = window.parent && window.parent !== window ? window.parent.document.querySelector('[data-tab="shorts"]') : null;
@@ -677,16 +795,17 @@ async function pickNews(i) {
   state.newsDetailLoading = false; render();
 }
 
-async function runGenerate() {
-  const material = currentMaterial();
-  if (!material.trim() || state.genLoading) return;
-  state.genLoading = true; state.resultText = ""; state.resultError = ""; render();
+const LISTING_NOTE = "아래는 매물 정보입니다. 이 매물을 홍보하는 글로 작성하세요. 자료에 있는 소재지·면적·가격·종류·거래형태·총 층수·사용승인일·방향·방 수·욕실 수·입주가능일·주차·관리비는 빠짐없이, 자료 그대로 정확히 쓰세요(블로그·카페는 본문 안에 '매물 정보' 묶음으로). 자료에 없는 항목·수치는 절대 지어내지 마세요. 수익 보장·무조건·대박 같은 과장 표현은 쓰지 마세요. 고객 이름·전화번호는 쓰지 마세요. 사무소 등록번호 등 사무소 정보는 프로그램이 따로 붙이니 쓰지 마세요.";
+const BLOG_TAIL = "위 틀(제목, 본문, 현장 경험 자리, 출처, 면책 문구, 연락처, 태그, 이미지 설명)을 하나도 빼지 말고 그대로 출력하세요. 마크다운 기호는 쓰지 마세요.";
+const OTHER_TAIL = "본문만 출력하세요 (제목 별도 표시 없이).";
+const PROVIDER_NAME = { gemini: "제미나이", openai: "GPT", anthropic: "클로드" };
+function buildPrompt(channel, material) {
   const modeNote = state.materialMode === "news"
     ? "아래는 실제 뉴스 자료입니다. 그대로 베끼지 말고, 하이탑부동산 시각에서 손님에게 도움이 되는 내용으로 재구성·재작성하세요."
     : state.materialMode === "listing"
-    ? "아래는 매물 정보입니다. 이 매물을 홍보하는 글로 작성하세요. 자료에 있는 소재지·면적·가격·종류·거래형태·총 층수·사용승인일·방향·방 수·욕실 수·입주가능일·주차·관리비는 빠짐없이, 자료 그대로 정확히 쓰세요(블로그·카페는 본문 안에 '매물 정보' 묶음으로). 자료에 없는 항목·수치는 절대 지어내지 마세요. 수익 보장·무조건·대박 같은 과장 표현은 쓰지 마세요. 고객 이름·전화번호는 쓰지 마세요. 사무소 등록번호 등 사무소 정보는 프로그램이 따로 붙이니 쓰지 마세요."
+    ? LISTING_NOTE
     : "아래는 참고 자료입니다. 핵심만 뽑아 하이탑부동산 톤으로 재편집하세요.";
-  const prompt = `${REWRITE_STYLE[state.selectedChannel]}
+  return `${REWRITE_STYLE[channel]}
 
 ${modeNote}
 
@@ -694,31 +813,47 @@ ${modeNote}
 ${material}
 
 ${state.reinforce ? "가능하면 관련 법령이나 공식 통계를 근거로 덧붙여 신뢰도를 높이세요. 확실하지 않은 수치는 지어내지 마세요." : ""}
-${state.selectedChannel === "blog" ? "위 틀(제목, 본문, 현장 경험 자리, 출처, 면책 문구, 연락처, 태그, 이미지 설명)을 하나도 빼지 말고 그대로 출력하세요. 마크다운 기호는 쓰지 마세요." : "본문만 출력하세요 (제목 별도 표시 없이)."}`;
-  try {
-    const out = await callClaude(prompt, state.reinforce);
-    state.resultText = state.materialMode === "listing" ? withAdBlock(out) : out;
-  } catch (e) {
-    state.resultError = e.message;
-  }
+${channel === "blog" ? BLOG_TAIL : OTHER_TAIL}`;
+}
+async function runGenerate() {
+  const material = currentMaterial();
+  if (!material.trim() || state.genLoading) return;
+  const chans = state.selectedChannel === "all" ? CHANNELS.map(c => c.key) : [state.selectedChannel];
+  state.genLoading = true; state.results = {}; state.resultText = ""; state.resultError = ""; state.provider = ""; state.notionMsg = ""; render();
+  const fails = [];
+  await Promise.all(chans.map(async (ch) => {
+    try {
+      const r = await callClaudeFull(buildPrompt(ch, material), state.reinforce);
+      state.results[ch] = state.materialMode === "listing" ? withAdBlock(r.text) : r.text;
+      if (r.provider) state.provider = PROVIDER_NAME[r.provider] || r.provider;
+    } catch (e) { fails.push(CHANNELS.find(c => c.key === ch).label + ": " + e.message); }
+  }));
+  // 채널 순서대로 정리
+  const ordered = {};
+  CHANNELS.forEach(c => { if (state.results[c.key]) ordered[c.key] = state.results[c.key]; });
+  state.results = ordered;
+  state.resultTab = Object.keys(ordered)[0] || "blog";
+  state.resultText = ordered[state.resultTab] || "";
+  if (fails.length) state.resultError = fails.join(" / ");
   state.genLoading = false; render();
 }
 
-async function saveToBoard() {
+async function saveToBoard(key, text) {
+  key = key || state.selectedChannel; text = text || state.resultText;
   const material = currentMaterial();
-  const title = extractTitle(state.selectedChannel === "blog" && /제목\s*[:：]/.test(state.resultText) ? state.resultText : material);
+  const title = extractTitle(key === "blog" && /제목\s*[:：]/.test(text) ? text : material);
   const modeLabel = MATERIAL_MODES.find(m => m.key === state.materialMode).label;
   const newCard = {
     title: title || "제목 없음",
     category: modeLabel,
-    channel: CHANNELS.find(c => c.key === state.selectedChannel).label,
-    draft: state.resultText,
+    channel: CHANNELS.find(c => c.key === key).label,
+    draft: text,
     status: "기획중",
   };
   try {
     const rows = await sbFetch("/rest/v1/content_items", "POST", newCard, { Prefer: "return=representation" });
     state.cards = [rows[0], ...state.cards];
-    state.resultText = "";
+    state.notionMsg = "예전 칸반보드에 저장했어요."; state.notionErr = false;
   } catch (e) {
     state.cardsError = "저장하지 못했어요: " + e.message;
   }

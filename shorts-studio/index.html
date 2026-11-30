@@ -253,7 +253,8 @@ header{padding:8px 20px!important}
     </div>
     <div class="card">
       <h2><span class="num"></span>음성 올리기</h2>
-      <button class="wide btn-gold" id="btnVoice">📂 음성 파일 올리기</button>
+      <div id="autoVoiceRow" style="display:grid;grid-template-columns:1fr 84px;gap:6px;margin:8px 0"><button class="btn-gold" id="btnAutoVoice" type="button" style="width:100%;white-space:nowrap;margin:0" title="컷 대본 한 줄마다 AI가 읽은 음성을 만들어 바로 붙여요">🤖 자동 음성 만들기</button><select id="autoVoiceSel" aria-label="목소리" style="width:100%;margin:0"><option value="female">여성</option><option value="male">남성</option></select></div>
+      <button class="wide" id="btnVoice">📂 음성 파일 올리기</button>
       <input type="file" id="voiceFile" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.webm" multiple style="display:none">
       <div class="hint">• 파일 <b>하나</b>(전체 대본)를 올리면 쉬는 곳에서 자동으로 문장을 나눠요.<br>• 문장별 파일 <b>여러 개</b>를 한 번에 선택하면 이름 순서대로 붙여요. (가장 정확해요)</div>
       <div id="voiceInfo" class="small" style="margin-top:8px"></div>
@@ -1333,8 +1334,12 @@ function splitVoice(){
   V.peaks=null;
 }
 $('btnVoice').onclick=()=>$('voiceFile').click();
+$('btnAutoVoice').onclick=autoVoice;
 $('voiceFile').onchange=async e=>{
   const files=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}));e.target.value='';
+  await loadVoiceFiles(files);
+};
+async function loadVoiceFiles(files){
   if(!files.length)return;
   if(!cuts.length){setStatus('먼저 왼쪽에 대본을 입력해주세요');return}
   setStatus('🎧 음성 파일을 읽는 중...');
@@ -1349,7 +1354,38 @@ $('voiceFile').onchange=async e=>{
     TLc=null;checkVoice();drawWave();renderCutList();draw();updateUI();
     if(voiceOK())setStatus(V.mode==='single'?(V.auto?'음성을 문장 '+cuts.length+'개로 나눴어요 ✔ 파형의 노란 선이 맞는지 확인하세요':'쉬는 구간을 못 찾아 글자 수로 나눴어요. 파형의 노란 선을 끌어 맞춰주세요'):'문장별 파일 '+files.length+'개를 붙였어요 ✔',true);
   }catch(err){setStatus('음성 파일을 읽지 못했어요. mp3/wav 파일인지 확인해주세요')}
-};
+}
+/* ===== 🤖 자동 음성: 컷 대본 한 줄마다 AI 음성 파일을 만들어 '문장별 파일'로 바로 붙임 (shorts-tts 함수) ===== */
+const SB_URL='https://xaxbkdnrzsghsabkdvzj.supabase.co',SB_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhheGJrZG5yenNnaHNhYmtkdnpqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQwNjc5NTIsImV4cCI6MjA4OTY0Mzk1Mn0.l27ZYQHLt48p7EQrZ8gbAOmJHvCfIur84CtgoWlA8Wg',SB_SESSION='sb-xaxbkdnrzsghsabkdvzj-auth-token';
+async function sbToken(){
+  let s=null;try{s=JSON.parse(localStorage.getItem(SB_SESSION)||'null')}catch(e){}
+  if(!s||!s.access_token)return null;
+  if(s.expires_at&&s.expires_at*1000<Date.now()+60000&&s.refresh_token){
+    try{const r=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SB_ANON,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});
+      if(r.ok){const n=await r.json();localStorage.setItem(SB_SESSION,JSON.stringify(Object.assign({},s,n)));return n.access_token}}catch(e){}
+  }
+  return s.access_token;
+}
+async function autoVoice(){
+  const lines=cuts.map(c=>(c.narr||'').trim());
+  if(!cuts.length||lines.some(x=>!x)){setStatus('컷마다 대본 문장이 있어야 해요. 왼쪽 대본을 먼저 채워주세요');return}
+  const btn=$('btnAutoVoice');btn.disabled=true;const o=btn.textContent;btn.textContent='🤖 음성 만드는 중... ('+lines.length+'문장)';
+  setStatus('AI가 문장 '+lines.length+'개를 읽는 중이에요. 30초~1분 걸려요');
+  try{
+    const tk=await sbToken();if(!tk){setStatus('로그인 정보가 없어요. 업무센터에 로그인한 뒤 다시 눌러주세요');return}
+    const res=await fetch(SB_URL+'/functions/v1/shorts-tts',{method:'POST',headers:{apikey:SB_ANON,Authorization:'Bearer '+tk,'Content-Type':'application/json'},
+      body:JSON.stringify({lines,voice:$('autoVoiceSel').value})});
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok||j.error){setStatus('자동 음성 실패: '+(j.error||('오류 '+res.status)));return}
+    if(j.failed&&j.failed.length){setStatus('문장 '+j.failed.map(i=>i+1).join(', ')+'번 음성을 못 만들었어요. 다시 눌러주세요');return}
+    const files=j.clips.map(c=>{const bin=atob(c.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+      const ext=/mpeg|mp3/.test(c.mime)?'mp3':'wav';return new File([u],String(c.i+1).padStart(2,'0')+'.'+ext,{type:c.mime})});
+    if(files.length===1){setStatus('문장이 하나뿐이에요. 대본을 두 줄 이상 써주세요');return}
+    await loadVoiceFiles(files);
+    V.name='🤖 자동 음성 '+files.length+'문장 ('+(j.provider==='openai'?'GPT':'제미나이')+')';checkVoice();
+  }catch(e){setStatus('자동 음성을 만들지 못했어요: '+e.message)}
+  finally{btn.disabled=false;btn.textContent=o}
+}
 $('btnResplit').onclick=()=>{
   if(V.mode==='multi'){setStatus('문장별 파일은 자동 나누기를 쓰지 않아요. 파일을 다시 올려주세요');return}
   splitVoice();TLc=null;checkVoice();drawWave();renderCutList();draw();updateUI();setStatus('다시 나눴어요 ✔',true);
@@ -2273,6 +2309,7 @@ draw();
   /* 사진 · 음성 버튼 한 줄 */
   var ph=$('btnPhoto'),vo=$('btnVoice');
   if(ph&&vo){var r2=document.createElement('div');r2.className='btn-row';ph.before(r2);r2.appendChild(ph);r2.appendChild(vo);ph.textContent='📷 사진 추가';vo.textContent='📂 음성 파일 올리기';}
+  var avr=$('autoVoiceRow');if(avr&&ph&&ph.parentNode){ph.parentNode.after(avr)}
   /* 유튜브 · 인스타 글 버튼 한 줄 */
   setTimeout(function(){var yt=$('btnYT'),ig=$('btnIG');if(yt&&ig&&!yt.parentNode.classList.contains('out-row')){var r3=document.createElement('div');r3.className='out-row';yt.before(r3);r3.appendChild(yt);r3.appendChild(ig);yt.textContent='📤 유튜브 글 만들기';ig.textContent='📸 인스타 글 만들기';}},0);
 })();
