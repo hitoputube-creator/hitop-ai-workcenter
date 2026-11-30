@@ -734,6 +734,7 @@ async function sendShorts(id,btn){
 
 // ===== 오늘 소장님 할 일: 순서대로, 누르면 바로 처리 =====
 const TODO_OPEN=new Set();
+if(location.hash==="#todo"){TODO_OPEN.add("cand");setTimeout(()=>{try{document.getElementById("todo").scrollIntoView({block:"start"})}catch(e){}},400)}
 function renderTodo(all){
   const today=todayKST();
   const steps=[];

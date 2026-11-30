@@ -95,6 +95,13 @@
   .law-chip.miss { background:#fff4f2; border-color:#f5c6bd; color:#b42318; }
   .law-note { font-size:11.5px; color:var(--mute); line-height:1.5; margin:4px 0 0; }
   .law-note.warn { color:#b42318; }
+  .next-card { background:#f4fbf6; border:1px solid #bfe5cd; border-radius:12px; padding:14px; margin:0 0 12px; }
+  .next-card h4 { margin:0 0 6px; font-size:14px; color:#1d7a46; }
+  .next-card ol { margin:6px 0 12px; padding-left:20px; font-size:12.5px; line-height:1.75; color:var(--ink); }
+  .next-card ol li.now { font-weight:700; }
+  .next-card a.go { display:block; text-align:center; text-decoration:none; background:#1d7a46; color:#fff; border-radius:8px; padding:11px; font-size:13px; font-weight:700; margin-bottom:8px; }
+  .choice { font-size:11.5px; color:var(--mute); line-height:1.55; margin:8px 0 6px; padding:8px 10px; background:var(--soft); border-radius:8px; }
+  .choice b { color:var(--ink); }
   .res-tabs { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; }
   .res-tab { cursor:pointer; border-radius:8px; padding:6px 11px; font-size:12px; font-weight:700; background:#fff; border:1px solid var(--line); color:var(--mute); font-family:inherit; }
   .res-tab.active { background:var(--navy); border-color:var(--navy); color:#fff; }
@@ -135,12 +142,15 @@
           <div class="mode-row" id="modeRow"></div>
           <div id="materialInputArea" style="margin-bottom:16px;"></div>
 
+          <div id="nextArea" hidden></div>
+          <div id="genArea">
           <p class="label-sm">채널 선택</p>
           <div class="channel-row" id="channelRow"></div>
 
           <p class="law-note" style="margin:0 0 14px;color:var(--ink);">🔍 <b>항상 딥리서치</b> — 글 쓰기 전에 여러 번 검색해서 <b>사실 정리표</b>를 먼저 만들고, 정리표에 있는 사실만으로 써요. (2~3분 걸려요)</p>
 
           <button class="gen-btn" id="genBtn">생성 실행</button>
+          </div>
         </div>
 
         <div class="result-panel">
@@ -349,6 +359,7 @@ let state = {
   resultText: "",
   results: {},
   research: "",
+  candDone: null,
   genPhase: "",
   resultTab: "blog",
   provider: "",
@@ -443,7 +454,9 @@ async function addCandidate(btn) {
   const url = (String(d.source).match(/https:\/\/\S+/) || [""])[0].replace(/[),.]+$/, "");
   try {
     await dreamteam({ action: "candidate", title: d.title, summary: d.summary, source: d.source, sourceUrl: url, 분류: guessCategory(d.title + " " + d.summary, d.kind) });
-    btn.textContent = "✅ 후보로 올렸어요 (AI 드림팀 후보 목록)";
+    state.candDone = { title: d.title };
+    render();
+    try { document.getElementById("nextArea").scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {}
   } catch (e) {
     btn.disabled = false;
     btn.textContent = "💡 후보로 올리기 — 다시 시도";
@@ -496,7 +509,7 @@ function render() {
     const btn = document.createElement("button");
     btn.className = "mode-btn" + (state.materialMode === m.key ? " active" : "");
     btn.textContent = m.label;
-    btn.onclick = () => { state.materialMode = m.key; render(); };
+    btn.onclick = () => { state.materialMode = m.key; state.candDone = null; render(); };
     modeRow.appendChild(btn);
   });
 
@@ -577,18 +590,24 @@ function render() {
         + '<p class="nc-label">요약</p><p class="nc-sum">' + esc(d.summary) + '</p>'
         + '<p class="nc-label">출처</p><p class="nc-src">' + esc(d.source) + '</p>';
       area.appendChild(card);
+      if (!state.candDone) {
+        const ch = document.createElement("p");
+        ch.className = "choice";
+        ch.innerHTML = "둘 중 <b>하나만</b> 하세요<br>① <b>💡 후보로 올리기</b> — AI 팀이 다음 아침부터 만들어요 (소장님은 나중에 승인만)<br>② 아래 <b>채널 선택 → 생성 실행</b> — 지금 바로 글을 만들어요";
+        area.appendChild(ch);
+      }
       const cand = document.createElement("button");
       cand.type = "button";
       cand.className = "ghost-btn";
       cand.textContent = "💡 후보로 올리기 (나중에 AI 팀이 만들게)";
       cand.title = "노션 하이탑 진행표에 요약·출처를 붙인 '후보'로 올려요. 소장님이 '선택'하면 다음 날 릴레이가 시작돼요.";
       cand.onclick = () => addCandidate(cand);
-      area.appendChild(cand);
+      if (!state.candDone) area.appendChild(cand);
       const back = document.createElement("button");
       back.type = "button";
       back.className = "link-btn";
       back.textContent = "다른 소식 고르기";
-      back.onclick = () => { state.newsDetail = null; state.newsMaterial = ""; state.newsPick = -1; render(); };
+      back.onclick = () => { state.newsDetail = null; state.newsMaterial = ""; state.newsPick = -1; state.candDone = null; render(); };
       area.appendChild(back);
     }
   } else if (state.materialMode === "listing") {
@@ -607,6 +626,23 @@ function render() {
     area.appendChild(ta);
   }
 
+  // 후보로 올렸으면 '지금 만들기' 부분은 숨기고 다음 할 일을 보여 줌 (헷갈리지 않게)
+  const nextArea = document.getElementById("nextArea"), genArea = document.getElementById("genArea");
+  if (state.candDone && state.materialMode === "news") {
+    genArea.hidden = true; nextArea.hidden = false;
+    nextArea.innerHTML = "";
+    const c = document.createElement("div"); c.className = "next-card";
+    const h = document.createElement("h4"); h.textContent = "✅ 후보로 올렸어요: “" + state.candDone.title + "”"; c.appendChild(h);
+    const p = document.createElement("p"); p.className = "law-note"; p.style.color = "var(--ink)"; p.textContent = "이제 여기서는 할 일이 없어요. 다음 순서는 이래요:"; c.appendChild(p);
+    const ol = document.createElement("ol");
+    [["now", "AI 드림팀 ‘오늘 할 일’ ① 소재 고르기에서 [만들기] 누르기 ← 지금 할 일"], ["", "다음 아침 07:52 — AI 팀 릴레이 자동 시작 (기획 → 딥리서치 글쓰기 → 썸네일)"], ["", "그다음 아침 — ② 승인하기에 올라오면 읽고 [승인]"], ["", "발행일에 — ③ 오늘 올리기에서 복사해 올리고 [올렸어요]"]].forEach(([cls, t]) => { const li = document.createElement("li"); if (cls) li.className = cls; li.textContent = t; ol.appendChild(li); });
+    c.appendChild(ol);
+    const a = document.createElement("a"); a.className = "go"; a.href = "https://hitoputube-creator.github.io/hitop-ai-workcenter/ai-dreamteam.html#todo"; a.target = "_top"; a.textContent = "👉 AI 드림팀 ‘오늘 할 일’로 가기"; c.appendChild(a);
+    const again = document.createElement("button"); again.type = "button"; again.className = "link-btn"; again.textContent = "다른 소식 하나 더 고르기";
+    again.onclick = () => { state.candDone = null; state.newsDetail = null; state.newsMaterial = ""; state.newsPick = -1; render(); };
+    c.appendChild(again);
+    nextArea.appendChild(c);
+  } else { genArea.hidden = false; nextArea.hidden = true; nextArea.innerHTML = ""; }
   const chRow = document.getElementById("channelRow");
   chRow.innerHTML = "";
   CHANNELS.concat([ALL_CHANNEL]).forEach(c => {
@@ -788,6 +824,7 @@ ${scope}
 async function pickNews(i) {
   const n = state.newsCandidates[i];
   if (!n || state.newsDetailLoading) return;
+  state.candDone = null;
   state.newsPick = i; state.newsDetailLoading = true; state.newsError = ""; render();
   try {
     const text = await callClaude(`아래 기사에 대해 웹검색으로 내용을 확인하고 정리해 주세요.
