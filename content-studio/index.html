@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>하이탑 콘텐츠 스튜디오</title>
+<script src="../office-profiles.js?v=20261130"></script>
 <script>
 // 관리자 페이지 동기 가드 — index.html의 admin-guard.js와 동일한 로직이지만,
 // 이 페이지는 site root보다 한 단계 아래(content-studio/)에 있어 login.html
@@ -88,6 +89,17 @@
   .news-card .nc-sum { color:var(--ink); font-size:12.5px; line-height:1.7; margin:0 0 11px; white-space:pre-wrap; }
   .news-card .nc-src { color:var(--mute); font-size:11px; margin:0; word-break:break-all; }
   .link-btn { background:none; border:none; color:var(--navy); font-size:11.5px; cursor:pointer; padding:2px 0; font-family:inherit; text-decoration:underline; }
+  .law-list { display:flex; flex-wrap:wrap; gap:5px; margin:8px 0 4px; }
+  .law-chip { font-size:11px; font-weight:600; padding:3px 8px; border-radius:20px; border:1px solid var(--line); background:#fff; color:var(--mute); }
+  .law-chip.ok { background:#eaf7ef; border-color:#bfe5cd; color:#1d7a46; }
+  .law-chip.miss { background:#fff4f2; border-color:#f5c6bd; color:#b42318; }
+  .law-note { font-size:11.5px; color:var(--mute); line-height:1.5; margin:4px 0 0; }
+  .law-note.warn { color:#b42318; }
+  .guard { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:0 0 12px; }
+  .guard h4 { margin:0 0 6px; font-size:12.5px; color:var(--ink); }
+  .guard.ok { border-color:#bfe5cd; background:#f4fbf6; }
+  .guard.warn { border-color:#f5c6bd; background:#fff8f6; }
+  .guard ul { margin:0; padding-left:18px; font-size:12px; line-height:1.7; color:var(--ink); }
 </style>
 </head>
 <body>
@@ -213,6 +225,91 @@ const REWRITE_STYLE = {
   threads: `스레드(Threads)용 짧은 글. 300~400자, 캐주얼하고 솔직한 톤, 첫 문장이 후킹. 해시태그 3~5개로 마무리.`,
   youtube: `유튜브 쇼츠 대본 (50~60초). 첫 줄에 "[제목 후보]"라고 쓰고 같은 줄에 영상 제목 3개를 " / "로 구분해 쓰세요(각 15자 안팎, 첫 번째가 가장 좋은 제목, 영상 화면 맨 위에 고정으로 들어갑니다). 다음 줄에 "[TTS 대본]"이라고 쓰고, 그 아래에는 소리 내어 읽을 문장만 쓰세요. TTS 대본은 한 줄에 한 문장, 한 줄 25자 안팎(최대 35자), 10~16줄, 빈 줄 없이 씁니다. 한 줄이 영상 한 컷이 됩니다. 첫 줄은 시선을 끄는 한 문장, 마지막 줄은 "상담은 하이탑부동산, 031-949-8969"로 끝내세요. 마크다운 기호, 괄호 속 연출 지시(배경음·화면 등)는 쓰지 마세요.`,
 };
+// ===== 사무실 프로필 (office-profiles.js) — 상호·전화가 글마다 섞이지 않게 한 곳에서 =====
+const OFC = (window.HITOP_OFFICE && HITOP_OFFICE.current) || { key:"hitop", name:"하이탑부동산공인중개사사무소", short:"하이탑부동산", phone:"031-949-8969", rep:"주현희", addr:"경기도 파주시 책향기로 830, 1층", reg:"41480-2016-00026" };
+const SPOKEN_TEL = (t) => String(t || "").split("-").map(g => g.split("").map(d => "공일이삼사오육칠팔구"[+d] || "").join("")).filter(Boolean).join(" ");
+Object.keys(REWRITE_STYLE).forEach(k => {
+  REWRITE_STYLE[k] = REWRITE_STYLE[k].split("031-949-8969").join(OFC.phone).split("공삼일 구사구 팔구육구").join(SPOKEN_TEL(OFC.phone)).split("하이탑부동산").join(OFC.short);
+});
+
+// ===== 법규 지킴이 =====
+// 공인중개사법 제18조의2 · 시행령 제17조의2: 매물(중개대상물) 표시·광고에는
+//  ① 중개사무소 명칭·소재지·연락처·등록번호, 개업공인중개사 성명
+//  ② 소재지·면적·가격·종류·거래형태 + (건축물이면) 총 층수·사용승인일·방향·방 수·욕실 수·입주가능일·주차대수·관리비
+const AD_BLOCK = () => ["[중개사무소 정보]", OFC.name, "소재지: " + OFC.addr, "대표 공인중개사: " + OFC.rep, "중개사무소 등록번호: " + OFC.reg, "전화: " + OFC.phone].join("\n");
+const LISTING_ITEMS = [
+  { k: "소재지", re: /(파주|운정|동패|야당|와동|목동|교하|금촌|문산|[가-힣]+(시|군|구|동|읍|면|리|로|길)\b|\d+-\d+번지|번지)/ },
+  { k: "면적", re: /(\d+(\.\d+)?\s*(㎡|m2|m²|평|제곱미터))|전용|공급면적|대지면적|연면적/ },
+  { k: "가격", re: /(\d[\d,.]*\s*(억|만\s*원|만원|천만|원))|보증금|매매가|월세\s*\d|\d+\s*\/\s*\d+/ },
+  { k: "종류", re: /아파트|오피스텔|상가|사무실|공장|창고|토지|임야|대지|빌라|다세대|주택|단독|전원주택|지식산업센터|건물|점포|원룸|투룸/ },
+  { k: "거래형태", re: /매매|전세|월세|임대|분양권|교환|반전세/ },
+];
+const BUILDING_ITEMS = [
+  { k: "총 층수", re: /(총\s*\d+\s*층|\d+\s*층\s*중|\d+\s*\/\s*\d+\s*층|지하\s*\d+\s*층|지상\s*\d+\s*층|총층|\d+층\s*건물)/ },
+  { k: "사용승인일", re: /사용\s*승인|준공|사용검사|입주\s*\d{4}|\d{4}\s*년\s*(준공|식|건축)|연식|\d{4}\s*년식/ },
+  { k: "방향", re: /(남|북|동|서|남동|남서|북동|북서)\s*향/ },
+  { k: "방 수", re: /방\s*\d|\d\s*룸|원룸|투룸|쓰리룸|방\s*(한|두|세|네)\s*개/ },
+  { k: "욕실 수", re: /욕실\s*\d|화장실\s*\d|욕실\s*(한|두)|화장실\s*(한|두)|공용\s*화장실|화장실\s*(있|별도|내부)/ },
+  { k: "입주가능일", re: /입주\s*(가능|일|협의|즉시)|즉시\s*입주|협의\s*입주|\d+\s*월\s*(입주|이후)/ },
+  { k: "주차", re: /주차/ },
+  { k: "관리비", re: /관리비/ },
+];
+function listingCheck(text) {
+  const t = String(text || "");
+  const land = /토지|임야|대지|농지|전답|[^가-힣](전|답)\s*\d/.test(t) && !/건물|아파트|오피스텔|상가|공장|창고|주택|빌라|사무실|점포|지식산업센터/.test(t);
+  const items = LISTING_ITEMS.concat(land ? [] : BUILDING_ITEMS);
+  const res = items.map(x => ({ k: x.k, ok: x.re.test(t) }));
+  return { land, res, miss: res.filter(x => !x.ok).map(x => x.k) };
+}
+const HYPE = [
+  [/확정\s*수익|수익\s*(을\s*)?보장|원금\s*보장|손실\s*없/, "수익·원금 보장 표현"],
+  [/무조건|100\s*%|백\s*프로|반드시\s*(오|상승)|틀림없이/, "단정 표현(무조건·100%)"],
+  [/대박|로또|떼돈|폭등\s*예정|최고\s*수익/, "과장 표현(대박·로또 등)"],
+  [/최저가|최고가\s*보장|업계\s*최초|유일한\s*매물/, "근거 없는 최상급 표현"],
+];
+function lawCheck(out, material, mode) {
+  const t = String(out || "");
+  const warns = [];
+  HYPE.forEach(([re, label]) => { const m = t.match(re); if (m) warns.push(label + ": “" + m[0] + "” — 표시·광고 규정상 위험해요. 빼거나 근거를 붙이세요."); });
+  const mine = [OFC.phone, "031-944-1108", "031-943-8050"].map(x => x.replace(/\D/g, ""));
+  const phones = (t.match(/0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}/g) || []).filter(p => !mine.includes(p.replace(/\D/g, "")));
+  if (phones.length) warns.push("사무소 번호가 아닌 전화번호가 있어요: " + [...new Set(phones)].join(", ") + " — 고객 번호라면 반드시 지우세요.");
+  if (/[가-힣]{2,4}\s*(고객|손님)님?|매도인\s*[가-힣]{2,3}|임대인\s*[가-힣]{2,3}\s*(씨|님)/.test(t)) warns.push("고객·거래 당사자 이름처럼 보이는 부분이 있어요. 개인정보는 쓰지 마세요.");
+  if (/\d{6}\s*-\s*[1-4]\d{6}/.test(t)) warns.push("주민등록번호 형식이 있어요. 즉시 지우세요.");
+  let miss = [];
+  if (mode === "listing") {
+    miss = listingCheck(material).miss;
+    if (miss.length) warns.push("매물 필수 표시 항목이 자료에 없어요: " + miss.join(", ") + " — 매물 정보에 넣고 다시 만들거나 글에 직접 채우세요.");
+    if (!t.includes(OFC.reg)) warns.push("중개사무소 등록번호가 글에 없어요.");
+  }
+  return warns;
+}
+function withAdBlock(out) {
+  if (!out || out.includes(OFC.reg)) return out;
+  const block = AD_BLOCK();
+  const m = out.match(/\n(태그\s*[:：])/);
+  if (m) return out.slice(0, m.index) + "\n\n" + block + "\n" + out.slice(m.index);
+  return out.trimEnd() + "\n\n" + block;
+}
+function renderListingChecklist(box, text) {
+  const c = listingCheck(text);
+  box.innerHTML = "";
+  const head = document.createElement("p");
+  head.className = "law-note";
+  head.textContent = "🛡 매물 광고 필수 항목" + (c.land ? " (토지 기준)" : "") + " — 공인중개사법 제18조의2";
+  box.appendChild(head);
+  const list = document.createElement("div");
+  list.className = "law-list";
+  c.res.forEach(x => { const s = document.createElement("span"); s.className = "law-chip " + (x.ok ? "ok" : "miss"); s.textContent = (x.ok ? "✓ " : "✗ ") + x.k; list.appendChild(s); });
+  box.appendChild(list);
+  const note = document.createElement("p");
+  note.className = "law-note" + (c.miss.length && String(text || "").trim() ? " warn" : "");
+  note.textContent = !String(text || "").trim() ? "매물 정보를 쓰면 빠진 항목을 바로 알려 드려요. 사무소 정보(명칭·소재지·등록번호·대표·전화)는 글 끝에 자동으로 붙어요."
+    : c.miss.length ? "빠진 항목 " + c.miss.length + "개: " + c.miss.join(", ") + ". 해당 없으면 '주차 없음'처럼 적어 주세요."
+    : "필수 항목이 다 들어 있어요. 사무소 정보는 글 끝에 자동으로 붙어요.";
+  box.appendChild(note);
+}
+
 
 let state = {
   tab: "studio",
@@ -394,13 +491,17 @@ function render() {
     }
   } else if (state.materialMode === "listing") {
     const ta = document.createElement("textarea");
-    ta.rows = 7; ta.placeholder = "매물 정보를 입력하세요 (주소, 면적, 가격, 특징 등)"; ta.value = state.listingText;
-    ta.oninput = (e) => { state.listingText = e.target.value; };
+    ta.rows = 7; ta.placeholder = "매물 정보를 입력하세요\n예) 운정 ○○프라자 1층 상가 / 전용 33㎡ / 월세 보증금 3000 월 150 / 총 8층 중 1층 / 2019년 사용승인 / 남향 / 화장실 내부 / 즉시 입주 / 주차 2대 / 관리비 30만원";
+    ta.value = state.listingText;
+    const chk = document.createElement("div");
+    ta.oninput = (e) => { state.listingText = e.target.value; renderListingChecklist(chk, state.listingText); syncGenBtn(); };
     area.appendChild(ta);
+    renderListingChecklist(chk, state.listingText);
+    area.appendChild(chk);
   } else {
     const ta = document.createElement("textarea");
     ta.rows = 7; ta.placeholder = "텍스트를 붙여넣거나 URL을 입력하세요"; ta.value = state.externalText;
-    ta.oninput = (e) => { state.externalText = e.target.value; };
+    ta.oninput = (e) => { state.externalText = e.target.value; syncGenBtn(); };
     area.appendChild(ta);
   }
 
@@ -436,6 +537,15 @@ function render() {
   }
   if (state.resultText) {
     const label = CHANNELS.find(c => c.key === state.selectedChannel).label;
+    const warns = lawCheck(state.resultText, currentMaterial(), state.materialMode);
+    const g = document.createElement("div");
+    g.className = "guard " + (warns.length ? "warn" : "ok");
+    const gh = document.createElement("h4");
+    gh.textContent = warns.length ? "🛡 법규 지킴이 — 확인할 것 " + warns.length + "개" : "🛡 법규 지킴이 — 문제 없어요";
+    g.appendChild(gh);
+    if (warns.length) { const ul = document.createElement("ul"); warns.forEach(w => { const li = document.createElement("li"); li.textContent = w; ul.appendChild(li); }); g.appendChild(ul); }
+    else { const p = document.createElement("p"); p.className = "law-note"; p.textContent = state.materialMode === "listing" ? "과장 표현·다른 전화번호·개인정보가 없고, 필수 항목과 사무소 정보가 들어 있어요." : "과장 표현·다른 전화번호·개인정보가 보이지 않아요."; g.appendChild(p); }
+    resultArea.appendChild(g);
     const box = document.createElement("div");
     box.innerHTML = `<p style="color:${GOLD};font-size:12px;font-weight:600;margin:0 0 6px;">${label}</p>
       <div class="result-box">${state.resultText.replace(/</g,"&lt;")}</div>`;
@@ -480,6 +590,11 @@ function sendToShorts(btn) {
   if (btn) { const o = btn.textContent; btn.textContent = "쇼츠 탭으로 보냈어요"; setTimeout(() => { btn.textContent = o; }, 1500); }
 }
 
+// 입력할 때마다 '생성 실행' 버튼을 바로 켜고 끔 (전체 다시 그리면 입력칸 커서가 사라져서 버튼만)
+function syncGenBtn() {
+  const b = document.getElementById("genBtn");
+  if (b) b.disabled = !(currentMaterial().trim().length > 0 && !state.genLoading);
+}
 function currentMaterial() {
   if (state.materialMode === "news") return state.newsMaterial;
   if (state.materialMode === "listing") return state.listingText;
@@ -569,7 +684,7 @@ async function runGenerate() {
   const modeNote = state.materialMode === "news"
     ? "아래는 실제 뉴스 자료입니다. 그대로 베끼지 말고, 하이탑부동산 시각에서 손님에게 도움이 되는 내용으로 재구성·재작성하세요."
     : state.materialMode === "listing"
-    ? "아래는 매물 정보입니다. 이 매물을 홍보하는 글로 작성하세요."
+    ? "아래는 매물 정보입니다. 이 매물을 홍보하는 글로 작성하세요. 자료에 있는 소재지·면적·가격·종류·거래형태·총 층수·사용승인일·방향·방 수·욕실 수·입주가능일·주차·관리비는 빠짐없이, 자료 그대로 정확히 쓰세요(블로그·카페는 본문 안에 '매물 정보' 묶음으로). 자료에 없는 항목·수치는 절대 지어내지 마세요. 수익 보장·무조건·대박 같은 과장 표현은 쓰지 마세요. 고객 이름·전화번호는 쓰지 마세요. 사무소 등록번호 등 사무소 정보는 프로그램이 따로 붙이니 쓰지 마세요."
     : "아래는 참고 자료입니다. 핵심만 뽑아 하이탑부동산 톤으로 재편집하세요.";
   const prompt = `${REWRITE_STYLE[state.selectedChannel]}
 
@@ -581,7 +696,8 @@ ${material}
 ${state.reinforce ? "가능하면 관련 법령이나 공식 통계를 근거로 덧붙여 신뢰도를 높이세요. 확실하지 않은 수치는 지어내지 마세요." : ""}
 ${state.selectedChannel === "blog" ? "위 틀(제목, 본문, 현장 경험 자리, 출처, 면책 문구, 연락처, 태그, 이미지 설명)을 하나도 빼지 말고 그대로 출력하세요. 마크다운 기호는 쓰지 마세요." : "본문만 출력하세요 (제목 별도 표시 없이)."}`;
   try {
-    state.resultText = await callClaude(prompt, state.reinforce);
+    const out = await callClaude(prompt, state.reinforce);
+    state.resultText = state.materialMode === "listing" ? withAdBlock(out) : out;
   } catch (e) {
     state.resultError = e.message;
   }

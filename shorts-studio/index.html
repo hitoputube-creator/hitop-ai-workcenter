@@ -9,6 +9,7 @@ if(!ok&&location.protocol!=="file:"){location.replace("../login.html?redirect="+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>하이탑 쇼츠 스튜디오</title>
+<script src="../office-profiles.js?v=20261130"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Jua&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -183,7 +184,7 @@ header{padding:8px 20px!important}
 <body>
 <header>
   <div class="logo">🎬</div>
-  <div><h1>하이탑 쇼츠 스튜디오</h1><p>대본 → 음성 올리기 → 자동 편집 → 영상 저장</p></div>
+  <div><h1 id="studioTitle">하이탑 쇼츠 스튜디오</h1><p>대본 → 음성 올리기 → 자동 편집 → 영상 저장</p></div>
   <div class="seg"><button id="modeListing" class="on">🏠 매물 영상</button><button id="modeInfo">📰 정보 영상</button></div>
 </header>
 <main>
@@ -343,7 +344,15 @@ const r2=x=>Math.round(x*100)/100;
 
 const FIELD_IDS=['area','name','complex','size','type','price','f1','s1','f2','s2','f3','s3','f4','s4','f5','s5','sub2','outro'];
 const MAXP=5; // 포인트 최대 개수
-const CALL='상담은 하이탑부동산, 공삼일 구사구 팔구육구!';
+/* 사무실 프로필: 컨텐츠 제작실이 ?office=hitop|ktop 으로 넘겨줌 (office-profiles.js) */
+const OFC=(window.HITOP_OFFICE&&HITOP_OFFICE.current)||{key:'hitop',name:'하이탑부동산공인중개사사무소',short:'하이탑부동산',phone:'031-949-8969',rep:'주현희',addr:'경기도 파주시 책향기로 830, 1층',reg:'41480-2016-00026'};
+const IS_HITOP=OFC.key==='hitop';
+try{const tt=OFC.short.replace(/부동산$/,'')+' 쇼츠 스튜디오';document.getElementById('studioTitle').textContent=tt;document.title=tt}catch(e){}
+/* 매물 광고 필수 명시사항(공인중개사법 제18조의2·시행령 제17조의2): 명칭·소재지·연락처·등록번호·대표 성명 */
+const AD_BLOCK=()=>['🏢 중개사무소 정보',OFC.name,'소재지: '+OFC.addr,'대표 공인중개사: '+OFC.rep,'등록번호: '+OFC.reg,'전화: '+(G.tel||OFC.phone)].join('\n');
+/* 전화번호를 읽는 말로: 031-949-8969 → 공삼일 구사구 팔구육구 */
+const SPOKEN_TEL=t=>String(t||'').split('-').map(g=>g.split('').map(d=>'공일이삼사오육칠팔구'[+d]||'').join('')).filter(Boolean).join(' ');
+const CALL='상담은 '+OFC.short+', '+SPOKEN_TEL(OFC.phone)+'!';
 const PRESETS={
  '아파트':{labels:{area:'지역',name:'단지명',complex:'동/단지',size:'평형',type:'거래종류',price:'가격',f1:'포인트 1 (큰 글자 / 작은 글자)'},
   v:{area:'운정아파트',name:'가람마을',complex:'동문11단지',size:'34평',type:'전세',price:'3.75억',f1:'넓은 거실',s1:'탁 트인 개방감',f2:'채광 좋은 집',s2:'햇살이 가득 들어와요',f3:'2층 집',s3:'계단으로 이용이 편리해요',sub2:'지금 바로 입주 가능한 매물',outro:'전세 · 매매 · 월세 상담'},
@@ -444,7 +453,7 @@ let FONT=FONTS.basic;
 
 /* ---------- 전체 설정 ---------- */
 const G={mode:'listing',infoStyle:'card',font:'basic',main:'#ffffff',accent:'#ffd400',sizeK:1,yOff:0,stroke:10,
-  wmPos:'bottom',wmStyle:'bar',biz:'하이탑부동산',tel:'031-949-8969',lead:0.3,musicOn:true,musicVol:0.8,voiceVol:1.15,wmDx:0,wmDy:0,wmS:1};
+  wmPos:'bottom',wmStyle:'bar',biz:OFC.short,tel:OFC.phone,lead:0.3,musicOn:true,musicVol:0.8,voiceVol:1.15,wmDx:0,wmDy:0,wmS:1};
 const SAVE_KEYS=['infoStyle','font','main','accent','sizeK','yOff','stroke','wmPos','wmStyle','biz','tel','lead','musicOn','musicVol','voiceVol','wmDx','wmDy','wmS'];
 /* 열 때마다 처음 상태로 시작: 설정을 브라우저에 저장하지 않고, 예전에 저장돼 있던 값도 지움 */
 function saveG(){}
@@ -754,7 +763,7 @@ function syncFromScript(){
     if(c.autoText){
       const a=autoSplit(ln);
       if(c.layout==='outro'){c.big='';c.sub='';c.pill='';c.chip='편하게 전화주세요!'}
-      else{c.big=a.big;c.sub=a.sub;c.chip=i===0?'하이탑 부동산 정보':'POINT '+i}
+      else{c.big=a.big;c.sub=a.sub;c.chip=i===0?OFC.short.replace(/부동산$/,' 부동산')+' 정보':'POINT '+i}
     }
   });
   if(sel>=cuts.length)sel=Math.max(0,cuts.length-1);
@@ -994,10 +1003,11 @@ $('btnGenScript').onclick=()=>{
 };
 
 /* ===== 유튜브 올리기 글 (제목·설명·태그) 만들기 ===== */
-const YT_BLOCK=biz=>'🏠 '+biz+'TV (파주운정신도시 전문)\n📞 상담 문의: '+G.tel+'\n📍 위치: 경기도 파주시 책향기로 830\n💻 블로그: https://blog.naver.com/newpajucity\n🗺 네이버 플레이스: https://map.naver.com/p/entry/place/1778183812?c=15.00,0,0,0,dh\n\n✅ '+biz+'TV 구독하기: https://www.youtube.com/@newpajucity\n영상이 도움이 되셨다면 \'구독\'과 \'좋아요\' 부탁드립니다!';
+const YT_BLOCK_HITOP=biz=>'🏠 '+biz+'TV (파주운정신도시 전문)\n📞 상담 문의: '+G.tel+'\n📍 위치: 경기도 파주시 책향기로 830\n💻 블로그: https://blog.naver.com/newpajucity\n🗺 네이버 플레이스: https://map.naver.com/p/entry/place/1778183812?c=15.00,0,0,0,dh\n\n✅ '+biz+'TV 구독하기: https://www.youtube.com/@newpajucity\n영상이 도움이 되셨다면 \'구독\'과 \'좋아요\' 부탁드립니다!';
+const YT_BLOCK=biz=>IS_HITOP?YT_BLOCK_HITOP(biz):('🏠 '+biz+'\n📞 상담 문의: '+G.tel+'\n📍 위치: '+OFC.addr);
 function buildYT(){
   const f={};FIELD_IDS.forEach(k=>f[k]=$(k).value.trim());
-  const lines=scriptLines(),biz=(G.biz||'하이탑부동산').replace(/TV$/,'');
+  const lines=scriptLines(),biz=(G.biz||OFC.short).replace(/TV$/,'');
   const noSp=s=>s.replace(/\s+/g,'');
   let title,pts=[],tags=[],hash=[];
   if(G.mode==='listing'){
@@ -1022,10 +1032,10 @@ function buildYT(){
     tags=[biz,'부동산정보','부동산팁','부동산쇼츠','공인중개사','파주부동산','운정부동산','부동산재테크'];
     hash=['#'+noSp(biz),'#부동산정보','#부동산팁','#공인중개사','#Shorts'];
   }
-  title=(title+' | '+biz+'TV').slice(0,100);
+  title=(title+' | '+biz+(IS_HITOP?'TV':'')).slice(0,100);
   const uniq=[...new Set(tags.map(x=>x.trim()).filter(Boolean))];
   let tg='';uniq.forEach(x=>{if((tg?tg+', ':'').length+x.length<=480)tg=tg?tg+', '+x:x});
-  const desc=pts.join('\n')+'\n\n'+YT_BLOCK(biz)+'\n\n'+[...new Set(hash.concat(['#하이탑부동산','#운정부동산','#파주부동산','#운정신도시','#부동산재테크','#공인중개사']))].slice(0,15).join(' ');
+  const desc=pts.join('\n')+'\n\n'+(G.mode==='listing'?AD_BLOCK()+(IS_HITOP?'\n\n'+YT_BLOCK(biz):''):YT_BLOCK(biz))+'\n\n'+[...new Set(hash.concat(['#'+OFC.short,'#운정부동산','#파주부동산','#운정신도시','#부동산재테크','#공인중개사']))].slice(0,15).join(' ');
   return {title,desc,tags:tg};
 }
 function showYT(){
@@ -1480,7 +1490,7 @@ function startPlayback(rec){
     mr.onstop=()=>{
       const blob=new Blob(chunks,{type:mr.mimeType||'video/webm'});
       const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-      a.download='하이탑_쇼츠_'+((G.mode==='info'&&(G.infoTitle||'').trim())||(cuts[0]&&cuts[0].big)||'영상').replace(/[\\/:*?"<>|\s]/g,'')+'.'+ext;a.click();
+      a.download=OFC.short.replace(/부동산$/,'')+'_쇼츠_'+((G.mode==='info'&&(G.infoTitle||'').trim())||(cuts[0]&&cuts[0].big)||'영상').replace(/[\\/:*?"<>|\s]/g,'')+'.'+ext;a.click();
       setStatus('저장 완료 ✔ ('+ext+') 다운로드 폴더를 확인하세요',true);
       recorder=null;$('btnSave').disabled=false;$('btnSave').textContent='⏺ 영상 저장 (음성·배경음 포함)';
     };
@@ -2139,7 +2149,7 @@ draw();
   var EXT={"아파트":{"넓은 거실":"거실이 정말 넓어서 탁 트인 개방감이 느껴지고, 가족이 함께 지내기에 여유롭습니다.","채광 좋은 집":"채광이 아주 좋아서 하루 종일 집안 가득 햇살이 들어오고, 낮에도 불을 켤 필요가 없습니다.","2층 집":"2층이라 계단으로 이용하기 편하고, 엘리베이터를 기다릴 필요 없이 오르내리기 좋습니다.","올수리":"올수리를 깔끔하게 마쳐서 따로 손볼 곳 없이 바로 들어와 살기 좋은 집입니다.","남향":"남향이라 겨울에는 따뜻하고 낮에는 밝아서, 난방비도 아끼고 지내기 쾌적합니다.","로얄층":"로얄층이라 조망이 시원하게 트여 있고, 소음도 적어 조용하게 지내기 좋습니다.","역세권":"역세권이라 출퇴근이 정말 편리하고, 대중교통 이용이 쉬워서 이동 시간이 줄어듭니다.","학교 가까움":"학교가 가까워서 아이들이 걸어서 등하교하기 좋고, 아이 키우는 집에 딱 맞습니다.","주차 편리":"주차가 편리해서 퇴근 후에도 주차 걱정이 없고, 손님이 오셔도 여유롭습니다.","즉시 입주":"즉시 입주가 가능해서 이사 일정을 편하게 잡을 수 있고, 기다리실 필요가 없습니다.","신축급 컨디션":"신축급 컨디션으로 깨끗하게 관리돼서, 눈에 띄는 흠 없이 새집 같은 느낌입니다.","생활편의 우수":"마트와 병원이 가까워서 장 보고 진료받기 편하고, 생활이 한결 여유로워집니다."},"상가":{"대로변 코너":"대로변 코너라서 눈에 확 띄고, 오가는 손님에게 간판 노출이 아주 좋습니다.","1층 상가":"1층이라 접근성이 좋아서, 지나가는 손님이 부담 없이 들어오기 편합니다.","유동인구 풍부":"유동인구가 많고 배후 세대가 탄탄해서, 꾸준한 손님을 기대할 수 있습니다.","주차 편리":"주차가 편리해서 차로 오시는 손님도 부담 없이 방문하기 좋습니다.","권리금 없음":"권리금이 없어서 초기 부담 없이 시작할 수 있고, 창업 비용을 아낄 수 있습니다.","업종 제한 적음":"업종 제한이 적어서 다양한 업종으로 시작할 수 있고, 선택의 폭이 넓습니다.","인테리어 완료":"인테리어가 되어 있어서 바로 영업을 시작할 수 있고, 공사 기간을 줄일 수 있습니다.","넓은 전면":"전면이 넓어서 간판 노출이 좋고, 매장이 훨씬 돋보입니다.","역세권":"역세권이라 출퇴근 수요가 탄탄하고, 유동인구가 꾸준히 이어집니다."},"토지":{"반듯한 정형지":"반듯한 정형지라서 건축하기 좋고, 설계에도 여유가 생깁니다.","도로에 접함":"도로에 접해 있어서 진입이 편리하고, 공사 차량 출입도 수월합니다.","개발 호재":"개발 호재가 있어서 미래 가치가 높고, 앞으로가 더 기대되는 땅입니다.","평탄한 지형":"평탄한 지형이라서 토목 비용을 줄일 수 있고, 바로 건축 준비를 할 수 있습니다.","용도지역 우수":"용도지역이 좋아서 활용도가 높고, 다양한 계획을 세울 수 있습니다.","전기·수도 인접":"전기와 수도가 가까워서 인입이 쉽고, 추가 비용 부담이 적습니다.","주변 개발 활발":"주변 개발이 활발해서 투자 가치가 충분하고, 앞으로 가치 상승이 기대됩니다.","넓은 면적":"면적이 넓어서 활용 폭이 넓고, 다양한 용도로 계획할 수 있습니다."},"공장·창고":{"높은 층고":"층고가 높아서 물건 적재가 편하고, 설비를 들이기에도 여유가 있습니다.","화물차 진입 OK":"화물차와 대형 차량도 진입이 쉬워서, 물류 작업이 훨씬 수월합니다.","전기 증설 가능":"전기 증설이 가능해서 설비 걱정이 없고, 사업 규모를 키우기에도 좋습니다.","호이스트 설치":"호이스트가 설치되어 있어서 중량물 작업이 편리하고, 작업 효율이 높아집니다.","넓은 마당":"넓은 마당이 있어서 상하차 공간이 충분하고, 차량 대기도 여유롭습니다.","도로 접함":"도로에 접해 있어서 물류 이동이 편리하고, 출입이 아주 수월합니다.","사무실 완비":"사무실이 갖춰져 있어서 바로 업무를 시작할 수 있고, 추가 공사가 필요 없습니다.","IC 가까움":"고속도로 IC가 가까워서 물류 접근성이 우수하고, 이동 시간이 크게 줄어듭니다."},"오피스텔":{"풀옵션":"풀옵션이라서 몸만 들어오시면 되고, 가전과 가구를 따로 살 필요가 없습니다.","역세권":"역세권이라 출퇴근이 편리하고, 대중교통 이용이 쉬워서 시간이 절약됩니다.","신축급 컨디션":"신축급 컨디션으로 깨끗하게 관리돼서, 새집처럼 쾌적하게 지내실 수 있습니다.","높은 층":"높은 층이라 조망이 좋고, 탁 트인 전망과 함께 조용하게 지내기 좋습니다.","편의시설 가까움":"편의시설이 가까워서 생활이 편리하고, 장보기와 외식도 부담이 없습니다.","보안 우수":"보안이 우수해서 안심하고 지낼 수 있고, 혼자 사시는 분께도 든든합니다.","주차 가능":"주차가 가능해서 차량 걱정이 없고, 드나들기도 편리합니다.","즉시 입주":"즉시 입주가 가능해서 이사 일정을 편하게 잡을 수 있고, 기다릴 필요가 없습니다."},"기타":{"즉시 입주":"즉시 입주가 가능해서 일정을 편하게 잡을 수 있고, 기다릴 필요가 없습니다.","교통 편리":"교통이 편리해서 이동이 쉽고, 어디든 오가기 부담이 없습니다.","주차 편리":"주차가 편리해서 걱정이 없고, 방문하시는 분들도 편하게 오실 수 있습니다.","상태 양호":"상태가 양호하고 깨끗하게 관리돼서, 바로 사용하셔도 불편함이 없습니다.","가격 협의 가능":"가격 협의가 가능하니, 부담 없이 먼저 문의해 보세요."}};
   Object.keys(FEATS).forEach(function(tp){(FEATS[tp]||[]).forEach(function(a){var m=EXT[tp]&&EXT[tp][a[0]];if(m)a[2]=m})});
   selFeats.forEach(function(f){var m=EXT[curType]&&EXT[curType][f.big];if(m)f.line=m});
-  var LONGCALL='관심 있으시면 편하게 연락 주세요. 상담은 하이탑부동산, 공삼일 구사구 팔구육구!';
+  var LONGCALL='관심 있으시면 편하게 연락 주세요. '+CALL;
   var _bs=buildScript;
   buildScript=function(){var L=_bs();if(L.length&&L[L.length-1]===CALL)L[L.length-1]=LONGCALL;return L};
 
@@ -2163,7 +2173,7 @@ draw();
   yb.parentNode.appendChild(card);
   function build(){
     var f={};FIELD_IDS.forEach(function(k){f[k]=$(k).value.trim()});
-    var lines=scriptLines(),biz=(G.biz||'하이탑부동산').replace(/TV$/,''),ns=function(s){return s.replace(/\s+/g,'')};
+    var lines=scriptLines(),biz=(G.biz||OFC.short).replace(/TV$/,''),ns=function(s){return s.replace(/\s+/g,'')};
     var cap=[],hash=[],ex=$('igExtra').value.trim();
     if(G.mode==='listing'){
       var loc=[f.area,f.name,f.complex].filter(Boolean).join(' ');
@@ -2181,8 +2191,9 @@ draw();
       if(ex)cap.push('',ex);
       hash=['#'+ns(biz),'#부동산정보','#부동산팁','#공인중개사','#운정부동산','#파주부동산','#부동산릴스','#릴스','#부동산재테크'];
     }
-    cap.push('','📞 상담 문의 '+G.tel,'📍 경기도 파주시 책향기로 830 · '+biz,'🔗 블로그·네이버 플레이스는 프로필 링크에서 확인하세요');
-    hash=hash.concat(['#하이탑부동산']).filter(Boolean);
+    if(G.mode==='listing')cap.push('',AD_BLOCK());else cap.push('','📞 상담 문의 '+G.tel,'📍 '+OFC.addr+' · '+biz);
+    if(IS_HITOP)cap.push('🔗 블로그·네이버 플레이스는 프로필 링크에서 확인하세요');
+    hash=hash.concat(['#'+OFC.short]).filter(Boolean);
     return {cap:cap.join('\n'),tags:[...new Set(hash)].slice(0,15).join(' ')};
   }
   function show(){var r=build();$('igCap').value=r.cap;$('igTags').value=r.tags;len()}
