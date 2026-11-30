@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI 드림팀 - 하이탑 AI 부동산 업무센터</title>
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<script src="admin-guard.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="auth.js?v=20261128-sso2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f9,#111418);--card:light-dark(#ffffff,#1b1f25);--ink:light-dark(#191f28,#eef1f5);--soft:light-dark(#6b7684,#99a2ad);--faint:light-dark(#e8ebf0,#2a3038);--blue:#3182f6;--bluebg:light-dark(#e8f3ff,#14304f);--blueink:light-dark(#1b64da,#8cc0ff);--red:#f04452;--redbg:light-dark(#ffeef0,#3d1a1f);--redink:light-dark(#d22030,#ff9aa4);--ok:#14b866}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;word-break:keep-all}
+a{color:inherit}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.card{background:var(--card);border-radius:22px;padding:clamp(16px,2.2vw,26px)}
+h1{font:800 clamp(30px,4vw,42px)/1.15 "Noto Sans KR",sans-serif;letter-spacing:-.03em;margin:0}
+h2{font:800 22px/1.3 "Noto Sans KR",sans-serif;letter-spacing:-.02em;margin:0}
+.muted{color:var(--soft)}
+/* 맨 위 막대: 업무센터로 / 불러온 시각 */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:14px;font-weight:500;color:var(--soft);padding:6px 10px 6px 6px;border-radius:10px}
+.back:hover{background:var(--faint);color:var(--ink)}
+.back b{font-weight:800;color:var(--ink)}
+.stamp{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft);margin-left:auto}
+.stamp.bad #stampTxt{color:var(--redink);font-weight:500}
+.rf{border:0;background:var(--card);color:var(--ink);font:500 13px "Noto Sans KR",sans-serif;padding:6px 12px;border-radius:10px;cursor:pointer;min-height:32px}
+.rf:hover{background:var(--faint)}
+.rf:disabled{opacity:.5;cursor:default}
+.hello{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.hello>.card:first-child{display:flex;flex-direction:column;justify-content:space-between;gap:18px}
+.date{font-size:15px;color:var(--soft);margin-bottom:6px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stat{background:var(--bg);border-radius:16px;padding:12px 14px}
+.stat b{display:block;font:800 26px/1.1 "Noto Sans KR",sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.stat span{font-size:13px;color:var(--soft)}
+.appr{background:var(--redbg);color:var(--redink)}
+.appr .big{font:800 52px/1 "Noto Sans KR",sans-serif;letter-spacing:-.03em;margin:6px 0 12px}
+.appr ul{list-style:none;margin:0;padding:0}
+.appr li{background:var(--card);color:var(--ink);border-radius:14px;padding:11px 14px;margin-top:8px;font-size:15px}
+.appr .ln{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.appr .ln a{text-decoration:none;font-weight:500}
+.appr .ln a:hover{text-decoration:underline}
+.appr .ln span{color:var(--soft);font-size:13px;white-space:nowrap}
+.appr .acts{display:flex;gap:6px;margin-top:9px}
+.btn{border:0;border-radius:10px;font:700 14px "Noto Sans KR",sans-serif;padding:8px 16px;min-height:38px;cursor:pointer}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.ok{background:var(--red);color:#fff}
+.btn.no{background:var(--redbg);color:var(--redink)}
+.btn.ghost{background:var(--faint);color:var(--ink)}
+.btn.blue{background:var(--blue);color:#fff}
+.sech{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 14px}
+.tabs{display:flex;gap:6px;background:var(--faint);padding:4px;border-radius:14px}
+.tab{border:0;background:transparent;color:var(--soft);font:500 14px "Noto Sans KR",sans-serif;padding:8px 16px;border-radius:10px;cursor:pointer;min-height:38px}
+.tab[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:700}
+.tab:focus-visible,.mate:focus-visible,.btn:focus-visible,.rf:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.jobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.job h3{font:800 19px/1.3 "Noto Sans KR",sans-serif;margin:0;letter-spacing:-.02em}
+.job h3 a{text-decoration:none}
+.job h3 a:hover{text-decoration:underline;text-underline-offset:3px}
+.job .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.job .tag{display:inline-block;font-size:12px;font-weight:500;padding:3px 9px;border-radius:8px;background:var(--bg);color:var(--soft);text-decoration:none}
+.job a.tag{color:var(--blueink)}
+.job .now{margin:4px 0 18px;font-size:15px;color:var(--blueink);font-weight:500}
+.job .now.bad{color:var(--redink);font-weight:700}
+.track{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);position:relative}
+.stop{display:flex;flex-direction:column;align-items:center;text-align:center;position:relative}
+.stop::before{content:"";position:absolute;top:21px;left:-50%;right:50%;height:5px;background:var(--faint);z-index:0}
+.stop:first-child::before{display:none}
+.stop.done::before,.stop.cur::before{background:var(--blue)}
+.av{position:relative;z-index:1;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:800 17px "Noto Sans KR",sans-serif;color:#fff;border:3px solid var(--card)}
+.stop.wait .av{filter:grayscale(1);opacity:.35}
+.stop.cur .av{box-shadow:0 0 0 4px var(--bluebg),0 0 0 6px var(--blue)}
+.stop.boss .av{background:var(--red)!important}
+.stop small{margin-top:6px;font-size:12px;line-height:1.3;color:var(--soft);overflow-wrap:anywhere}
+.stop.cur small{color:var(--blueink);font-weight:700}
+.stop.cur.bad small{color:var(--redink)}
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.team{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.mate{border:0;text-align:left;background:var(--bg);border-radius:18px;padding:14px;color:var(--ink);font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:8px}
+.mate:hover{background:var(--faint)}
+.mate .row{display:flex;align-items:center;gap:10px}
+.mate .av{width:42px;height:42px;font-size:16px;border:0}
+.mate .nm{font:800 16px "Noto Sans KR",sans-serif}
+.mate .rl{font-size:13px;color:var(--soft);line-height:1.4}
+.pill{font-size:12px;font-weight:500;padding:3px 8px;border-radius:8px;white-space:nowrap;align-self:flex-start}
+.p-ok{background:light-dark(#e3f8ec,#123d27);color:light-dark(#0c8a4a,#7ee0aa)}
+.p-warn{background:light-dark(#fff4dc,#3d2e0c);color:light-dark(#a86a00,#ffc864)}
+.p-off{background:var(--faint);color:var(--soft)}
+.mate .more{font-size:13px;line-height:1.5;border-top:1px solid var(--faint);padding-top:8px}
+.mate .more p{margin:2px 0}
+.time{list-style:none;margin:0;padding:0}
+.time li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--faint)}
+.time li:last-child{border-bottom:0}
+.time .h{font:800 18px "Noto Sans KR",sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.time .who{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border-radius:10px;padding:5px 10px 5px 5px;font-size:14px}
+.chip i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:800 11px "Noto Sans KR",sans-serif;color:#fff;font-style:normal;flex-shrink:0}
+.chip b{color:var(--blueink)}
+.time li.live .h{color:var(--blueink)}
+.time li.live{background:var(--bluebg);border-radius:12px;padding-inline:10px;margin-inline:-10px;border-bottom-color:transparent}
+.week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.day{background:var(--bg);border-radius:16px;padding:14px}
+.day b{font:800 22px "Noto Sans KR",sans-serif}
+.day p{margin:6px 0;font-size:14px;line-height:1.45}
+.day span{font-size:14px;font-weight:700;color:var(--blueink)}
+.road{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.road li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;background:var(--bg);border-radius:14px;padding:12px 14px;font-size:15px}
+.road b{font-weight:800}
+.road li.now{background:var(--bluebg)}
+.road li.now b{color:var(--blueink)}
+.qs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.q{background:var(--bg);border-radius:16px;padding:14px;font-size:15px}
+.q b{display:block;color:var(--redink);font-weight:800;margin-bottom:4px}
+.note{font-size:13px;color:var(--soft);margin:12px 0 0}
+.note.bad{color:var(--redink)}
+/* 관리자 아님 */
+.gate{min-height:70vh;display:grid;place-items:center;text-align:center}
+.gate .card{max-width:420px}
+.gate p{color:var(--soft);margin:8px 0 18px}
+/* 승인·반려 창 */
+dialog{border:0;border-radius:22px;padding:0;background:var(--card);color:var(--ink);width:min(440px,calc(100vw - 32px));max-width:none}
+dialog::backdrop{background:rgba(10,14,20,.45)}
+dialog form{padding:22px}
+dialog h3{font:800 20px/1.3 "Noto Sans KR",sans-serif;margin:0 0 6px;letter-spacing:-.02em}
+dialog .sub{font-size:14px;color:var(--soft);margin:0 0 16px}
+dialog label{display:block;font-size:13px;font-weight:700;color:var(--soft);margin:12px 0 6px}
+dialog select,dialog input{width:100%;font:16px "Noto Sans KR",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--faint);border-radius:12px;padding:10px 12px;min-height:44px}
+dialog select:focus,dialog input:focus{outline:2px solid var(--blue);outline-offset:1px}
+dialog .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+dialog .err{color:var(--redink);font-size:13px;margin:10px 0 0;min-height:1em}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:light-dark(#191f28,#eef1f5);color:light-dark(#fff,#191f28);padding:11px 18px;border-radius:14px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:.2s;max-width:calc(100vw - 32px);text-align:center;z-index:20}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media(max-width:900px){.hello,.two{grid-template-columns:minmax(0,1fr)}.jobs{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.week{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.qs{grid-template-columns:minmax(0,1fr)}.av{width:38px;height:38px;font-size:14px}.stop::before{top:17px}.stop small{font-size:11px}}
+@media(max-width:420px){.av{width:34px;height:34px;font-size:13px;border-width:2px}.stop::before{top:15px;height:4px}.stop small{font-size:10.5px;letter-spacing:-.03em}.appr .big{font-size:44px}.tab{padding:8px 12px}}
+</style>
+</head>
+<body>
+
+<div class="gate band" id="gate">
+  <div class="card">
+    <h2 id="gateTitle">확인하는 중이에요</h2>
+    <p id="gateMsg">로그인한 계정을 확인하고 있어요.</p>
+    <a class="btn ghost" id="gateBack" href="./index.html" style="display:none;text-decoration:none">업무센터로 돌아가기</a>
+  </div>
+</div>
+
+<div id="app" hidden>
+<div class="band" style="padding-bottom:8px"><div class="wrap">
+  <div class="top">
+    <a class="back" href="./index.html" aria-label="업무센터로 돌아가기"><span aria-hidden="true">←</span> 업무센터 <b>· AI 드림팀</b></a>
+    <div class="stamp" id="stamp"><span id="stampTxt">불러오는 중…</span><button class="rf" id="rf" type="button">새로고침</button></div>
+  </div>
+  <div class="hello">
+    <div class="card">
+      <div>
+        <div class="date" id="date">오늘</div>
+        <h1 id="headline">소장님, 진행 상황을<br>불러오는 중이에요</h1>
+      </div>
+      <div class="stats">
+        <div class="stat"><b>10명</b><span>AI 직원</span></div>
+        <div class="stat"><b id="s-run">-건</b><span>진행 중</span></div>
+        <div class="stat"><b id="s-cand">-건</b><span>소재 후보</span></div>
+        <div class="stat"><b>약 30건</b><span>주간 배포</span></div>
+      </div>
+    </div>
+    <div class="card appr">
+      <div style="font-weight:700">승인 대기</div>
+      <div class="big" id="appr-n">-건</div>
+      <ul id="appr"><li><div class="ln">불러오는 중이에요<span>대기</span></div></li></ul>
+    </div>
+  </div>
+</div></div>
+
+<div class="band" style="padding-block:16px"><div class="wrap">
+  <div class="sech">
+    <h2>지금 진행 중</h2>
+    <div class="tabs" role="group" aria-label="부서 보기">
+      <button class="tab" data-f="all" aria-pressed="true">전체</button>
+      <button class="tab" data-f="haitop" aria-pressed="false">하이탑</button>
+      <button class="tab" data-f="romang" aria-pressed="false">로망드림</button>
+    </div>
+  </div>
+  <div class="jobs" id="jobs"></div>
+  <p class="note" id="live-note">노션 진행표를 불러오는 중이에요.</p>
+</div></div>
+
+<div class="band" style="padding-block:16px"><div class="wrap two">
+  <div class="card">
+    <div class="sech"><h2>우리 AI 팀</h2><span class="muted" style="font-size:13px">누르면 오디션 결과가 보여요</span></div>
+    <div class="team" id="team"></div>
+  </div>
+  <div class="card">
+    <div class="sech"><h2>하루 릴레이</h2><span class="muted" style="font-size:13px" id="nowt"></span></div>
+    <ul class="time" id="time"></ul>
+    <p class="note">각자 이 시간에 진행표를 열어, 앞사람이 넘긴 일만 처리하고 다음 담당에게 넘겨요.</p>
+  </div>
+</div></div>
+
+<div class="band" style="padding-block:16px"><div class="wrap two">
+  <div class="card">
+    <h2 style="margin-bottom:14px">주간 루틴</h2>
+    <div class="week">
+      <div class="day"><b>월</b><p>이번 주 주제 고르기</p><span>20분</span></div>
+      <div class="day"><b>화</b><p>AI팀 릴레이 제작</p><span>승인만</span></div>
+      <div class="day"><b>수</b><p>AI팀 릴레이 제작</p><span>승인만</span></div>
+      <div class="day"><b>목</b><p>검수 결과 보고 승인</p><span>30분</span></div>
+      <div class="day"><b>금</b><p>다음 주 예약 업로드</p><span>30분</span></div>
+    </div>
+    <p class="note">매일 아침 8시 요약과 댓글·문의 답변 20~30분. 처음 2주는 절반 분량으로 시작해요.</p>
+  </div>
+  <div class="card">
+    <h2 style="margin-bottom:14px">실행 로드맵</h2>
+    <ul class="road">
+      <li class="now"><b>1주차</b><span>진행표·지시문 준비 완료 → AI들에게 지시문 붙여넣기</span></li>
+      <li><b>2주차</b><span>절반 분량 시범 운영, 아침 8시 요약 시작</span></li>
+      <li><b>3주차</b><span>끊기는 단계 보완, 분량 늘리기</span></li>
+      <li><b>4주차</b><span>정상 운영, 맞지 않는 AI 교체</span></li>
+    </ul>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:16px"><div class="wrap card">
+  <h2>이렇게 정해서 시작했어요</h2>
+  <div class="qs">
+    <div class="q"><b>진행표 분리</b>하이탑 진행표와 로망드림 진행표를 따로 두었어요.</div>
+    <div class="q"><b>검수</b>루아가 연결될 때까지 검수는 클로드가 아침 8시에 맡아요.</div>
+    <div class="q"><b>첫 시범</b>"농촌체류형 쉼터에서 보내는 주말"이 키링 차례에서 기다리고 있어요.</div>
+  </div>
+</div></div>
+</div>
+
+<dialog id="dlgOk">
+  <form method="dialog">
+    <h3>승인할까요?</h3>
+    <p class="sub" id="okSub"></p>
+    <p class="err" id="okErr"></p>
+    <div class="foot">
+      <button class="btn ghost" value="cancel" formnovalidate>취소</button>
+      <button class="btn ok" id="okGo" value="go">승인</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgNo">
+  <form method="dialog">
+    <h3>반려할까요?</h3>
+    <p class="sub" id="noSub"></p>
+    <label for="noStage">되돌릴 단계</label>
+    <select id="noStage"></select>
+    <label for="noReason">반려 사유 (한 줄)</label>
+    <input id="noReason" maxlength="300" autocomplete="off" placeholder="예: 숫자 출처를 붙여 주세요">
+    <p class="err" id="noErr"></p>
+    <div class="foot">
+      <button class="btn ghost" value="cancel" formnovalidate>취소</button>
+      <button class="btn no" id="noGo" value="go" style="background:var(--red);color:#fff">반려</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+const FN = "https://xaxbkdnrzsghsabkdvzj.supabase.co/functions/v1/ai-dreamteam";
+const REFRESH_MS = 5 * 60 * 1000;
+const $ = id => document.getElementById(id);
+
+const C={claude:"#d97757",hark:"#ff8a3d",rene:"#a06cf0",rua:"#e0559a",pickle:"#22b07d",kiring:"#5b7cfa",pally:"#13a8c9",q:"#f2b01e",inst:"#ef5d5d",buoy:"#7f8ea3",boss:"#f04452"};
+const AIS=[
+{id:"claude",n:"클로드",d:"top",r:"총괄 · 글 작성 · 검수 · 아침 요약",s:"ok",st:"노션 직접 연결",sc:"-",vd:"-",g:"블로그·카페·쇼츠 풀세트, 검수, 노션 정리, 8시 요약",w:"영상 직접 제작은 안 함"},
+{id:"hark",n:"하크",d:"haitop",r:"리서치 · 실무·숫자·지역",s:"ok",st:"보고 8건",sc:"19.5 (1위)",vd:"18.5",g:"계산식과 함께 숫자를 씀, 최신 법령 정확, 파주 지역 감각",w:"영상에서 컷마다 건물이 바뀜"},
+{id:"rene",n:"르네",d:"haitop",r:"매물 체크형 기획",s:"warn",st:"지시 필요",sc:"18.5",vd:"-",g:"법령 요약 정확, 오해를 미리 막음, 실전형 주제",w:"질문 출처 없음, 세금 누락"},
+{id:"rua",n:"루아",d:"haitop",r:"검수 (연결 전까지 클로드 대신)",s:"off",st:"미연결",sc:"16.5",vd:"-",g:"공식 자료만 사용, 혼자 찾은 각도",w:"핵심 숫자를 확인 필요로 넘김"},
+{id:"pickle",n:"피클",d:"romang",r:"트렌드 · 나레이션·음악",s:"ok",st:"보고 7건",sc:"19",vd:"20",g:"내용 풍부, 최신 기사 빠름, 소리까지 완성품",w:"스톡 영상 라이선스 확인 필요"},
+{id:"kiring",n:"키링",d:"romang",r:"대본 · 소리 설계 · 캡션",s:"ok",st:"보고 8건",sc:"14.5",vd:"기획안",g:"주제·플랫폼 감각, 효과음과 해시태그 설계",w:"사실 확인 약함, 자막이 김"},
+{id:"pally",n:"팔리",d:"romang",r:"영상 제작",s:"ok",st:"보고 7건",sc:"19",vd:"22 (1위)",g:"움직이는 영상, 한국 감성, 짧은 자막",w:"3컷에서 건물이 한옥으로 바뀜"},
+{id:"q",n:"큐",d:"haitop",r:"썸네일 · 영상 예비",s:"ok",st:"보고 7건",sc:"17",vd:"21.5",g:"같은 인물 유지, 실수 없는 안정형",w:"영상 소리 거의 없음"},
+{id:"inst",n:"인스팅크트",d:"romang",r:"기준 이미지 · 왓츠앱 보고",s:"ok",st:"보고 8건",sc:"13",vd:"21.5",g:"같은 쉼터를 끝까지 유지, 고화질, 3줄 요약",w:"리서치 출처 링크 없음"},
+{id:"buoy",n:"부이",d:"romang",r:"자막 다듬기",s:"warn",st:"11/24 이후 끊김",sc:"15",vd:"이미지 3장",g:"모르면 모른다고 함, 말하듯 자연스러운 자막",w:"내용이 비어 있음"}
+];
+for(const a of AIS){if(a.id!=="claude"){a.s="off";a.st="확인 중"}}
+const BY=Object.fromEntries(AIS.map(a=>[a.n,a]));
+const col=n=>n==="소장님"?C.boss:(C[(BY[n]||{}).id]||"#999");
+const esc=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const P={ok:"p-ok",warn:"p-warn",off:"p-off"};
+// 진행 줄에 보이는 단계 (마지막 '발행대기'는 승인 뒤라 진행 줄에서 빠짐)
+const STEPS={
+haitop:[["1 리서치 (하크)","하크","리서치"],["2 기획 (르네)","르네","기획"],["3 글 (클로드)","클로드","글"],["4 썸네일 (큐)","큐","썸네일"],["5 검수 (클로드)","클로드","검수"],["6 대표님 승인","소장님","승인"]],
+romang:[["1 트렌드 (피클)","피클","트렌드"],["2 대본·소리 설계 (키링)","키링","대본"],["3 자막 (부이)","부이","자막"],["4 기준 이미지 (인스팅크트)","인스팅크트","이미지"],["5 영상 (팔리)","팔리","영상"],["6 나레이션·음악 (피클)","피클","소리"],["7 검수 (클로드)","클로드","검수"],["8 대표님 승인","소장님","승인"]]};
+const PUBLISH={haitop:"7 발행대기",romang:"9 발행대기"};
+const TAG={haitop:"하이탑",romang:"로망드림"};
+const TIME=[[7,[["하크","haitop"],["피클","romang"]]],[8,[["클로드","all"]],"","검수 · 아침 요약"],[9,[["르네","haitop"],["키링","romang"]]],[11,[["클로드","haitop"],["부이","romang"]]],[13,[["큐","haitop"],["인스팅크트","romang"]]],[15,[["팔리","romang"]]],[17,[["피클","romang"]]]];
+
+let JOBS=[];let LIVE=false;let F="all";let loading=false;let lastLoad=0;
+const safeUrl=u=>/^https:\/\//.test(String(u||""))?String(u):"";
+const stageWord=s=>s==="작업중"?"작업 중":s==="문제있음"?"문제 있음":"차례 대기";
+const kst=(o)=>new Intl.DateTimeFormat("ko-KR",Object.assign({timeZone:"Asia/Seoul"},o));
+const hour=()=>{try{return Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Seoul",hour:"2-digit",hourCycle:"h23"}).format(new Date()))}catch(e){return new Date().getHours()}};
+const todayKST=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+
+const jobHTML=j=>{const steps=STEPS[j.d];const c=steps[j.cur]||steps[0];const bad=j.st==="문제있음";
+  const title=j.url?`<a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.t)}</a>`:esc(j.t);
+  const file=safeUrl(j.file)?`<a class="tag" href="${esc(j.file)}" target="_blank" rel="noopener">결과물 열기</a>`:"";
+  return `<div class="card job" data-d="${j.d}"><div class="tags"><span class="tag">${TAG[j.d]}</span>${file}</div><h3>${title}</h3><div class="now${bad?" bad":""}">${j.cur+1}단계 · ${esc(c[1])} ${esc(c[2])} · ${stageWord(j.st)}</div><div class="track">${steps.map((s,i)=>`<div class="stop ${i<j.cur?"done":i===j.cur?"cur":"wait"}${s[1]==="소장님"?" boss":""}${i===j.cur&&bad?" bad":""}"><span class="av" style="background:${col(s[1])}">${esc(s[1].slice(0,1))}</span><small>${esc(s[1])}<br>${esc(s[2])}</small></div>`).join("")}</div></div>`};
+const mateHTML=a=>`<button class="mate" data-d="${a.d}" aria-expanded="false"><div class="row"><span class="av" style="background:${C[a.id]}">${esc(a.n.slice(0,1))}</span><div><div class="nm">${esc(a.n)}</div></div></div><div class="rl">${esc(a.r)}</div><span class="pill ${P[a.s]}">${esc(a.st)}</span><div class="more" hidden><p><b>리서치</b> ${esc(a.sc)} · <b>영상</b> ${esc(a.vd)}</p><p><b>강점</b> ${esc(a.g)}</p><p><b>약점</b> ${esc(a.w)}</p></div></button>`;
+const ok=d=>F==="all"||d===F||d==="common"||d==="top"||d==="all";
+// 할 일 N: 그 AI 단계이고 단계 상태가 '대기'인 줄 수
+const todo=(name,d)=>JOBS.filter(j=>(d==="all"||j.d===d)&&(STEPS[j.d][j.cur]||[])[1]===name&&j.st==="대기").length;
+const liveHour=()=>{const h=hour();let t=null;for(const [x] of TIME){if(x<=h)t=x}return t!==null&&h<t+2?t:null};
+
+const render=()=>{
+  const js=JOBS.filter(j=>ok(j.d));
+  $("jobs").innerHTML=js.length?js.map(jobHTML).join(""):`<div class="card job"><h3>${LIVE?"지금 진행 중인 콘텐츠가 없어요":"불러오는 중이에요"}</h3><p class="muted" style="margin:6px 0 0">진행표에서 후보를 '선택'으로 바꾸고 현재 단계를 1단계로 두면 여기에 나타나요.</p></div>`;
+  const open=new Set([...document.querySelectorAll('.mate[aria-expanded="true"]')].map(b=>b.dataset.n));
+  $("team").innerHTML=AIS.filter(a=>ok(a.d)).map(mateHTML).join("");
+  document.querySelectorAll(".mate").forEach((b,i)=>{const a=AIS.filter(x=>ok(x.d))[i];b.dataset.n=a.n;if(open.has(a.n)){b.querySelector(".more").hidden=false;b.setAttribute("aria-expanded","true")}
+    b.addEventListener("click",()=>{const m=b.querySelector(".more");m.hidden=!m.hidden;b.setAttribute("aria-expanded",String(!m.hidden))})});
+  const lh=liveHour();
+  $("time").innerHTML=TIME.map(([t,ps,pre,label])=>{const list=ps.filter(p=>ok(p[1]));if(!list.length)return"";return `<li class="${t===lh?"live":""}"><span class="h">${String(t).padStart(2,"0")}시</span><div class="who">${list.map(p=>{const n=LIVE?todo(p[0],p[1]):0;return `<span class="chip"><i style="background:${col(p[0])}">${esc(p[0].slice(0,1))}</i>${esc(p[0])}${label?` · ${esc(label)}`:""}${n?` <b>할 일 ${n}</b>`:""}</span>`}).join("")}</div></li>`}).join("");
+};
+const tick=()=>{try{const d=new Date();$("date").textContent=kst({month:"long",day:"numeric",weekday:"long"}).format(d);$("nowt").textContent="지금 "+kst({hour:"numeric",minute:"2-digit"}).format(d)}catch(e){}};
+
+let APPR=[];
+const renderAppr=()=>{
+  $("headline").innerHTML=APPR.length?`소장님, 오늘 승인할 게<br>${APPR.length}건 있어요`:"소장님, 오늘은<br>승인할 게 없어요";
+  $("appr-n").textContent=APPR.length+"건";
+  $("appr").innerHTML=APPR.length?APPR.map((j,i)=>`<li><div class="ln">${j.url?`<a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.t)}</a>`:esc(j.t)}<span>${TAG[j.d]}</span></div><div class="acts"><button class="btn ok" data-ok="${i}" type="button">승인</button><button class="btn no" data-no="${i}" type="button">반려</button></div></li>`).join(""):`<li><div class="ln">릴레이가 끝나면 여기에 떠요<span>대기</span></div></li>`;
+  document.querySelectorAll("[data-ok]").forEach(b=>b.addEventListener("click",()=>openOk(APPR[+b.dataset.ok])));
+  document.querySelectorAll("[data-no]").forEach(b=>b.addEventListener("click",()=>openNo(APPR[+b.dataset.no])));
+};
+
+const apply=(data)=>{
+  const all=[];let cand=0;
+  for(const d of ["haitop","romang"]){for(const r of (data[d]||[])){
+    if(r["상태"]==="후보"){cand++;continue}
+    const cur=STEPS[d].findIndex(s=>s[0]===r["현재단계"]);
+    if(cur<0)continue;
+    all.push({id:r.id,d,t:r["소재"]||"제목 없음",cur,st:r["단계상태"]||"대기",url:safeUrl(r.url),file:r["파일링크"]||"",at:r["마지막수정"]||""});
+  }}
+  JOBS=all;LIVE=true;
+  APPR=all.filter(j=>STEPS[j.d][j.cur][1]==="소장님");
+  renderAppr();
+  $("s-run").textContent=all.filter(j=>STEPS[j.d][j.cur][1]!=="소장님").length+"건";
+  $("s-cand").textContent=cand+"건";
+  // AI 보고 상태: 오늘·어제 = 초록, 2일 이상 없음 = 노랑, 기록 없음 = 회색
+  const last={};
+  for(const r of (data.reports||[])){const a=r["AI"]==="인스팅트"?"인스팅크트":r["AI"];const d=String(r["날짜"]||"").slice(0,10);if(!a||!d)continue;if(!last[a]||d>last[a])last[a]=d}
+  const today=Date.parse(todayKST()+"T00:00:00Z");
+  for(const a of AIS){if(a.id==="claude")continue;
+    if(!last[a.n]){a.s="off";a.st="보고 기록 없음";continue}
+    const days=Math.round((today-Date.parse(last[a.n]+"T00:00:00Z"))/864e5);
+    a.s=days<=1?"ok":"warn";a.st=days<=0?"오늘 보고":days===1?"어제 보고":`${days}일째 보고 없음`}
+  render();
+};
+
+const setStamp=(txt,bad)=>{$("stampTxt").textContent=txt;$("stamp").classList.toggle("bad",!!bad)};
+const toast=(t)=>{const el=$("toast");el.textContent=t;el.classList.add("on");clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove("on"),3200)};
+
+async function token(){const {data}=await hitopWcAuthClient.auth.getSession();return data&&data.session?data.session.access_token:null}
+async function call(method,body,qs){
+  const tk=await token();if(!tk){const e=new Error("로그인이 필요해요");e.status=401;throw e}
+  const res=await fetch(FN+(qs||""),{method,headers:{Authorization:"Bearer "+tk,apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  const j=await res.json().catch(()=>({}));
+  if(!res.ok||j.error){const e=new Error((j.error&&j.error.message)||("오류 "+res.status));e.status=res.status;e.code=j.error&&j.error.code;throw e}
+  return j;
+}
+function denied(){$("app").hidden=true;$("gate").hidden=false;$("gateTitle").textContent="대표님 전용 페이지예요";$("gateMsg").textContent="관리자 계정으로 로그인하면 볼 수 있어요.";$("gateBack").style.display="inline-block"}
+
+async function load(fresh){
+  if(loading)return;loading=true;$("rf").disabled=true;
+  if(!LIVE)setStamp("불러오는 중…");
+  try{
+    const data=await call("GET",null,fresh?"?fresh=1":"");
+    apply(data);lastLoad=Date.now();
+    const at=data.fetchedAt?new Date(data.fetchedAt):new Date();
+    const hm=kst({hour:"numeric",minute:"2-digit"}).format(at);
+    setStamp(hm+"에 불러옴");
+    $("live-note").className="note";
+    $("live-note").textContent="노션 진행표 기준 · 5분마다 새로 불러와요. 제목을 누르면 노션 페이지가 새 탭으로 열려요.";
+  }catch(e){
+    if(e.status===403){denied();return}
+    setStamp(LIVE?"불러오기 실패 · 이전 내용":"불러오기 실패",true);
+    $("live-note").className="note bad";
+    $("live-note").textContent=(LIVE?"노션을 잠시 불러오지 못해 이전 내용을 보여드려요. ":"노션을 불러오지 못했어요. ")+"잠시 뒤 다시 시도해요. ("+e.message+")";
+    if(!LIVE){render();$("headline").innerHTML="소장님, 진행 상황을<br>불러오지 못했어요";$("appr").innerHTML=`<li><div class="ln">잠시 뒤 다시 불러와요<span>대기</span></div></li>`}
+  }finally{loading=false;$("rf").disabled=false}
+}
+
+// 승인
+let cur=null;
+function openOk(j){cur=j;$("okSub").textContent=`"${j.t}" (${TAG[j.d]}) · 노션에서 현재 단계가 '${PUBLISH[j.d]}', 상태가 '발행대기'로 바뀌어요.`;$("okErr").textContent="";$("okGo").disabled=false;$("dlgOk").showModal()}
+$("okGo").addEventListener("click",async(ev)=>{ev.preventDefault();if(!cur)return;$("okGo").disabled=true;$("okErr").textContent="";
+  try{await call("POST",{action:"approve",pageId:cur.id});$("dlgOk").close();toast("승인했어요. 발행대기로 넘어갔어요.");await load(true)}
+  catch(e){$("okErr").textContent="승인하지 못했어요: "+e.message;$("okGo").disabled=false}});
+// 반려
+function openNo(j){cur=j;const steps=STEPS[j.d].slice(0,j.cur);
+  $("noSub").textContent=`"${j.t}" (${TAG[j.d]}) · 고른 단계로 되돌리고, 노션 페이지 맨 아래에 사유를 남겨요.`;
+  $("noStage").innerHTML=steps.map((s,i)=>`<option value="${esc(s[0])}"${i===steps.length-1?" selected":""}>${esc(s[0])}</option>`).join("");
+  $("noReason").value="";$("noErr").textContent="";$("noGo").disabled=false;$("dlgNo").showModal();setTimeout(()=>$("noReason").focus(),50)}
+$("noGo").addEventListener("click",async(ev)=>{ev.preventDefault();if(!cur)return;const reason=$("noReason").value.trim();
+  if(!reason){$("noErr").textContent="반려 사유를 한 줄 적어 주세요.";$("noReason").focus();return}
+  $("noGo").disabled=true;$("noErr").textContent="";
+  try{await call("POST",{action:"reject",pageId:cur.id,toStage:$("noStage").value,reason});$("dlgNo").close();toast("반려했어요. "+$("noStage").value+" 단계로 되돌렸어요.");await load(true)}
+  catch(e){$("noErr").textContent="반려하지 못했어요: "+e.message;$("noGo").disabled=false}});
+$("noReason").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("noGo").click()}});
+
+document.querySelectorAll(".tab[data-f]").forEach(t=>t.addEventListener("click",()=>{F=t.dataset.f;document.querySelectorAll(".tab[data-f]").forEach(x=>x.setAttribute("aria-pressed",String(x===t)));render()}));
+$("rf").addEventListener("click",()=>load(true));
+
+(async function start(){
+  try{
+    const tk=await token();if(!tk)return; // auth.js가 로그인 화면으로 보냄
+    const r=await hitopWcAuthClient.rpc("is_admin");
+    if(!r||r.error||r.data!==true){denied();return}
+  }catch(e){denied();return}
+  $("gate").hidden=true;$("app").hidden=false;
+  tick();render();load(false);
+  setInterval(()=>load(false),REFRESH_MS);
+  setInterval(()=>{tick();render()},60*1000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-lastLoad>REFRESH_MS)load(false)});
+})();
+})();
+</script>
+</body>
+</html>

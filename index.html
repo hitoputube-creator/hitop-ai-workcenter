@@ -241,6 +241,14 @@ h2.hero-label:before{content:"";position:absolute;left:0;top:2px;bottom:2px;widt
           </span>
           <span class="ext" aria-hidden="true"></span>
         </a>
+        <a class="ai-portal-tile" id="aiDreamTile" href="./ai-dreamteam.html" style="display:none">
+          <span class="ai-portal-mark" aria-hidden="true" style="background:#3182f6">팀</span>
+          <span class="ai-portal-info">
+            <span class="ai-portal-title">AI 드림팀</span>
+            <span class="ai-portal-desc">승인 대기 · 진행 단계 · AI 보고 상태</span>
+          </span>
+          <span class="ext" aria-hidden="true"></span>
+        </a>
         <div class="accs" id="accs"></div>
       </section>
     </div>
@@ -884,6 +892,16 @@ window.hitopMigrateUserLinks=function(){return migrateLocalLinks().then(loadShar
 initData();ver.textContent='data '+VER;render();syncSharedLinks();
 var aiCountEl=document.getElementById('aiPortalCount');
 if(aiCountEl)aiCountEl.textContent=aiPortalToolCount()+'개 도구';
+})();
+</script>
+<script>
+// AI 드림팀 버튼: 관리자 계정에만 보임
+(function(){
+  try{
+    hitopWcAuthClient.rpc('is_admin').then(function(r){
+      if(r && r.data === true){ var t=document.getElementById('aiDreamTile'); if(t) t.style.display=''; }
+    });
+  }catch(e){}
 })();
 </script>
 </body>
