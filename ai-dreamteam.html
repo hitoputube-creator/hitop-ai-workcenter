@@ -251,12 +251,23 @@ dialog .hint.warn{color:var(--amberink);font-weight:500}
 .aio-ch.s-work .aio-fig{animation:aioBob 2s ease-in-out infinite}
 @keyframes aioBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5%)}}
 .aio-ch.s-idle .aio-fig{opacity:.75}
+/* 이동: 자리 바꾸면 2.2초 동안 걸어가요 */
+.aio-ch{transition:left 2.2s ease-in-out,top 2.2s ease-in-out}
+.aio-ch.s-appr .aio-fig{animation:aioBob 2s ease-in-out infinite}
+.aio-ch.walk .aio-fig{animation:aioHop .45s ease-in-out infinite;opacity:1}
+@keyframes aioHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-7%)}}
+.aio-carry{position:absolute;left:60%;top:44%;font-size:clamp(11px,1.8cqw,22px);line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.2));animation:aioHop .45s ease-in-out infinite}
+/* 말풍선 둥실둥실 */
+.aio-bub{animation:aioFloat 3s ease-in-out infinite;animation-delay:var(--dl,0s)}
+@keyframes aioFloat{0%,100%{translate:0 0}50%{translate:0 -22%}}
 .aio-bub{position:absolute;left:50%;bottom:93%;transform:translateX(-50%);background:light-dark(#fff,#232830);color:var(--ink);border:1.5px solid light-dark(#dfe4ea,#3a414b);border-radius:10px;padding:.25cqw .7cqw;font:700 clamp(8px,.95cqw,12px)/1.35 "Noto Sans KR",sans-serif;white-space:nowrap;box-shadow:0 .2cqw .6cqw rgba(20,30,50,.12);pointer-events:none}
 .aio-bub::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:5px solid transparent;border-top-color:light-dark(#dfe4ea,#3a414b)}
 .aio-bub small{font-weight:500;color:var(--soft);margin-right:.3em}
 .aio-ch.s-work .aio-bub{border-color:var(--blue)}.aio-ch.s-work .aio-bub::after{border-top-color:var(--blue)}
 .aio-ch.s-bad .aio-bub{border-color:var(--red);color:var(--redink)}.aio-ch.s-bad .aio-bub::after{border-top-color:var(--red)}
 .aio-ch.s-soon .aio-bub{border-style:dashed}
+.aio-ch.s-appr .aio-bub{border-color:var(--red);color:var(--redink)}.aio-ch.s-appr .aio-bub::after{border-top-color:var(--red)}
+.aio-ch.s-appr .aio-st{background:var(--red)}
 .aio-ch.s-off .aio-bub{background:light-dark(#eef0f3,#2a3038);color:var(--soft);border-color:transparent}.aio-ch.s-off .aio-bub::after{border-top-color:light-dark(#eef0f3,#2a3038)}
 .aio-bad{position:absolute;right:14%;top:4%;width:clamp(14px,1.9cqw,24px);aspect-ratio:1;border-radius:50%;background:var(--red);color:#fff;font:800 clamp(9px,1.25cqw,15px)/1 "Noto Sans KR",sans-serif;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(240,68,82,.4)}
 .aio-cup{position:absolute;right:6%;top:30%;font-size:clamp(10px,1.6cqw,20px);line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.15))}
@@ -288,7 +299,7 @@ dialog .hint.warn{color:var(--amberink);font-weight:500}
 #dlgAi li span{display:block;font-size:13px;color:var(--soft);margin-top:2px}
 #dlgAi li span.bad{color:var(--redink);font-weight:700}
 #dlgAi li.none{border-left:0;color:var(--soft)}
-@media (prefers-reduced-motion:reduce){.aio-ch.s-work .aio-fig,.appr.flash{animation:none}.aio-ch:hover .aio-fig{transform:none}.aio-fig{transition:none}}
+@media (prefers-reduced-motion:reduce){.aio-ch.s-work .aio-fig,.aio-ch.s-appr .aio-fig,.aio-ch.walk .aio-fig,.aio-bub,.aio-carry,.appr.flash{animation:none}.aio-ch{transition:none}.aio-ch:hover .aio-fig{transform:none}.aio-fig{transition:none}}
 @media(max-width:600px){.office{border-radius:16px}.aio-tag{display:none}.aio-st{display:block}.aio-bub{padding:1px 4px;border-radius:6px;border-width:1px;font-size:8px;max-width:none}.aio-bub::after{border-width:3px}.office .aio-title span{display:none}.aio-plate{padding:3px 7px;font-size:9px;border-top-width:2px}}
 @media(max-width:900px){.hello,.two{grid-template-columns:minmax(0,1fr)}.jobs{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.week{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.qs{grid-template-columns:minmax(0,1fr)}.av{width:38px;height:38px;font-size:14px}.stop::before{top:17px}.stop small{font-size:11px}}
@@ -492,7 +503,7 @@ dialog .hint.warn{color:var(--amberink);font-weight:500}
   <form method="dialog">
     <div class="aihead"><span class="av face" id="aiFace"></span><div><h3 id="aiName" style="margin:0"></h3><p id="aiRole"></p></div></div>
     <ul id="aiRows"></ul>
-    <div class="foot"><button class="btn ghost" value="cancel">닫기</button></div>
+    <div class="foot"><a class="btn blue" id="aiChat" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none;line-height:22px">대화방 열기 ↗</a><button class="btn ghost" value="cancel">닫기</button></div>
   </form>
 </dialog>
 
@@ -621,6 +632,7 @@ const apply=(data)=>{
       posted:Array.isArray(r["올린채널"])?r["올린채널"]:[],postedAt:/^\d{4}-\d{2}-\d{2}$/.test(String(r["올린날"]||""))?r["올린날"]:null,links:r["링크"]||{},planned:Array.isArray(r["예정채널"])?r["예정채널"]:[]});
   }}
   APPR=all.filter(j=>STEPS[j.d][j.cur][1]==="소장님");
+  detectHandoffs(all);
   renderAppr();
   $("s-run").textContent=all.filter(j=>STEPS[j.d][j.cur][1]!=="소장님").length+"건";
   $("s-cand").textContent=cand+"건";
@@ -865,29 +877,85 @@ function aiState(a){
   if(a.id==="rua")return {s:"off",rows:[],bub:"곧 합류"};
   const rows=JOBS.filter(j=>(STEPS[j.d][j.cur]||[])[1]===a.n);
   if(!LIVE)return {s:"load",rows};
+  const bad=rows.find(j=>j.st==="문제있음");
+  // 승인 대기가 있으면 클로드가 대표실 안에서 보고 대기
+  if(a.id==="claude"&&APPR.length&&!bad)return {s:"appr",rows,bub:`📋 승인 ${APPR.length}건`};
   if(!rows.length)return {s:"idle",rows};
   const h=hour();
   const due=j=>{const t=SLOT_H[j.d][j.cur];return t==null||h>=t};
-  const bad=rows.find(j=>j.st==="문제있음");
   const work=rows.find(j=>j.st==="작업중")||rows.find(j=>j.st==="대기"&&due(j));
   if(bad)return {s:"bad",rows,row:bad,bub:cut(bad.t,12)};
   if(work)return {s:"work",rows,row:work,bub:cut(work.t,12)};
   const nx=rows[0];return {s:"soon",rows,row:nx,bub:cut(nx.t,12),pre:String(SLOT_H[nx.d][nx.cur]).padStart(2,"0")+"시"};
 }
-const STATE_TXT={work:"작업 중",bad:"문제 있음",idle:"할 일 없음",soon:"차례 대기",off:"곧 합류",load:"확인 중"};
+const STATE_TXT={work:"작업 중",bad:"문제 있음",idle:"할 일 없음",soon:"차례 대기",off:"곧 합류",load:"확인 중",appr:"승인 보고 대기"};
+// 대표실 안 (승인 보고 자리)
+const BOSS=[87.5,35];
+// 잠깐 다른 곳에 가 있는 AI(넘겨주기 중) · 잠깐 띄우는 말풍선 · 서류 든 AI
+const OVR={},OVB={},CARRY=new Set();
+const WALK_MS=2300;
+const reduceMotion=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+const posOf=(a,st)=>OVR[a.id]||(st.s==="appr"?BOSS:SEAT[a.id]);
+function chInner(a,st){
+  const bub=OVB[a.id]!=null?{t:OVB[a.id]}:st.bub?{t:st.bub,pre:st.pre}:null;
+  return `<span class="aio-fig"><img src="images/ai-office/${IMG[a.id]}.png" alt="" width="288" height="288" loading="lazy" decoding="async"></span>`+
+    (bub?`<span class="aio-bub">${bub.pre?`<small>${bub.pre}</small>`:""}${esc(bub.t)}</span>`:"")+
+    (st.s==="bad"?'<span class="aio-bad" aria-hidden="true">!</span>':"")+
+    (st.s==="idle"&&!OVR[a.id]?'<span class="aio-cup" aria-hidden="true">☕</span>':"")+
+    (CARRY.has(a.id)?'<span class="aio-carry" aria-hidden="true">📄</span>':"")+
+    `<span class="aio-tag"><i class="${teamDot(a)}"></i>${esc(a.n)} · ${esc(EN[a.id])}</span><span class="aio-st" aria-hidden="true"></span>`;
+}
+function walkCls(b){if(reduceMotion())return;b.classList.add("walk");b.style.zIndex=99;clearTimeout(b._w);
+  b._w=setTimeout(()=>{b.classList.remove("walk");b.style.zIndex=b.dataset.z},WALK_MS)}
+// 캐릭터는 한 번 만들고 그 자리에서 고쳐요 → 자리가 바뀌면 걸어가는 모습이 보여요
 function renderOffice(){
   const box=$("aioChars");if(!box)return;
-  const html=AIS.map(a=>{const p=SEAT[a.id];if(!p)return"";const st=aiState(a);
+  AIS.forEach((a,i)=>{if(!SEAT[a.id])return;const st=aiState(a);const p=posOf(a,st);
+    let b=box.querySelector(`.aio-ch[data-ai="${a.id}"]`);
+    const L=p[0]+"%",T=p[1]+"%";
+    if(!b){b=document.createElement("button");b.type="button";b.dataset.ai=a.id;b.style.setProperty("--dl",((i*0.73)%3).toFixed(2)+"s");b.style.left=L;b.style.top=T;box.appendChild(b)}
+    const walking=b.classList.contains("walk");
+    const cls=`aio-ch s-${st.s}${walking?" walk":""}`;if(b.className!==cls)b.className=cls;
+    b.dataset.z=OVR[a.id]?99:Math.round(p[1]);
+    if(b.style.left!==L||b.style.top!==T){b.style.left=L;b.style.top=T;walkCls(b)}
+    else if(!b.classList.contains("walk"))b.style.zIndex=b.dataset.z;
     const lbl=`${a.n} · ${EN[a.id]} · ${STATE_TXT[st.s]}${st.rows&&st.rows.length?" · 맡은 일 "+st.rows.length+"건":""}`;
-    return `<button class="aio-ch s-${st.s}" type="button" data-ai="${a.id}" style="left:${p[0]}%;top:${p[1]}%;z-index:${Math.round(p[1])}" aria-label="${esc(lbl)}" title="${esc(lbl)}">`+
-      `<span class="aio-fig"><img src="images/ai-office/${IMG[a.id]}.png" alt="" width="288" height="288" loading="lazy" decoding="async"></span>`+
-      (st.bub?`<span class="aio-bub">${st.pre?`<small>${st.pre}</small>`:""}${esc(st.bub)}</span>`:"")+
-      (st.s==="bad"?'<span class="aio-bad" aria-hidden="true">!</span>':"")+
-      (st.s==="idle"?'<span class="aio-cup" aria-hidden="true">☕</span>':"")+
-      `<span class="aio-tag"><i class="${teamDot(a)}"></i>${esc(a.n)} · ${esc(EN[a.id])}</span><span class="aio-st" aria-hidden="true"></span></button>`}).join("");
-  if(box.innerHTML!==html)box.innerHTML=html;
+    if(b.title!==lbl){b.title=lbl;b.setAttribute("aria-label",lbl)}
+    const h=chInner(a,st);if(b._h!==h){b.innerHTML=h;b._h=h}
+  });
   const n=APPR.length;$("aioPlateN").textContent=(LIVE?n:"-")+"건";$("aioPlateDot").hidden=!(LIVE&&n>0);
 }
+// ── 넘겨주기: 노션에서 단계가 넘어가면, 끝낸 AI가 서류를 들고 다음 AI에게 걸어가요
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const QUEUE=[];let playing=false;
+const near=(to,from)=>[Math.max(6,Math.min(94,to[0]+(from[0]<to[0]?-7:7))),to[1]+1];
+function queueHandoff(from,to){if(reduceMotion())return;if(QUEUE.length<6)QUEUE.push({from,to});if(!playing)playQ()}
+async function playQ(){playing=true;try{while(QUEUE.length){await playOne(QUEUE.shift());await wait(600)}}catch(e){}finally{playing=false}}
+async function playOne({from,to}){
+  const A=BY[from];if(!A||!SEAT[A.id]||A.id==="rua")return;
+  const toBoss=to==="소장님";const B=toBoss?null:BY[to];
+  if(!toBoss&&(!B||!SEAT[B.id]||B===A))return;
+  const start=posOf(A,aiState(A));
+  OVR[A.id]=toBoss?BOSS:near(SEAT[B.id],start);
+  OVB[A.id]=toBoss?"승인 부탁드려요":`${to}에게 전달`;CARRY.add(A.id);renderOffice();
+  await wait(WALK_MS+200);
+  CARRY.delete(A.id);OVB[A.id]=toBoss?"보고 완료!":"부탁해요!";if(B)OVB[B.id]="받았어요 👍";renderOffice();
+  await wait(1800);
+  delete OVR[A.id];delete OVB[A.id];if(B)delete OVB[B.id];renderOffice();
+  await wait(WALK_MS);
+}
+// 이 브라우저에서 지난번에 본 단계와 비교 (처음 열면 비교할 게 없어서 움직이지 않아요)
+const SNAP="aio_snap_v1";
+function detectHandoffs(all){
+  let prev=null;try{prev=JSON.parse(localStorage.getItem(SNAP)||"null")}catch(e){}
+  const snap={};for(const j of all)snap[j.id]=j.cur;
+  try{localStorage.setItem(SNAP,JSON.stringify(snap))}catch(e){}
+  if(!prev||typeof prev!=="object")return;
+  for(const j of all){const p=prev[j.id];if(typeof p!=="number"||j.cur<=p)continue;const s=STEPS[j.d];
+    if(s[j.cur-1]&&s[j.cur])queueHandoff(s[j.cur-1][1],s[j.cur][1])}
+}
+// 대화방 주소 (비워 두면 버튼이 안 보여요)
+const CHAT={claude:"https://claude.ai/new",hark:"",rene:"",rua:"",pickle:"",kiring:"",pally:"",q:"",inst:"",buoy:""};
 $("aioChars").addEventListener("click",ev=>{const b=ev.target.closest(".aio-ch");if(!b)return;const a=AIS.find(x=>x.id===b.dataset.ai);if(a)openAi(a)});
 function openAi(a){const st=aiState(a);
   $("aiFace").style.setProperty("--c",C[a.id]);$("aiFace").innerHTML=faceIn(a.n);
@@ -896,7 +964,9 @@ function openAi(a){const st=aiState(a);
   $("aiRows").innerHTML=a.id==="rua"?'<li class="none">아직 연결 전이에요. 곧 합류해요. 그동안 검수는 클로드가 맡아요.</li>':
     st.rows.length?st.rows.map(j=>{const c=STEPS[j.d][j.cur];const bad=j.st==="문제있음";
       return `<li class="${j.d==="haitop"?"h":"r"}">${j.url?`<a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.t)}</a>`:`<b>${esc(j.t)}</b>`}<span class="${bad?"bad":""}">${TAG[j.d]} · ${j.cur+1}단계 ${esc(c[2])} · ${stageWord(j.st)}</span></li>`}).join(""):
-    `<li class="none">${LIVE?"지금 맡은 일이 없어요. ☕":"불러오는 중이에요"}</li>`;
+    `<li class="none">${LIVE?(st.s==="appr"?"직접 맡은 단계는 없어요.":"지금 맡은 일이 없어요. ☕"):"불러오는 중이에요"}</li>`;
+  if(st.s==="appr")$("aiRows").insertAdjacentHTML("afterbegin",`<li class="none">소장님 승인을 기다리는 콘텐츠가 ${APPR.length}건 있어서 대표실에서 기다리고 있어요. 명패를 누르면 승인 목록으로 가요.</li>`);
+  const cu=safeUrl(CHAT[a.id]);const ce=$("aiChat");ce.style.display=cu?"inline-block":"none";if(cu){ce.href=cu;ce.textContent=`${a.n} 대화방 열기 ↗`}
   $("dlgAi").showModal()}
 $("aioPlate").addEventListener("click",()=>{const el=$("appr").closest(".appr");const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
   el.scrollIntoView({behavior:rm?"auto":"smooth",block:"center"});el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");
@@ -911,6 +981,8 @@ $("rf").addEventListener("click",()=>load(true));
   }catch(e){denied();return}
   $("gate").hidden=true;$("app").hidden=false;
   tick();render();load(false);
+  // 미리보기: 주소 뒤에 ?aiodemo=1 을 붙이면 넘겨주기 장면을 보여줘요 (노션은 안 바뀜)
+  if(/[?&]aiodemo=1\b/.test(location.search))setTimeout(()=>{queueHandoff("하크","르네");queueHandoff("피클","키링");queueHandoff("클로드","소장님")},2500);
   setInterval(()=>load(false),REFRESH_MS);
   setInterval(()=>{tick();render()},60*1000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-lastLoad>REFRESH_MS)load(false)});
