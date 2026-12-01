@@ -5,103 +5,103 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI 포털 - 하이탑 AI 업무센터</title>
 <link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
-:root{--navy-deep:#081840;--navy:#0A1F5C;--gold:#C9A84C;--gold-tint:#F2E9D2;--bg:#EEF1F7;--surface:#FFFFFF;--surface-2:#F6F7FB;--line:#E1E5EF;--line-strong:#C7CEDE;--ink:#162041;--mist:#5E6684;--mist-2:#9199B2;--danger:#B6392F;--r-s:8px;--r-m:12px;--r-l:16px;--shadow:0 1px 2px rgba(10,22,60,.05),0 12px 28px rgba(10,22,60,.07)}
+:root{--bg:#F6F5F2;--surface:#FFFFFF;--surface-2:#F1F0EC;--line:#E7E5E0;--line-strong:#D6D3CC;--ink:#1C1C1E;--ink-2:#3A3A3C;--mist:#6E6E73;--mist-2:#A1A1A6;--accent:#0A1F5C;--danger:#B6392F;--r-s:8px;--r-m:12px;--r-l:16px;--shadow:0 1px 2px rgba(20,20,20,.04),0 8px 24px rgba(20,20,20,.06)}
 *{box-sizing:border-box}
 html{min-height:100%;background:var(--bg);overflow-x:hidden;color-scheme:light}
-body{min-height:100vh;margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",Arial,sans-serif;overflow-x:hidden;letter-spacing:0}
+body{min-height:100vh;margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",Arial,sans-serif;overflow-x:hidden;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:inherit;text-decoration:none}
-:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-.shell{width:min(1200px,calc(100% - 48px));margin:auto;padding:14px 0 32px;display:flex;flex-direction:column;gap:14px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;min-height:64px;margin-top:6px;padding:18px 22px;background:var(--navy-deep);border-radius:var(--r-l);border-bottom:3px solid var(--gold)}
-.brand{display:flex;gap:14px;align-items:center;min-width:0}
-h1{margin:0;font-size:20px;font-weight:800;line-height:1.15;color:#fff}
-.sub{font-size:12.5px;color:#AEB9DC;margin-top:3px}
-.top-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.btn,.mini{border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--ink);font-weight:700;cursor:pointer;transition:border-color .15s,background .15s,color .15s,transform .15s}
-.btn{min-height:34px;padding:0 12px;font-size:12.5px;display:inline-flex;align-items:center;justify-content:center}
-.mini{min-height:30px;padding:0 10px;font-size:12px;color:var(--mist)}
-.btn:hover,.mini:hover{border-color:var(--navy);color:var(--navy);background:var(--surface-2)}
-.top .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.24);color:#fff}
-.top .btn:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4);color:#fff}
-.primary{background:var(--navy);border-color:var(--navy);color:#fff}
-.primary:hover{background:var(--navy-deep);border-color:var(--navy-deep);color:#fff}
-.top .primary{background:var(--gold);border-color:var(--gold);color:var(--navy-deep)}
-.top .primary:hover{background:#d6b95e;border-color:#d6b95e;color:var(--navy-deep)}
-.primary.active,.top .primary.active{background:#fff;border-color:#fff;color:var(--navy-deep)}
+.shell{width:min(1120px,calc(100% - 48px));margin:auto;padding:28px 0 48px;display:flex;flex-direction:column;gap:22px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mist);margin-bottom:10px}
+.back:hover{color:var(--ink)}
+h1{margin:0;font-size:28px;font-weight:700;line-height:1.15;letter-spacing:-.02em;color:var(--ink)}
+.sub{font-size:14px;color:var(--mist);margin-top:6px}
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn,.mini{border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--ink);font-weight:600;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.btn{min-height:36px;padding:0 14px;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+.mini{min-height:28px;padding:0 9px;font-size:12px;color:var(--mist)}
+.btn:hover,.mini:hover{border-color:var(--ink);color:var(--ink)}
+.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.primary:hover{background:var(--ink-2);border-color:var(--ink-2);color:#fff}
+.top .btn.primary{background:var(--surface);border-color:var(--line-strong);color:var(--ink)}
+.top .btn.primary:hover{border-color:var(--ink)}
+.primary.active,.top .btn.primary.active{background:var(--ink);border-color:var(--ink);color:#fff}
 .danger{color:var(--danger)}
-.danger:hover{color:var(--danger);border-color:rgba(182,57,47,.5);background:rgba(182,57,47,.06)}
+.danger:hover{color:var(--danger);border-color:rgba(182,57,47,.5);background:rgba(182,57,47,.05)}
 .mini[disabled]{opacity:.4;cursor:not-allowed}
 .search{position:relative}
-.search:before{content:"";position:absolute;left:18px;top:50%;width:11px;height:11px;margin-top:-8px;border:1.8px solid var(--mist-2);border-radius:50%;pointer-events:none}
-.search:after{content:"";position:absolute;left:30px;top:50%;width:6px;height:1.8px;margin-top:6px;background:var(--mist-2);transform:rotate(45deg);pointer-events:none}
-.search input{width:100%;height:50px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);color:var(--ink);padding:0 18px 0 46px;outline:none;font-size:14px}
+.search:before{content:"";position:absolute;left:18px;top:50%;width:11px;height:11px;margin-top:-8px;border:1.6px solid var(--mist-2);border-radius:50%;pointer-events:none}
+.search:after{content:"";position:absolute;left:30px;top:50%;width:6px;height:1.6px;margin-top:6px;background:var(--mist-2);transform:rotate(45deg);pointer-events:none}
+.search input{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:0 18px 0 46px;outline:none;font-size:15px}
 .search input::placeholder{color:var(--mist-2)}
-.search input:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(10,31,92,.1)}
+.search input:focus{border-color:var(--ink-2);box-shadow:0 0 0 3px rgba(28,28,30,.06)}
 .edit-toolbar{display:none;gap:8px;flex-wrap:wrap}
 .shell.edit-mode .edit-toolbar{display:flex}
-#catList{display:flex;flex-direction:column;gap:14px}
-.cat-section{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:16px;box-shadow:var(--shadow)}
-.cat-section.featured{border-color:var(--gold)}
-.cat-header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.cat-toggle{flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:transparent;border:0;padding:4px 0;text-align:left;cursor:pointer;color:var(--ink)}
-.cat-title{position:relative;padding-left:13px;font-size:16px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.cat-title:before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:3px;border-radius:2px;background:var(--gold)}
-.cat-count{font-size:11.5px;font-weight:600;color:var(--mist);background:var(--surface-2);border:1px solid var(--line);padding:2px 8px;border-radius:10px;flex-shrink:0}
-.chev{width:8px;height:8px;border-right:2px solid var(--mist-2);border-bottom:2px solid var(--mist-2);transform:rotate(45deg);transition:.18s;flex-shrink:0}
+#catList{display:flex;flex-direction:column;gap:30px}
+.cat-section{padding:0}
+.cat-header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.cat-toggle{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:transparent;border:0;padding:2px 0;text-align:left;cursor:pointer;color:var(--ink)}
+.cat-title{font-size:16px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cat-count{font-size:13px;font-weight:500;color:var(--mist-2);flex-shrink:0;font-variant-numeric:tabular-nums}
+.chev{order:3;margin-left:auto;width:7px;height:7px;border-right:1.6px solid var(--mist-2);border-bottom:1.6px solid var(--mist-2);transform:rotate(45deg);transition:.18s;flex-shrink:0;margin-right:4px}
 .cat-section.open .chev{transform:rotate(225deg)}
-.cat-desc{font-size:12px;color:var(--mist);margin:3px 0 8px 13px}
+.cat-desc{display:none}
+.shell.edit-mode .cat-desc{display:block;font-size:12px;color:var(--mist);margin:8px 0 0}
 .cat-body{display:none}
 .cat-section.open .cat-body{display:block}
 .cat-edit-controls{gap:5px;flex-wrap:wrap;align-items:center}
-.link-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
-.link-item{display:flex;flex-direction:column;gap:5px;min-width:0}
-.link-card{position:relative;width:100%;max-width:100%;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:12px 13px;display:flex;flex-direction:column;align-items:stretch;gap:7px;min-height:108px;transition:border-color .15s,background .15s,transform .15s,box-shadow .15s}
-.link-card:hover{border-color:var(--navy);background:#F3F5FB;transform:translateY(-1px);box-shadow:var(--shadow)}
-.link-info{min-width:0;display:flex;flex-direction:column;gap:4px;flex:1}
-.link-name{font-size:15px;line-height:1.28;font-weight:800;color:var(--ink);display:flex;align-items:flex-start;gap:8px;min-width:0;padding-right:70px}
-.name-text{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-width:0}
-.link-desc{font-size:12px;line-height:1.35;color:var(--mist);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.link-go{align-self:flex-start;margin-top:auto;min-height:24px;border:1px solid rgba(201,168,76,.6);border-radius:8px;background:var(--gold-tint);color:var(--navy-deep);display:inline-flex;align-items:center;justify-content:center;padding:0 10px;font-size:11px;font-weight:800;transition:background .15s,color .15s,border-color .15s}
-.link-card:hover .link-go{background:var(--navy);border-color:var(--navy);color:#fff}
+.link-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:14px}
+.link-item{display:flex;flex-direction:column;gap:6px;min-width:0}
+.link-card{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);min-width:0;transition:border-color .15s,box-shadow .15s,transform .15s}
+.link-card:hover{border-color:var(--line-strong);box-shadow:var(--shadow);transform:translateY(-1px)}
+.ico{width:34px;height:34px;border-radius:9px;flex-shrink:0;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;font-size:12px;font-weight:700;color:var(--ink-2)}
+.ico img{width:20px;height:20px;display:block}
+.link-info{min-width:0;display:flex;flex-direction:column;gap:2px;flex:1}
+.link-name{font-size:14.5px;line-height:1.3;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.link-desc{font-size:12.5px;line-height:1.35;color:var(--mist);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.paid{flex-shrink:0;font-size:11px;color:var(--mist-2);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+.featured .link-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.featured .link-card{flex-direction:column;justify-content:center;gap:12px;min-height:124px;padding:20px 10px;text-align:center}
+.featured .ico{width:48px;height:48px;border-radius:13px;background:var(--surface)}
+.featured .ico img{width:28px;height:28px}
+.featured .link-info{align-items:center;flex:0}
+.featured .link-name{font-size:14.5px}
+.featured .link-desc,.featured .paid{display:none}
+.empty{grid-column:1/-1;font-size:13px;color:var(--mist);padding:18px;border:1px dashed var(--line-strong);border-radius:var(--r-m);text-align:center}
 .link-invalid{font-size:12px;color:var(--danger);padding:12px 14px;border:1px dashed var(--danger);border-radius:12px}
-.badge{position:absolute;right:12px;top:12px;font-size:10px;padding:2px 7px;border-radius:5px;font-weight:700;flex-shrink:0}
-.badge-free{background:#E3F5EA;color:#14783F}
-.badge-paid{background:#FBE7E4;color:#B6392F}
-.badge-freemium{background:#F6EBC8;color:#7C5E0C}
-.badge-etc{background:#E8EBF3;color:#5E6684}
-.link-edit-controls{display:flex;gap:5px;flex-wrap:wrap}
-.link-edit-controls .mini{flex:1;min-width:44px}
+.link-edit-controls{display:flex;gap:4px;flex-wrap:wrap}
+.link-edit-controls .mini{flex:1;min-width:40px}
 .no-result{display:none;text-align:center;color:var(--mist);padding:40px;font-size:14px}
-.footer{text-align:center;color:var(--mist-2);font-size:12px;padding-top:4px}
-.modal-bg{display:none;position:fixed;inset:0;z-index:50;background:rgba(8,24,64,.45);align-items:center;justify-content:center;padding:16px}
+.footer{text-align:center;color:var(--mist-2);font-size:12px;padding-top:8px}
+.modal-bg{display:none;position:fixed;inset:0;z-index:50;background:rgba(20,20,22,.4);align-items:center;justify-content:center;padding:16px}
 .modal-bg.show{display:flex}
-.modal{width:min(460px,100%);max-height:90vh;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:22px;box-shadow:0 24px 60px rgba(10,22,60,.25)}
+.modal{width:min(460px,100%);max-height:90vh;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:22px;box-shadow:0 24px 60px rgba(20,20,22,.2)}
 .modal h3{margin:0 0 16px;font-size:17px;color:var(--ink)}
-.lab{display:block;margin:12px 0 5px;color:var(--mist);font-size:12px;font-weight:800}
+.lab{display:block;margin:12px 0 5px;color:var(--mist);font-size:12px;font-weight:700}
 .inp{width:100%;min-height:40px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--ink);padding:0 11px;outline:none}
 textarea.inp{min-height:60px;padding:10px 11px;resize:vertical}
-.inp:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(10,31,92,.1)}
+.inp:focus{border-color:var(--ink-2);box-shadow:0 0 0 3px rgba(28,28,30,.06)}
 .row{display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--ink);font-size:13px}
 .note{font-size:12px;color:var(--mist);margin:4px 0}
 .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
-.toast{position:fixed;right:18px;bottom:18px;z-index:80;background:var(--navy-deep);color:#fff;border-radius:10px;padding:10px 14px;font-size:13px;opacity:0;transform:translateY(8px);transition:.18s;max-width:calc(100% - 36px);box-shadow:var(--shadow)}
+.toast{position:fixed;right:18px;bottom:18px;z-index:80;background:var(--ink);color:#fff;border-radius:10px;padding:10px 14px;font-size:13px;opacity:0;transform:translateY(8px);transition:.18s;max-width:calc(100% - 36px);box-shadow:var(--shadow)}
 .toast.show{opacity:1;transform:translateY(0)}
+@media(max-width:900px){.featured .link-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:640px){
-.shell{width:calc(100% - 28px);padding-top:10px}
-.top{flex-direction:column;align-items:flex-start;padding:16px}
-.top-actions{width:100%}
-.top-actions .btn{flex:1;min-width:0}
+.shell{width:calc(100% - 32px);padding-top:18px;gap:18px}
+h1{font-size:24px}
+.top{align-items:flex-start}
+.featured .link-card{min-height:104px;padding:16px 6px}
 .link-grid{grid-template-columns:1fr}
-.link-card{min-height:96px}
-.cat-header{flex-direction:column;align-items:flex-start}
+.featured .link-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cat-header{flex-direction:column;align-items:stretch}
 .cat-edit-controls{width:100%}
-.cat-edit-controls .mini{flex:1;min-width:60px}
-}
-@media(min-width:641px) and (max-width:1024px){
-.link-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cat-edit-controls .mini{flex:1;min-width:56px}
 }
 </style>
 </head>
@@ -109,11 +109,9 @@ textarea.inp{min-height:60px;padding:10px 11px;resize:vertical}
 <div class="shell" id="app">
   <header class="top">
     <div class="brand">
-      <a class="btn" href="./index.html">← 업무센터</a>
-      <div>
-        <h1>AI 포털</h1>
-        <div class="sub">업무 도구부터 AI·이미지·영상까지 한 곳에서 관리</div>
-      </div>
+      <a class="back" href="./index.html">← 업무센터</a>
+      <h1>AI 포털</h1>
+      <div class="sub">매일 쓰는 도구를 한곳에서 바로 엽니다</div>
     </div>
     <div class="top-actions">
       <button class="btn primary" id="editModeBtn">편집 모드</button>
@@ -217,7 +215,8 @@ textarea.inp{min-height:60px;padding:10px 11px;resize:vertical}
 <script>
 (function(){
 'use strict';
-var KEY='hitop_ai_portal_v1';
+var KEY='hitop_ai_portal_v2';
+var OLD_KEY='hitop_ai_portal_v1';
 var st={data:null,editMode:false,query:''};
 var linkCtx=null,catCtx=null,catDelId=null,dragCat=null,dragLink=null;
 var PALETTE=[['#3a7bd5','#fff'],['#8b5cf6','#fff'],['#f59e0b','#fff'],['#10b981','#fff'],['#ef4444','#fff'],['#06b6d4','#fff'],['#ec4899','#fff'],['#6366f1','#fff']];
@@ -237,75 +236,77 @@ function C(id_,name,desc,isDefault,links){
 
 function defaultData(){
   var cats={};
-  var order=['my-tools','chatbot','image-video','dev','writing','free-media','research','custom'];
-  cats['my-tools']=C('my-tools','내 업무 도구','자주 쓰는 업무 도구 모음',true,[
-    L('mt-1','하이탑 Notion','https://www.notion.so','업무 노트 & 문서','notion 노션','freemium','N','#000','#fff'),
-    L('mt-2','Claude','https://claude.ai','Anthropic의 안전한 AI','claude 클로드 anthropic','freemium','Cl','#cc785c','#fff'),
-    L('mt-3','ChatGPT','https://chat.openai.com','OpenAI의 대표 AI','chatgpt gpt openai 챗지피티','freemium','C','#10a37f','#fff'),
-    L('mt-4','Gemini','https://gemini.google.com','Google의 AI 어시스턴트','gemini 제미나이 구글','freemium','G','#4285f4','#fff'),
-    L('mt-5','구글 AI 스튜디오','https://aistudio.google.com','Gemini API 개발','google aistudio 구글에이아이스튜디오','free','Gs','#4285f4','#fff'),
-    L('mt-6','Perplexity','https://www.perplexity.ai','AI 검색 엔진','perplexity 퍼플렉시티 검색','freemium','P','#1db954','#fff'),
-    L('mt-7','이미지 프롬프트 툴','https://www.midjourney.com','예술적 이미지 생성','midjourney 미드저니 이미지프롬프트','paid','Mj','#1a1a1a','#fff'),
-    L('mt-8','이모지 모음 사이트','https://emojipedia.org','이모지 검색 및 모음','이모지 이미지 모음 emoji','free','E','#f59e0b','#fff'),
-    L('mt-9','이미지프롬프트3','https://ideogram.ai','텍스트 특화 이미지 생성','ideogram 이미지프롬프트3','freemium','I','#8b5cf6','#fff'),
-    L('mt-10','Canva','https://www.canva.com','디자인 & 편집 도구','canva 캔바 디자인','freemium','C','#00c4cc','#fff'),
-    L('mt-11','NotebookLM','https://notebooklm.google.com','Google AI 노트','notebooklm 노트북lm 구글','free','NL','#4285f4','#fff'),
-    L('mt-12','Pexels','https://www.pexels.com','무료 이미지 소스','pexels 픽셀스 무료이미지','free','Px','#05a081','#fff'),
-    L('mt-13','Unsplash','https://unsplash.com','무료 고퀄 이미지','unsplash 무료이미지','free','U','#000','#fff'),
-    L('mt-14','Pixabay','https://pixabay.com','무료 이미지/영상','pixabay 픽사베이 무료이미지','free','Pb','#2ec66d','#fff'),
-    L('mt-15','Mixkit','https://mixkit.co','무료 동영상 소스','mixkit 믹스킷 무료동영상','free','M','#ff6b6b','#fff'),
-    L('mt-16','Coverr','https://coverr.co','무료 동영상 배경','coverr 커버 무료동영상','free','Cv','#1a1a2e','#00d4aa'),
-    L('mt-17','Freepik','https://www.freepik.com','AI 이미지/디자인 소스','freepik 프리픽 이미지','freemium','Fp','#1273eb','#fff')
+  var order=['fav','custom','ai-work','image-video','free-media','dev','agents','etc'];
+  cats['fav']=C('fav','자주 쓰는 도구','매일 쓰는 핵심 도구',true,[
+    L('fv-1','Claude','https://claude.ai','Anthropic AI','claude 클로드 anthropic','freemium','Cl'),
+    L('fv-2','ChatGPT','https://chatgpt.com','OpenAI AI','chatgpt gpt openai 챗지피티','freemium','C'),
+    L('fv-3','Gemini','https://gemini.google.com','Google AI','gemini 제미나이 구글','freemium','G'),
+    L('fv-4','하이탑 Notion','https://www.notion.so','업무 노트 & 문서','notion 노션','freemium','N'),
+    L('fv-5','Canva','https://www.canva.com','디자인 & 편집','canva 캔바 디자인','freemium','Ca'),
+    L('fv-6','Perplexity','https://www.perplexity.ai','AI 검색','perplexity 퍼플렉시티 검색','freemium','P')
   ]);
-  cats['chatbot']=C('chatbot','대표 AI 챗봇','일반 대화형 AI 챗봇 모음',true,[
-    L('cb-1','Grok','https://grok.com','xAI의 반항적인 AI','grok 그록 xai','paid','G','#1a1a1a','#fff'),
-    L('cb-2','Meta AI','https://www.meta.ai','Meta의 무료 AI','metaai 메타ai 메타 llama','free','M','#0081fb','#fff'),
-    L('cb-3','Kimi','https://kimi.moonshot.cn','Moonshot의 긴 문맥 AI','kimi 키미 moonshot','freemium','K','#1a1a2e','#00d4aa'),
-    L('cb-4','DeepSeek','https://chat.deepseek.com','중국의 강력한 AI','deepseek 딥시크 중국','free','D','#4f6ef7','#fff'),
-    L('cb-5','Copilot','https://copilot.microsoft.com','Microsoft의 AI','copilot 코파일럿 마이크로소프트 bing','freemium','Co','#0078d4','#fff'),
-    L('cb-6','Poe','https://poe.com','다양한 AI 모음','poe 포에 quora','freemium','P','#d1a8e0','#4a154b'),
-    L('cb-7','Clova','https://clova.ai','네이버의 AI','clova 클로바 네이버','free','C','#03c75a','#fff'),
-    L('cb-8','네이버 AI Studio','https://www.aistudio.kr','네이버 AI 개발 플랫폼','aistudio 네이버 naver','free','N','#03c75a','#fff'),
-    L('cb-9','A. (에이닷)','https://www.skt.ai','SKT의 AI 어시스턴트','skt 에이닷 adot','free','A','#ff5a00','#fff'),
-    L('cb-10','뤼튼 (Wrtn)','https://wrtn.ai','한국 AI 플랫폼','wrtn 뤼튼','freemium','W','#111','#fff'),
-    L('cb-11','Upstage','https://upstage.ai','Solar LLM 개발사','upstage 업스테이지 solar','paid','U','#6366f1','#fff'),
-    L('cb-12','42dot','https://www.42dot.ai','현대차그룹 AI','42dot 42닷 현대','paid','42','#1a1a1a','#00ff88')
+  cats['custom']=C('custom','내 도구','직접 만들거나 등록한 도구',true,[
+    L('my-1','스마일 소장의 프롬프트 툴','https://hitoputube-creator.github.io/-prompt-tool/','직접 만든 이미지 프롬프트 생성기','프롬프트 이미지프롬프트 스마일 prompt','free','프롬')
   ]);
-  cats['image-video']=C('image-video','이미지·영상 제작','이미지 및 영상 생성 AI',true,[
-    L('iv-1','DALL·E 3','https://openai.com/dall-e-3','OpenAI 이미지 생성','dalle 달리 dalle3','freemium','D','#10a37f','#fff'),
-    L('iv-2','Adobe Firefly','https://www.adobe.com/products/firefly.html','어도비 AI 이미지','firefly 파이어플라이 어도비','freemium','F','#ff0000','#fff'),
-    L('iv-3','Leonardo.AI','https://leonardo.ai','게임/캐릭터 이미지','leonardo 레오나르도 이미지','freemium','L','#2d2d2d','#ff6b6b'),
-    L('iv-4','Runway','https://runwayml.com','AI 비디오 생성','runway 런웨이 비디오','paid','R','#000','#fff'),
-    L('iv-5','Pika','https://pika.art','AI 비디오 제작','pika 피카 비디오','freemium','P','#ff6b9d','#fff'),
-    L('iv-6','Kling AI','https://klingai.com','고품질 AI 비디오','kling 클링 비디오 중국','freemium','K','#1a1a2e','#ff4757'),
-    L('iv-7','Freepik AI','https://www.freepik.com/ai','AI 이미지/디자인','freepik ai 프리픽','freemium','Fp','#1273eb','#fff')
+  cats['ai-work']=C('ai-work','AI 작업','자료 정리 · 문서 · 발표',true,[
+    L('aw-1','NotebookLM','https://notebooklm.google.com','자료 요약 · AI 노트','notebooklm 노트북lm 구글','free','NL'),
+    L('aw-2','구글 AI 스튜디오','https://aistudio.google.com','Gemini 고급 설정','google aistudio 구글에이아이스튜디오','free','AS'),
+    L('aw-3','Gamma','https://gamma.app','AI 프레젠테이션','gamma 감마 프레젠테이션 발표','freemium','Ga'),
+    L('aw-4','Copilot','https://copilot.microsoft.com','Microsoft AI','copilot 코파일럿 마이크로소프트','freemium','Co'),
+    L('aw-5','Clova','https://clova.ai','네이버 AI','clova 클로바 네이버','free','Cv')
   ]);
-  cats['dev']=C('dev','개발·코딩','AI 코딩 어시스턴트',true,[
-    L('dv-1','GitHub Copilot','https://github.com/features/copilot','AI 코딩 어시스턴트','github copilot 깃허브 코파일럿','paid','GH','#2d333b','#fff'),
-    L('dv-2','Cursor','https://www.cursor.com','AI 기반 코드 에디터','cursor 커서 에디터','freemium','Cu','#000','#fff'),
-    L('dv-3','v0 by Vercel','https://v0.dev','AI UI 생성','v0 vercel ui','freemium','v0','#000','#fff'),
-    L('dv-4','Replit','https://replit.com','AI 코딩 플랫폼','replit 레플릿 코딩','freemium','R','#f26207','#fff'),
-    L('dv-5','Codeium','https://codeium.com','무료 AI 코드 완성','codeium 코드이움','free','Cd','#09b6a2','#fff'),
-    L('dv-6','Claude Code','https://www.anthropic.com/engineering/claude-code','터미널 AI 코딩','claude code 클로드코드 코딩','paid','Cc','#cc785c','#fff')
+  cats['image-video']=C('image-video','이미지·영상 제작','썸네일 · 이미지 · 영상 생성',true,[
+    L('iv-1','Freepik','https://www.freepik.com','이미지 소스 · AI 생성','freepik 프리픽 이미지','freemium','Fp'),
+    L('iv-2','Ideogram','https://ideogram.ai','글자 들어간 이미지에 강함','ideogram 이디오그램 이미지프롬프트3 썸네일','freemium','Id'),
+    L('iv-3','Leonardo.AI','https://leonardo.ai','이미지 생성','leonardo 레오나르도 이미지','freemium','Le'),
+    L('iv-4','Adobe Firefly','https://www.adobe.com/products/firefly.html','어도비 AI 이미지','firefly 파이어플라이 어도비','freemium','Ff'),
+    L('iv-5','Higgsfield','https://higgsfield.ai','AI 영상 · 이미지','higgsfield 힉스필드 영상','freemium','Hf'),
+    L('iv-6','Kling AI','https://klingai.com','고품질 AI 영상','kling 클링 비디오 영상','freemium','Kl'),
+    L('iv-7','Runway','https://runwayml.com','AI 영상 편집 · 생성','runway 런웨이 비디오 영상','paid','Rw')
   ]);
-  cats['writing']=C('writing','글쓰기·업무','문서 작성 및 프레젠테이션 AI',true,[
-    L('wr-1','Notion AI','https://www.notion.so/product/ai','AI 노트 & 문서','notion ai 노션','paid','N','#000','#fff'),
-    L('wr-2','Jasper','https://www.jasper.ai','AI 마케팅 글쓰기','jasper 재스퍼 마케팅','paid','J','#6366f1','#fff'),
-    L('wr-3','Copy.ai','https://www.copy.ai','AI 카피라이팅','copyai 카피에이아이 마케팅','freemium','Ca','#3b82f6','#fff'),
-    L('wr-4','Gamma','https://gamma.app','AI 프레젠테이션','gamma 감마 프레젠테이션','freemium','G','#111','#00ff88'),
-    L('wr-5','Tome','https://tome.app','AI 스토리텔링','tome 톰 프레젠테이션','freemium','T','#000','#fff'),
-    L('wr-6','Canva AI','https://www.canva.com/magic','AI 디자인 도구','canva ai 캔바 디자인','freemium','C','#00c4cc','#fff')
+  cats['free-media']=C('free-media','무료 사진·영상 소스','저작권 걱정 없는 소스',true,[
+    L('fm-1','Pexels','https://www.pexels.com','무료 사진 · 영상','pexels 픽셀스 무료이미지 무료영상','free','Px'),
+    L('fm-2','Unsplash','https://unsplash.com','고화질 무료 사진','unsplash 무료이미지','free','Un'),
+    L('fm-3','Pixabay','https://pixabay.com','무료 사진 · 영상 · 음악','pixabay 픽사베이 무료이미지','free','Pb'),
+    L('fm-4','Mixkit','https://mixkit.co','무료 영상 · 효과음','mixkit 믹스킷 무료동영상','free','Mx'),
+    L('fm-5','Flaticon','https://www.flaticon.com','무료 아이콘','flaticon 플랫아이콘 아이콘','free','Fi')
   ]);
-  cats['free-media']=C('free-media','무료 이미지·영상 자료','무료 소스 & 아이콘',true,[
-    L('fm-1','Flaticon','https://www.flaticon.com','무료 아이콘 소스','flaticon 플랫아이콘 아이콘','free','Fi','#4ad295','#fff')
+  cats['dev']=C('dev','개발·배포','앱 만들기 · 배포 · 데이터',true,[
+    L('dv-1','GitHub','https://github.com/hitoputube-creator','내 저장소 · 배포','github 깃허브 저장소','free','GH'),
+    L('dv-2','Supabase','https://supabase.com/dashboard','데이터베이스 관리','supabase 수파베이스 db','freemium','Sb'),
+    L('dv-3','Claude Code','https://claude.ai/code','AI 코딩','claude code 클로드코드 코딩','paid','Cc'),
+    L('dv-4','v0','https://v0.dev','AI 화면 생성','v0 vercel ui','freemium','v0'),
+    L('dv-5','Replit','https://replit.com','AI 앱 만들기','replit 레플릿 코딩','freemium','Rp')
   ]);
-  cats['research']=C('research','연구·특수 목적','AI 연구 및 개발자 플랫폼',true,[
-    L('rs-1','Hugging Face','https://huggingface.co/chat','오픈소스 AI 허브','huggingface 허깅페이스 오픈소스','free','Hf','#ffbd4a','#000'),
-    L('rs-2','Chatbot Arena','https://lmarena.ai','AI 모델 순위 비교','lmarena 챗봇아레나 비교','free','La','#1a1a2e','#ffd700'),
-    L('rs-3','OpenAI Platform','https://platform.openai.com','API & 개발자 도구','openai platform 오픈에이아이 플랫폼 api','paid','Op','#10a37f','#fff')
+  cats['agents']=C('agents','AI 에이전트','피클 · 팔리 · 인스팅크트 등 — 편집 모드에서 주소 추가',true,[]);
+  var etc=C('etc','기타 AI','가끔 쓰는 AI',true,[
+    L('et-1','Grok','https://grok.com','xAI의 AI','grok 그록 xai','paid','Gk'),
+    L('et-2','뤼튼','https://wrtn.ai','한국 AI 플랫폼','wrtn 뤼튼','freemium','W'),
+    L('et-3','Chatbot Arena','https://lmarena.ai','AI 모델 순위 비교','lmarena 챗봇아레나 비교','free','LA')
   ]);
-  cats['custom']=C('custom','내가 추가한 도구','직접 등록한 도구',true,[]);
-  return {version:1,catOrder:order,cats:cats};
+  etc.collapsed=true;
+  cats['etc']=etc;
+  return {version:2,catOrder:order,cats:cats};
+}
+// 이전 버전(v1) 기본 링크 주소 — 이 목록에 없는 링크만 사용자가 직접 추가한 것으로 보고 옮겨 옴
+var OLD_DEFAULT_URLS=['https://www.notion.so','https://claude.ai','https://chat.openai.com','https://gemini.google.com','https://aistudio.google.com','https://www.perplexity.ai','https://www.midjourney.com','https://emojipedia.org','https://ideogram.ai','https://www.canva.com','https://notebooklm.google.com','https://www.pexels.com','https://unsplash.com','https://pixabay.com','https://mixkit.co','https://coverr.co','https://www.freepik.com','https://grok.com','https://www.meta.ai','https://kimi.moonshot.cn','https://chat.deepseek.com','https://copilot.microsoft.com','https://poe.com','https://clova.ai','https://www.aistudio.kr','https://www.skt.ai','https://wrtn.ai','https://upstage.ai','https://www.42dot.ai','https://openai.com/dall-e-3','https://www.adobe.com/products/firefly.html','https://leonardo.ai','https://runwayml.com','https://pika.art','https://klingai.com','https://www.freepik.com/ai','https://github.com/features/copilot','https://www.cursor.com','https://v0.dev','https://replit.com','https://codeium.com','https://www.anthropic.com/engineering/claude-code','https://www.notion.so/product/ai','https://www.jasper.ai','https://www.copy.ai','https://gamma.app','https://tome.app','https://www.canva.com/magic','https://www.flaticon.com','https://huggingface.co/chat','https://lmarena.ai','https://platform.openai.com'].map(normUrl);
+function migrateFromV1(d){
+  var raw=null; try{raw=localStorage.getItem(OLD_KEY)}catch(e){}
+  if(!raw) return 0;
+  var old=null; try{old=JSON.parse(raw)}catch(e){return 0}
+  if(!isValidShape(old)) return 0;
+  var have={};
+  Object.keys(d.cats).forEach(function(k){d.cats[k].links.forEach(function(l){have[normUrl(l.url)]=1})});
+  var moved=0;
+  Object.keys(old.cats).forEach(function(k){
+    var c=old.cats[k]; if(!c||!Array.isArray(c.links)) return;
+    c.links.forEach(function(l){
+      var n=normUrl(l&&l.url);
+      if(!n||have[n]||OLD_DEFAULT_URLS.indexOf(n)>-1) return;
+      d.cats['custom'].links.push(cleanLink(l)); have[n]=1; moved++;
+    });
+  });
+  return moved;
 }
 
 function cleanLink(l){
@@ -346,14 +347,16 @@ function load(){
   if(raw){
     try{ var parsed=JSON.parse(raw); if(isValidShape(parsed)) d=parsed; }catch(e){}
   }
-  if(!d) d=defaultData();
+  var migrated=0;
+  if(!d){ d=defaultData(); migrated=migrateFromV1(d); }
   var cats={};
   var order=Array.isArray(d.catOrder)?d.catOrder.slice():[];
   Object.keys(d.cats||{}).forEach(function(k){ cats[k]=cleanCat(d.cats[k]); });
   order=order.filter(function(cid){return cats[cid]});
   Object.keys(cats).forEach(function(cid){ if(order.indexOf(cid)<0) order.push(cid); });
-  st.data={version:1,catOrder:order,cats:cats};
+  st.data={version:2,catOrder:order,cats:cats};
   save();
+  if(migrated) setTimeout(function(){toast('직접 추가하신 도구 '+migrated+'개를 "내 도구"로 옮겼습니다')},300);
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(st.data)); }catch(e){} }
 function findCat(cid){return st.data.cats[cid]}
@@ -373,6 +376,19 @@ function matchLink(l,q){
   return hay.indexOf(q)>-1;
 }
 
+function hostOf(u){try{return new URL(u).hostname}catch(e){return ''}}
+function buildIcon(link){
+  var box=document.createElement('span'); box.className='ico'; box.setAttribute('aria-hidden','true');
+  var host=hostOf(link.url);
+  var letter=function(){box.innerHTML=''; box.textContent=(link.icon||link.name||'').slice(0,2);};
+  if(!host || /github\.io$/.test(host)){ letter(); return box; }
+  var img=document.createElement('img'); img.alt=''; img.loading='lazy';
+  img.src='https://www.google.com/s2/favicons?domain='+encodeURIComponent(host)+'&sz=64';
+  img.onerror=letter;
+  box.appendChild(img);
+  return box;
+}
+
 function buildLinkItem(cat,link){
   var wrap=document.createElement('div');
   wrap.className='link-item';
@@ -384,15 +400,14 @@ function buildLinkItem(cat,link){
     a.className='link-card';
     a.href=link.url;
     if(link.newTab){ a.target='_blank'; a.rel='noopener noreferrer'; }
+    a.title=link.name+(link.desc?' — '+link.desc:'');
+    a.appendChild(buildIcon(link));
     var info=document.createElement('span'); info.className='link-info';
-    var nameEl=document.createElement('span'); nameEl.className='link-name';
-    var nameText=document.createElement('span'); nameText.className='name-text'; nameText.textContent=link.name;
-    var badge=document.createElement('span'); badge.className='badge badge-'+link.badge; badge.textContent=badgeLabel(link.badge);
-    nameEl.appendChild(nameText); nameEl.appendChild(badge);
+    var nameEl=document.createElement('span'); nameEl.className='link-name'; nameEl.textContent=link.name;
     var descEl=document.createElement('span'); descEl.className='link-desc'; descEl.textContent=link.desc;
-    info.appendChild(nameEl); info.appendChild(descEl);
-    var go=document.createElement('span'); go.className='link-go'; go.textContent='바로가기';
-    a.appendChild(info); a.appendChild(go);
+    info.appendChild(nameEl); if(link.desc) info.appendChild(descEl);
+    a.appendChild(info);
+    if(link.badge==='paid'){ var pd=document.createElement('span'); pd.className='paid'; pd.textContent='유료'; a.appendChild(pd); }
     wrap.appendChild(a);
   } else {
     var invalid=document.createElement('div');
@@ -422,7 +437,7 @@ function buildCatSection(cat, idx, total){
   if(q && visibleLinks.length===0) return null;
 
   var sec=document.createElement('section');
-  sec.className='cat-section'+(cat.id==='my-tools'?' featured':'');
+  sec.className='cat-section'+(cat.id==='fav'?' featured':'');
   var isOpen = q ? true : !cat.collapsed;
   if(isOpen) sec.classList.add('open');
   sec.dataset.catId=cat.id;
@@ -432,7 +447,7 @@ function buildCatSection(cat, idx, total){
   var toggle=document.createElement('button'); toggle.type='button'; toggle.className='cat-toggle'; toggle.dataset.act='cat-toggle'; toggle.dataset.catId=cat.id;
   var chev=document.createElement('span'); chev.className='chev';
   var title=document.createElement('span'); title.className='cat-title'; title.textContent=cat.name;
-  var count=document.createElement('span'); count.className='cat-count'; count.textContent=(q?visibleLinks.length:cat.links.length)+'개';
+  var count=document.createElement('span'); count.className='cat-count'; count.textContent=String(q?visibleLinks.length:cat.links.length);
   toggle.appendChild(chev); toggle.appendChild(title); toggle.appendChild(count);
   header.appendChild(toggle);
 
@@ -456,6 +471,7 @@ function buildCatSection(cat, idx, total){
   var body=document.createElement('div'); body.className='cat-body';
   var grid=document.createElement('div'); grid.className='link-grid';
   (q?visibleLinks:cat.links).forEach(function(l){ grid.appendChild(buildLinkItem(cat,l)); });
+  if(!q && cat.links.length===0){ var em=document.createElement('div'); em.className='empty'; em.textContent='아직 등록된 도구가 없어요. 오른쪽 위 "편집 모드" → "링크 추가"로 넣을 수 있습니다.'; grid.appendChild(em); }
   body.appendChild(grid);
   sec.appendChild(body);
   return sec;
@@ -744,7 +760,7 @@ document.getElementById('importFile').onchange=function(e){
       Object.keys(cats).forEach(function(cid){ if(order.indexOf(cid)<0) order.push(cid); });
       var totalLinks=0; Object.keys(cats).forEach(function(k){totalLinks+=cats[k].links.length});
       askConfirm('카테고리 '+order.length+'개, 링크 '+totalLinks+'개를 가져옵니다. 현재 데이터를 덮어씁니다. 계속할까요?', function(){
-        st.data={version:1,catOrder:order,cats:cats};
+        st.data={version:2,catOrder:order,cats:cats};
         save(); render(); toast('가져오기 완료');
       });
     }catch(err){ alert('올바른 백업 파일이 아닙니다.'); }
