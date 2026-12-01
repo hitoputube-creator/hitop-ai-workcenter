@@ -103,17 +103,33 @@ h1{font-size:24px}
 .cat-edit-controls{width:100%}
 .cat-edit-controls .mini{flex:1;min-width:56px}
 }
+
+/* 업무센터 홈과 같은 상단 헤더 */
+:root{--navy-deep:#081840;--gold:#C9A84C}
+.top{position:relative;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;min-height:64px;margin-top:6px;padding:18px 22px;background:var(--navy-deep);border-radius:var(--r-l);border-bottom:3px solid var(--gold)}
+.top .brand{display:flex;gap:12px;align-items:center;min-width:0}
+.top .logo{width:42px;height:42px;border-radius:10px;background:var(--gold);color:var(--navy-deep);display:grid;place-items:center;font-weight:900;font-size:13px;flex:0 0 auto}
+.top h1{margin:0;font-size:20px;font-weight:800;line-height:1.15;letter-spacing:-.01em;color:#fff}
+.top .sub{font-size:12.5px;color:#AEB9DC;margin-top:3px}
+.top .top-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.top .btn,.top .btn.primary{min-height:34px;padding:0 12px;font-size:12.5px;font-weight:700;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.24);color:#fff}
+.top .btn:hover,.top .btn.primary:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4);color:#fff}
+.top .btn.primary.active{background:var(--gold);border-color:var(--gold);color:var(--navy-deep)}
+@media(max-width:640px){.top{flex-direction:column;align-items:flex-start;padding:16px}.top h1{font-size:18px}.top .top-actions{width:100%}.top .top-actions .btn{flex:1}}
 </style>
 </head>
 <body>
 <div class="shell" id="app">
   <header class="top">
     <div class="brand">
-      <a class="back" href="./index.html">← 업무센터</a>
-      <h1>AI 포털</h1>
-      <div class="sub">매일 쓰는 도구를 한곳에서 바로 엽니다</div>
+      <div class="logo">HT</div>
+      <div>
+        <h1>AI 포털</h1>
+        <div class="sub">매일 쓰는 도구를 한곳에서 바로 엽니다</div>
+      </div>
     </div>
     <div class="top-actions">
+      <a class="btn" href="./index.html">← 업무센터</a>
       <button class="btn primary" id="editModeBtn">편집 모드</button>
     </div>
   </header>
