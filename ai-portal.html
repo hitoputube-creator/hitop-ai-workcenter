@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI 포털 - 하이탑 AI 업무센터</title>
-<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="icon" href="hitop-logo.png?v=20261201" type="image/png">
+<link rel="apple-touch-icon" href="hitop-logo.png?v=20261201">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--bg:#F6F5F2;--surface:#FFFFFF;--surface-2:#F1F0EC;--line:#E7E5E0;--line-strong:#D6D3CC;--ink:#1C1C1E;--ink-2:#3A3A3C;--mist:#6E6E73;--mist-2:#A1A1A6;--accent:#0A1F5C;--danger:#B6392F;--r-s:8px;--r-m:12px;--r-l:16px;--shadow:0 1px 2px rgba(20,20,20,.04),0 8px 24px rgba(20,20,20,.06)}
@@ -116,13 +117,16 @@ h1{font-size:24px}
 .top .btn:hover,.top .btn.primary:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4);color:#fff}
 .top .btn.primary.active{background:var(--gold);border-color:var(--gold);color:var(--navy-deep)}
 @media(max-width:640px){.top{flex-direction:column;align-items:flex-start;padding:16px}.top h1{font-size:18px}.top .top-actions{width:100%}.top .top-actions .btn{flex:1}}
+
+/* 하이탑 로고 이미지 */
+.logo{background:transparent!important;overflow:hidden;padding:0}.logo img{width:100%;height:100%;display:block;object-fit:cover}
 </style>
 </head>
 <body>
 <div class="shell" id="app">
   <header class="top">
     <div class="brand">
-      <div class="logo">HT</div>
+      <div class="logo"><img src="hitop-logo.png?v=20261201" alt="하이탑"></div>
       <div>
         <h1>AI 포털</h1>
         <div class="sub">매일 쓰는 도구를 한곳에서 바로 엽니다</div>
