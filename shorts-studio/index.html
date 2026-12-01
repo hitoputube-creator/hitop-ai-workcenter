@@ -13,6 +13,7 @@ if(!ok&&location.protocol!=="file:"){location.replace("../login.html?redirect="+
 <title>하이탑 쇼츠 스튜디오</title>
 <script src="../office-profiles.js?v=20261130"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>@font-face{font-family:'Paperlogy';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-4Regular.woff2') format('woff2');font-weight:400;font-display:swap}@font-face{font-family:'Paperlogy';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-5Medium.woff2') format('woff2');font-weight:500;font-display:swap}@font-face{font-family:'Paperlogy';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-6SemiBold.woff2') format('woff2');font-weight:600;font-display:swap}@font-face{font-family:'Paperlogy';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-7Bold.woff2') format('woff2');font-weight:700;font-display:swap}@font-face{font-family:'Paperlogy';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-8ExtraBold.woff2') format('woff2');font-weight:800;font-display:swap}@font-face{font-family:'Paperlogy';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-9Black.woff2') format('woff2');font-weight:900;font-display:swap}</style>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Jua&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet">
 <style>
   :root{--bg:#0b0f16;--panel:#151b24;--panel2:#0f141b;--line:#252e3b;--txt:#eaf0f6;--mut:#8a96a6;--gold:#ffd400;--gold2:#ffb800;--ok:#3ddc97;--red:#ff5d5d;--r:14px}
@@ -311,7 +312,7 @@ header{padding:8px 20px!important}
     </div>
     <div class="card">
       <h2>🎨 전체 스타일 <span class="small">(새로 열면 처음 상태)</span></h2>
-      <div class="row"><div><label>글꼴</label><select id="gFont"><option value="basic">기본 (고딕)</option><option value="black">블랙한산스</option><option value="dohyeon">도현체</option><option value="jua">주아체</option></select></div>
+      <div class="row"><div><label>글꼴</label><select id="gFont"><option value="paperlogy">페이퍼로지 (기본)</option><option value="basic">기본 (고딕)</option><option value="black">블랙한산스</option><option value="dohyeon">도현체</option><option value="jua">주아체</option></select></div>
       <div><label>테두리 굵기</label><input type="range" id="gStroke" min="0" max="20" value="10"></div></div>
       <div class="row"><div><label>글자색</label><input type="color" id="gMain" value="#ffffff"></div><div><label>강조색</label><input type="color" id="gAccent" value="#ffd400"></div></div>
       <div class="sw" id="accSw"></div>
@@ -447,15 +448,16 @@ const ACCENTS=[['노랑','#ffd400'],['민트','#3ee8c4'],['스카이','#4cc3ff']
 const TYPE_ACCENT={'아파트':'#4cc3ff','상가':'#3ee8c4','토지':'#a6e22e','공장·창고':'#ff8a2a','오피스텔':'#b69cff','기타':'#ffd400'};
 
 const FONTS={
+  paperlogy:"'Paperlogy','Pretendard','Noto Sans KR','Malgun Gothic',sans-serif",
   basic:"'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif",
   black:"'Black Han Sans','Noto Sans KR','Malgun Gothic',sans-serif",
   dohyeon:"'Do Hyeon','Noto Sans KR','Malgun Gothic',sans-serif",
   jua:"'Jua','Noto Sans KR','Malgun Gothic',sans-serif"
 };
-let FONT=FONTS.basic;
+let FONT=FONTS.paperlogy;
 
 /* ---------- 전체 설정 ---------- */
-const G={mode:'listing',infoStyle:'card',font:'basic',main:'#ffffff',accent:'#ffd400',sizeK:1,yOff:0,stroke:10,
+const G={mode:'listing',infoStyle:'card',font:'paperlogy',main:'#ffffff',accent:'#ffd400',sizeK:1,yOff:0,stroke:10,
   wmPos:'bottom',wmStyle:'bar',biz:OFC.short,tel:OFC.phone,lead:0.3,musicOn:true,musicVol:0.8,voiceVol:1.15,wmDx:0,wmDy:0,wmS:1};
 const SAVE_KEYS=['infoStyle','font','main','accent','sizeK','yOff','stroke','wmPos','wmStyle','biz','tel','lead','musicOn','musicVol','voiceVol','wmDx','wmDy','wmS'];
 /* 열 때마다 처음 상태로 시작: 설정을 브라우저에 저장하지 않고, 예전에 저장돼 있던 값도 지움 */
@@ -575,13 +577,56 @@ function charsIn(text,cx,cy,size,color,lt,delay,o={}){
   });
   ctx.restore();
 }
+
+/* 말 덩어리(조사·쉼표) 기준으로 줄을 나눠요. 숫자와 단위, '못·안·꼭' 같은 꾸밈말은 다음 말과 붙여둠 */
+const PB_GOOD=/(,|，|은|는|이|가|을|를|에|에서|으로|로|와|과|도|만|의|면|고|서|며|지만|부터|까지|에게|한테|께|요|다|죠|니다|세요)$/;
+const PB_STICK=/^(못|안|잘|꼭|더|또|약|총|각|제|단|딱|좀|및|첫째,?|둘째,?|셋째,?|넷째,?|최대|최소|월|연|단|무려|바로)$/;
+function phraseLines(text,maxW,maxL,forceN){
+  const W2=s=>ctx.measureText(s).width;
+  const out=[];
+  const paras=String(text||'').split('\n').map(s=>s.trim()).filter(Boolean);
+  for(const para of paras){
+    const w=para.split(/\s+/);
+    const fit1=W2(para)<=maxW;
+    if(!forceN&&fit1){out.push(para);continue}
+    let best=null,bs=1e9;
+    const tryN=forceN?[forceN]:[2,3,4,5].filter(n=>n<=Math.max(2,maxL));
+    for(const n of tryN){
+      if(n>w.length)break;
+      const rec=(start,left,cuts)=>{
+        if(left===1){
+          const idx=[0,...cuts,w.length],L=[];
+          for(let k=0;k<idx.length-1;k++)L.push(w.slice(idx[k],idx[k+1]).join(' '));
+          const ws=L.map(W2),mx=Math.max(...ws),mn=Math.min(...ws);
+          if(!forceN&&mx>maxW)return;
+          let sc=(mx-mn)/Math.max(mx,1)*1.2;
+          cuts.forEach(c=>{
+            const a=w[c-1],b=w[c];
+            if(PB_GOOD.test(a))sc-=0.35;
+            if(PB_STICK.test(a))sc+=1.2;
+            if(/\d/.test(a)&&!/[가-힣]{2,}$/.test(a))sc+=0.9;
+            if(b.length<=1)sc+=0.8;
+          });
+          if(w.length-cuts[cuts.length-1]===1&&w[w.length-1].length<=3)sc+=0.9;
+          if(sc<bs){bs=sc;best=L}
+          return;
+        }
+        for(let c=start+1;c<=w.length-left+1;c++)rec(c,left-1,cuts.concat([c]));
+      };
+      rec(0,n,[]);
+      if(best)break;
+    }
+    if(!best)return null;
+    out.push(...best);
+  }
+  if(!forceN&&out.length>maxL)return null;
+  return out;
+}
 function wrapLines(text,size,maxW){
   ctx.save();ctx.font=`900 ${size}px ${FONT}`;
   let parts=text.split('\n').map(s=>s.trim()).filter(Boolean);
   if(parts.length===1&&ctx.measureText(text).width>maxW&&text.includes(' ')){
-    let best=-1,bd=1e9;const mid=text.length/2;
-    for(let i=0;i<text.length;i++)if(text[i]===' '){const d=Math.abs(i-mid);if(d<bd){bd=d;best=i}}
-    parts=[text.slice(0,best).trim(),text.slice(best+1).trim()];
+    parts=phraseLines(text,maxW,2)||phraseLines(text,maxW,2,2);
   }else if(parts.length===1&&[...text].length>=5&&ctx.measureText(text).width>maxW){
     /* 띄어쓰기 없이 긴 이름(예: 힐스테이트더운정)은 글자가 너무 작아지므로 가운데에서 두 줄로 나눔 */
     const ch=[...text],k=Math.ceil(ch.length/2);
@@ -752,7 +797,8 @@ function autoSplit(s){
   let big=strip(cl[0]||''),i=1;
   while(big.length<5&&i<cl.length){big=(big+' '+strip(cl[i])).trim();i++}
   let sub=cl.slice(i).join(' ').trim();
-  if(!sub&&big.length>16){let k=big.lastIndexOf(' ',16);if(k<4)k=16;sub=big.slice(k).trim();big=big.slice(0,k).trim()}
+  /* 쉼표·마침표가 없으면 문장을 자르지 않고 통째로 큰 글자에 둬요(화면에서 말 덩어리로 줄바꿈). 아주 길 때만 말 덩어리에서 나눔 */
+  if(!sub&&big.length>30&&big.includes(' ')){const L=phraseLines(big,1e9,2,2);if(L&&L[1].length>=6){big=L[0];sub=L[1]}}
   return {big,sub:sub.slice(0,42)};
 }
 const INFO_SAMPLE=['전세 계약 전, 이것만은 꼭 확인하세요!','첫째, 등기부등본으로 근저당부터 확인해요.','둘째, 보증금이 시세와 비슷한지 살펴보세요.','셋째, 전세보증보험 가입이 가능한지 확인하세요.','잔금 치르기 전에 등기부를 한 번 더 확인하세요.',CALL];
@@ -1568,7 +1614,7 @@ function syncG(){
   $('gBiz').value=G.biz;$('gTel').value=G.tel;$('gWmPos').value=G.wmPos;$('gWmStyle').value=G.wmStyle;
   $('gMusicOn').checked=G.musicOn;$('gMusic').value=Math.round(G.musicVol*100);$('gVoice').value=Math.round(G.voiceVol*100);
   $('vSize').textContent=Math.round(G.sizeK*100)+'%';$('vLead').textContent=G.lead.toFixed(2)+'초';
-  FONT=FONTS[G.font]||FONTS.basic;
+  FONT=FONTS[G.font]||FONTS.paperlogy;
   $('infoStyle').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v===G.infoStyle));
   markAcc();
 }
@@ -1765,7 +1811,7 @@ applyType('아파트');
 makeListingCuts();
 setAccent(TYPE_ACCENT['아파트']);
 renderCutList();renderInspector();checkVoice();curT=2;draw();updateUI();updateAdjUI();
-document.fonts&&document.fonts.ready.then(()=>{FONT=FONTS[G.font]||FONTS.basic;draw()});
+document.fonts&&document.fonts.ready.then(()=>{FONT=FONTS[G.font]||FONTS.paperlogy;draw()});
 draw();
 
 </script>
@@ -1815,7 +1861,7 @@ draw();
 
 (function(){
   var $=function(i){return document.getElementById(i)};
-  FONTS.basic="'Pretendard','Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif";var SANS=FONTS.basic, SERIF="'Noto Serif KR','Nanum Myeongjo','Batang',serif";
+  FONTS.basic="'Pretendard','Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif";var SANS=FONTS.paperlogy, SERIF=FONTS.paperlogy;
   FONTS.serif=SERIF;
   var GOLD='#b08a3e', INK='#14181f', SUBC='#3b424d', PH=1080;
   var ORIG_ACC=Object.assign({},TYPE_ACCENT);var STY='white',SUBCUR=SUBC;
@@ -1823,7 +1869,7 @@ draw();
   lk.href='https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500&display=swap';
   document.head.appendChild(lk);
   var pl=document.createElement('link');pl.rel='stylesheet';pl.href='https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css';document.head.appendChild(pl);pl.onload=function(){fl()};
-  var fl=function(){try{Promise.all(['700 60px "Noto Serif KR"','500 40px Pretendard','600 40px Pretendard','700 40px Pretendard','800 40px Pretendard','500 40px "Noto Sans KR"','700 40px "Noto Sans KR"'].map(function(f){return document.fonts.load(f,'가나다ABC123')})).then(function(){draw()})}catch(e){}};
+  var fl=function(){try{Promise.all(['700 60px "Noto Serif KR"','500 40px Pretendard','600 40px Pretendard','700 40px Pretendard','800 40px Pretendard','500 40px Paperlogy','700 40px Paperlogy','800 40px Paperlogy','900 40px Paperlogy','500 40px "Noto Sans KR"','700 40px "Noto Sans KR"'].map(function(f){return document.fonts.load(f,'가나다ABC123')})).then(function(){draw()})}catch(e){}};
   lk.onload=fl; fl();
   var gf=$('gFont');var ob=gf.querySelector('option[value=basic]');if(ob)ob.textContent='기본 (프리텐다드 고딕)';
   var card=gf.closest('.card'),h2=card.querySelector('h2');
@@ -2320,12 +2366,11 @@ draw();
 /* ===== 정보 영상 그림체 추가: 법령 카드형 · 수채화형 · 칠판형 (2026-12-01)
    영상 AI 없이 화면을 코드로 그리는 방식. 법령·세금·제도 정보 쇼츠용.
    '법령 근거'와 '기준일'을 넣으면 화면 아래와 유튜브 설명에 표시돼요.
-   v2: 굵은 글꼴(검은고딕·주아) · 글자 크게 · 숫자 자동 강조색 · 형광펜 포인트 ===== */
+   v3: 페이퍼로지 글꼴 · 말 덩어리 줄바꿈 · 글자 크게 · 숫자 자동 강조색 · 형광펜 포인트 ===== */
 (function(){
   var $=function(i){return document.getElementById(i)};
-  var SANS="'Pretendard','Noto Sans KR','Malgun Gothic',sans-serif";
-  var BIG="'Black Han Sans','Noto Sans KR','Malgun Gothic',sans-serif";
-  var HAND="'Jua','Gaegu','Noto Sans KR','Malgun Gothic',sans-serif";
+  var SANS="'Paperlogy','Pretendard','Noto Sans KR','Malgun Gothic',sans-serif";
+  var BIG=SANS, HAND=SANS;
   var MINE={law:1,water:1,board:1};
   var STYLES=[
     {v:'news',ic:'📰',nm:'뉴스형',tip:'뉴스·정책 소식'},
@@ -2336,7 +2381,7 @@ draw();
   ];
 
   /* 굵은 글꼴 불러오기 (검은고딕·주아는 페이지에서 이미 불러옴) */
-  try{Promise.all(['400 60px "Black Han Sans"','400 60px Jua','800 60px Pretendard','900 60px Pretendard'].map(function(f){return document.fonts.load(f,'가나다123')})).then(function(){draw()})}catch(e){}
+  try{Promise.all(['700 60px Paperlogy','800 60px Paperlogy','900 60px Paperlogy'].map(function(f){return document.fonts.load(f,'가나다123')})).then(function(){draw()})}catch(e){}
 
   /* 기준일 기본값: 이번 달 */
   var now=new Date();G.lawRef='';G.lawDate=now.getFullYear()+'.'+String(now.getMonth()+1).padStart(2,'0');
@@ -2410,7 +2455,10 @@ draw();
           else{var nx=row?row+' '+w:w;if(row&&ctx.measureText(nx).width>maxW){out.push(row);row=w}else row=nx}
         });if(row)out.push(row);
       });
-      if(out.length<=maxL||s<=36)return {L:out,s:s};
+      var ph=phraseLines(text,maxW,maxL);
+      if(ph)return {L:ph,s:s};
+      if(out.length<=maxL&&s<=60)return {L:out,s:s};
+      if(s<=36)return {L:out,s:s};
       s-=4;
     }
     return {L:out,s:s};
@@ -2428,7 +2476,7 @@ draw();
   /* 여러 줄: o={family,weight,color,acc,lh,p,rise,mark(형광펜색),markP,stroke,strokeW,shadow} */
   function drawRich(m,cx,cy,o){
     var n=m.L.length;if(!n)return;var lh=o.lh||1.2,p=o.p==null?1:o.p;if(p<=0)return;
-    ctx.save();ctx.font=(o.weight||'400')+' '+m.s+'px '+o.family;ctx.textBaseline='middle';
+    ctx.save();ctx.font=(o.weight||'900')+' '+m.s+'px '+o.family;ctx.textBaseline='middle';
     m.L.forEach(function(l,k){
       var y=cy+(k-(n-1)/2)*m.s*lh+(1-p)*(o.rise||0),w=ctx.measureText(l).width;
       if(o.mark){var mp=o.markP==null?p:clamp(o.markP-k*0.25);if(mp>0){ctx.save();ctx.globalAlpha=0.85;ctx.fillStyle=o.mark;ctx.fillRect(cx-w/2-14,y+m.s*0.02,(w+28)*mp,m.s*0.46);ctx.restore()}}
@@ -2483,10 +2531,10 @@ draw();
     /* 도장 라벨 */
     ctx.save();ctx.globalAlpha=hp;ctx.translate(170,150);ctx.rotate(-0.05);
     ctx.fillStyle=RED;rr(-100,-46,290,92,12);ctx.fill();
-    ctx.font='400 54px '+BIG;ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('법령 체크',45,4);ctx.restore();
+    ctx.font='900 54px '+BIG;ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('법령 체크',45,4);ctx.restore();
     ctx.save();ctx.globalAlpha=hp;ctx.font='800 36px '+SANS;ctx.fillStyle=GRAY;ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText(G.biz,W-70,152);ctx.restore();
     /* 제목 */
-    var m1=lines(hd[0],'400',100*K,BIG,960,2),m2=lines(hd[1],'900',60*K,SANS,960,1);
+    var m1=lines(hd[0],'900',100*K,BIG,960,2),m2=lines(hd[1],'900',60*K,SANS,960,1);
     var t1h=m1.L.length*m1.s*1.12,ty=230+Y+t1h/2,t2y=230+Y+t1h+18+m2.s*0.6;
     drawRich(m1,W/2,ty,{family:BIG,color:INK,acc:RED,lh:1.12,p:hp,rise:20});
     drawRich(m2,W/2,t2y,{family:SANS,weight:'900',color:RED,lh:1.2,p:hp,rise:20});
@@ -2506,10 +2554,10 @@ draw();
       ctx.save();ctx.font='900 44px '+SANS;var tw=ctx.measureText(chip).width+62;ctx.restore();rec('chip',W/2-tw/2,CY+62,tw,78);
       chipPill(chip,W/2,CY+100,44,RED,'#fff',A(lt,0.15,0.5));
     });
-    var mb=lines(ct.big,'400',(ct.out?120:132)*K,BIG,880,3),ms=lines(ct.sub,'800',66*K,SANS,880,3);
+    var mb=lines(ct.big,'900',(ct.out?120:132)*K,BIG,880,3),ms=lines(ct.sub,'800',66*K,SANS,880,3);
     var bh=mb.L.length*mb.s*1.18,sh=ms.L.length*ms.s*1.4,gap=ms.L.length?72:0,top=CY+CH/2+50-(bh+gap+sh)/2;
     var by=top+bh/2,sy=top+bh+gap+sh/2;
-    withAdj(c,'big',W/2,by,function(){var b=boxOf(mb,'400',BIG,W/2,by,1.18);rec('big',b.x,b.y,b.w,b.h);
+    withAdj(c,'big',W/2,by,function(){var b=boxOf(mb,'900',BIG,W/2,by,1.18);rec('big',b.x,b.y,b.w,b.h);
       drawRich(mb,W/2,by,{family:BIG,color:ct.out?RED:INK,acc:RED,lh:1.18,p:A(lt,0.3,0.7),rise:26,mark:ct.out?null:HL,markP:easeInOut(clamp((lt-0.8)/0.6))})});
     withAdj(c,'sub',W/2,sy,function(){if(!ms.L.length)return;var b=boxOf(ms,'800',SANS,W/2,sy,1.4);rec('sub',b.x,b.y,b.w,b.h);
       drawRich(ms,W/2,sy,{family:SANS,weight:'800',color:ct.out?INK:GRAY,acc:RED,lh:1.4,p:A(lt,0.9,0.6),rise:20})});
@@ -2541,7 +2589,7 @@ draw();
       rec('wm',60,fy-70,W-120,140);if(p<=0)return;
       ctx.save();ctx.globalAlpha=p;ctx.fillStyle=INK;ctx.fillRect(60,fy-66,W-120,4);
       ctx.textBaseline='middle';ctx.font='900 52px '+SANS;ctx.fillStyle=INK;ctx.textAlign='left';ctx.fillText(G.biz,60,fy+6);
-      ctx.font='400 80px '+BIG;ctx.fillStyle=RED;ctx.textAlign='right';ctx.fillText('☎ '+G.tel,W-60,fy+8);ctx.restore();
+      ctx.font='900 80px '+BIG;ctx.fillStyle=RED;ctx.textAlign='right';ctx.fillText('☎ '+G.tel,W-60,fy+8);ctx.restore();
     });
   }
 
@@ -2580,7 +2628,7 @@ draw();
     if(p<=0)return;ctx.save();ctx.globalAlpha=p;ctx.translate(cx,cy);ctx.scale(.7+.3*p,.7+.3*p);
     ctx.beginPath();for(var a=0;a<6;a++){var ang=Math.PI/6+a*Math.PI/3;ctx.lineTo(Math.cos(ang)*74,Math.sin(ang)*74)}ctx.closePath();
     ctx.fillStyle=col;ctx.fill();ctx.lineWidth=6;ctx.strokeStyle='#ffffff';ctx.stroke();
-    ctx.font='400 84px '+BIG;ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(n),0,6);ctx.restore();
+    ctx.font='900 84px '+BIG;ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(n),0,6);ctx.restore();
   }
   function renderWater(t){
     ctx.clearRect(0,0,W,H);HIT=[];
@@ -2590,17 +2638,17 @@ draw();
     ctx.save();ctx.translate(drift,-drift*0.6);ctx.drawImage(wash(pi,!k||k.c.layout==='outro'),0,0);ctx.restore();
     if(k&&k.i>0&&k.lt<0.6){ctx.save();ctx.globalAlpha=1-easeOutCubic(k.lt/0.6);ctx.drawImage(wash(pi-1,false),0,0);ctx.restore()}
     var P=WPAL[pi%WPAL.length],hp=A(t,0.1,0.9),hd=head(),Y=G.yOff,K=G.sizeK;
-    var m1=lines(hd[0],'400',96*K,BIG,960,2),m2=lines(hd[1],'900',60*K,SANS,960,1);
+    var m1=lines(hd[0],'900',96*K,BIG,960,2),m2=lines(hd[1],'900',60*K,SANS,960,1);
     drawRich(m1,W/2,240+Y,{family:BIG,color:TXT,acc:P[2],lh:1.12,p:hp,rise:16,stroke:'rgba(255,253,248,.9)',strokeW:14});
     drawRich(m2,W/2,240+Y+m1.L.length*m1.s*0.56+56,{family:SANS,weight:'900',color:P[2],lh:1.2,p:hp,rise:16,stroke:'rgba(255,253,248,.9)',strokeW:10});
     if(!k){ctx.fillStyle=SUB;ctx.font='800 48px '+SANS;ctx.textAlign='center';ctx.fillText('왼쪽에 대본을 입력해주세요',W/2,H/2);waterFoot(t);drawEditOverlay();return}
     var c=k.c,ct=content(k),lt=k.lt,no=pointNo(k);
     if(no)hexBadge(no,W/2,650,P[2],easeOutBack(clamp((lt-0.05)/0.5)));
     else if(ct.chip||ct.out){var chip=ct.out?'상담 안내':ct.chip;withAdj(c,'chip',W/2,660,function(){ctx.save();ctx.font='900 46px '+SANS;var tw=ctx.measureText(chip).width+64;ctx.restore();rec('chip',W/2-tw/2,620,tw,80);chipPill(chip,W/2,660,46,P[2],'#fff',A(lt,0.1,0.5))})}
-    var mb=lines(ct.big,'400',136*K,BIG,920,3),ms=lines(ct.sub,'800',68*K,SANS,920,3);
+    var mb=lines(ct.big,'900',136*K,BIG,920,3),ms=lines(ct.sub,'800',68*K,SANS,920,3);
     var bh=mb.L.length*mb.s*1.15,by=1000;
     withAdj(c,'big',W/2,by,function(){
-      var b=boxOf(mb,'400',BIG,W/2,by,1.15);rec('big',b.x,b.y,b.w,b.h);
+      var b=boxOf(mb,'900',BIG,W/2,by,1.15);rec('big',b.x,b.y,b.w,b.h);
       brush(W/2-Math.min(b.w,900)/2,b.y+b.h+22,Math.min(b.w,900),P[0],easeInOut(clamp((lt-0.7)/0.8)),pi*13+3);
       drawRich(mb,W/2,by,{family:BIG,color:TXT,acc:P[2],lh:1.15,p:A(lt,0.25,0.8),rise:24,stroke:'rgba(255,253,248,.92)',strokeW:16});
     });
@@ -2618,7 +2666,7 @@ draw();
       rec('wm',120,fy-70,W-240,170);if(p<=0)return;
       ctx.save();ctx.globalAlpha=p;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
       ctx.font='900 50px '+SANS;ctx.lineWidth=10;ctx.strokeStyle='rgba(255,253,248,.9)';ctx.strokeText(G.biz,W/2,fy-20);ctx.fillStyle='#1b2224';ctx.fillText(G.biz,W/2,fy-20);
-      ctx.font='400 84px '+BIG;ctx.strokeText('☎ '+G.tel,W/2,fy+58);ctx.fillStyle=(P&&P[2])||'#1b2224';ctx.fillText('☎ '+G.tel,W/2,fy+58);ctx.restore();
+      ctx.font='900 84px '+BIG;ctx.strokeText('☎ '+G.tel,W/2,fy+58);ctx.fillStyle=(P&&P[2])||'#1b2224';ctx.fillText('☎ '+G.tel,W/2,fy+58);ctx.restore();
     });
   }
 
@@ -2637,7 +2685,7 @@ draw();
   /* 분필로 써지듯: 줄마다 왼쪽부터 드러남, 숫자는 강조색 */
   function chalkLines(m,color,acc,cx,cy,lh,lt,d,dur){
     var n=m.L.length;if(!n)return;
-    ctx.save();ctx.font='400 '+m.s+'px '+HAND;ctx.textBaseline='middle';
+    ctx.save();ctx.font='900 '+m.s+'px '+HAND;ctx.textBaseline='middle';
     ctx.shadowColor='rgba(255,255,255,.28)';ctx.shadowBlur=6;
     m.L.forEach(function(l,k2){
       var w=ctx.measureText(l).width,p=clamp((lt-d-k2*dur*0.7)/dur);if(p<=0)return;
@@ -2653,38 +2701,38 @@ draw();
   function renderBoard(t){
     ctx.clearRect(0,0,W,H);HIT=[];ctx.drawImage(boardBG(),0,0);
     var hd=head(),Y=G.yOff,K=G.sizeK,WH='#ffffff',YL='#ffd93d',BL='#bfe6ff',PK='#ff9cb8';
-    var m1=lines(hd[0],'400',104*K,HAND,940,2),m2=lines(hd[1],'400',66*K,HAND,940,1);
+    var m1=lines(hd[0],'900',104*K,HAND,940,2),m2=lines(hd[1],'900',66*K,HAND,940,1);
     chalkLines(m1,WH,YL,W/2,220+Y,1.1,t,0.05,0.7);
     chalkLines(m2,YL,YL,W/2,220+Y+m1.L.length*m1.s*0.55+56,1.1,t,0.5,0.6);
     var k=cutAt(t);
-    if(!k){ctx.fillStyle=WH;ctx.font='400 54px '+HAND;ctx.textAlign='center';ctx.fillText('왼쪽에 대본을 입력해주세요',W/2,H/2);boardFoot(t);drawEditOverlay();return}
+    if(!k){ctx.fillStyle=WH;ctx.font='900 54px '+HAND;ctx.textAlign='center';ctx.fillText('왼쪽에 대본을 입력해주세요',W/2,H/2);boardFoot(t);drawEditOverlay();return}
     var c=k.c,ct=content(k),lt=k.lt,no=pointNo(k);
     var chip=ct.out?'상담 안내':(no?'POINT '+no:ct.chip);
     if(chip){withAdj(c,'chip',W/2,650,function(){
-      ctx.save();ctx.font='400 56px '+HAND;var tw=ctx.measureText(chip).width;ctx.restore();rec('chip',W/2-tw/2-50,595,tw+100,110);
+      ctx.save();ctx.font='900 56px '+HAND;var tw=ctx.measureText(chip).width;ctx.restore();rec('chip',W/2-tw/2-50,595,tw+100,110);
       var p=A(lt,0.05,0.5);if(p<=0)return;ctx.save();ctx.globalAlpha=p;ctx.strokeStyle=PK;ctx.lineWidth=7;ctx.beginPath();ctx.ellipse(W/2,650,tw/2+56,52,-0.03,0,Math.PI*2*p);ctx.stroke();
-      ctx.font='400 56px '+HAND;ctx.fillStyle=PK;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(chip,W/2,653);ctx.restore();
+      ctx.font='900 56px '+HAND;ctx.fillStyle=PK;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(chip,W/2,653);ctx.restore();
     })}
-    var mb=lines(ct.big,'400',144*K,HAND,920,3),ms=lines(ct.sub,'400',76*K,HAND,920,3);
+    var mb=lines(ct.big,'900',144*K,HAND,920,3),ms=lines(ct.sub,'900',76*K,HAND,920,3);
     var by=1000,bh=mb.L.length*mb.s*1.12;
     withAdj(c,'big',W/2,by,function(){
-      var b=boxOf(mb,'400',HAND,W/2,by,1.12);rec('big',b.x,b.y,b.w,b.h);
+      var b=boxOf(mb,'900',HAND,W/2,by,1.12);rec('big',b.x,b.y,b.w,b.h);
       chalkLines(mb,WH,YL,W/2,by,1.12,lt,0.2,0.7);
       chalkLine(W/2-Math.min(b.w,880)/2,b.y+b.h+18,Math.min(b.w,880),YL,easeInOut(clamp((lt-0.2-mb.L.length*0.5)/0.5)),k.i*7+1);
     });
     var sy=by+bh/2+92+ms.L.length*ms.s*0.6;
-    withAdj(c,'sub',W/2,sy,function(){if(!ms.L.length)return;var b=boxOf(ms,'400',HAND,W/2,sy,1.25);rec('sub',b.x,b.y,b.w,b.h);chalkLines(ms,BL,YL,W/2,sy,1.25,lt,0.9+mb.L.length*0.4,0.6)});
-    if(ct.extra){var ex=lines(ct.extra,'400',58,HAND,860,1);chalkLines(ex,YL,YL,W/2,sy+ms.L.length*ms.s*0.7+110,1.2,lt,1.6,0.5)}
+    withAdj(c,'sub',W/2,sy,function(){if(!ms.L.length)return;var b=boxOf(ms,'900',HAND,W/2,sy,1.25);rec('sub',b.x,b.y,b.w,b.h);chalkLines(ms,BL,YL,W/2,sy,1.25,lt,0.9+mb.L.length*0.4,0.6)});
+    if(ct.extra){var ex=lines(ct.extra,'900',58,HAND,860,1);chalkLines(ex,YL,YL,W/2,sy+ms.L.length*ms.s*0.7+110,1.2,lt,1.6,0.5)}
     boardFoot(t);
     drawEditOverlay();
   }
   function boardFoot(t){
     var p=A(t,0.4,0.8),L=lawLine(),fy=1700;
-    if(L.r||L.d){var txt=(L.r?'근거: '+L.r:'')+(L.d?(L.r?' · ':'')+L.d+' 기준':'');var m=lines(txt,'400',44,HAND,960,2);drawRich(m,W/2,1530,{family:HAND,color:'#e3efe7',lh:1.25,p:p*0.95})}
+    if(L.r||L.d){var txt=(L.r?'근거: '+L.r:'')+(L.d?(L.r?' · ':'')+L.d+' 기준':'');var m=lines(txt,'900',44,HAND,960,2);drawRich(m,W/2,1530,{family:HAND,color:'#e3efe7',lh:1.25,p:p*0.95})}
     withAdj(null,'wm',W/2,fy,function(){
       rec('wm',140,fy-80,W-280,170);if(p<=0)return;
-      ctx.save();ctx.globalAlpha=p;ctx.textBaseline='middle';ctx.textAlign='center';ctx.font='400 54px '+HAND;ctx.fillStyle='#ffffff';ctx.fillText(G.biz,W/2,fy-40);
-      ctx.font='400 88px '+HAND;ctx.fillStyle='#ffd93d';ctx.fillText('☎ '+G.tel,W/2,fy+42);ctx.restore();
+      ctx.save();ctx.globalAlpha=p;ctx.textBaseline='middle';ctx.textAlign='center';ctx.font='900 54px '+HAND;ctx.fillStyle='#ffffff';ctx.fillText(G.biz,W/2,fy-40);
+      ctx.font='900 88px '+HAND;ctx.fillStyle='#ffd93d';ctx.fillText('☎ '+G.tel,W/2,fy+42);ctx.restore();
     });
   }
 
