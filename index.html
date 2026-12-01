@@ -880,13 +880,13 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){['settings'
 function aiPortalToolCount(){
   try{
     var raw=localStorage.getItem('hitop_ai_portal_v2');
-    if(!raw)return 32;
+    if(!raw)return 31;
     var d=JSON.parse(raw);
-    if(!d||!d.cats||typeof d.cats!=='object')return 32;
+    if(!d||!d.cats||typeof d.cats!=='object')return 31;
     var n=0;
     Object.keys(d.cats).forEach(function(k){var c=d.cats[k];if(c&&Array.isArray(c.links))n+=c.links.length});
-    return n>0?n:32;
-  }catch(e){return 32}
+    return n>0?n:31;
+  }catch(e){return 31}
 }
 window.hitopMigrateUserLinks=function(){return migrateLocalLinks().then(loadSharedLinks)};
 initData();ver.textContent='data '+VER;render();syncSharedLinks();
