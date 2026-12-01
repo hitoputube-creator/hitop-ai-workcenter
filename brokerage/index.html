@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"/>
+<link rel="icon" href="../hitop-logo.png?v=20261201" type="image/png">
+<link rel="apple-touch-icon" href="../hitop-logo.png?v=20261201">
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>중개보수 계산기</title>
 <style>
@@ -46,13 +48,16 @@ textarea{min-height:120px;resize:vertical}
 .footer{margin-top:30px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:13px}
 @media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.form-grid,.kpis{grid-template-columns:1fr}.header{align-items:flex-start;flex-direction:column}}
 @media(max-width:560px){.grid{grid-template-columns:1fr}.wrap{width:calc(100% - 22px);padding-top:22px}h1{font-size:24px}.hero h2{font-size:24px}}
+
+/* 하이탑 로고 이미지 */
+.logo-mark{background:transparent!important;border:0!important;overflow:hidden;padding:0}.logo-mark img{width:100%;height:100%;display:block;object-fit:cover}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="header">
     <a class="logo" href="../index.html">
-      <div class="logo-mark">HT</div>
+      <div class="logo-mark"><img src="../hitop-logo.png?v=20261201" alt="하이탑"></div>
       <div>
         <h1>중개보수 계산기</h1>
         <div class="sub">하이탑 AI 부동산 업무센터</div>
