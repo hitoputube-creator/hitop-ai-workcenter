@@ -897,13 +897,30 @@ ${material}`;
   if (t.length < 200) throw new Error("조사 결과가 너무 짧아요");
   return t;
 }
+
+// ===== 노출 규칙집: 온라인 노출 점검(매물관리)에서 대표님이 [반영]한 규칙을 글쓰기 지시문에 자동으로 넣는다 =====
+let _visRules = [];
+async function loadVisRules() {
+  try {
+    await _authReady;
+    const rows = await sbFetch("/rest/v1/visibility_rules?office=eq.hitop&status=eq.active&select=rule,channel&order=decided_at.asc");
+    _visRules = Array.isArray(rows) ? rows : [];
+  } catch (e) { console.warn("노출 규칙집을 불러오지 못했어요", e); }
+  return _visRules;
+}
+function visRulesBlock(channel) {
+  const list = _visRules.filter(r => r.channel === "all" || r.channel === channel).map(r => "- " + r.rule);
+  if (!list.length) return "";
+  return "\n\n[노출 규칙집 — 온라인 노출 점검 결과로 대표님이 승인한 규칙. 반드시 반영하되, 자료에 없는 사실을 만들어 내지는 마세요]\n" + list.join("\n");
+}
+loadVisRules();
 function buildPrompt(channel, material) {
   const modeNote = state.materialMode === "news"
     ? "아래는 실제 뉴스 자료입니다. 그대로 베끼지 말고, 하이탑부동산 시각에서 손님에게 도움이 되는 내용으로 재구성·재작성하세요."
     : state.materialMode === "listing"
     ? LISTING_NOTE
     : "아래는 참고 자료입니다. 핵심만 뽑아 하이탑부동산 톤으로 재편집하세요.";
-  return `${REWRITE_STYLE[channel]}
+  return `${REWRITE_STYLE[channel]}${visRulesBlock(channel)}
 
 ${modeNote}
 
@@ -921,6 +938,7 @@ async function runGenerate() {
   if (!material.trim() || state.genLoading) return;
   const chans = state.selectedChannel === "all" ? CHANNELS.map(c => c.key) : [state.selectedChannel];
   state.genLoading = true; state.results = {}; state.resultText = ""; state.resultError = ""; state.provider = ""; state.notionMsg = ""; state.research = ""; state.genPhase = "research"; render();
+  await loadVisRules();
   try {
     state.research = await deepResearch(material);
   } catch (e) {
