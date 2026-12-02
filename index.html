@@ -183,6 +183,15 @@ h2.hero-label:before{content:"";position:absolute;left:0;top:2px;bottom:2px;widt
 
 /* 하이탑 로고 이미지 */
 .logo{background:transparent!important;overflow:hidden;padding:0}.logo img{width:100%;height:100%;display:block;object-fit:cover}
+
+/* 매물관리 바로가기 (검색줄) */
+.quick-nav{flex:none;display:flex;align-items:stretch;gap:6px}
+.quick-nav a{display:flex;align-items:center;height:50px;padding:0 13px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);color:var(--navy);font-weight:800;font-size:13px;text-decoration:none;white-space:nowrap;transition:border-color .15s,background .15s,transform .15s}
+.quick-nav a:hover{border-color:var(--navy);background:var(--surface-2);transform:translateY(-1px)}
+.quick-nav a.ktop{background:#1767d2;border-color:#1767d2;color:#fff}
+.quick-nav a.ktop:hover{background:#1259b8;border-color:#1259b8}
+@media(max-width:1280px){.quick-nav a{padding:0 10px;font-size:12.5px}}
+@media(max-width:1180px){.search-row{flex-wrap:wrap}.search{flex-basis:calc(100% - 140px)}.quick-nav{order:3;width:100%;overflow-x:auto}.quick-nav a{flex:1 0 auto;justify-content:center;height:40px}}
 </style>
 </head>
 <body>
@@ -211,6 +220,28 @@ h2.hero-label:before{content:"";position:absolute;left:0;top:2px;bottom:2px;widt
       <input id="q" placeholder="업무 도구, 사이트 또는 메뉴 검색" autocomplete="off">
       <div class="results" id="results"></div>
     </div>
+    <nav class="quick-nav" id="quickNav" aria-label="매물관리 바로가기">
+      <a href="https://hitoputube-creator.github.io/haitop-realty-system/customers.html?office=hitop" target="_blank" rel="noopener">고객관리</a>
+      <a href="https://hitoputube-creator.github.io/hitop-content-studio/?office=hitop" target="_blank" rel="noopener">컨텐츠 제작실</a>
+      <a href="https://hitoputube-creator.github.io/haitop-realty-system/contracts.html?office=hitop" target="_blank" rel="noopener">계약관리</a>
+      <a href="https://hitoputube-creator.github.io/haitop-realty-system/lh-land-sales.html?office=hitop" target="_blank" rel="noopener">LH 분양기록</a>
+      <a href="https://hitoputube-creator.github.io/haitop-realty-system/ad-manager.html?office=hitop" target="_blank" rel="noopener">광고관리</a>
+      <a href="https://hitoputube-creator.github.io/haitop-realty-system/index.html?office=hitop" target="_blank" rel="noopener">통합관리</a>
+      <a class="ktop" id="ktopSwitch" href="https://hitoputube-creator.github.io/haitop-realty-system/login.html?office=ktop&amp;from=admin-switch" target="_blank" rel="noopener" title="케이탑 매물관리로 전환 (관리자)">케이탑 보기</a>
+    </nav>
+    <script>
+    (function(){
+      // 매물관리의 '케이탑 보기'와 같은 규칙: 케이탑 세션이 있으면 바로 매물관리, 없으면 관리자 전환 로그인
+      var a=document.getElementById('ktopSwitch');if(!a)return;
+      var base='https://hitoputube-creator.github.io/haitop-realty-system/';
+      function target(){
+        var has=false;try{has=!!localStorage.getItem('sb-enefadyhmhfphtochlku-auth-token')}catch(_){}
+        return has?base+'property-main.html?category=all&office=ktop':base+'login.html?office=ktop&from=admin-switch';
+      }
+      a.href=target();
+      a.addEventListener('click',function(){a.href=target()});
+    })();
+    </script>
     <button class="storage-btn" id="storageBtn" title="저장공간 관리" aria-label="저장공간 관리">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.1 3.6-2 8-2s8 .9 8 2-3.6 2-8 2-8-.9-8-2Z"/><path d="M4 6v6c0 1.1 3.6 2 8 2s8-.9 8-2V6"/><path d="M4 12v6c0 1.1 3.6 2 8 2s8-.9 8-2v-6"/></svg>
       <span class="label">저장공간</span>
