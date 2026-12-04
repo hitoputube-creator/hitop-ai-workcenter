@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0A1F5C">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="하이탑자료실">
+    <title>📂 하이탑 실행 자료실 (HiTop Action Hub)</title>
+
+    <!-- Pretendard Font -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            DEFAULT: '#0A1F5C',
+                            light: '#16317D',
+                            dark: '#06143D',
+                            50: '#EEF2FA'
+                        },
+                        gold: {
+                            DEFAULT: '#C9A84C',
+                            light: '#DFC373',
+                            dark: '#9E7F2C',
+                            50: '#FBF8EF',
+                            100: '#F5EED6'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #F8FAFC;
+            color: #1E293B;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.22s ease-out forwards; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+    <!-- 상단 네비게이션 바 -->
+    <header class="bg-navy text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-4xl mx-auto px-4 py-3.5 sm:py-4 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="text-base sm:text-xl font-bold tracking-tight text-white truncate">
+                            📂 하이탑 실행 자료실
+                        </h1>
+                        <span id="syncStatusPill" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/10 text-amber-200 border border-white/15">
+                            🟡 로컬 미리보기 모드 (설정에서 구글시트 연결)
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-300 truncate mt-0.5">
+                        링크만 던지면 바로 쓸 실행 초안 생성 · Google Drive 실시간 연동
+                    </p>
+                </div>
+            </div>
+
+            <!-- 상단 액션 버튼 그룹 -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap shrink-0">
+                <a href="./index.html" class="px-2.5 py-2 sm:px-3 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 active:bg-white/25 border border-white/15 text-xs font-semibold text-gold-light flex items-center gap-1 transition-colors">
+                    <span>← 업무센터</span>
+                </a>
+                <button id="refreshBtn" type="button" title="구글시트 최신 데이터 불러오기" class="px-2.5 py-2 sm:px-3 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 active:bg-white/25 border border-white/15 text-xs font-medium flex items-center gap-1 transition-colors">
+                    <span>🔄</span>
+                    <span class="hidden md:inline">새로고침</span>
+                </button>
+                <button id="openSettingsBtn" type="button" class="px-2.5 py-2 sm:px-3 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 active:bg-white/25 border border-white/15 text-xs font-semibold flex items-center gap-1 transition-colors">
+                    <span>⚙️</span>
+                    <span>설정 & 구글시트 연결</span>
+                </button>
+                <button id="downloadHtmlBtn" type="button" class="px-2.5 py-2 sm:px-3.5 sm:py-2 rounded-xl bg-gold hover:bg-gold-light active:scale-[0.98] text-navy text-xs font-extrabold flex items-center gap-1 shadow-sm transition-all">
+                    <span>📥</span>
+                    <span class="hidden sm:inline">action-hub.html 저장</span>
+                    <span class="sm:hidden">저장</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨테이너 -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-5 sm:py-6 space-y-6">
+
+        <!-- 1. 논블로킹 연속 전송 입력 영역 -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-4 sm:p-5 space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="text-sm sm:text-base font-bold text-navy flex items-center gap-1.5">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-gold"></i>
+                    자료 던지기 (스레드 · 유튜브 · 인스타 · 메모)
+                </h2>
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-navy-50 text-navy">
+                    연속 전송 대기열 ON
+                </span>
+            </div>
+
+            <div>
+                <textarea id="smartInput" rows="3"
+                    placeholder="링크(스레드·유튜브·인스타·기사)나 본문 메모를 붙여넣고 바로 보내세요. (Ctrl+Enter)&#10;보내자마자 입력창이 즉시 비워지므로 앞선 AI 분석을 기다리지 않고 3~5개를 연달아 던질 수 있습니다."
+                    class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy transition-all placeholder:text-slate-400 resize-y leading-relaxed"></textarea>
+                <p class="mt-1 text-xs text-slate-500">링크의 본문을 자동으로 읽지는 않습니다. 분석할 본문이나 영상 자막을 링크와 함께 붙여넣으세요.</p>
+            </div>
+
+            <button id="sendQueueBtn" type="button" class="w-full py-3.5 px-5 rounded-xl bg-navy hover:bg-navy-light active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md shadow-navy/15 flex items-center justify-center gap-2 transition-all border border-gold/40">
+                <span>🚀 보내기 / 대기열 추가</span>
+                <span class="hidden sm:inline text-[11px] font-normal text-slate-300">(Ctrl+Enter)</span>
+            </button>
+
+            <!-- 빠른 테스트 버튼 -->
+            <div class="pt-1 flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-bold text-slate-400">빠른 테스트:</span>
+                <button type="button" id="testBatchBtn" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-navy-50 hover:bg-navy/10 text-navy border border-navy/20 transition-colors">
+                    ⚡ 3건 연속 전송 테스트
+                </button>
+                <button type="button" id="testUpdateBtn" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-gold-50 hover:bg-gold-100 text-navy border border-gold/50 transition-colors">
+                    🔄 기존 카드 업데이트 테스트
+                </button>
+            </div>
+
+            <!-- 실시간 대기열 상태 바 -->
+            <div id="queueBarWrapper" class="hidden pt-2 border-t border-slate-100">
+                <button type="button" id="toggleQueueDetailBtn" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 transition-colors text-left">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span id="queueBarSpinner" class="hidden w-3.5 h-3.5 border-2 border-navy border-t-transparent rounded-full animate-spin shrink-0"></span>
+                        <span id="queueBarSummary" class="text-xs sm:text-sm font-bold text-navy truncate">대기열 준비 완료</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="text-[11px] text-slate-500">상세</span>
+                        <i id="queueBarChevron" data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform"></i>
+                    </div>
+                </button>
+
+                <div id="queueDetailPanel" class="hidden mt-2 rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-2 animate-fade-in">
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 pb-1 border-b border-slate-200/70">
+                        <span class="font-bold text-navy">실시간 분석 대기열</span>
+                        <button type="button" id="clearDoneQueueBtn" class="text-slate-500 hover:text-navy font-semibold">완료 항목 비우기</button>
+                    </div>
+                    <div id="queueItemsList" class="space-y-1.5 max-h-56 overflow-y-auto"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 누적형 업데이트 제안함 (Before vs After) -->
+        <section id="proposalsSection" class="hidden space-y-3 animate-fade-in">
+            <div class="flex items-center justify-between px-1">
+                <h2 class="text-sm sm:text-base font-extrabold text-navy flex items-center gap-2">
+                    <span id="proposalCountBadge" class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-gold text-navy text-xs font-black">0</span>
+                    <span id="proposalHeaderTitle">🔄 기존 카드 업데이트 제안함</span>
+                </h2>
+                <span class="text-[11px] text-slate-500">이전 제안을 덮어쓰지 않고 누적됩니다</span>
+            </div>
+            <div id="proposalsList" class="space-y-3"></div>
+        </section>
+
+        <!-- 3. 실행 보드 탭 & 5개 집중 게이지 -->
+        <section class="space-y-4">
+            <!-- 탭 바 (3개) -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 border-b border-slate-200" id="tabBar">
+                <button type="button" data-tab="active" class="tab-btn shrink-0 px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold border-b-2 border-navy text-navy bg-white flex items-center gap-1.5 transition-colors">
+                    <span>🔥 이번 주 써먹기</span>
+                    <span id="count-active" class="px-1.5 py-0.5 rounded-full text-[11px] bg-navy text-white">0</span>
+                </button>
+                <button type="button" data-tab="done" class="tab-btn shrink-0 px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-navy flex items-center gap-1.5 transition-colors">
+                    <span>✅ 완료함</span>
+                    <span id="count-done" class="px-1.5 py-0.5 rounded-full text-[11px] bg-slate-200 text-slate-600">0</span>
+                </button>
+                <button type="button" data-tab="archived" class="tab-btn shrink-0 px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-navy flex items-center gap-1.5 transition-colors">
+                    <span>🧊 만료/숨김</span>
+                    <span id="count-archived" class="px-1.5 py-0.5 rounded-full text-[11px] bg-slate-200 text-slate-600">0</span>
+                </button>
+            </div>
+
+            <!-- 5개 집중 게이지 ('🔥 이번 주 써먹기') -->
+            <div id="focusGaugeBox" class="bg-white rounded-xl p-3.5 sm:p-4 border border-slate-200/80 shadow-xs">
+                <div class="flex items-center justify-between text-xs sm:text-sm mb-2">
+                    <span class="font-bold text-navy flex items-center gap-1.5">
+                        <i data-lucide="gauge" class="w-4 h-4 text-gold"></i>
+                        <span>이번 주 실행 대기열: <span id="focusCountText" class="font-extrabold">0 / 5개 권장</span></span>
+                    </span>
+                    <span id="focusHint" class="text-xs font-semibold text-emerald-600">쾌적한 상태입니다</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="focusProgressBar" class="h-full bg-navy rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <p id="focusWarning" class="hidden mt-2.5 text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 font-medium">
+                    ⚠️ 실행 대기열이 5개를 초과했습니다! 자료 무덤이 되기 전에 지금 있는 초안부터 써먹거나 정리해 주세요.
+                </p>
+            </div>
+
+            <!-- 만료 탭 안내 & 일괄 비우기 -->
+            <div id="archivedBanner" class="hidden bg-slate-100 rounded-xl p-3.5 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div class="text-xs sm:text-sm text-slate-600 flex items-center gap-2">
+                    <i data-lucide="clock" class="w-4 h-4 text-slate-500 shrink-0"></i>
+                    <span>저장 후 14일이 지나 자동 숨김된 🧊 냉장(AI 툴/트렌드) 카드입니다.</span>
+                </div>
+                <button id="clearArchivedBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors">
+                    만료 항목 모두 비우기
+                </button>
+            </div>
+
+            <!-- 검색창 & 필터 칩 -->
+            <div class="space-y-2.5">
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400"></i>
+                    </div>
+                    <input type="text" id="searchInput" placeholder="제목, 핵심 1줄, 적용 아이디어, 초안 내용 검색..."
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy">
+                </div>
+                <div id="categoryFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                    <button type="button" data-cat="ALL" class="cat-pill px-3 py-1.5 rounded-full text-xs bg-navy text-white font-bold">전체 보기</button>
+                    <button type="button" data-cat="cold" class="cat-pill px-3 py-1.5 rounded-full text-xs bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 font-medium">🧊 냉장 (14일)</button>
+                    <button type="button" data-cat="evergreen" class="cat-pill px-3 py-1.5 rounded-full text-xs bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 font-medium">🌡️ 상온 (영구)</button>
+                </div>
+            </div>
+
+            <!-- 실행 카드 리스트 -->
+            <div id="cardsContainer" class="space-y-4 pb-12"></div>
+        </section>
+    </main>
+
+    <!-- ⚙️ 설정 & 구글시트 연결 모달 -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto animate-fade-in">
+            <div class="bg-navy text-white px-5 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">⚙️</span>
+                    <h3 class="font-bold text-base">설정 & 구글시트 연결</h3>
+                </div>
+                <button id="closeSettingsModal" type="button" class="p-1.5 rounded-lg hover:bg-white/10 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- 모달 탭 헤더 (Tab A / Tab B) -->
+            <div class="flex border-b border-slate-200 bg-slate-50 px-5 pt-2 gap-2">
+                <button type="button" data-mtab="tabA" class="modal-tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-navy text-navy bg-white rounded-t-lg">
+                    구글시트 & API 연결
+                </button>
+                <button type="button" data-mtab="tabB" class="modal-tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-navy rounded-t-lg">
+                    내 프로필 & 출력 기준
+                </button>
+            </div>
+
+            <div class="p-5 max-h-[72vh] overflow-y-auto">
+                <!-- Tab A: 구글시트 & API 연결 -->
+                <div id="modalTabA" class="space-y-4">
+                    <div class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+                        <div>
+                            <label class="block text-xs font-bold text-navy mb-1">Google Apps Script 웹 앱 URL</label>
+                            <input type="url" id="cfgGasUrl" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy">
+                            <p class="text-[11px] text-slate-500 mt-1">구글 드라이브의 스프레드시트 Apps Script 배포 URL을 입력하면 PC·스마트폰이 연결됩니다. 다른 기기의 변경 사항은 화면 사용 중 15초마다 확인합니다.</p>
+                        </div>
+
+                        <div>
+                            <label for="cfgSyncToken" class="block text-xs font-bold text-navy mb-1">동기화 연결키</label>
+                            <input type="password" id="cfgSyncToken" autocomplete="off" placeholder="Apps Script에 설정한 연결키"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy">
+                            <p class="text-[11px] text-slate-500 mt-1">이 브라우저에 저장됩니다. 신뢰하는 기기에서만 입력하세요.</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-navy mb-1">Gemini API Key</label>
+                            <input type="password" id="cfgGeminiKey" placeholder="AIzaSy..."
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy">
+                            <p class="text-[11px] text-slate-500 mt-1">비워두면 기본 스마트 데모 분석으로 동작하며, 키 입력 시 실제 Gemini 2.5 Flash가 분석합니다.</p>
+                        </div>
+
+                        <div class="pt-1 flex flex-wrap items-center justify-between gap-2">
+                            <button type="button" id="testConnectionBtn" class="px-4 py-2 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-bold flex items-center gap-1.5 transition-colors">
+                                <span>🔌 연결 테스트</span>
+                            </button>
+                            <span id="connectionTestResult" class="text-xs font-semibold text-slate-500"></span>
+                        </div>
+                    </div>
+
+                    <!-- 접이식 Apps Script 코드 복사 블록 -->
+                    <details class="rounded-xl border border-slate-200 bg-slate-50 overflow-hidden" open>
+                        <summary class="px-4 py-3 text-xs font-bold text-navy cursor-pointer flex items-center justify-between hover:bg-slate-100 transition-colors">
+                            <span>📋 구글 스프레드시트 Apps Script 연결 안내</span>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+                        </summary>
+                        <div class="p-4 pt-2 border-t border-slate-200 space-y-3 text-xs text-slate-700 leading-relaxed">
+                            <ol class="list-decimal list-inside space-y-1 bg-white p-3 rounded-xl border border-slate-200/70">
+                                <li>구글 드라이브에서 <strong>새 Google 스프레드시트</strong>를 만들고 상단 메뉴 <strong>[확장 프로그램] → [Apps Script]</strong>를 엽니다.</li>
+                                <li>인증과 버전 검사를 지원하는 별도 <strong>Code.gs</strong>를 사용하고, 프로젝트의 스크립트 속성에 연결키를 등록하세요.</li>
+                                <li>웹 앱으로 배포한 뒤 위 설정에 배포 URL과 같은 연결키를 입력하고 연결을 테스트하세요.</li>
+                            </ol>
+
+                            <div class="relative">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-[11px] font-bold text-navy">Code.gs 배포 안내</span>
+                                    <button type="button" id="copyGasCodeBtn" class="px-3 py-1 rounded-lg bg-gold hover:bg-gold-light text-navy text-[11px] font-extrabold shadow-xs transition-colors">
+                                        📋 안내 복사
+                                    </button>
+                                </div>
+                                <pre id="gasCodeSnippet" class="bg-navy-dark text-slate-100 p-3.5 rounded-xl text-[11px] overflow-x-auto leading-relaxed font-mono">인증 필요 · 예전 예제 코드는 교체 예정입니다.
+이 안내문은 실행 코드가 아닙니다. 별도 제공되는 인증용 Code.gs를 배포하세요.
+연결키를 HTML이나 Code.gs 소스에 직접 적지 마세요.</pre>
+                            </div>
+                        </div>
+                    </details>
+                </div>
+
+                <!-- Tab B: 내 프로필 & 출력 기준 -->
+                <div id="modalTabB" class="hidden space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+                    <p class="text-xs text-slate-600 bg-white p-3 rounded-xl border border-slate-200/70">
+                        입력한 프로필은 브라우저와 구글 스프레드시트(<code>settings</code> 탭)에 함께 저장되며, AI가 초안을 생성할 때 기준으로 사용합니다.
+                    </p>
+                    <div>
+                        <label class="block text-xs font-bold text-navy mb-1">업종 / 역할</label>
+                        <input type="text" id="cfgRole" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-navy mb-1">운영 채널</label>
+                        <input type="text" id="cfgChannels" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-navy mb-1">원하는 결과물 스타일</label>
+                        <textarea id="cfgOutputStyle" rows="3" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy resize-none"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                <button type="button" id="cancelSettingsBtn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-200 transition-colors">취소</button>
+                <button type="button" id="saveSettingsBtn" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-navy hover:bg-navy-light text-white shadow-sm transition-colors">
+                    저장 및 동기화
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 커스텀 확인 모달 -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 p-5 animate-fade-in">
+            <h3 id="confirmTitle" class="text-base font-bold text-navy mb-2">확인</h3>
+            <p id="confirmMessage" class="text-sm text-slate-600 mb-5"></p>
+            <div class="flex justify-end gap-2">
+                <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">취소</button>
+                <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 transition-colors">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 알림 -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 px-4 py-3 rounded-xl bg-navy text-white text-sm font-semibold shadow-xl border border-gold/40 whitespace-nowrap">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-gold shrink-0"></i>
+        <span id="toastMsg">알림</span>
+    </div>
+
+    <script>
+        // ==========================================
+        // 0. 동적 PWA 아이콘 & 매니페스트
+        // ==========================================
+        (function setupPWA() {
+            const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+                <rect width="512" height="512" rx="112" fill="#0A1F5C"/>
+                <circle cx="256" cy="256" r="185" fill="none" stroke="#C9A84C" stroke-width="18"/>
+                <path d="M276 112L152 278h98l-14 122 124-166h-98l14-122z" fill="#C9A84C"/>
+            </svg>`;
+            const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+            const appleIcon = document.createElement('link');
+            appleIcon.rel = 'apple-touch-icon';
+            appleIcon.href = iconUrl;
+            document.head.appendChild(appleIcon);
+
+            const manifest = {
+                name: '하이탑 실행 자료실 (HiTop Action Hub)',
+                short_name: '하이탑자료실',
+                start_url: './action-hub.html',
+                display: 'standalone',
+                background_color: '#F8FAFC',
+                theme_color: '#0A1F5C',
+                icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }]
+            };
+            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+            const link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = URL.createObjectURL(blob);
+            document.head.appendChild(link);
+        })();
+
+        // ==========================================
+        // 1. 상수 및 Storage Keys
+        // ==========================================
+        const KEY_GAS_URL = 'hitop_gas_url';
+        const KEY_SYNC_TOKEN = 'hitop_action_sync_token_v1';
+        const KEY_SYNC_META = 'hitop_action_sync_meta_v1';
+        const KEY_GEMINI = 'hitop_gemini_key';
+        const KEY_PROFILE = 'hitop_profile_v2';
+        const KEY_CARDS = 'hitop_cards_v2';
+        const KEY_PROPOSALS = 'hitop_proposals_v2';
+
+        const EXPIRY_DAYS = 14;
+        const DAY_MS = 24 * 60 * 60 * 1000;
+
+        const DEFAULT_PROFILE = {
+            role: '파주·운정 지역 상업용 부동산·토지·오피스텔·공장창고 중개 (하이탑부동산)',
+            channels: '유튜브(하이탑부동산TV), 네이버 블로그, 스레드, 인스타그램',
+            outputStyle: '바로 복사해 쓸 수 있는 숏폼 도입부 대본, 스레드 게시글, 블로그 소제목·도입부'
+        };
+
+        function getSampleCards() {
+            const now = Date.now();
+            return [
+                {
+                    id: 'sample-1',
+                    title: '상가·오피스텔 현장 사진 1장으로 숏폼 홍보 영상 만드는 AI 모션 툴',
+                    category: 'cold', // cold | evergreen
+                    oneLiner: '정적인 매물 사진 한 장에 AI 카메라 무빙을 입혀 30초 만에 릴스·쇼츠용 홍보 클립으로 변환하는 실무 AI 툴',
+                    ideas: [
+                        '파주 운정 신규 상가·오피스텔 공실 사진을 AI 영상으로 변환해 하이탑부동산TV 숏폼 매물 브리핑 배경으로 활용',
+                        '토지·공장/창고 현장 전경 사진에 부드러운 줌아웃 모션을 넣어 인스타 릴스 티저 영상으로 주 2회 업로드'
+                    ],
+                    draft: '[0~3초 / AI 모션 줌인: 운정역 인근 상가 전면 사진이 부드럽게 움직임]\n(자막: 사진 한 장으로 찍은 운정 알짜 상가)\n내레이션: "파주 운정에서 상가 찾으실 때, 도면만 보지 마세요. 현장 느낌 그대로 15초 만에 보여드립니다."\n\n[3~7초 / 내부 공간 패닝]\n내레이션: "전용 주차 여유롭고 대로변 시인성까지 확보된 오늘의 추천 매물, 핵심 조건만 짚어드릴게요."',
+                    sourceUrl: 'https://runwayml.com',
+                    status: 'active', // active | done | archived
+                    version: 1,
+                    createdAt: now - (1 * DAY_MS),
+                    updatedAt: now - (1 * DAY_MS),
+                    history: []
+                },
+                {
+                    id: 'sample-2',
+                    title: '숏폼 도입부 3초 이탈을 막는 빠른 3연속 컷 전환 공식',
+                    category: 'evergreen',
+                    oneLiner: '외관 → 주차장 → 핵심 내부 뷰를 0.6초 단위로 빠르게 전환해 시청 지속시간과 공간감을 극대화하는 영상 연출 원리',
+                    ideas: [
+                        '하이탑부동산TV 임장 영상 도입부에 3연속 매치 컷을 적용해 초반 3초 이탈률 개선',
+                        '네이버 블로그 매물 포스팅 최상단에 5초짜리 컷 전환 GIF를 삽입해 체류시간과 문의 전환율 높이기'
+                    ],
+                    draft: '부동산 숏폼, 초반 3초에 다들 넘겨버리는 이유 🎥\n\n현장 영상 열심히 찍어놓고 천천히 걸어 들어가는 장면부터 시작하면 바로 이탈합니다. 요즘 반응 좋은 매물 영상들은 빠른 3컷 전환(외관→주차장→내부 뷰)으로 2초 안에 시선을 잡더라고요.\n\n이번 주 파주·운정 상가 투어 영상부터 바로 적용해 보려고 합니다. 부동산 영상 편집 고민 중이신 분들께 추천해요! 👇',
+                    sourceUrl: 'https://eyecandy.co',
+                    status: 'active',
+                    version: 1,
+                    createdAt: now - (4 * DAY_MS),
+                    updatedAt: now - (4 * DAY_MS),
+                    history: []
+                }
+            ];
+        }
+
+        const TEST_BATCH_ITEMS = [
+            `유튜브 쇼츠 조회수 올리는 '초반 3초 후킹 공식' 정리 (스레드 스크랩)\n1. 결론부터 던지기: "이거 모르고 상가 계약하면 3천만 원 손해봅니다"\n2. 숫자+지역 조합: "파주 운정에서 딱 2개 남은 조건"\n3. 시각적 대비: 텅 빈 공실 vs 만실 상가 화면 분할`,
+            `방금 나온 최신 AI 영상 툴 Kling 2.0 업데이트 소식!\n상가·오피스텔 사진 한 장만 넣어도 4K 카메라 워킹이 10초까지 끊김 없이 생성됨. 기존 AI 영상 툴보다 흔들림이 적어 매물 숏폼 제작 속도가 3배 빨라짐. https://klingai.com`,
+            `네이버 블로그 상단 노출되는 상업용 부동산 포스팅 제목 공식\n- 지역명 + 매물유형(상가/창고/토지) + 핵심 강점(수익률·주차·대로변) 조합\n- 본문 첫 문단에 핵심 요약표(면적, 보증금/월세, 추천 업종)를 텍스트 표로 넣으면 체류시간 상승`
+        ];
+
+        const TEST_UPDATE_ITEM = `방금 나온 최신 AI 영상 툴 Kling 2.0 / Sora 업데이트 소식!\n상가·오피스텔 사진 한 장만 넣어도 4K 고화질로 카메라 워킹(드론 샷, 실내 360도 패닝)이 10초까지 끊김 없이 생성되고 한국어 텍스트 오버레이까지 자연스럽게 들어감. 기존 AI 영상 툴보다 흔들림이 적어 매물 숏폼 홍보 영상 제작 속도가 3배는 빨라질 듯. https://klingai.com`;
+
+        // ==========================================
+        // 2. 상태 관리
+        // ==========================================
+        let gasUrl = localStorage.getItem(KEY_GAS_URL) || "https://script.google.com/macros/s/AKfycby86L-8Eb27X_ahB6gV9Rlh5-gvM9oT04vgPp5HVSvJ-D9N7CFeCy8TAUo16o7E5l2B/exec";
+        let syncToken = localStorage.getItem(KEY_SYNC_TOKEN) || '';
+        let geminiKey = localStorage.getItem(KEY_GEMINI) || '';
+        let profile = loadJsonStorage(KEY_PROFILE, DEFAULT_PROFILE);
+        const cachedCards = loadJsonStorage(KEY_CARDS, null);
+        let cards = Array.isArray(cachedCards) ? cachedCards : (gasUrl ? [] : getSampleCards());
+        const cachedProps = loadJsonStorage(KEY_PROPOSALS, []);
+        let proposals = Array.isArray(cachedProps) ? cachedProps : [];
+        const syncMeta = loadJsonStorage(KEY_SYNC_META, {}) || {};
+        let revision = syncMeta.url === gasUrl && validRevision(syncMeta.revision) ? syncMeta.revision : null;
+        let dirty = syncMeta.dirty === true, conflict = syncMeta.conflict === true;
+        let changeId = 0, pullId = 0, pulling = false, saving = false;
+
+        let analysisQueue = [];
+        let isWorkerRunning = false;
+        let isQueueDetailOpen = false;
+
+        let activeTab = 'active'; // active | done | archived
+        let selectedCategory = 'ALL'; // ALL | cold | evergreen
+        let searchQuery = '';
+
+        function loadJsonStorage(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch (e) {
+                return fallback;
+            }
+        }
+
+        function saveSyncMeta() {
+            localStorage.setItem(KEY_SYNC_META, JSON.stringify({ url: gasUrl, revision, dirty, conflict }));
+        }
+
+        function saveLocalSnapshot() {
+            try {
+                if (dirty) saveSyncMeta(); // 새로고침해도 미전송 변경을 덮지 않는다.
+                localStorage.setItem(KEY_CARDS, JSON.stringify(cards));
+                localStorage.setItem(KEY_PROPOSALS, JSON.stringify(proposals));
+                localStorage.setItem(KEY_PROFILE, JSON.stringify(profile));
+                saveSyncMeta();
+                return true;
+            } catch {
+                dirty = true;
+                updateSyncPill('error', '기기 저장 실패 · 이 화면을 닫지 마세요');
+                return false;
+            }
+        }
+
+        // ==========================================
+        // 3. Google Sheets (Apps Script) 실시간 동기화
+        // ==========================================
+        function updateSyncPill(state, label) {
+            const pill = document.getElementById('syncStatusPill');
+            if (state === 'connected') {
+                pill.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40';
+                pill.textContent = label || '🟢 구글시트 실시간 연동됨';
+            } else if (state === 'syncing') {
+                pill.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/20 text-sky-200 border border-sky-400/40';
+                pill.textContent = label || '🔄 구글시트 동기화 중...';
+            } else if (state === 'error') {
+                pill.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-200 border border-rose-400/40';
+                pill.textContent = label || '🔴 구글시트 연결 오류 (로컬 저장됨)';
+            } else {
+                pill.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/10 text-amber-200 border border-white/15';
+                pill.textContent = label || '🟡 로컬 미리보기 모드 (설정에서 구글시트 연결)';
+            }
+        }
+
+        function validRevision(n) { return Number.isSafeInteger(n) && n >= 0; }
+
+        function syncGetUrl(endpoint, token) {
+            const url = new URL(endpoint);
+            url.searchParams.set('token', token);
+            return url.toString();
+        }
+
+        async function syncResponse(res) {
+            if (res.status === 409) throw new Error('conflict');
+            if (!res.ok) throw new Error('http');
+            const data = await res.json();
+            if (data?.ok !== true) {
+                throw new Error(/conflict/i.test([data?.error, data?.code].join(' ')) ? 'conflict' : 'rejected');
+            }
+            return data;
+        }
+
+        function validateSnapshot(data) {
+            if (data.initialized !== true || !validRevision(data.revision) ||
+                !Array.isArray(data.cards) || !Array.isArray(data.proposals)) throw new Error('schema');
+        }
+
+        function idleForPull() {
+            return document.visibilityState === 'visible' && !saving && !isWorkerRunning &&
+                ['settingsModal', 'confirmModal'].every(id => document.getElementById(id).classList.contains('hidden'));
+        }
+
+        function pendingStatus() {
+            const label = conflict ? '버전 충돌 · 로컬 유지 (새로고침으로 해결)' :
+                '미동기화 변경 유지 · 새로고침으로 확인';
+            updateSyncPill('error', label);
+        }
+
+        async function pullFromGoogleSheets(notify = false, { replace = false, poll = false, profileEdits = null } = {}) {
+            if (!gasUrl) { updateSyncPill('local'); return; }
+            if (!syncToken) { updateSyncPill('error', '연결키 필요 · 설정을 확인하세요'); return; }
+            if (dirty && !replace && !profileEdits) { pendingStatus(); return; }
+            if (saving || !idleForPull() || (poll && pulling)) return;
+            const id = ++pullId, start = changeId;
+            pulling = true;
+            if (!poll) updateSyncPill('syncing', '구글시트 불러오는 중...');
+            try {
+                const res = await fetch(syncGetUrl(gasUrl, syncToken), { cache: 'no-store' });
+                const data = await syncResponse(res);
+                validateSnapshot(data);
+                if (id !== pullId || start !== changeId || !idleForPull() || (dirty && !replace && !profileEdits)) return;
+                if (poll && data.revision === revision) { updateSyncPill('connected'); return; }
+                cards = data.cards;
+                proposals = data.proposals;
+                profile = { ...DEFAULT_PROFILE, ...(data.settings || {}), ...(profileEdits || {}) };
+                revision = data.revision;
+                conflict = false;
+                dirty = !!profileEdits;
+                renderProposals();
+                renderAll();
+                if (profileEdits) { await pushToGoogleSheets(); return; }
+                if (!saveLocalSnapshot()) return;
+                updateSyncPill('connected');
+                if (notify) showToast('구글시트 최신 데이터를 불러왔습니다.');
+            } catch {
+                if (id !== pullId || start !== changeId) return;
+                updateSyncPill('error', '불러오기 실패 · 로컬 유지 (URL·연결키·배포 확인)');
+                if (notify) showToast('시트를 읽지 못했습니다. 로컬 데이터는 유지됩니다.');
+            } finally {
+                if (id === pullId) pulling = false;
+            }
+        }
+
+        async function pushToGoogleSheets() {
+            changeId++;
+            dirty = true;
+            if (!saveLocalSnapshot()) return;
+            if (!gasUrl) { updateSyncPill('local'); return; }
+            if (!syncToken) { updateSyncPill('error', '연결키 필요 · 로컬 유지'); return; }
+            if (revision === null || conflict) { pendingStatus(); return; }
+            if (saving) return; // 진행 중 요청이 후속 변경까지 순차 저장한다.
+            saving = true;
+            updateSyncPill('syncing', '구글시트 저장 중...');
+            try {
+                while (dirty) {
+                    const sent = changeId;
+                    const res = await fetch(gasUrl, {
+                        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({ action: 'syncAll', token: syncToken, baseRevision: revision,
+                            cards, proposals, settings: profile })
+                    });
+                    const data = await syncResponse(res);
+                    if (!validRevision(data.revision) || data.revision <= revision) throw new Error('revision');
+                    revision = data.revision;
+                    dirty = sent !== changeId;
+                    if (!saveLocalSnapshot()) return;
+                }
+                updateSyncPill('connected');
+            } catch (err) {
+                conflict = err.message === 'conflict';
+                if (!saveLocalSnapshot()) return;
+                if (conflict) pendingStatus();
+                else updateSyncPill('error', '저장 실패 · 로컬 유지 (연결 확인 후 새로고침)');
+            } finally { saving = false; }
+        }
+
+        // ==========================================
+        // 4. 유틸리티
+        // ==========================================
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 2800);
+        }
+
+        function showConfirm(title, message) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('confirmModal');
+                document.getElementById('confirmTitle').textContent = title;
+                document.getElementById('confirmMessage').textContent = message;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+
+                const okBtn = document.getElementById('confirmOkBtn');
+                const cancelBtn = document.getElementById('confirmCancelBtn');
+
+                const cleanup = (res) => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    okBtn.removeEventListener('click', onOk);
+                    cancelBtn.removeEventListener('click', onCancel);
+                    resolve(res);
+                };
+                const onOk = () => cleanup(true);
+                const onCancel = () => cleanup(false);
+
+                okBtn.addEventListener('click', onOk);
+                cancelBtn.addEventListener('click', onCancel);
+            });
+        }
+
+        function copyText(text, successMsg = '📋 복사되었습니다!') {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (e) {
+                showToast('복사에 실패했습니다. 직접 선택해 복사해 주세요.');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function getRemainingDays(timestamp) {
+            const elapsed = Date.now() - (timestamp || Date.now());
+            return Math.ceil((EXPIRY_DAYS * DAY_MS - elapsed) / DAY_MS);
+        }
+
+        function isCardArchived(card) {
+            if (card.status === 'archived') return true;
+            if (card.status === 'active' && card.category === 'cold') {
+                return getRemainingDays(card.updatedAt || card.createdAt) <= 0;
+            }
+            return false;
+        }
+
+        function extractUrl(text) {
+            const m = text.match(/https?:\/\/[^\s]+/i);
+            return m ? m[0] : '';
+        }
+
+        function getDomainLabel(url) {
+            if (!url) return '';
+            try {
+                return new URL(url).hostname.replace(/^www\./, '');
+            } catch (e) {
+                return '원본 링크';
+            }
+        }
+
+        function formatDate(ts) {
+            const d = new Date(ts || Date.now());
+            return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // ==========================================
+        // 5. Gemini API 분석 + 로컬 폴백 분석기
+        // ==========================================
+        async function analyzeWithAI(inputText) {
+            const activePool = cards.filter(c => c.status === 'active' && !isCardArchived(c));
+
+            if (!geminiKey.trim()) {
+                await new Promise(r => setTimeout(r, 850));
+                return fallbackLocalAnalyzer(inputText, activePool);
+            }
+
+            const existingCardsBrief = activePool.map(c => ({
+                id: c.id,
+                title: c.title,
+                oneLiner: c.oneLiner,
+                category: c.category,
+                version: c.version || 1
+            }));
+
+            const systemInstruction = `너는 '하이탑 실행 자료실'의 AI 실행 큐레이터다.
+사용자 프로필:
+- 업종/역할: ${profile.role}
+- 운영 채널: ${profile.channels}
+- 원하는 결과물 스타일: ${profile.outputStyle}
+
+사용자가 입력한 링크/텍스트를 분석하고 [기존 활성 카드 목록]과 비교하여 반드시 아래 스키마의 순수 JSON 객체로만 응답하라.
+필드 설명:
+- isUpdate (boolean): 새 자료가 기존 카드 중 하나를 대체/업그레이드하는 최신 정보라면 true, 새로운 주제면 false
+- targetCardId (string | null): isUpdate가 true일 때 업그레이드 대상 기존 카드의 id (아니면 null)
+- updateReason (string): isUpdate가 true일 때 기존 버전 대비 무엇이 업그레이드되었는지 1줄 요약 (아니면 "")
+- title (string): 직관적이고 명확한 한국어 카드 제목
+- category ("cold" | "evergreen"): 금방 바뀔 AI 툴/트렌드면 "cold", 오래 두고 쓸 원리/기획 공식이면 "evergreen"
+- oneLiner (string): 핵심 1줄 요약
+- ideas (string[2]): 사용자 프로필과 채널에 바로 적용할 구체적 아이디어 2가지
+- draft (string): 바로 복사해서 사용할 수 있는 완성형 실행 초안 (대본, 스레드 글, 블로그 도입부 등)`;
+
+            const userMessage = `[기존 활성 카드 목록]
+${JSON.stringify(existingCardsBrief, null, 2)}
+
+[새로 입력된 자료]
+${inputText}`;
+
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey.trim())}`;
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    systemInstruction: { parts: [{ text: systemInstruction }] },
+                    contents: [{ parts: [{ text: userMessage }] }],
+                    generationConfig: {
+                        responseMimeType: "application/json"
+                    }
+                })
+            });
+
+            if (!response.ok) {
+                const errText = await response.text();
+                throw new Error(`Gemini API 오류 (${response.status}): ${errText.slice(0, 90)}`);
+            }
+
+            const json = await response.json();
+            const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!rawText) throw new Error('Gemini 응답이 비어 있습니다.');
+            return JSON.parse(rawText);
+        }
+
+        function fallbackLocalAnalyzer(inputText, activePool) {
+            const lower = inputText.toLowerCase();
+            const existingVideoTool = activePool.find(c =>
+                c.title.includes('숏폼 홍보 영상') || c.title.includes('AI 모션') || c.title.includes('AI 영상')
+            );
+
+            if (existingVideoTool && (lower.includes('kling') || lower.includes('sora') || lower.includes('업데이트') || lower.includes('4k'))) {
+                return {
+                    isUpdate: true,
+                    targetCardId: existingVideoTool.id,
+                    updateReason: '기존 AI 모션 툴 대비 4K 화질·10초 연속 카메라 워킹·한국어 자막 안정성이 대폭 업그레이드됨',
+                    title: 'Kling 2.0 기반 상가·오피스텔 4K AI 드론·패닝 홍보 영상 생성기',
+                    category: 'cold',
+                    oneLiner: '사진 한 장으로 10초 4K 카메라 워킹과 자연스러운 한국어 자막 연출까지 한 번에 뽑아내는 최신 AI 영상 툴',
+                    ideas: [
+                        '파주·운정 대형 상가 및 공장/창고 현장 사진 1장으로 10초 4K 드론 뷰 숏폼을 제작해 하이탑부동산TV 업로드',
+                        '기존 AI 영상 툴 대신 Kling 2.0으로 교체해 흔들림 없는 매물 내부 360도 패닝 릴스 주 3회 발행'
+                    ],
+                    draft: '[0~3초 / Kling 2.0 4K 드론 줌인: 운정 중심상가 전면]\n(자막: 사진 1장으로 만든 4K 현장 투어)\n내레이션: "바쁘신 대표님들을 위해 준비했습니다. 파주 운정 핵심 상권 알짜 매물, 10초 만에 현장감 그대로 보여드릴게요."\n\n[3~8초 / 실내 360도 무빙 전환]\n내레이션: "층고 높고 주차 동선까지 완벽한 자리, 지금 바로 핵심 조건 확인해 보세요."'
+                };
+            }
+
+            if (lower.includes('후킹') || lower.includes('쇼츠') || lower.includes('3초')) {
+                return {
+                    isUpdate: false,
+                    targetCardId: null,
+                    updateReason: '',
+                    title: '유튜브 쇼츠 초반 3초 이탈을 막는 숫자·지역 조합 후킹 공식',
+                    category: 'evergreen',
+                    oneLiner: '결론 선제시 + 구체적 지역명(파주·운정) + 시각적 대비 분할 화면으로 숏폼 조회수를 끌어올리는 기획 원리',
+                    ideas: [
+                        '하이탑부동산TV 쇼츠 첫 자막에 "파주 운정에서 딱 2개 남은 조건"처럼 지역+숫자 공식을 고정 적용',
+                        '공실 상태와 인테리어 완료 예상 이미지를 좌우 분할 화면으로 비교해 초반 3초 시선 고정'
+                    ],
+                    draft: '[0~3초 / 좌우 분할 화면: 텅 빈 상가 vs 세팅 완료 상가]\n(큰 자막: 파주 운정 상가, 이거 모르고 계약하면 3천만 원 손해!)\n내레이션: "파주 운정에서 상가 알아보실 때, 월세보다 먼저 체크해야 할 딱 2가지 조건이 있습니다."'
+                };
+            }
+
+            if (lower.includes('블로그') || lower.includes('상단 노출') || lower.includes('제목')) {
+                return {
+                    isUpdate: false,
+                    targetCardId: null,
+                    updateReason: '',
+                    title: '상업용 부동산 네이버 블로그 상단 노출 제목 & 첫 문단 요약표 공식',
+                    category: 'evergreen',
+                    oneLiner: '지역명+매물유형+핵심강점 제목 조합과 본문 최상단 핵심 조건 요약표로 체류시간 및 매수·임차 문의를 높이는 법',
+                    ideas: [
+                        '네이버 블로그 매물 포스팅 제목을 [파주 운정 상가 매매/임대 + 주차·수익률 강점] 구조로 표준화',
+                        '본문 첫 문단 바로 아래에 전용면적·보증금/월세·추천업종 3줄 요약표를 넣어 고객 이탈 방지'
+                    ],
+                    draft: '[제목] 파주 운정역 도보 3분 1층 상가 임대, 대로변 코너 시인성에 주차까지 여유로운 자리\n\n[도입부]\n안녕하세요, 파주·운정 상업용 부동산 전문 하이탑부동산입니다. 오늘은 유동인구가 꾸준히 늘어나는 운정 핵심 상권 내 1층 상가 매물을 핵심 조건부터 빠르게 정리해 드립니다.\n\n■ 매물 핵심 요약\n- 위치: 파주 운정역 인근 메인 도로변\n- 추천 업종: 카페, 베이커리, 프랜차이즈 전문점'
+                };
+            }
+
+            const shortTitle = inputText.replace(/https?:\/\/[^\s]+/g, '').trim().slice(0, 32) || '새로 수집한 실무 레퍼런스 자료';
+            return {
+                isUpdate: false,
+                targetCardId: null,
+                updateReason: '',
+                title: `${shortTitle} — 실무 적용 포인트`,
+                category: 'cold',
+                oneLiner: '수집한 레퍼런스의 핵심 구조를 하이탑부동산 매물 브리핑 및 SNS 콘텐츠 포맷에 맞게 재구성한 실행 카드',
+                ideas: [
+                    '핵심 포인트를 3줄 카드로 요약해 스레드 및 인스타그램 카드뉴스로 즉시 발행',
+                    '파주·운정 상가·토지·공장창고 고객 상담 시 참고 사례로 고객 안내 문자에 활용'
+                ],
+                draft: `오늘 발견한 실무 인사이트 바로 적용해 봅니다 💡\n\n"${shortTitle}"\n\n파주·운정 상업용 부동산 현장에서도 고객분들이 가장 궁금해하는 핵심 포인트를 먼저 짚어드리는 게 중요하더라고요. 이번 주 매물 브리핑 콘텐츠부터 바로 녹여보겠습니다!`
+            };
+        }
+
+        // ==========================================
+        // 6. 논블로킹 연속 전송 대기열 (Queue)
+        // ==========================================
+        function enqueueItem(rawText, silent = false) {
+            const text = rawText.trim();
+            if (!text) return;
+
+            const preview = text.replace(/\s+/g, ' ').slice(0, 44) + (text.length > 44 ? '…' : '');
+            analysisQueue.push({
+                id: 'q-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                text,
+                preview,
+                status: 'pending', // pending | processing | done | error
+                resultLabel: ''
+            });
+
+            renderQueueBar();
+            if (!silent) {
+                showToast('🚀 대기열에 추가됨! 기다리지 않고 다음 자료를 바로 보내세요.');
+            }
+            runQueueWorker();
+        }
+
+        async function runQueueWorker() {
+            if (isWorkerRunning) return;
+            const nextItem = analysisQueue.find(i => i.status === 'pending');
+            if (!nextItem) return;
+
+            isWorkerRunning = true;
+            nextItem.status = 'processing';
+            renderQueueBar();
+
+            try {
+                const aiRes = await analyzeWithAI(nextItem.text);
+                const sourceUrl = extractUrl(nextItem.text);
+
+                const candidateData = {
+                    title: aiRes.title || '새 실행 카드',
+                    category: aiRes.category === 'evergreen' ? 'evergreen' : 'cold',
+                    oneLiner: aiRes.oneLiner || '',
+                    ideas: Array.isArray(aiRes.ideas) ? aiRes.ideas.slice(0, 2) : [],
+                    draft: aiRes.draft || '',
+                    sourceUrl
+                };
+
+                const targetCard = (aiRes.isUpdate && aiRes.targetCardId)
+                    ? cards.find(c => c.id === aiRes.targetCardId)
+                    : null;
+
+                if (targetCard) {
+                    proposals.unshift({
+                        id: 'prop-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+                        targetCardId: targetCard.id,
+                        updateReason: aiRes.updateReason || '최신 정보 반영 및 초안 업그레이드',
+                        newCardData: candidateData,
+                        createdAt: Date.now()
+                    });
+                    nextItem.status = 'done';
+                    nextItem.resultLabel = '🔄 업데이트 제안 추가';
+                    renderProposals();
+                    await pushToGoogleSheets();
+                    showToast('🔄 기존 카드 업데이트 제안함에 새 항목이 도착했습니다!');
+                } else {
+                    cards.unshift({
+                        id: 'card-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+                        ...candidateData,
+                        status: 'active',
+                        version: 1,
+                        createdAt: Date.now(),
+                        updatedAt: Date.now(),
+                        history: []
+                    });
+                    nextItem.status = 'done';
+                    nextItem.resultLabel = '🆕 새 카드 생성';
+                    renderAll();
+                    await pushToGoogleSheets();
+                    showToast('🆕 새 실행 카드가 생성되었습니다!');
+                }
+            } catch (err) {
+                console.error('Queue item error:', err);
+                nextItem.status = 'error';
+                showToast('⚠️ 분석에 실패한 항목이 있습니다. 대기열에서 재시도해 주세요.');
+            } finally {
+                isWorkerRunning = false;
+                renderQueueBar();
+                if (analysisQueue.some(i => i.status === 'pending')) {
+                    runQueueWorker();
+                }
+            }
+        }
+
+        function renderQueueBar() {
+            const wrapper = document.getElementById('queueBarWrapper');
+            const spinner = document.getElementById('queueBarSpinner');
+            const summaryEl = document.getElementById('queueBarSummary');
+            const listEl = document.getElementById('queueItemsList');
+
+            if (analysisQueue.length === 0) {
+                wrapper.classList.add('hidden');
+                return;
+            }
+            wrapper.classList.remove('hidden');
+
+            const processingCnt = analysisQueue.filter(i => i.status === 'processing').length;
+            const pendingCnt = analysisQueue.filter(i => i.status === 'pending').length;
+            const doneCnt = analysisQueue.filter(i => i.status === 'done').length;
+            const errorCnt = analysisQueue.filter(i => i.status === 'error').length;
+
+            if (processingCnt > 0 || pendingCnt > 0) {
+                spinner.classList.remove('hidden');
+                summaryEl.textContent = `⏳ 분석 중 ${processingCnt}건 · 🕒 대기 중 ${pendingCnt}건 · ✅ 완료 ${doneCnt}건${errorCnt ? ` · ⚠️ 실패 ${errorCnt}건` : ''}`;
+            } else {
+                spinner.classList.add('hidden');
+                summaryEl.textContent = errorCnt > 0
+                    ? `⚠️ 대기열 처리 완료 (✅ 완료 ${doneCnt}건 · ⚠️ 실패 ${errorCnt}건)`
+                    : `✅ 대기열 분석 완료 (${doneCnt}건)`;
+            }
+
+            listEl.innerHTML = analysisQueue.map(item => {
+                let badge = '';
+                let retryBtn = '';
+                if (item.status === 'processing') {
+                    badge = `<span class="inline-flex items-center gap-1 text-[11px] font-bold text-navy shrink-0"><span class="w-3 h-3 border-2 border-navy border-t-transparent rounded-full animate-spin"></span>⏳ 분석 중</span>`;
+                } else if (item.status === 'pending') {
+                    badge = `<span class="text-[11px] font-semibold text-slate-500 shrink-0">🕒 대기 중</span>`;
+                } else if (item.status === 'done') {
+                    badge = `<span class="text-[11px] font-bold text-emerald-600 shrink-0">✅ ${escapeHtml(item.resultLabel || '완료')}</span>`;
+                } else {
+                    badge = `<span class="text-[11px] font-bold text-rose-600 shrink-0">⚠️ 실패</span>`;
+                    retryBtn = `<button type="button" data-qretry="${item.id}" class="px-2 py-0.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold shrink-0">🔄 재시도</button>`;
+                }
+
+                return `
+                    <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-2 rounded-lg border border-slate-200/70 text-xs">
+                        <span class="text-slate-700 truncate">${escapeHtml(item.preview)}</span>
+                        <div class="flex items-center gap-1.5 shrink-0">${badge}${retryBtn}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 7. 누적형 업데이트 제안함 (Before vs After)
+        // ==========================================
+        function renderProposals() {
+            const section = document.getElementById('proposalsSection');
+            const listEl = document.getElementById('proposalsList');
+            const countBadge = document.getElementById('proposalCountBadge');
+            const headerTitle = document.getElementById('proposalHeaderTitle');
+
+            const validProps = proposals.filter(p => cards.some(c => c.id === p.targetCardId));
+
+            if (validProps.length === 0) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            section.classList.remove('hidden');
+            countBadge.textContent = validProps.length;
+            headerTitle.textContent = `🔄 기존 카드 업데이트 제안함 (${validProps.length}건 누적)`;
+
+            listEl.innerHTML = validProps.map(prop => {
+                const target = cards.find(c => c.id === prop.targetCardId);
+                if (!target) return '';
+                const curVer = target.version || 1;
+                const nextVer = curVer + 1;
+
+                return `
+                    <div class="rounded-2xl bg-gradient-to-br from-navy to-navy-dark text-white p-4 sm:p-5 shadow-lg border-2 border-gold animate-fade-in">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="px-2.5 py-1 rounded-full bg-gold text-navy text-xs font-extrabold">Before (현재 v${curVer}) → After (업데이트 v${nextVer})</span>
+                            <span class="text-[11px] text-slate-300">${formatDate(prop.createdAt)}</span>
+                        </div>
+
+                        <div class="text-xs sm:text-sm text-gold-100 bg-white/10 rounded-xl px-3.5 py-2 mb-3.5 border border-white/10">
+                            💡 변경 핵심: ${escapeHtml(prop.updateReason)}
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                            <div class="bg-white/5 border border-white/15 rounded-xl p-3 space-y-1">
+                                <div class="text-[11px] font-bold text-slate-400">Before (현재 v${curVer})</div>
+                                <div class="text-sm font-bold text-slate-200">${escapeHtml(target.title)}</div>
+                                <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(target.oneLiner)}</p>
+                            </div>
+                            <div class="bg-gold/15 border border-gold/60 rounded-xl p-3 space-y-1">
+                                <div class="text-[11px] font-bold text-gold">After (업데이트 v${nextVer})</div>
+                                <div class="text-sm font-bold text-white">${escapeHtml(prop.newCardData.title)}</div>
+                                <p class="text-xs text-gold-50 leading-relaxed">${escapeHtml(prop.newCardData.oneLiner)}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <button type="button" data-prop-action="apply" data-prop-id="${prop.id}" class="flex-1 py-2.5 px-3.5 rounded-xl bg-gold hover:bg-gold-light text-navy font-extrabold text-xs sm:text-sm transition-colors">
+                                🔄 기존 카드에 업데이트 반영
+                            </button>
+                            <button type="button" data-prop-action="asnew" data-prop-id="${prop.id}" class="sm:w-auto py-2.5 px-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 font-semibold text-xs sm:text-sm transition-colors">
+                                ➕ 새 카드로 따로 추가
+                            </button>
+                            <button type="button" data-prop-action="pass" data-prop-id="${prop.id}" class="sm:w-auto py-2.5 px-3.5 rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-200 border border-white/10 font-semibold text-xs sm:text-sm transition-colors">
+                                🗑️ 패스
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function handleProposalDecision(propId, action) {
+            const prop = proposals.find(p => p.id === propId);
+            if (!prop) return;
+
+            if (action === 'apply') {
+                const idx = cards.findIndex(c => c.id === prop.targetCardId);
+                if (idx >= 0) {
+                    const oldCard = cards[idx];
+                    const prevVer = oldCard.version || 1;
+                    const nextVer = prevVer + 1;
+                    const snapshot = {
+                        version: prevVer,
+                        title: oldCard.title,
+                        oneLiner: oldCard.oneLiner,
+                        updateReason: prop.updateReason,
+                        timestamp: Date.now()
+                    };
+                    cards[idx] = {
+                        ...oldCard,
+                        ...prop.newCardData,
+                        version: nextVer,
+                        status: 'active',
+                        updatedAt: Date.now(), // 14일 타이머 리셋
+                        history: [snapshot, ...(oldCard.history || [])]
+                    };
+                    showToast(`✨ 기존 카드가 v${nextVer}로 업데이트되고 14일 타이머가 리셋되었습니다!`);
+                }
+            } else if (action === 'asnew') {
+                cards.unshift({
+                    id: 'card-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+                    ...prop.newCardData,
+                    status: 'active',
+                    version: 1,
+                    createdAt: Date.now(),
+                    updatedAt: Date.now(),
+                    history: []
+                });
+                showToast('➕ 새 카드로 따로 추가되었습니다!');
+            } else {
+                showToast('업데이트 제안을 패스했습니다.');
+            }
+
+            proposals = proposals.filter(p => p.id !== propId);
+            renderProposals();
+            renderAll();
+            await pushToGoogleSheets();
+        }
+
+        // ==========================================
+        // 8. 실행 보드 렌더링
+        // ==========================================
+        function getSplitLists() {
+            const activeList = cards.filter(c => c.status === 'active' && !isCardArchived(c));
+            const doneList = cards.filter(c => c.status === 'done');
+            const archivedList = cards.filter(c => isCardArchived(c));
+            return { activeList, doneList, archivedList };
+        }
+
+        function renderAll() {
+            const { activeList, doneList, archivedList } = getSplitLists();
+
+            document.getElementById('count-active').textContent = activeList.length;
+            document.getElementById('count-done').textContent = doneList.length;
+            document.getElementById('count-archived').textContent = archivedList.length;
+
+            const focusBox = document.getElementById('focusGaugeBox');
+            const archivedBanner = document.getElementById('archivedBanner');
+
+            if (activeTab === 'active') {
+                focusBox.classList.remove('hidden');
+                archivedBanner.classList.add('hidden');
+                const cnt = activeList.length;
+                const pct = Math.min((cnt / 5) * 100, 100);
+                document.getElementById('focusCountText').textContent = `${cnt} / 5개 권장`;
+
+                const bar = document.getElementById('focusProgressBar');
+                const hint = document.getElementById('focusHint');
+                const warn = document.getElementById('focusWarning');
+                bar.style.width = `${pct}%`;
+
+                if (cnt > 5) {
+                    bar.className = 'h-full bg-rose-600 rounded-full transition-all duration-300';
+                    hint.textContent = '⚠️ 권장 개수 초과';
+                    hint.className = 'text-xs font-extrabold text-rose-600';
+                    warn.classList.remove('hidden');
+                } else if (cnt === 5) {
+                    bar.className = 'h-full bg-gold rounded-full transition-all duration-300';
+                    hint.textContent = '딱 알맞게 찼습니다';
+                    hint.className = 'text-xs font-bold text-gold-dark';
+                    warn.classList.add('hidden');
+                } else {
+                    bar.className = 'h-full bg-navy rounded-full transition-all duration-300';
+                    hint.textContent = cnt === 0 ? '새 자료를 던져보세요' : '쾌적한 상태입니다';
+                    hint.className = 'text-xs font-semibold text-emerald-600';
+                    warn.classList.add('hidden');
+                }
+            } else if (activeTab === 'archived') {
+                focusBox.classList.add('hidden');
+                archivedBanner.classList.toggle('hidden', archivedList.length === 0);
+            } else {
+                focusBox.classList.add('hidden');
+                archivedBanner.classList.add('hidden');
+            }
+
+            let targetList = activeList;
+            if (activeTab === 'done') targetList = doneList;
+            else if (activeTab === 'archived') targetList = archivedList;
+
+            const filtered = targetList.filter(card => {
+                if (selectedCategory !== 'ALL' && card.category !== selectedCategory) return false;
+                if (searchQuery.trim()) {
+                    const q = searchQuery.toLowerCase();
+                    const hay = [
+                        card.title,
+                        card.oneLiner,
+                        card.draft,
+                        ...(card.ideas || [])
+                    ].join(' ').toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            renderCards(filtered);
+            lucide.createIcons();
+        }
+
+        function renderCards(list) {
+            const container = document.getElementById('cardsContainer');
+
+            if (list.length === 0) {
+                const emptyMessages = {
+                    active: '이번 주 써먹을 실행 카드가 없습니다.<br>위 입력창에 스레드·유튜브 링크나 메모를 던져보세요!',
+                    done: '써먹음 완료 처리한 카드가 아직 없습니다.',
+                    archived: '14일이 지나 만료/숨김된 냉장 자료가 없습니다.'
+                };
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-10 border border-dashed border-slate-300 text-center space-y-2">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-2">
+                            <i data-lucide="inbox" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm text-slate-500 leading-relaxed">${emptyMessages[activeTab]}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = list.map(card => {
+                const isCold = card.category === 'cold';
+                const remDays = getRemainingDays(card.updatedAt || card.createdAt);
+                const ver = card.version || 1;
+                const history = card.history || [];
+
+                const badgeHtml = isCold
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">🧊 냉장 ${remDays > 0 ? `D-${remDays}` : '만료'} · v${ver}</span>`
+                    : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">🌡️ 상온 영구 · v${ver}</span>`;
+
+                const domainLabel = getDomainLabel(card.sourceUrl);
+                const linkHtml = card.sourceUrl
+                    ? `<a href="${escapeHtml(card.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-navy bg-slate-100 hover:bg-navy hover:text-white transition-colors shrink-0">
+                        <span>${escapeHtml(domainLabel)}</span>
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                       </a>`
+                    : '';
+
+                const ideasHtml = (card.ideas || []).map(idea =>
+                    `<li class="flex items-start gap-2 text-sm text-slate-700 leading-relaxed">
+                        <span class="text-gold font-bold mt-0.5">•</span>
+                        <span>${escapeHtml(idea)}</span>
+                    </li>`
+                ).join('');
+
+                const historyHtml = (ver > 1 && history.length > 0)
+                    ? `<details class="group rounded-xl bg-slate-50 border border-slate-200/80 overflow-hidden">
+                        <summary class="px-3.5 py-2.5 text-xs font-bold text-navy cursor-pointer flex items-center justify-between select-none hover:bg-slate-100 transition-colors">
+                            <span>📜 업데이트 기록 (${history.length}건)</span>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="px-3.5 pb-3 pt-1 space-y-2 border-t border-slate-200/70">
+                            ${history.map(h => `
+                                <div class="text-xs bg-white p-2.5 rounded-lg border border-slate-200/70 space-y-1">
+                                    <div class="flex items-center justify-between text-[11px] font-bold text-slate-500">
+                                        <span class="text-navy">v${h.version} → v${h.version + 1}</span>
+                                        <span>${formatDate(h.timestamp)}</span>
+                                    </div>
+                                    <div class="text-gold-dark font-semibold">✨ ${escapeHtml(h.updateReason)}</div>
+                                    <div class="text-slate-500 line-through">이전: ${escapeHtml(h.oneLiner)}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                       </details>`
+                    : '';
+
+                let actionsHtml = '';
+                if (activeTab === 'archived') {
+                    actionsHtml = `
+                        <button type="button" data-action="extend" data-id="${card.id}" class="flex-1 py-2.5 px-3 rounded-xl bg-navy hover:bg-navy-light text-white text-xs sm:text-sm font-bold transition-colors">🔄 14일 연장</button>
+                        <button type="button" data-action="pin" data-id="${card.id}" class="flex-1 py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-bold transition-colors">🌡️ 상온 고정</button>
+                        <button type="button" data-action="delete" data-id="${card.id}" class="py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 text-xs sm:text-sm font-semibold transition-colors">🗑️ 삭제</button>
+                    `;
+                } else if (activeTab === 'done') {
+                    actionsHtml = `
+                        <button type="button" data-action="reopen" data-id="${card.id}" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition-colors">↩️ 다시 써먹기</button>
+                        <button type="button" data-action="delete" data-id="${card.id}" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 text-xs sm:text-sm font-semibold transition-colors">🗑️ 삭제</button>
+                    `;
+                } else {
+                    const toggleCatBtn = isCold
+                        ? `<button type="button" data-action="pin" data-id="${card.id}" class="flex-1 py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-bold transition-colors">🌡️ 상온 고정</button>`
+                        : `<button type="button" data-action="unpin" data-id="${card.id}" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs sm:text-sm font-semibold transition-colors">🧊 냉장 전환</button>`;
+                    actionsHtml = `
+                        <button type="button" data-action="done" data-id="${card.id}" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition-colors">✅ 써먹음 완료</button>
+                        ${toggleCatBtn}
+                        <button type="button" data-action="delete" data-id="${card.id}" class="py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 text-xs sm:text-sm font-semibold transition-colors">🗑️ 삭제</button>
+                    `;
+                }
+
+                return `
+                    <article class="bg-white rounded-2xl shadow-sm border ${ver > 1 ? 'border-gold/70' : 'border-slate-200/90'} overflow-hidden animate-fade-in">
+                        <div class="px-4 sm:px-5 pt-4 pb-2 flex items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-1.5">${badgeHtml}</div>
+                            ${linkHtml}
+                        </div>
+
+                        <div class="px-4 sm:px-5 pb-4 space-y-3.5">
+                            <h3 class="text-base sm:text-lg font-bold text-navy leading-snug">${escapeHtml(card.title)}</h3>
+
+                            <!-- 💡 핵심 1줄 -->
+                            <div class="bg-navy-50/80 border-l-4 border-navy rounded-r-xl px-3.5 py-2.5">
+                                <div class="text-[11px] font-extrabold text-navy mb-0.5">💡 핵심 1줄</div>
+                                <p class="text-xs sm:text-sm font-bold text-slate-800 leading-relaxed">${escapeHtml(card.oneLiner)}</p>
+                            </div>
+
+                            <!-- 🎯 내 일에 바로 적용하기 -->
+                            <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100">
+                                <div class="text-xs font-bold text-navy mb-2">🎯 내 일에 바로 적용하기</div>
+                                <ul class="space-y-1.5">${ideasHtml}</ul>
+                            </div>
+
+                            <!-- ✍️ 바로 쓸 초안 -->
+                            <div class="rounded-xl border-2 border-gold/60 bg-gold-50/70 p-3.5 sm:p-4">
+                                <div class="flex items-center justify-between gap-2 mb-2.5">
+                                    <span class="text-xs font-extrabold text-navy">✍️ 바로 쓸 초안</span>
+                                    <button type="button" data-action="copy" data-id="${card.id}" class="px-3 py-1.5 rounded-lg bg-navy hover:bg-navy-light text-white text-xs font-bold transition-colors shadow-xs">
+                                        📋 초안 복사
+                                    </button>
+                                </div>
+                                <div class="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">${escapeHtml(card.draft)}</div>
+                            </div>
+
+                            ${historyHtml}
+                        </div>
+
+                        <div class="px-4 sm:px-5 py-3 bg-slate-50/80 border-t border-slate-100 flex items-center gap-2">
+                            ${actionsHtml}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function updateTabStyles() {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                const isActive = btn.dataset.tab === activeTab;
+                const badge = btn.querySelector('span[id^="count-"]');
+                if (isActive) {
+                    btn.className = 'tab-btn shrink-0 px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold border-b-2 border-navy text-navy bg-white flex items-center gap-1.5 transition-colors';
+                    if (badge) badge.className = 'px-1.5 py-0.5 rounded-full text-[11px] bg-navy text-white';
+                } else {
+                    btn.className = 'tab-btn shrink-0 px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-navy flex items-center gap-1.5 transition-colors';
+                    if (badge) badge.className = 'px-1.5 py-0.5 rounded-full text-[11px] bg-slate-200 text-slate-600';
+                }
+            });
+        }
+
+        function updateCategoryPillStyles() {
+            document.querySelectorAll('.cat-pill').forEach(btn => {
+                const isActive = btn.dataset.cat === selectedCategory;
+                btn.className = isActive
+                    ? 'cat-pill px-3 py-1.5 rounded-full text-xs bg-navy text-white font-bold transition-colors'
+                    : 'cat-pill px-3 py-1.5 rounded-full text-xs bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 font-medium transition-colors';
+            });
+        }
+
+        // ==========================================
+        // 9. 연결 테스트 & standalone HTML 다운로드
+        // ==========================================
+        async function runConnectionTest() {
+            const resultEl = document.getElementById('connectionTestResult');
+            const testGas = document.getElementById('cfgGasUrl').value.trim();
+            const testGem = document.getElementById('cfgGeminiKey').value.trim();
+            const testToken = document.getElementById('cfgSyncToken').value.trim();
+
+            resultEl.className = 'text-xs font-semibold text-navy';
+            resultEl.textContent = '⏳ 연결 확인 중...';
+
+            const msgs = [];
+
+            if (testGas) {
+                try {
+                    if (!testToken) throw new Error('동기화 연결키를 입력하세요.');
+                    const getRes = await fetch(syncGetUrl(testGas, testToken), { cache: 'no-store' });
+                    const getJson = await syncResponse(getRes);
+                    validateSnapshot(getJson);
+
+                    const postRes = await fetch(testGas, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({ action: 'ping', token: testToken })
+                    });
+                    await syncResponse(postRes);
+                    msgs.push('✅ 구글시트 GET/POST 연결 성공');
+                } catch (err) {
+                    msgs.push(testToken ? '❌ 구글시트 실패: URL·연결키·Code.gs 배포를 확인하세요.' : '❌ 동기화 연결키를 입력하세요.');
+                }
+            } else {
+                msgs.push('구글시트 URL 미입력');
+            }
+
+            if (testGem) {
+                try {
+                    const res = await fetch(
+                        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(testGem)}`,
+                        {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ contents: [{ parts: [{ text: 'Reply OK' }] }] })
+                        }
+                    );
+                    if (res.ok) msgs.push('✅ Gemini API 정상');
+                    else msgs.push(`❌ Gemini 오류 (${res.status})`);
+                } catch (err) {
+                    msgs.push('❌ Gemini 연결 실패');
+                }
+            } else {
+                msgs.push('Gemini 키 미입력 (데모 분석 사용)');
+            }
+
+            const hasFail = msgs.some(m => m.includes('❌'));
+            resultEl.className = hasFail ? 'text-xs font-bold text-rose-600' : 'text-xs font-bold text-emerald-600';
+            resultEl.textContent = msgs.join('  |  ');
+        }
+
+        function downloadActionHubHtml() {
+            const copy = document.documentElement.cloneNode(true);
+            copy.querySelectorAll('input[type="password"], input[data-secret], #cfgGeminiKey, #cfgSyncToken').forEach(input => {
+                input.value = '';
+                input.removeAttribute('value');
+            });
+            const htmlStr = '<!DOCTYPE html>\n' + copy.outerHTML;
+            const blob = new Blob([htmlStr], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'action-hub.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('📥 action-hub.html 파일이 저장되었습니다! GitHub 저장소에 바로 업로드하세요.');
+        }
+
+        // ==========================================
+        // 10. 이벤트 바인딩
+        // ==========================================
+        function setupEvents() {
+            const inputEl = document.getElementById('smartInput');
+
+            const handleSend = () => {
+                const text = inputEl.value.trim();
+                if (!text) {
+                    showToast('분석할 링크나 메모를 먼저 붙여넣어 주세요.');
+                    inputEl.focus();
+                    return;
+                }
+                // 입력 즉시 초기화 (논블로킹 연속 전송)
+                inputEl.value = '';
+                inputEl.focus();
+                enqueueItem(text, false);
+            };
+
+            document.getElementById('sendQueueBtn').addEventListener('click', handleSend);
+            inputEl.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                    e.preventDefault();
+                    handleSend();
+                }
+            });
+
+            // 빠른 테스트 버튼
+            document.getElementById('testBatchBtn').addEventListener('click', () => {
+                isQueueDetailOpen = true;
+                document.getElementById('queueDetailPanel').classList.remove('hidden');
+                document.getElementById('queueBarChevron').classList.add('rotate-180');
+                TEST_BATCH_ITEMS.forEach(item => enqueueItem(item, true));
+                showToast('⚡ 3건이 대기열에 연속 추가되었습니다!');
+            });
+
+            document.getElementById('testUpdateBtn').addEventListener('click', () => {
+                enqueueItem(TEST_UPDATE_ITEM, false);
+            });
+
+            // 대기열 상세 토글 & 완료 비우기 & 재시도
+            document.getElementById('toggleQueueDetailBtn').addEventListener('click', () => {
+                isQueueDetailOpen = !isQueueDetailOpen;
+                document.getElementById('queueDetailPanel').classList.toggle('hidden', !isQueueDetailOpen);
+                document.getElementById('queueBarChevron').classList.toggle('rotate-180', isQueueDetailOpen);
+            });
+
+            document.getElementById('clearDoneQueueBtn').addEventListener('click', () => {
+                analysisQueue = analysisQueue.filter(i => i.status !== 'done');
+                renderQueueBar();
+            });
+
+            document.getElementById('queueItemsList').addEventListener('click', (e) => {
+                const retryBtn = e.target.closest('button[data-qretry]');
+                if (!retryBtn) return;
+                const item = analysisQueue.find(i => i.id === retryBtn.dataset.qretry);
+                if (item) {
+                    item.status = 'pending';
+                    renderQueueBar();
+                    runQueueWorker();
+                    showToast('🔄 실패한 항목을 다시 분석합니다.');
+                }
+            });
+
+            // 업데이트 제안함 버튼
+            document.getElementById('proposalsList').addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-prop-action]');
+                if (!btn) return;
+                handleProposalDecision(btn.dataset.propId, btn.dataset.propAction);
+            });
+
+            // 탭 전환
+            document.getElementById('tabBar').addEventListener('click', (e) => {
+                const btn = e.target.closest('.tab-btn');
+                if (!btn) return;
+                activeTab = btn.dataset.tab;
+                updateTabStyles();
+                renderAll();
+            });
+
+            // 냉장/상온 필터 칩
+            document.getElementById('categoryFilterBar').addEventListener('click', (e) => {
+                const btn = e.target.closest('.cat-pill');
+                if (!btn) return;
+                selectedCategory = btn.dataset.cat;
+                updateCategoryPillStyles();
+                renderAll();
+            });
+
+            // 검색
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                renderAll();
+            });
+
+            // 카드 액션 버튼
+            document.getElementById('cardsContainer').addEventListener('click', async (e) => {
+                const btn = e.target.closest('button[data-action]');
+                if (!btn) return;
+                const action = btn.dataset.action;
+                const idx = cards.findIndex(c => c.id === btn.dataset.id);
+                if (idx < 0) return;
+
+                if (action === 'copy') {
+                    copyText(cards[idx].draft, '📋 초안이 클립보드에 복사되었습니다!');
+                    return;
+                }
+
+                if (action === 'done') {
+                    cards[idx] = { ...cards[idx], status: 'done', updatedAt: Date.now() };
+                    showToast('✅ 써먹음 완료 처리되었습니다!');
+                } else if (action === 'reopen') {
+                    cards[idx] = { ...cards[idx], status: 'active', updatedAt: Date.now() };
+                    showToast('↩️ 이번 주 써먹기 대기열로 복구되었습니다.');
+                } else if (action === 'pin') {
+                    cards[idx] = { ...cards[idx], category: 'evergreen', status: 'active', updatedAt: Date.now() };
+                    showToast('🌡️ 상온 영구 보관으로 고정되었습니다.');
+                } else if (action === 'unpin') {
+                    cards[idx] = { ...cards[idx], category: 'cold', updatedAt: Date.now() };
+                    showToast('🧊 냉장(14일) 상태로 전환되었습니다.');
+                } else if (action === 'extend') {
+                    cards[idx] = { ...cards[idx], status: 'active', updatedAt: Date.now() };
+                    showToast('🔄 냉장 유통기한이 14일 연장되었습니다!');
+                } else if (action === 'delete') {
+                    const ok = await showConfirm('카드 삭제', '이 카드를 완전히 삭제하시겠습니까?');
+                    if (!ok) return;
+                    cards.splice(idx, 1);
+                    showToast('🗑️ 카드가 삭제되었습니다.');
+                }
+
+                renderAll();
+                await pushToGoogleSheets();
+            });
+
+            // 만료 항목 일괄 비우기
+            document.getElementById('clearArchivedBtn').addEventListener('click', async () => {
+                const { archivedList } = getSplitLists();
+                if (archivedList.length === 0) return;
+                const ok = await showConfirm('만료 항목 모두 비우기', `만료된 냉장 카드 ${archivedList.length}개를 모두 삭제하시겠습니까?`);
+                if (!ok) return;
+                const archivedIds = new Set(archivedList.map(c => c.id));
+                cards = cards.filter(c => !archivedIds.has(c.id));
+                renderAll();
+                await pushToGoogleSheets();
+                showToast('만료된 항목을 모두 비웠습니다.');
+            });
+
+            // 상단 새로고침 / 다운로드 / 설정 모달
+            document.getElementById('refreshBtn').addEventListener('click', async () => {
+                if (saving || !idleForPull()) return;
+                if (dirty && gasUrl && syncToken) {
+                    if (revision !== null && !conflict) { await pushToGoogleSheets(); return; }
+                    const before = changeId;
+                    const replace = await showConfirm('시트 버전으로 교체', '서버에 보내지 못한 이 기기의 변경 사항이 있습니다. 필요한 내용을 다른 곳에 복사했나요? 확인을 누르면 로컬 변경을 버리고 시트 버전을 불러옵니다.');
+                    if (replace && changeId === before) await pullFromGoogleSheets(true, { replace: true });
+                    return;
+                }
+                await pullFromGoogleSheets(true);
+            });
+
+            document.getElementById('downloadHtmlBtn').addEventListener('click', downloadActionHubHtml);
+
+            // 설정 모달
+            const modal = document.getElementById('settingsModal');
+            const tabA = document.getElementById('modalTabA');
+            const tabB = document.getElementById('modalTabB');
+
+            const switchModalTab = (tabName) => {
+                document.querySelectorAll('.modal-tab-btn').forEach(b => {
+                    const active = b.dataset.mtab === tabName;
+                    b.className = active
+                        ? 'modal-tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-navy text-navy bg-white rounded-t-lg'
+                        : 'modal-tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-navy rounded-t-lg';
+                });
+                tabA.classList.toggle('hidden', tabName !== 'tabA');
+                tabB.classList.toggle('hidden', tabName !== 'tabB');
+            };
+
+            document.querySelectorAll('.modal-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchModalTab(btn.dataset.mtab));
+            });
+
+            document.getElementById('openSettingsBtn').addEventListener('click', () => {
+                document.getElementById('cfgGasUrl').value = gasUrl;
+                document.getElementById('cfgSyncToken').value = syncToken;
+                document.getElementById('cfgGeminiKey').value = geminiKey;
+                document.getElementById('cfgRole').value = profile.role || DEFAULT_PROFILE.role;
+                document.getElementById('cfgChannels').value = profile.channels || DEFAULT_PROFILE.channels;
+                document.getElementById('cfgOutputStyle').value = profile.outputStyle || DEFAULT_PROFILE.outputStyle;
+                document.getElementById('connectionTestResult').textContent = '';
+                switchModalTab('tabA');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            });
+
+            const closeModal = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+            document.getElementById('closeSettingsModal').addEventListener('click', closeModal);
+            document.getElementById('cancelSettingsBtn').addEventListener('click', closeModal);
+
+            document.getElementById('testConnectionBtn').addEventListener('click', runConnectionTest);
+
+            document.getElementById('copyGasCodeBtn').addEventListener('click', () => {
+                const code = document.getElementById('gasCodeSnippet').textContent;
+                copyText(code, '📋 Apps Script 안내가 복사되었습니다!');
+            });
+
+            document.getElementById('saveSettingsBtn').addEventListener('click', async () => {
+                if (saving) { showToast('시트 저장이 끝난 뒤 설정을 저장하세요.'); return; }
+                const nextUrl = document.getElementById('cfgGasUrl').value.trim();
+                const nextToken = document.getElementById('cfgSyncToken').value.trim();
+                const nextGem = document.getElementById('cfgGeminiKey').value.trim();
+                const newProfile = {
+                    role: document.getElementById('cfgRole').value.trim() || DEFAULT_PROFILE.role,
+                    channels: document.getElementById('cfgChannels').value.trim() || DEFAULT_PROFILE.channels,
+                    outputStyle: document.getElementById('cfgOutputStyle').value.trim() || DEFAULT_PROFILE.outputStyle
+                };
+                const edits = Object.fromEntries(Object.entries(newProfile).filter(([k, v]) => profile[k] !== v));
+                const changed = Object.keys(edits).length > 0, wasDirty = dirty;
+                try {
+                    localStorage.setItem(KEY_GAS_URL, nextUrl);
+                    localStorage.setItem(KEY_SYNC_TOKEN, nextToken);
+                    localStorage.setItem(KEY_GEMINI, nextGem);
+                } catch { showToast('이 브라우저에 연결 설정을 저장하지 못했습니다.'); return; }
+                if (nextUrl !== gasUrl) { revision = null; conflict = false; }
+                gasUrl = nextUrl; syncToken = nextToken; geminiKey = nextGem;
+                changeId++; pullId++; pulling = false;
+                if (changed) { profile = { ...profile, ...edits }; dirty = true; }
+                if (!saveLocalSnapshot()) { showToast('기기 저장 실패: 화면을 닫지 마세요.'); return; }
+                closeModal();
+                if (!gasUrl) { updateSyncPill('local'); showToast('설정을 기기에 저장했습니다.'); }
+                else if (!syncToken) updateSyncPill('error', '연결키 필요 · 설정을 확인하세요');
+                else if (changed && !wasDirty && revision === null) await pullFromGoogleSheets(true, { profileEdits: edits });
+                else if (dirty) await pushToGoogleSheets();
+                else await pullFromGoogleSheets(true);
+            });
+        }
+
+        // 앱 시작
+        window.addEventListener('DOMContentLoaded', async () => {
+            setupEvents();
+            lucide.createIcons();
+            renderProposals();
+            renderAll();
+            if (!gasUrl && !Array.isArray(cachedCards) && !saveLocalSnapshot()) return;
+            setInterval(() => {
+                if (gasUrl && syncToken && !dirty && !pulling && idleForPull()) {
+                    void pullFromGoogleSheets(false, { poll: true });
+                }
+            }, 15000);
+            await pullFromGoogleSheets(false);
+        });
+    </script>
+</body>
+</html>
