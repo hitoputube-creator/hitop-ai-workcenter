@@ -387,25 +387,43 @@ function sbFetch(path, method, body, extra) {
   });
 }
 
+function aiRequestError(res, data) {
+  // A 429 may be a per-model rate limit; never infer account balance from it.
+  const detail = typeof data.detail === "string" ? data.detail : "";
+  const message = typeof data.error === "string" ? data.error : "";
+  const raw = detail || message || res.statusText || "서버 응답을 읽지 못했습니다.";
+  const safe = raw.replace(/Bearer\s+\S+|\bsk-[A-Za-z0-9_-]+|\bAIza[A-Za-z0-9_-]+/gi, "[숨김]").slice(0, 1500);
+  if (res.status === 401) return new Error("로그인 연결이 만료됐습니다. 다시 로그인해 주세요. (HTTP 401)");
+  if (res.status === 403) return new Error("이 계정의 AI 사용 권한을 확인해야 합니다. (HTTP 403)");
+  if (!detail && /한도를 다 썼거나 충전금/.test(message)) {
+    return new Error("AI 연결 요청이 실패했습니다. 잔액 문제로 단정할 수 없습니다. (HTTP " + res.status + ")");
+  }
+  return new Error("AI 연결 요청 실패 (HTTP " + res.status + "): " + safe);
+}
+
 async function callClaude(prompt, useSearch) {
+  await _authReady;
+  if (!_authToken) throw new Error("로그인이 필요합니다. 다시 로그인해 주세요.");
   const res = await fetch(SB_URL + "/functions/v1/content-studio-generate", {
     method: "POST",
     headers: { apikey: SB_KEY, Authorization: "Bearer " + (_authToken || SB_KEY), "Content-Type": "application/json" },
     body: JSON.stringify({ prompt, useSearch: !!useSearch }),
   });
-  const data = await res.json();
-  if (!res.ok || data.error) throw new Error(data.error || "API 오류");
+  const data = await res.json().catch(() => ({ error: "서버가 올바른 JSON 응답을 보내지 않았습니다." }));
+  if (!res.ok || data.error) throw aiRequestError(res, data);
   return (data.text || "").trim();
 }
 
 async function callClaudeFull(prompt, useSearch) {
+  await _authReady;
+  if (!_authToken) throw new Error("로그인이 필요합니다. 다시 로그인해 주세요.");
   const res = await fetch(SB_URL + "/functions/v1/content-studio-generate", {
     method: "POST",
     headers: { apikey: SB_KEY, Authorization: "Bearer " + (_authToken || SB_KEY), "Content-Type": "application/json" },
     body: JSON.stringify({ prompt, useSearch: !!useSearch }),
   });
-  const data = await res.json();
-  if (!res.ok || data.error) throw new Error(data.error || "API 오류");
+  const data = await res.json().catch(() => ({ error: "서버가 올바른 JSON 응답을 보내지 않았습니다." }));
+  if (!res.ok || data.error) throw aiRequestError(res, data);
   return { text: (data.text || "").trim(), provider: data.provider || "" };
 }
 // AI 드림팀 노션 중계 함수 (대표님 계정만)
