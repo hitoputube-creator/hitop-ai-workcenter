@@ -56,6 +56,21 @@
             to { opacity: 1; transform: translateY(0); }
         }
         .animate-fade-in { animation: fadeIn 0.22s ease-out forwards; }
+        .board-choice { border:1px solid #cbd5e1; border-radius:999px; padding:.38rem .75rem; color:#475569; background:#fff; font-size:.75rem; font-weight:600; }
+        .board-choice:hover { border-color:#64748b; }
+        .board-choice[aria-pressed="true"] { background:#142944; border-color:#142944; color:white; }
+        .board-choice:focus-visible,.board-summary:focus-visible { outline:2px solid #a57220; outline-offset:2px; }
+        #cardsContainer { min-width:0; overflow-wrap:anywhere; }
+        .board-summary { display:grid; grid-template-columns: .8rem minmax(0,1fr) auto auto minmax(3.1rem,17%); align-items:center; gap:.55rem; padding:.7rem 1rem; min-height:44px; color:#172d49; cursor:pointer; list-style:none; }
+        .board-summary::-webkit-details-marker { display:none; }
+        .board-summary::before { content:'▸'; color:#64748b; }
+        .board-row[open] > .board-summary::before { content:'▾'; }
+        .board-row[open] > .board-summary { border-bottom:1px solid #e2e8f0; }
+        .board-summary .row-title,.board-summary .row-channel { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+        .board-summary .row-status,.board-summary .row-expiry { white-space:nowrap; }
+        .board-summary .row-meta { color:#475569; font-size:.75rem; }
+        .board-channel { display:inline-block; border-radius:999px; background:#eef2f7; padding:.16rem .55rem; color:#43536a; font-size:.69rem; font-weight:600; }
+        @media(max-width:480px) { .board-summary { gap:.3rem; padding:.65rem .55rem; grid-template-columns:.65rem minmax(0,1fr) auto auto minmax(2.6rem,19%); } .board-summary .row-meta { font-size:.68rem; } }
     </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased">
@@ -226,13 +241,31 @@
                     <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
                         <i data-lucide="search" class="w-4 h-4 text-slate-400"></i>
                     </div>
-                    <input type="text" id="searchInput" placeholder="제목, 핵심 1줄, 적용 아이디어, 초안 내용 검색..."
+                    <input type="text" id="searchInput" aria-label="카드 검색" placeholder="제목, 핵심요약, 초안, 아이디어, 태그, 메모 검색"
                         class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy">
                 </div>
                 <div id="categoryFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
                     <button type="button" data-cat="ALL" class="cat-pill px-3 py-1.5 rounded-full text-xs bg-navy text-white font-bold">전체 보기</button>
                     <button type="button" data-cat="cold" class="cat-pill px-3 py-1.5 rounded-full text-xs bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 font-medium">🧊 냉장 (14일)</button>
                     <button type="button" data-cat="evergreen" class="cat-pill px-3 py-1.5 rounded-full text-xs bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 font-medium">🌡️ 상온 (영구)</button>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <div id="channelFilterBar" role="group" aria-label="채널 필터" class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs font-bold text-slate-600 mr-1">채널</span>
+                    <button type="button" class="board-choice" data-channel="ALL" aria-pressed="true">전체</button>
+                        <button type="button" class="board-choice" data-channel="youtube" aria-pressed="false">유튜브</button>
+                        <button type="button" class="board-choice" data-channel="blog" aria-pressed="false">블로그</button>
+                        <button type="button" class="board-choice" data-channel="threads" aria-pressed="false">스레드</button>
+                        <button type="button" class="board-choice" data-channel="instagram" aria-pressed="false">인스타</button>
+                </div>
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <p id="resultCount" role="status" aria-live="polite" aria-atomic="true" class="text-xs font-medium text-slate-600"></p>
+                    <div id="viewModeBar" role="group" aria-label="카드 보기 방식" class="flex gap-1.5">
+                        <button type="button" class="board-choice" data-view="card" aria-pressed="true">카드형</button>
+                        <button type="button" class="board-choice" data-view="list" aria-pressed="false">목록형</button>
+                    </div>
                 </div>
             </div>
 
@@ -496,6 +529,10 @@
         let activeTab = 'active'; // active | done | archived
         let selectedCategory = 'ALL'; // ALL | cold | evergreen
         let searchQuery = '';
+        let selectedChannel = 'ALL';
+        const VIEW_PREF_KEY = 'actionHub.boardView.v1';
+        let boardView = 'card';
+        try { if (localStorage.getItem(VIEW_PREF_KEY) === 'list') boardView = 'list'; } catch { /* device storage unavailable */ }
 
         function loadJsonStorage(key, fallback) {
             try {
@@ -779,6 +816,7 @@
 - updateReason (string): isUpdate가 true일 때 기존 버전 대비 무엇이 업그레이드되었는지 1줄 요약 (아니면 "")
 - title (string): 직관적이고 명확한 한국어 카드 제목
 - category ("cold" | "evergreen"): 금방 바뀔 AI 툴/트렌드면 "cold", 오래 두고 쓸 원리/기획 공식이면 "evergreen"
+- channels (string[]): 입력 자료·결과물이 명확히 다루는 채널만 youtube, blog, threads, instagram 중에서 중복 없이 선택. 프로필만 보고 추정하지 말고, 불명확하면 [].
 - oneLiner (string): 핵심 1줄 요약
 - ideas (string[2]): 사용자 프로필과 채널에 바로 적용할 구체적 아이디어 2가지
 - draft (string): 바로 복사해서 사용할 수 있는 완성형 실행 초안 (대본, 스레드 글, 블로그 도입부 등)`;
@@ -797,7 +835,18 @@ ${inputText}`;
                     systemInstruction: { parts: [{ text: systemInstruction }] },
                     contents: [{ parts: [{ text: userMessage }] }],
                     generationConfig: {
-                        responseMimeType: "application/json"
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: 'OBJECT',
+                            properties: {
+                                isUpdate: { type:'BOOLEAN' }, targetCardId: { type:'STRING', nullable:true },
+                                updateReason: { type:'STRING' }, title: { type:'STRING' },
+                                category: { type:'STRING', enum:['cold','evergreen'] },
+                                channels: { type:'ARRAY', items:{ type:'STRING', enum:Object.keys(CHANNEL_NAMES) } },
+                                oneLiner: { type:'STRING' }, ideas: { type:'ARRAY', items:{ type:'STRING' } }, draft: { type:'STRING' }
+                            },
+                            required: ['isUpdate','targetCardId','updateReason','title','category','channels','oneLiner','ideas','draft']
+                        }
                     }
                 })
             });
@@ -924,6 +973,7 @@ ${inputText}`;
                     category: aiRes.category === 'evergreen' ? 'evergreen' : 'cold',
                     oneLiner: aiRes.oneLiner || '',
                     ideas: Array.isArray(aiRes.ideas) ? aiRes.ideas.slice(0, 2) : [],
+                    channels: cardChannels({ ...aiRes, sourceUrl }),
                     draft: aiRes.draft || '',
                     sourceUrl
                 };
@@ -1110,6 +1160,7 @@ ${inputText}`;
                     cards[idx] = {
                         ...oldCard,
                         ...prop.newCardData,
+                        channels: [...new Set([...valuesOf(oldCard.channels), ...cardChannels(oldCard), ...valuesOf(prop.newCardData.channels), ...cardChannels(prop.newCardData)])],
                         version: nextVer,
                         status: 'active',
                         updatedAt: Date.now(), // 14일 타이머 리셋
@@ -1141,6 +1192,55 @@ ${inputText}`;
         // ==========================================
         // 8. 실행 보드 렌더링
         // ==========================================
+        // Read-only projections for old cards: never migrate or persist while browsing.
+        const CHANNEL_NAMES = { youtube: '유튜브', blog: '블로그', threads: '스레드', instagram: '인스타' };
+        const CHANNEL_DOMAINS = {
+            youtube: ['youtube.com', 'youtu.be', 'youtube-nocookie.com'],
+            blog: ['blog.naver.com', 'm.blog.naver.com', 'blog.me', 'tistory.com', 'blogspot.com', 'wordpress.com', 'velog.io'],
+            threads: ['threads.net', 'threads.com'], instagram: ['instagram.com', 'instagr.am']
+        };
+        function valuesOf(value) {
+            if (Array.isArray(value)) return value.flatMap(valuesOf);
+            if (value && typeof value === 'object') return ['name','label','text','content','value','body','memo','note']
+                .flatMap(key => typeof value[key] === 'string' ? [value[key]] : []);
+            return typeof value === 'string' && value.trim() ? [value.trim()] : [];
+        }
+        const cardTags = c => ['tags','tag','hashtags','태그'].flatMap(k => valuesOf(c[k]));
+        const cardNotes = c => ['memo','memos','note','notes','메모'].flatMap(k => valuesOf(c[k]));
+        const cardText = c => [c.title,c.oneLiner,c.summary,c.draft,c.ideas].flatMap(valuesOf);
+        function searchForm(text) { return text.normalize('NFKC').toLowerCase().replace(/\s+/gu,''); }
+        function matchesCardSearch(c, query) {
+            const q = searchForm(query);
+            return !q || [...cardText(c),...cardTags(c),...cardNotes(c)].some(s => searchForm(s).includes(q));
+        }
+        function cardChannels(c) {
+            const found = new Set();
+            const marked = [c.channels,c.channel,...cardTags(c)].flatMap(valuesOf);
+            const addHost = value => {
+                try {
+                    const url = new URL(/^https?:\/\//i.test(value) ? value : 'https://' + value);
+                    const host = url.hostname.toLowerCase().replace(/\.$/,'');
+                    for (const [key, domains] of Object.entries(CHANNEL_DOMAINS)) {
+                        if (domains.some(d => host === d || host.endsWith('.' + d))) found.add(key);
+                    }
+                } catch { /* no recognized source host */ }
+            };
+            if (typeof c.sourceUrl === 'string' && c.sourceUrl.trim()) addHost(c.sourceUrl.trim());
+            const aliases = { yt:'youtube', ig:'instagram', insta:'instagram', naverblog:'blog', shorts:'youtube', reels:'instagram' };
+            for (const label of marked) for (const token of label.toLowerCase().split(/[^a-z]+/)) {
+                if (Object.hasOwn(aliases,token)) found.add(aliases[token]);
+            }
+            // URLs are classified by hostname only, never by paths or query strings.
+            const text = [...marked,...cardText(c)].join('\n').normalize('NFKC').toLowerCase()
+                .replace(/https?:\/\/[^\s<>]+/gi, s => { addHost(s); return ' '; })
+                .replace(/(?:multi[- ]?|worker\s+|cpu\s+|email\s+|message\s+)threads?\b|(?:멀티|작업자|이메일|메일|댓글|작업|cpu)\s*스레드/gi, ' ');
+            if (/\byoutube\b|유튜브|유투브|쇼츠/.test(text)) found.add('youtube');
+            if (/\bblogs?\b|\bblogging\b|블로그|티스토리/.test(text)) found.add('blog');
+            if (/\bthreads\b|스레드|쓰레드/.test(text)) found.add('threads');
+            if (/\binstagram\b|\binsta\b|인스타(?!일|트)|릴스/.test(text)) found.add('instagram');
+            return Object.keys(CHANNEL_NAMES).filter(key => found.has(key));
+        }
+
         function getSplitLists() {
             const activeList = cards.filter(c => c.status === 'active' && !isCardArchived(c));
             const doneList = cards.filter(c => c.status === 'done');
@@ -1198,21 +1298,13 @@ ${inputText}`;
             if (activeTab === 'done') targetList = doneList;
             else if (activeTab === 'archived') targetList = archivedList;
 
-            const filtered = targetList.filter(card => {
-                if (selectedCategory !== 'ALL' && card.category !== selectedCategory) return false;
-                if (searchQuery.trim()) {
-                    const q = searchQuery.toLowerCase();
-                    const hay = [
-                        card.title,
-                        card.oneLiner,
-                        card.draft,
-                        ...(card.ideas || [])
-                    ].join(' ').toLowerCase();
-                    if (!hay.includes(q)) return false;
-                }
-                return true;
-            });
-
+            const filtered = targetList.filter(card =>
+                (selectedCategory === 'ALL' || card.category === selectedCategory) &&
+                (selectedChannel === 'ALL' || cardChannels(card).includes(selectedChannel)) &&
+                matchesCardSearch(card, searchQuery));
+            document.getElementById('resultCount').textContent = '결과 ' + filtered.length + '개 / 현재 탭 ' + targetList.length + '개';
+            document.querySelectorAll('#channelFilterBar [data-channel]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.channel === selectedChannel)));
+            document.querySelectorAll('#viewModeBar [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === boardView)));
             renderCards(filtered);
             lucide.createIcons();
         }
@@ -1231,7 +1323,7 @@ ${inputText}`;
                         <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-2">
                             <i data-lucide="inbox" class="w-6 h-6"></i>
                         </div>
-                        <p class="text-sm text-slate-500 leading-relaxed">${emptyMessages[activeTab]}</p>
+                        <p class="text-sm text-slate-500 leading-relaxed">${searchQuery.trim() || selectedChannel !== 'ALL' || selectedCategory !== 'ALL' ? '조건에 맞는 카드가 없습니다. 검색어나 필터를 바꿔 보세요.' : emptyMessages[activeTab]}</p>
                     </div>
                 `;
                 return;
@@ -1241,21 +1333,26 @@ ${inputText}`;
                 const isCold = card.category === 'cold';
                 const remDays = getRemainingDays(card.updatedAt || card.createdAt);
                 const ver = card.version || 1;
-                const history = card.history || [];
+                const history = Array.isArray(card.history) ? card.history : [];
+                const names = cardChannels(card).map(k => CHANNEL_NAMES[k]);
+                if (!names.length) names.push('미분류');
+                const labelsHtml = names.map(s => '<span class="board-channel">' + escapeHtml(s) + '</span>').join(' ');
+                const metaHtml = [['태그',cardTags(card)],['메모',cardNotes(card)]].filter(([,v]) => v.length).map(([k,v]) =>
+                    '<div class="rounded-xl bg-slate-50 p-3 text-xs text-slate-700 whitespace-pre-wrap"><strong>' + k + '</strong> · ' + v.map(escapeHtml).join(k === '메모' ? '\n' : ' · ') + '</div>').join('');
 
                 const badgeHtml = isCold
-                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">🧊 냉장 ${remDays > 0 ? `D-${remDays}` : '만료'} · v${ver}</span>`
-                    : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">🌡️ 상온 영구 · v${ver}</span>`;
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">🧊 냉장 ${remDays > 0 ? `D-${remDays}` : '만료'} · v${escapeHtml(ver)}</span>`
+                    : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">🌡️ 상온 영구 · v${escapeHtml(ver)}</span>`;
 
                 const domainLabel = getDomainLabel(card.sourceUrl);
-                const linkHtml = card.sourceUrl
+                const linkHtml = /^https?:\/\//i.test(card.sourceUrl || '')
                     ? `<a href="${escapeHtml(card.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-navy bg-slate-100 hover:bg-navy hover:text-white transition-colors shrink-0">
                         <span>${escapeHtml(domainLabel)}</span>
                         <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                        </a>`
                     : '';
 
-                const ideasHtml = (card.ideas || []).map(idea =>
+                const ideasHtml = valuesOf(card.ideas).map(idea =>
                     `<li class="flex items-start gap-2 text-sm text-slate-700 leading-relaxed">
                         <span class="text-gold font-bold mt-0.5">•</span>
                         <span>${escapeHtml(idea)}</span>
@@ -1272,7 +1369,7 @@ ${inputText}`;
                             ${history.map(h => `
                                 <div class="text-xs bg-white p-2.5 rounded-lg border border-slate-200/70 space-y-1">
                                     <div class="flex items-center justify-between text-[11px] font-bold text-slate-500">
-                                        <span class="text-navy">v${h.version} → v${h.version + 1}</span>
+                                        <span class="text-navy">v${escapeHtml(h.version)} → v${escapeHtml(Number(h.version) + 1)}</span>
                                         <span>${formatDate(h.timestamp)}</span>
                                     </div>
                                     <div class="text-gold-dark font-semibold">✨ ${escapeHtml(h.updateReason)}</div>
@@ -1286,30 +1383,30 @@ ${inputText}`;
                 let actionsHtml = '';
                 if (activeTab === 'archived') {
                     actionsHtml = `
-                        <button type="button" data-action="extend" data-id="${card.id}" class="flex-1 py-2.5 px-3 rounded-xl bg-navy hover:bg-navy-light text-white text-xs sm:text-sm font-bold transition-colors">🔄 14일 연장</button>
-                        <button type="button" data-action="pin" data-id="${card.id}" class="flex-1 py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-bold transition-colors">🌡️ 상온 고정</button>
-                        <button type="button" data-action="delete" data-id="${card.id}" class="py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 text-xs sm:text-sm font-semibold transition-colors">🗑️ 삭제</button>
+                        <button type="button" data-action="extend" data-id="${escapeHtml(card.id)}" class="flex-1 py-2.5 px-3 rounded-xl bg-navy hover:bg-navy-light text-white text-xs sm:text-sm font-bold transition-colors">🔄 14일 연장</button>
+                        <button type="button" data-action="pin" data-id="${escapeHtml(card.id)}" class="flex-1 py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-bold transition-colors">🌡️ 상온 고정</button>
+                        <button type="button" data-action="delete" data-id="${escapeHtml(card.id)}" class="py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 text-xs sm:text-sm font-semibold transition-colors">🗑️ 삭제</button>
                     `;
                 } else if (activeTab === 'done') {
                     actionsHtml = `
-                        <button type="button" data-action="reopen" data-id="${card.id}" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition-colors">↩️ 다시 써먹기</button>
-                        <button type="button" data-action="delete" data-id="${card.id}" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 text-xs sm:text-sm font-semibold transition-colors">🗑️ 삭제</button>
+                        <button type="button" data-action="reopen" data-id="${escapeHtml(card.id)}" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition-colors">↩️ 다시 써먹기</button>
+                        <button type="button" data-action="delete" data-id="${escapeHtml(card.id)}" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 text-xs sm:text-sm font-semibold transition-colors">🗑️ 삭제</button>
                     `;
                 } else {
                     const toggleCatBtn = isCold
-                        ? `<button type="button" data-action="pin" data-id="${card.id}" class="flex-1 py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-bold transition-colors">🌡️ 상온 고정</button>`
-                        : `<button type="button" data-action="unpin" data-id="${card.id}" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs sm:text-sm font-semibold transition-colors">🧊 냉장 전환</button>`;
+                        ? `<button type="button" data-action="pin" data-id="${escapeHtml(card.id)}" class="flex-1 py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-bold transition-colors">🌡️ 상온 고정</button>`
+                        : `<button type="button" data-action="unpin" data-id="${escapeHtml(card.id)}" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs sm:text-sm font-semibold transition-colors">🧊 냉장 전환</button>`;
                     actionsHtml = `
-                        <button type="button" data-action="done" data-id="${card.id}" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition-colors">✅ 써먹음 완료</button>
+                        <button type="button" data-action="done" data-id="${escapeHtml(card.id)}" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition-colors">✅ 써먹음 완료</button>
                         ${toggleCatBtn}
-                        <button type="button" data-action="delete" data-id="${card.id}" class="py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 text-xs sm:text-sm font-semibold transition-colors">🗑️ 삭제</button>
+                        <button type="button" data-action="delete" data-id="${escapeHtml(card.id)}" class="py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 text-xs sm:text-sm font-semibold transition-colors">🗑️ 삭제</button>
                     `;
                 }
 
-                return `
+                const fullCard = `
                     <article class="bg-white rounded-2xl shadow-sm border ${ver > 1 ? 'border-gold/70' : 'border-slate-200/90'} overflow-hidden animate-fade-in">
                         <div class="px-4 sm:px-5 pt-4 pb-2 flex items-center justify-between gap-2">
-                            <div class="flex flex-wrap items-center gap-1.5">${badgeHtml}</div>
+                            <div class="flex flex-wrap items-center gap-1.5">${badgeHtml} ${labelsHtml}</div>
                             ${linkHtml}
                         </div>
 
@@ -1332,21 +1429,32 @@ ${inputText}`;
                             <div class="rounded-xl border-2 border-gold/60 bg-gold-50/70 p-3.5 sm:p-4">
                                 <div class="flex items-center justify-between gap-2 mb-2.5">
                                     <span class="text-xs font-extrabold text-navy">✍️ 바로 쓸 초안</span>
-                                    <button type="button" data-action="copy" data-id="${card.id}" class="px-3 py-1.5 rounded-lg bg-navy hover:bg-navy-light text-white text-xs font-bold transition-colors shadow-xs">
+                                    <button type="button" data-action="copy" data-id="${escapeHtml(card.id)}" class="px-3 py-1.5 rounded-lg bg-navy hover:bg-navy-light text-white text-xs font-bold transition-colors shadow-xs">
                                         📋 초안 복사
                                     </button>
                                 </div>
                                 <div class="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">${escapeHtml(card.draft)}</div>
                             </div>
 
+                            ${metaHtml}
                             ${historyHtml}
                         </div>
 
-                        <div class="px-4 sm:px-5 py-3 bg-slate-50/80 border-t border-slate-100 flex items-center gap-2">
+                        <div class="px-4 sm:px-5 py-3 bg-slate-50/80 border-t border-slate-100 flex flex-wrap items-center gap-2">
                             ${actionsHtml}
                         </div>
                     </article>
                 `;
+                if (boardView !== 'list') return fullCard;
+                const statusLabel = {active:'대기',done:'완료',archived:'만료/숨김'}[activeTab];
+                const expiry = !isCold ? '영구' : remDays > 0 ? 'D-' + remDays : '만료';
+                const channelsText = escapeHtml(names.join(' · '));
+                return '<details class="board-row rounded-xl border border-slate-200 bg-white shadow-sm"><summary class="board-summary">' +
+                    '<span class="row-title text-sm font-bold">' + escapeHtml(card.title) + '</span>' +
+                    '<span class="row-meta row-status"><span class="sr-only">상태: </span>' + statusLabel + '</span>' +
+                    '<span class="row-meta row-expiry"><span class="sr-only">기한: </span>' + expiry + '</span>' +
+                    '<span class="row-meta row-channel" title="' + channelsText + '"><span class="sr-only">채널: </span>' + channelsText + '</span></summary>' + fullCard + '</details>';
+
             }).join('');
         }
 
@@ -1543,6 +1651,20 @@ ${inputText}`;
             // 검색
             document.getElementById('searchInput').addEventListener('input', (e) => {
                 searchQuery = e.target.value;
+                renderAll();
+            });
+
+            document.getElementById('channelFilterBar').addEventListener('click', e => {
+                const b = e.target.closest('button[data-channel]');
+                if (!b) return;
+                selectedChannel = b.dataset.channel;
+                renderAll();
+            });
+            document.getElementById('viewModeBar').addEventListener('click', e => {
+                const b = e.target.closest('button[data-view]');
+                if (!b || boardView === b.dataset.view) return;
+                boardView = b.dataset.view;
+                try { localStorage.setItem(VIEW_PREF_KEY, boardView); } catch { /* keep in memory */ }
                 renderAll();
             });
 
