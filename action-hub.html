@@ -108,6 +108,8 @@
                     <span>🔄</span>
                     <span class="hidden md:inline">새로고침</span>
                 </button>
+                <input id="resourceCsvInput" type="file" accept=".csv,text/csv" hidden>
+                <button id="importResourceCsvBtn" type="button" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold">CSV 가져오기</button>
                 <button id="openSettingsBtn" type="button" class="px-2.5 py-2 sm:px-3 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 active:bg-white/25 border border-white/15 text-xs font-semibold flex items-center gap-1 transition-colors">
                     <span>⚙️</span>
                     <span>설정 & 구글시트 연결</span>
@@ -1343,6 +1345,10 @@ ${inputText || "(텍스트 없이 첨부한 캡처를 분석해 주세요.)"}`;
             return !q || [...cardText(c),...valuesOf(c.visualSummary),...cardTags(c),...cardNotes(c)].some(s => searchForm(s).includes(q));
         }
         function cardChannels(c) {
+            if (typeof c.originalText === 'string') {
+                const labels = (c.channel || '').split(/[,·|;/\s]+/u);
+                return Object.keys(CHANNEL_NAMES).filter(key => labels.includes(CHANNEL_NAMES[key]) || labels.includes(key));
+            }
             const found = new Set();
             const marked = [c.channels,c.channel,...cardTags(c)].flatMap(valuesOf);
             const addHost = value => {
@@ -1568,6 +1574,8 @@ ${inputText || "(텍스트 없이 첨부한 캡처를 분석해 주세요.)"}`;
                             </div>
 
                             ${metaHtml}
+                            ${/^https?:\/\//i.test(card.notionUrl || '') ? '<a class="text-xs font-semibold underline" target="_blank" rel="noopener noreferrer" href="' + escapeHtml(card.notionUrl) + '">노션 원본 열기</a>' : ''}
+                            ${card.originalText ? '<details class="rounded-xl bg-slate-50 p-3 text-xs"><summary class="cursor-pointer font-bold">원문 본문</summary><div class="mt-2 whitespace-pre-wrap break-words">' + escapeHtml(card.originalText) + '</div></details>' : ''}
                             ${historyHtml}
                         </div>
 
@@ -1948,9 +1956,98 @@ ${inputText || "(텍스트 없이 첨부한 캡처를 분석해 주세요.)"}`;
             });
         }
 
+
+        const IMPORT_HEADERS = ['제목','원본 링크','노션 페이지 링크','핵심 요약','원문 본문','채널','태그','메모','활용 아이디어','작성된 초안'];
+
+        function parseResourceCsv(text) {
+            text = text.replace(/^\uFEFF/, '');
+            const rows = [];
+            const field = /(?:"((?:[^"]|"")*)"|([^",\r\n]*))(,|\r\n|\r|\n|$)/y;
+            let row = [], pos = 0;
+            while (pos < text.length) {
+                field.lastIndex = pos;
+                const match = field.exec(text);
+                if (!match || field.lastIndex === pos) throw new Error('CSV 형식이 잘못되었습니다.');
+                pos = field.lastIndex;
+                row.push(match[1] === undefined ? match[2] : match[1].replace(/""/g, '"'));
+                if (match[3] !== ',') {
+                    if (row.some(value => value.trim())) rows.push(row);
+                    row = [];
+                }
+            }
+            if (row.length) rows.push([...row, '']);
+            const header = rows.shift()?.map(value => value.trim()) || [];
+            const order = IMPORT_HEADERS.map(name => header.indexOf(name));
+            if (order.includes(-1) || new Set(header).size !== header.length)
+                throw new Error('실행 자료실 CSV의 열 이름을 확인하세요.');
+            return rows.map((values, index) => {
+                if (values.length !== header.length || !values[order[0]].trim())
+                    throw new Error('CSV 자료 ' + (index + 1) + '번째 행의 제목과 열 개수를 확인하세요.');
+                return order.map(column => values[column]);
+            });
+        }
+
+        function buildImportedCards(rows, existing, now) {
+            const notionKey = value => (value || '').trim().split(/[?#]/, 1)[0].replace(/\/+$/, '');
+            const sourceKey = card => JSON.stringify([searchForm(card.title || ''), (card.sourceUrl || '').trim()]);
+            const notionLinks = new Set(existing.map(card => notionKey(card.notionUrl)).filter(Boolean));
+            const sources = new Set(existing.map(sourceKey));
+            const imported = [];
+            for (const [title, sourceUrl, notionUrl, oneLiner, originalText, channel, tags, memo, idea, draft] of rows) {
+                const key = notionKey(notionUrl);
+                const source = sourceKey({ title, sourceUrl });
+                if ((key && notionLinks.has(key)) || sources.has(source)) continue;
+                if (key) notionLinks.add(key);
+                sources.add(source);
+                imported.push({
+                    id: 'card-' + crypto.randomUUID(),
+                    title, sourceUrl: sourceUrl.trim(), notionUrl: notionUrl.trim(), oneLiner, originalText,
+                    channel, tags, memo, ideas: idea.trim() ? [idea] : [], draft,
+                    category: 'evergreen', status: 'active', version: 1, createdAt: now, updatedAt: now, history: []
+                });
+            }
+            return imported;
+        }
+
+        async function importResourceCsv(file) {
+            if (!gasUrl || !syncToken || revision === null || conflict || dirty || saving || isWorkerRunning) {
+                showToast('구글시트 연결과 진행 중인 저장을 확인한 뒤 다시 가져오세요.');
+                return;
+            }
+            const rows = parseResourceCsv(new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()));
+            if (dirty || saving || conflict || isWorkerRunning) throw new Error('저장이 끝난 뒤 다시 가져오세요.');
+            const imported = buildImportedCards(rows, cards, Date.now());
+            const skipped = rows.length - imported.length;
+            if (!imported.length) {
+                showToast('추가할 새 자료가 없습니다. 중복 ' + skipped + '건');
+                return;
+            }
+            cards = [...imported, ...cards];
+            boardView = 'list';
+            try { localStorage.setItem(VIEW_PREF_KEY, 'list'); } catch { /* device storage unavailable */ }
+            activeTab = 'active';
+            selectedCategory = 'ALL';
+            selectedChannel = 'ALL';
+            searchQuery = '';
+            document.getElementById('searchInput').value = '';
+            renderAll();
+            await pushToGoogleSheets();
+            showToast(dirty ? '시트 동기화가 보류되었습니다. 화면의 연결 상태를 확인하세요.' :
+                imported.length + '건 등록 완료 · 중복 ' + skipped + '건 건너뜀');
+        }
+
         // 앱 시작
         window.addEventListener('DOMContentLoaded', async () => {
             setupEvents();
+            const csvInput = document.getElementById('resourceCsvInput');
+            document.getElementById('importResourceCsvBtn').onclick = () => csvInput.click();
+            csvInput.onchange = async () => {
+                const [file] = csvInput.files;
+                csvInput.value = '';
+                if (!file) return;
+                try { await importResourceCsv(file); }
+                catch (err) { showToast(err.message || 'CSV를 읽지 못했습니다.'); }
+            };
             lucide.createIcons();
             renderProposals();
             renderAll();
