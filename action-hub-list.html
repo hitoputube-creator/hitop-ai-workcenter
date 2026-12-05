@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0A1F5C">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="하이탑자료실">
+  <title>내 자료 · 하이탑 자료실</title>
+
+  <link rel="manifest" href="./action-hub.webmanifest">
+  <link rel="apple-touch-icon" href="./action-hub-icon-192.png">
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+
+  <style>
+    :root {
+      --navy: #0A1F5C;
+      --navy-light: #16317D;
+      --gold: #C9A84C;
+      --bg: #F5F7FB;
+      --card: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #1E293B;
+      --muted: #64748B;
+      --danger: #DC2626;
+      --ok: #059669;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif; }
+    body { min-height: 100dvh; display: flex; flex-direction: column; }
+
+    /* Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: var(--navy); color: #fff;
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+      box-shadow: 0 2px 10px rgba(10, 31, 92, 0.14);
+    }
+    .topbar-inner {
+      max-width: 640px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .left-group { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .back-link {
+      display: inline-flex; align-items: center; gap: 4px;
+      height: 36px; padding: 0 11px; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.14); color: #fff; text-decoration: none;
+      font-size: 13px; font-weight: 700; border: 1px solid rgba(255, 255, 255, 0.18);
+      white-space: nowrap;
+    }
+    .back-link:active { background: rgba(255, 255, 255, 0.24); }
+    .title-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .title-wrap h1 { margin: 0; font-size: 16px; font-weight: 800; white-space: nowrap; }
+    .count-badge {
+      background: var(--gold); color: var(--navy);
+      font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 999px;
+    }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex: none;
+      background: #F59E0B;
+    }
+    .status-dot.connected { background: #34D399; }
+    .status-dot.syncing { background: #38BDF8; animation: pulse 1s infinite; }
+    .status-dot.error { background: #FB7185; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    .nav-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 15px;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .icon-btn:active { background: rgba(255, 255, 255, 0.24); }
+
+    /* Main */
+    main {
+      flex: 1; width: 100%; max-width: 640px; margin: 0 auto;
+      padding: 14px 14px calc(86px + env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; gap: 12px;
+    }
+
+    /* Search & Filters */
+    .search-row { display: flex; gap: 8px; }
+    .search-input {
+      flex: 1; min-width: 0; height: 42px; padding: 0 14px;
+      border-radius: 12px; border: 1.5px solid var(--border); background: #fff;
+      font-size: 14px; font-family: inherit; color: var(--text); outline: none;
+    }
+    .search-input:focus { border-color: var(--navy); }
+    .ai-btn {
+      flex: none; height: 42px; padding: 0 14px; border-radius: 12px; border: none;
+      background: var(--navy); color: #fff; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .ai-btn:disabled { opacity: 0.55; cursor: wait; }
+
+    .chips {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
+      scrollbar-width: none; -ms-overflow-style: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: none; height: 32px; padding: 0 13px; border-radius: 999px;
+      border: 1px solid var(--border); background: #fff; color: var(--muted);
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .chip.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+
+    .ai-answer {
+      background: #EFF4FF; border: 1px solid #D2DEF6; border-radius: 13px;
+      padding: 12px 14px; font-size: 13px; line-height: 1.65; color: #173664;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+      white-space: pre-wrap;
+    }
+    .ai-answer button {
+      flex: none; border: none; background: transparent; color: var(--muted);
+      font-size: 16px; cursor: pointer; padding: 0 2px;
+    }
+
+    /* Card List */
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .item-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 15px;
+      padding: 14px 15px; cursor: pointer; text-align: left; width: 100%;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+      transition: border-color 0.12s, transform 0.08s;
+      display: block; font-family: inherit;
+    }
+    .item-card:active { transform: scale(0.995); border-color: var(--navy); }
+    .item-title {
+      margin: 0; font-size: 15px; font-weight: 800; color: var(--navy); line-height: 1.45;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .item-desc {
+      margin: 6px 0 0; font-size: 13px; color: var(--muted); line-height: 1.55;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .item-meta {
+      margin-top: 9px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11px; color: #94A3B8;
+    }
+    .item-tags { display: flex; gap: 5px; flex-wrap: wrap; }
+    .tag {
+      background: #F1F5F9; color: #475569; padding: 2px 7px; border-radius: 6px;
+      font-size: 11px; font-weight: 700;
+    }
+    .empty-box {
+      padding: 44px 18px; text-align: center; background: #fff;
+      border: 1px dashed #CBD5E1; border-radius: 16px;
+      color: var(--muted); font-size: 14px; font-weight: 600;
+    }
+    .empty-box a {
+      display: inline-block; margin-top: 12px; padding: 10px 18px; border-radius: 11px;
+      background: var(--navy); color: #fff; text-decoration: none; font-size: 13px; font-weight: 800;
+    }
+
+    /* Floating + button */
+    .fab {
+      position: fixed; right: 18px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 40;
+      width: 54px; height: 54px; border-radius: 50%;
+      background: var(--navy); color: #fff; text-decoration: none;
+      font-size: 28px; font-weight: 400; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 22px rgba(10, 31, 92, 0.32);
+    }
+    .fab:active { transform: scale(0.95); }
+
+    /* Detail Sheet Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(15, 23, 42, 0.58);
+      display: none; align-items: flex-end; justify-content: center;
+      padding: 0;
+    }
+    .modal-backdrop.open { display: flex; }
+    @media (min-width: 600px) {
+      .modal-backdrop { align-items: center; padding: 16px; }
+      .sheet { border-radius: 18px !important; max-height: 88dvh !important; }
+    }
+    .sheet {
+      width: 100%; max-width: 620px; max-height: 92dvh;
+      background: #fff; border-radius: 20px 20px 0 0;
+      display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 -10px 40px rgba(15, 23, 42, 0.22);
+    }
+    .sheet-head {
+      padding: 15px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    }
+    .sheet-head h2 { margin: 0; font-size: 16px; font-weight: 800; color: var(--navy); line-height: 1.45; }
+    .close-btn {
+      flex: none; border: none; background: #F1F5F9; color: var(--text);
+      width: 32px; height: 32px; border-radius: 9px; font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    .sheet-body {
+      flex: 1; overflow-y: auto; padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 11px; font-size: 14px; line-height: 1.75;
+    }
+    .sec {
+      padding: 12px 14px; border-radius: 12px; background: #F8FAFC; border: 1px solid var(--border);
+      overflow-wrap: anywhere;
+    }
+    .sec.key { background: #EFF4FF; border-color: #D2DEF6; }
+    .sec.ideas { background: #F2F8F6; border-color: #CFE1D9; }
+    .sec h3 { margin: 0 0 6px; font-size: 12px; font-weight: 800; color: var(--navy); }
+    .sec p { margin: 0 0 8px; white-space: pre-wrap; }
+    .sec p:last-child { margin-bottom: 0; }
+    .sec ul, .sec ol { margin: 4px 0 0; padding-left: 18px; }
+    .sec li { margin-bottom: 5px; }
+    .sec a { color: #1D4ED8; text-decoration: underline; word-break: break-all; }
+    .raw-details summary { font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; }
+    .raw-details pre {
+      margin: 8px 0 0; padding: 10px; border-radius: 8px; background: #fff;
+      border: 1px solid var(--border); white-space: pre-wrap; word-break: break-word;
+      font-size: 12px; font-family: inherit; max-height: 280px; overflow: auto;
+    }
+    .sheet-foot {
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border); background: #F8FAFC;
+      display: flex; gap: 8px; align-items: center;
+    }
+    .btn-outline {
+      flex: 1; height: 42px; border-radius: 11px; border: 1.5px solid var(--navy);
+      background: #fff; color: var(--navy); font-size: 14px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer;
+    }
+    .btn-danger {
+      height: 42px; padding: 0 14px; border-radius: 11px; border: 1px solid #FECACA;
+      background: #FEF2F2; color: var(--danger); font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+
+    /* Settings Modal */
+    .settings-box {
+      width: 100%; max-width: 440px; background: #fff; border-radius: 18px;
+      overflow: hidden; margin: auto; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+    }
+    .settings-head {
+      background: var(--navy); color: #fff; padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .settings-head h3 { margin: 0; font-size: 15px; font-weight: 800; }
+    .settings-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 800; color: var(--navy); margin-bottom: 5px; }
+    .field input {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid #CBD5E1; font-size: 14px; font-family: inherit; outline: none;
+    }
+    .settings-foot {
+      padding: 12px 16px; background: #F8FAFC; border-top: 1px solid var(--border);
+      display: flex; justify-content: flex-end; gap: 8px;
+    }
+    .small-btn {
+      height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid #CBD5E1;
+      background: #fff; color: var(--navy); font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .solid-btn {
+      height: 38px; padding: 0 16px; border-radius: 10px; border: none;
+      background: var(--navy); color: #fff; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+
+    #toast {
+      position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom));
+      transform: translateX(-50%); z-index: 80;
+      max-width: calc(100vw - 28px); padding: 11px 16px; border-radius: 12px;
+      background: #0F172A; color: #fff; font-size: 13px; font-weight: 700;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.28);
+      display: none; text-align: center;
+    }
+    #toast.show { display: block; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="left-group">
+        <a href="./action-hub.html" class="back-link">← 입력</a>
+        <div class="title-wrap">
+          <span id="syncDot" class="status-dot"></span>
+          <h1>내 자료</h1>
+          <span id="totalBadge" class="count-badge">0</span>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <button id="refreshBtn" type="button" class="icon-btn" aria-label="새로고침">🔄</button>
+        <button id="openSettingsBtn" type="button" class="icon-btn" aria-label="설정">⚙️</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="search-row">
+      <input id="searchInput" class="search-input" type="search" placeholder="검색..." aria-label="자료 검색">
+      <button id="aiFindBtn" type="button" class="ai-btn">AI 검색</button>
+    </div>
+
+    <div id="channelFilterBar" class="chips" role="group" aria-label="채널 필터">
+      <button type="button" class="chip active" data-channel="ALL">전체</button>
+      <button type="button" class="chip" data-channel="youtube">유튜브</button>
+      <button type="button" class="chip" data-channel="blog">블로그</button>
+      <button type="button" class="chip" data-channel="threads">스레드</button>
+      <button type="button" class="chip" data-channel="instagram">인스타</button>
+    </div>
+
+    <div id="aiAnswerBox" class="ai-answer" hidden>
+      <div id="aiAnswerText"></div>
+      <button id="closeAiAnswerBtn" type="button" aria-label="닫기">×</button>
+    </div>
+
+    <div id="cardsList" class="list"></div>
+  </main>
+
+  <a href="./action-hub.html" class="fab" aria-label="새 자료 입력">+</a>
+
+  <!-- 상세 보기 시트 -->
+  <div id="detailModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="자료 상세">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="sheetTitle"></h2>
+        <button id="closeDetailBtn" type="button" class="close-btn" aria-label="닫기">✕</button>
+      </div>
+      <div id="sheetBody" class="sheet-body"></div>
+      <div class="sheet-foot">
+        <button id="copyCardBtn" type="button" class="btn-outline">복사</button>
+        <a id="openSourceBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn-outline" hidden>원본 열기</a>
+        <button id="deleteCardBtn" type="button" class="btn-danger">삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 설정 모달 -->
+  <div id="settingsModal" class="modal-backdrop" style="padding:14px;align-items:center;" role="dialog" aria-modal="true" aria-label="설정">
+    <div class="settings-box">
+      <div class="settings-head">
+        <h3>설정</h3>
+        <button id="closeSettingsBtn" type="button" class="icon-btn" style="width:30px;height:30px;font-size:14px;" aria-label="닫기">✕</button>
+      </div>
+      <div class="settings-body">
+        <div class="field">
+          <label for="cfgGasUrl">구글시트 웹 앱 URL</label>
+          <input type="url" id="cfgGasUrl">
+        </div>
+        <div class="field">
+          <label for="cfgSyncToken">동기화 연결키</label>
+          <input type="password" id="cfgSyncToken" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="cfgGeminiKey">Gemini API Key</label>
+          <input type="password" id="cfgGeminiKey" autocomplete="off">
+        </div>
+      </div>
+      <div class="settings-foot">
+        <button id="cancelSettingsBtn" type="button" class="small-btn">취소</button>
+        <button id="saveSettingsBtn" type="button" class="solid-btn">저장 및 동기화</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const KEY_GAS_URL = 'hitop_gas_url';
+    const KEY_SYNC_TOKEN = 'hitop_action_sync_token_v1';
+    const KEY_SYNC_META = 'hitop_action_sync_meta_v1';
+    const KEY_GEMINI = 'hitop_gemini_key';
+    const KEY_PROFILE = 'hitop_profile_v2';
+    const KEY_CARDS = 'hitop_cards_v2';
+    const KEY_PROPOSALS = 'hitop_proposals_v2';
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycby86L-8Eb27X_ahB6gV9Rlh5-gvM9oT04vgPp5HVSvJ-D9N7CFeCy8TAUo16o7E5l2B/exec';
+
+    const CHANNEL_NAMES = { youtube: '유튜브', blog: '블로그', threads: '스레드', instagram: '인스타' };
+    const CHANNEL_DOMAINS = {
+      youtube: ['youtube.com', 'youtu.be', 'youtube-nocookie.com'],
+      blog: ['blog.naver.com', 'm.blog.naver.com', 'blog.me', 'tistory.com', 'blogspot.com', 'wordpress.com', 'velog.io'],
+      threads: ['threads.net', 'threads.com'],
+      instagram: ['instagram.com', 'instagr.am']
+    };
+
+    function loadJson(key, fallback) {
+      try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+      catch { return fallback; }
+    }
+    function validRevision(n) { return Number.isSafeInteger(n) && n >= 0; }
+
+    let gasUrl = localStorage.getItem(KEY_GAS_URL) || DEFAULT_GAS_URL;
+    let syncToken = localStorage.getItem(KEY_SYNC_TOKEN) || '';
+    let geminiKey = localStorage.getItem(KEY_GEMINI) || '';
+    let profile = loadJson(KEY_PROFILE, {});
+    let cards = Array.isArray(loadJson(KEY_CARDS, null)) ? loadJson(KEY_CARDS, []) : [];
+    let proposals = Array.isArray(loadJson(KEY_PROPOSALS, [])) ? loadJson(KEY_PROPOSALS, []) : [];
+    const savedMeta = loadJson(KEY_SYNC_META, {}) || {};
+    let revision = savedMeta.url === gasUrl && validRevision(savedMeta.revision) ? savedMeta.revision : null;
+
+    let searchQuery = '';
+    let selectedChannel = 'ALL';
+    let aiFoundIds = null;
+    let currentCardId = null;
+
+    const $ = id => document.getElementById(id);
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+
+    function fetchWithTimeout(url, options = {}, ms = 45000) {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
+      return fetch(url, ctrl ? { ...options, signal: ctrl.signal } : options)
+        .finally(() => { if (timer) clearTimeout(timer); });
+    }
+
+    function preserveOriginalText(card) {
+      if (typeof card.originalText !== 'string') return card;
+      const bytes = new TextEncoder().encode(card.originalText);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      return { ...card, originalTextBase64: btoa(binary) };
+    }
+
+    function restoreOriginalText(card) {
+      if (typeof card.originalTextBase64 !== 'string') return card;
+      try {
+        const binary = atob(card.originalTextBase64);
+        const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+        return { ...card, originalText: new TextDecoder('utf-8', { fatal: true }).decode(bytes) };
+      } catch {
+        return card;
+      }
+    }
+
+    function valuesOf(val) {
+      if (Array.isArray(val)) return val.flatMap(valuesOf);
+      if (val && typeof val === 'object') {
+        return ['name', 'label', 'text', 'content', 'value', 'body', 'memo', 'note']
+          .flatMap(k => typeof val[k] === 'string' ? [val[k]] : []);
+      }
+      return typeof val === 'string' && val.trim() ? [val.trim()] : [];
+    }
+
+    function cardChannels(c) {
+      const found = new Set();
+      const rawCh = [...valuesOf(c.channels), ...valuesOf(c.channel)];
+      for (const item of rawCh) {
+        for (const tok of item.split(/[,·|;/\s]+/u)) {
+          const low = tok.toLowerCase();
+          for (const [k, label] of Object.entries(CHANNEL_NAMES)) {
+            if (low === k || tok === label) found.add(k);
+          }
+        }
+      }
+      if (typeof c.sourceUrl === 'string' && c.sourceUrl.trim()) {
+        try {
+          const host = new URL(c.sourceUrl.trim()).hostname.toLowerCase();
+          for (const [k, domains] of Object.entries(CHANNEL_DOMAINS)) {
+            if (domains.some(d => host === d || host.endsWith('.' + d))) found.add(k);
+          }
+        } catch {}
+      }
+      return Object.keys(CHANNEL_NAMES).filter(k => found.has(k));
+    }
+
+    function cardSearchText(c) {
+      return [
+        c.title, c.oneLiner, c.summary, c.draft, c.visualSummary,
+        c.originalText, c.description, c.sourceUrl,
+        ...valuesOf(c.ideas), ...valuesOf(c.tags), ...valuesOf(c.memo)
+      ].filter(Boolean).join(' ').normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+    }
+
+    function formatDate(ts) {
+      const d = new Date(ts || Date.now());
+      return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function syncGetUrl(endpoint, token) {
+      const u = new URL(endpoint);
+      u.searchParams.set('token', token);
+      return u.toString();
+    }
+
+    async function parseSyncResponse(res) {
+      if (res.status === 409) throw new Error('conflict');
+      if (!res.ok) throw new Error('http');
+      const data = await res.json();
+      if (!data || data.ok !== true) throw new Error(data?.error || 'rejected');
+      return data;
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(KEY_CARDS, JSON.stringify(cards));
+        localStorage.setItem(KEY_PROPOSALS, JSON.stringify(proposals));
+        localStorage.setItem(KEY_PROFILE, JSON.stringify(profile));
+        localStorage.setItem(KEY_SYNC_META, JSON.stringify({ url: gasUrl, revision, dirty: false, conflict: false }));
+      } catch {}
+    }
+
+    function setSyncState(state) {
+      $('syncDot').className = 'status-dot' + (state ? ' ' + state : '');
+    }
+
+    async function pullSheet(notify = false) {
+      if (!gasUrl || !syncToken) {
+        setSyncState('error');
+        if (notify) showToast('설정에서 연결키를 입력하세요');
+        return;
+      }
+      setSyncState('syncing');
+      try {
+        const res = await fetchWithTimeout(syncGetUrl(gasUrl, syncToken), { cache: 'no-store' }, 25000);
+        const data = await parseSyncResponse(res);
+        if (data.initialized !== true || !validRevision(data.revision) || !Array.isArray(data.cards)) {
+          throw new Error('schema');
+        }
+        cards = data.cards.map(restoreOriginalText);
+        proposals = Array.isArray(data.proposals) ? data.proposals : [];
+        profile = { ...profile, ...(data.settings || {}) };
+        revision = data.revision;
+        saveLocal();
+        setSyncState('connected');
+        renderList();
+        if (notify) showToast('새로고침 완료');
+      } catch {
+        setSyncState('error');
+        if (notify) showToast('불러오기 실패');
+      }
+    }
+
+    async function deleteCardFromGoogle(cardId) {
+      if (!gasUrl || !syncToken) throw new Error('연결키를 확인하세요');
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const getRes = await fetchWithTimeout(syncGetUrl(gasUrl, syncToken), { cache: 'no-store' }, 25000);
+        const latest = await parseSyncResponse(getRes);
+        const remoteCards = latest.cards.map(restoreOriginalText).filter(c => c.id !== cardId);
+        const nextCards = remoteCards.map(preserveOriginalText);
+        try {
+          const postRes = await fetchWithTimeout(gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'syncAll',
+              token: syncToken,
+              baseRevision: latest.revision,
+              cards: nextCards,
+              proposals: Array.isArray(latest.proposals) ? latest.proposals : [],
+              settings: latest.settings || profile
+            })
+          }, 25000);
+          const pushed = await parseSyncResponse(postRes);
+          cards = remoteCards;
+          revision = pushed.revision;
+          saveLocal();
+          setSyncState('connected');
+          return;
+        } catch (err) {
+          if (err.message === 'conflict' && attempt === 0) continue;
+          throw err;
+        }
+      }
+    }
+
+    function formatRichText(text) {
+      const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+      let html = '', inUl = false, inOl = false;
+      const closeLists = () => {
+        if (inUl) { html += '</ul>'; inUl = false; }
+        if (inOl) { html += '</ol>'; inOl = false; }
+      };
+      const inline = s => escapeHtml(s)
+        .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/(https?:\/\/[^\s<]+)/gi, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line) { closeLists(); continue; }
+        const h = line.match(/^#{1,4}\s+(.+)$/);
+        if (h) { closeLists(); html += `<p><strong>${inline(h[1])}</strong></p>`; continue; }
+        const ul = line.match(/^[-*•]\s+(.+)$/);
+        if (ul) {
+          if (inOl) { html += '</ol>'; inOl = false; }
+          if (!inUl) { html += '<ul>'; inUl = true; }
+          html += `<li>${inline(ul[1])}</li>`;
+          continue;
+        }
+        const ol = line.match(/^\d+[.)]\s+(.+)$/);
+        if (ol) {
+          if (inUl) { html += '</ul>'; inUl = false; }
+          if (!inOl) { html += '<ol>'; inOl = true; }
+          html += `<li>${inline(ol[1])}</li>`;
+          continue;
+        }
+        closeLists();
+        html += `<p>${inline(line)}</p>`;
+      }
+      closeLists();
+      return html;
+    }
+
+    function renderList() {
+      $('totalBadge').textContent = cards.length;
+      const qTokens = searchQuery.trim().split(/\s+/).filter(Boolean).map(t => t.normalize('NFKC').toLowerCase());
+      let filtered = cards.filter(c => {
+        if (selectedChannel !== 'ALL' && !cardChannels(c).includes(selectedChannel)) return false;
+        if (aiFoundIds) return aiFoundIds.includes(c.id);
+        if (!qTokens.length) return true;
+        const hay = cardSearchText(c);
+        return qTokens.every(t => hay.includes(t));
+      });
+      if (aiFoundIds) filtered.sort((a, b) => aiFoundIds.indexOf(a.id) - aiFoundIds.indexOf(b.id));
+
+      const container = $('cardsList');
+      if (!filtered.length) {
+        container.innerHTML = cards.length
+          ? `<div class="empty-box">검색 결과가 없습니다</div>`
+          : `<div class="empty-box">저장된 자료가 없습니다<br><a href="./action-hub.html">첫 자료 입력하기</a></div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(c => {
+        const title = c.title || c.oneLiner || '제목 없음';
+        const desc = c.oneLiner || c.summary || c.visualSummary || '';
+        const chs = cardChannels(c).map(k => `<span class="tag">${CHANNEL_NAMES[k]}</span>`).join('');
+        return `
+          <button type="button" class="item-card" data-open-id="${escapeHtml(c.id)}">
+            <h2 class="item-title">${escapeHtml(title)}</h2>
+            ${desc ? `<p class="item-desc">${escapeHtml(desc)}</p>` : ''}
+            <div class="item-meta">
+              <div class="item-tags">${chs}</div>
+              <span>${escapeHtml(formatDate(c.createdAt))}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openDetail(cardId) {
+      const card = cards.find(c => c.id === cardId);
+      if (!card) return;
+      currentCardId = card.id;
+      $('sheetTitle').textContent = card.title || '자료 상세';
+
+      const blocks = [];
+      const summary = card.oneLiner || card.summary;
+      if (summary) blocks.push(`<div class="sec key"><h3>핵심 요약</h3><p>${escapeHtml(summary)}</p></div>`);
+      if (card.visualSummary) blocks.push(`<div class="sec"><h3>캡처 내용</h3><p>${escapeHtml(card.visualSummary)}</p></div>`);
+      const ideas = valuesOf(card.ideas);
+      if (ideas.length) blocks.push(`<div class="sec ideas"><h3>활용 방법</h3><ul>${ideas.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul></div>`);
+      if (card.draft && card.draft !== summary) blocks.push(`<div class="sec"><h3>상세 정리</h3>${formatRichText(card.draft)}</div>`);
+      const memos = valuesOf(card.memo);
+      if (memos.length) blocks.push(`<div class="sec"><h3>메모</h3><p>${escapeHtml(memos.join('\n'))}</p></div>`);
+      if (card.originalText) {
+        blocks.push(`<div class="sec"><details class="raw-details"><summary>원문 보기</summary><pre>${escapeHtml(card.originalText)}</pre></details></div>`);
+      }
+
+      $('sheetBody').innerHTML = blocks.join('') || '<p style="color:#64748B;">내용 없음</p>';
+
+      const linkUrl = card.sourceUrl || card.notionUrl || '';
+      const srcBtn = $('openSourceBtn');
+      if (/^https?:\/\//i.test(linkUrl)) {
+        srcBtn.href = linkUrl;
+        srcBtn.hidden = false;
+      } else {
+        srcBtn.hidden = true;
+      }
+
+      $('detailModal').classList.add('open');
+    }
+
+    function closeDetail() {
+      $('detailModal').classList.remove('open');
+      currentCardId = null;
+    }
+
+    async function runAiFind() {
+      const q = $('searchInput').value.trim();
+      if (!q) { showToast('검색어를 입력하세요'); return; }
+      if (!geminiKey.trim()) { showToast('설정에서 Gemini API 키를 입력하세요'); return; }
+      const btn = $('aiFindBtn');
+      btn.disabled = true;
+      btn.textContent = '찾는 중...';
+      try {
+        const index = cards.map(c => ({
+          id: c.id,
+          title: c.title || '',
+          desc: (c.oneLiner || c.summary || '').slice(0, 260),
+          tags: valuesOf(c.tags).slice(0, 6)
+        }));
+        const res = await fetchWithTimeout(
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey.trim() },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: '사용자 자료 목록에서 질문에 맞는 id 최대 10개와 짧은 안내 문장 1~2줄을 JSON(ids, answer)으로 반환한다.' }] },
+              contents: [{ role: 'user', parts: [{ text: JSON.stringify({ question: q, index }) }] }],
+              generationConfig: {
+                responseMimeType: 'application/json',
+                responseSchema: {
+                  type: 'OBJECT',
+                  properties: { ids: { type: 'ARRAY', items: { type: 'STRING' } }, answer: { type: 'STRING' } },
+                  required: ['ids', 'answer']
+                }
+              }
+            })
+          },
+          45000
+        );
+        if (!res.ok) throw new Error('AI 검색 실패');
+        const data = await res.json();
+        const raw = data?.candidates?.[0]?.content?.parts?.filter(p => !p.thought).map(p => p.text || '').join('') || '';
+        const parsed = JSON.parse(raw);
+        aiFoundIds = (parsed.ids || []).filter(id => cards.some(c => c.id === id));
+        selectedChannel = 'ALL';
+        document.querySelectorAll('#channelFilterBar .chip').forEach(ch => ch.classList.toggle('active', ch.dataset.channel === 'ALL'));
+        $('aiAnswerText').textContent = parsed.answer || `관련 자료 ${aiFoundIds.length}건`;
+        $('aiAnswerBox').hidden = false;
+        renderList();
+      } catch {
+        showToast('AI 검색 실패');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'AI 검색';
+      }
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('복사되었습니다')).catch(() => fallbackCopy(text));
+      } else fallbackCopy(text);
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('복사되었습니다'); } catch { showToast('복사 실패'); }
+      document.body.removeChild(ta);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderList();
+
+      $('refreshBtn').addEventListener('click', () => pullSheet(true));
+      $('searchInput').addEventListener('input', e => {
+        searchQuery = e.target.value;
+        aiFoundIds = null;
+        $('aiAnswerBox').hidden = true;
+        renderList();
+      });
+      $('searchInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); renderList(); }
+      });
+      $('aiFindBtn').addEventListener('click', runAiFind);
+      $('closeAiAnswerBtn').addEventListener('click', () => {
+        aiFoundIds = null;
+        $('aiAnswerBox').hidden = true;
+        renderList();
+      });
+
+      $('channelFilterBar').addEventListener('click', e => {
+        const chip = e.target.closest('.chip');
+        if (!chip) return;
+        selectedChannel = chip.dataset.channel;
+        aiFoundIds = null;
+        $('aiAnswerBox').hidden = true;
+        document.querySelectorAll('#channelFilterBar .chip').forEach(ch => ch.classList.toggle('active', ch === chip));
+        renderList();
+      });
+
+      $('cardsList').addEventListener('click', e => {
+        const cardBtn = e.target.closest('[data-open-id]');
+        if (cardBtn) openDetail(cardBtn.dataset.openId);
+      });
+
+      $('closeDetailBtn').addEventListener('click', closeDetail);
+      $('detailModal').addEventListener('click', e => { if (e.target === $('detailModal')) closeDetail(); });
+
+      $('copyCardBtn').addEventListener('click', () => {
+        const card = cards.find(c => c.id === currentCardId);
+        if (!card) return;
+        const txt = [card.title, card.oneLiner || card.summary, card.visualSummary, valuesOf(card.ideas).join('\n'), card.draft, card.sourceUrl].filter(Boolean).join('\n\n');
+        copyText(txt);
+      });
+
+      $('deleteCardBtn').addEventListener('click', async () => {
+        if (!currentCardId) return;
+        if (!confirm('이 자료를 삭제할까요?')) return;
+        const targetId = currentCardId;
+        const btn = $('deleteCardBtn');
+        btn.disabled = true;
+        btn.textContent = '삭제 중...';
+        try {
+          await deleteCardFromGoogle(targetId);
+          closeDetail();
+          renderList();
+          showToast('삭제되었습니다');
+        } catch {
+          showToast('삭제 실패');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '삭제';
+        }
+      });
+
+      // Settings modal
+      const openSettings = () => {
+        $('cfgGasUrl').value = gasUrl;
+        $('cfgSyncToken').value = syncToken;
+        $('cfgGeminiKey').value = geminiKey;
+        $('settingsModal').classList.add('open');
+      };
+      const closeSettings = () => $('settingsModal').classList.remove('open');
+      $('openSettingsBtn').addEventListener('click', openSettings);
+      $('closeSettingsBtn').addEventListener('click', closeSettings);
+      $('cancelSettingsBtn').addEventListener('click', closeSettings);
+      $('settingsModal').addEventListener('click', e => { if (e.target === $('settingsModal')) closeSettings(); });
+      $('saveSettingsBtn').addEventListener('click', async () => {
+        const nextUrl = $('cfgGasUrl').value.trim();
+        const nextToken = $('cfgSyncToken').value.trim();
+        const nextGem = $('cfgGeminiKey').value.trim();
+        try {
+          localStorage.setItem(KEY_GAS_URL, nextUrl);
+          localStorage.setItem(KEY_SYNC_TOKEN, nextToken);
+          localStorage.setItem(KEY_GEMINI, nextGem);
+        } catch {}
+        gasUrl = nextUrl; syncToken = nextToken; geminiKey = nextGem;
+        closeSettings();
+        await pullSheet(true);
+      });
+
+      pullSheet(false);
+    });
+  </script>
+</body>
+</html>
