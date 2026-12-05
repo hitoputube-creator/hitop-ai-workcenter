@@ -493,6 +493,18 @@
             localStorage.setItem(KEY_SYNC_META, JSON.stringify({ url: gasUrl, revision, dirty, conflict }));
         }
 
+        function preserveOriginalText(card){
+            if(typeof card.originalText!=='string')return card;
+            const bytes=new TextEncoder().encode(card.originalText);let binary='';
+            for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+            return {...card,originalTextBase64:btoa(binary)};
+        }
+        function restoreOriginalText(card){
+            if(typeof card.originalTextBase64!=='string')return card;
+            const binary=atob(card.originalTextBase64),bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
+            return {...card,originalText:new TextDecoder('utf-8',{fatal:true}).decode(bytes)};
+        }
+
         function saveLocalSnapshot() {
             try {
                 if (dirty) saveSyncMeta(); // 새로고침해도 미전송 변경을 덮지 않는다.
@@ -576,7 +588,7 @@
                 validateSnapshot(data);
                 if (id !== pullId || start !== changeId || !idleForPull() || (dirty && !replace && !profileEdits)) return;
                 if (poll && data.revision === revision) { updateSyncPill('connected'); return; }
-                cards = data.cards;
+                cards = data.cards.map(restoreOriginalText);
                 proposals = data.proposals;
                 profile = { ...DEFAULT_PROFILE, ...(data.settings || {}), ...(profileEdits || {}) };
                 revision = data.revision;
@@ -598,6 +610,7 @@
         }
 
         async function pushToGoogleSheets() {
+            cards=cards.map(preserveOriginalText);
             changeId++;
             dirty = true;
             if (!saveLocalSnapshot()) return;
@@ -610,6 +623,7 @@
             try {
                 while (dirty) {
                     const sent = changeId;
+                    const sentOriginals=new Map(cards.filter(c=>typeof c.originalText==='string').map(c=>[c.id,c.originalText]));
                     const res = await fetch(gasUrl, {
                         method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                         body: JSON.stringify({ action: 'syncAll', token: syncToken, baseRevision: revision,
@@ -618,15 +632,21 @@
                     const data = await syncResponse(res);
                     if (!validRevision(data.revision) || data.revision <= revision) throw new Error('revision');
                     revision = data.revision;
+                    const verify=await syncResponse(await fetch(syncGetUrl(gasUrl,syncToken),{cache:'no-store'}));
+                    validateSnapshot(verify);
+                    if(verify.revision!==revision)throw new Error('conflict');
+                    const savedSources=new Map(verify.cards.map(restoreOriginalText).map(c=>[c.id,c.originalText]));
+                    if([...sentOriginals].some(([id,text])=>savedSources.get(id)!==text))throw new Error('source-integrity');
                     dirty = sent !== changeId;
                     if (!saveLocalSnapshot()) return;
                 }
                 updateSyncPill('connected');
             } catch (err) {
+                dirty=true;
                 conflict = err.message === 'conflict';
                 if (!saveLocalSnapshot()) return;
                 if (conflict) pendingStatus();
-                else updateSyncPill('error', '저장 실패 · 로컬 유지 (연결 확인 후 새로고침)');
+                else updateSyncPill('error', err.message==='source-integrity'?'원문 보존 대조 실패 · 로컬 원문 유지':'저장 실패 · 로컬 유지 (연결 확인 후 새로고침)');
             } finally { saving = false; }
         }
 
@@ -1722,7 +1742,14 @@ ${inputText || "(텍스트 없이 첨부한 캡처를 분석해 주세요.)"}`;
                     void pullFromGoogleSheets(false, { poll: true });
                 }
             }, 15000);
-            await pullFromGoogleSheets(false);
+            const needsOriginalBackups=cards.some(c=>typeof c.originalText==='string'&&typeof c.originalTextBase64!=='string');
+            if(needsOriginalBackups&&gasUrl&&syncToken&&revision!==null&&!dirty&&!conflict){
+                try{
+                    const current=await syncResponse(await fetch(syncGetUrl(gasUrl,syncToken),{cache:'no-store'}));validateSnapshot(current);
+                    if(current.revision===revision)await pushToGoogleSheets();
+                    else await pullFromGoogleSheets(false);
+                }catch{updateSyncPill('error','원문 보존본 준비 실패 · 로컬 원문 유지');}
+            }else await pullFromGoogleSheets(false);
         });
     </script>
 </body>
