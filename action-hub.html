@@ -1962,20 +1962,34 @@ ${inputText || "(텍스트 없이 첨부한 캡처를 분석해 주세요.)"}`;
         function parseResourceCsv(text) {
             text = text.replace(/^\uFEFF/, '');
             const rows = [];
-            const field = /(?:"((?:[^"]|"")*)"|([^",\r\n]*))(,|\r\n|\r|\n|$)/y;
-            let row = [], pos = 0;
-            while (pos < text.length) {
-                field.lastIndex = pos;
-                const match = field.exec(text);
-                if (!match || field.lastIndex === pos) throw new Error('CSV 형식이 잘못되었습니다.');
-                pos = field.lastIndex;
-                row.push(match[1] === undefined ? match[2] : match[1].replace(/""/g, '"'));
-                if (match[3] !== ',') {
-                    if (row.some(value => value.trim())) rows.push(row);
-                    row = [];
-                }
+            let row = [], value = '', quoted = false, closed = false;
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+                if (quoted) {
+                    if (ch === '"') {
+                        if (text[i + 1] === '"') { value += '"'; i++; }
+                        else { quoted = false; closed = true; }
+                    } else value += ch;
+                } else if (ch === ',' || ch === '\n' || ch === '\r') {
+                    row.push(value);
+                    value = '';
+                    closed = false;
+                    if (ch !== ',') {
+                        if (ch === '\r' && text[i + 1] === '\n') i++;
+                        if (row.some(cell => cell.trim())) rows.push(row);
+                        row = [];
+                    }
+                } else if (ch === '"' && !value && !closed) {
+                    quoted = true;
+                } else if (closed || ch === '"') {
+                    throw new Error('CSV 따옴표 형식을 확인하세요. 자료 ' + rows.length + '번째 행');
+                } else value += ch;
             }
-            if (row.length) rows.push([...row, '']);
+            if (quoted) throw new Error('CSV의 마지막 따옴표가 닫히지 않았습니다.');
+            if (row.length || value || closed) {
+                row.push(value);
+                if (row.some(cell => cell.trim())) rows.push(row);
+            }
             const header = rows.shift()?.map(value => value.trim()) || [];
             const order = IMPORT_HEADERS.map(name => header.indexOf(name));
             if (order.includes(-1) || new Set(header).size !== header.length)
