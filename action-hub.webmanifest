@@ -1,0 +1,37 @@
+{
+  "id": "./action-hub.html",
+  "name": "하이탑자료실",
+  "short_name": "하이탑자료실",
+  "description": "스레드·유튜브 링크를 공유받아 실행 자료로 정리하는 하이탑 자료실",
+  "lang": "ko",
+  "start_url": "./action-hub.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#0A1F5C",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "./action-hub-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./action-hub-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "share_target": {
+    "action": "./action-hub.html?share=1",
+    "method": "GET",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
+}
