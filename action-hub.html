@@ -1988,17 +1988,17 @@ ${inputText || "(텍스트 없이 첨부한 캡처를 분석해 주세요.)"}`;
         }
 
         function buildImportedCards(rows, existing, now) {
-            const notionKey = value => (value || '').trim().split(/[?#]/, 1)[0].replace(/\/+$/, '');
-            const sourceKey = card => JSON.stringify([searchForm(card.title || ''), (card.sourceUrl || '').trim()]);
-            const notionLinks = new Set(existing.map(card => notionKey(card.notionUrl)).filter(Boolean));
-            const sources = new Set(existing.map(sourceKey));
+            const fingerprint = fields => JSON.stringify(fields.map(value => (value || '').replace(/\r\n/g, '\n')));
+            const seen = new Set(existing.filter(card => typeof card.originalText === 'string').map(card =>
+                fingerprint([card.title, card.sourceUrl, card.notionUrl, card.oneLiner, card.originalText,
+                    card.channel, card.tags, card.memo, card.ideas?.[0], card.draft])));
             const imported = [];
-            for (const [title, sourceUrl, notionUrl, oneLiner, originalText, channel, tags, memo, idea, draft] of rows) {
-                const key = notionKey(notionUrl);
-                const source = sourceKey({ title, sourceUrl });
-                if ((key && notionLinks.has(key)) || sources.has(source)) continue;
-                if (key) notionLinks.add(key);
-                sources.add(source);
+            for (const row of rows) {
+                const [title, sourceUrl, notionUrl, oneLiner, originalText, channel, tags, memo, idea, draft] = row;
+                const key = fingerprint([title, sourceUrl.trim(), notionUrl.trim(), oneLiner, originalText,
+                    channel, tags, memo, idea.trim() ? idea : '', draft]);
+                if (seen.has(key)) continue;
+                seen.add(key);
                 imported.push({
                     id: 'card-' + crypto.randomUUID(),
                     title, sourceUrl: sourceUrl.trim(), notionUrl: notionUrl.trim(), oneLiner, originalText,
