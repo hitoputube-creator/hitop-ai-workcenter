@@ -127,6 +127,12 @@
       background: #EEF2FF; color: var(--navy); border: 1px solid #C7D2FE;
       padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 800;
     }
+    .star-pill {
+      display: inline-flex; align-items: center; gap: 2px;
+      background: #FFFBEB; color: #D97706; border: 1px solid #FDE68A;
+      padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: 0.04em;
+    }
+    .meta-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .attach-btn {
       display: inline-flex; align-items: center; gap: 6px;
       height: 40px; padding: 0 14px; border-radius: 11px;
@@ -793,6 +799,16 @@
       return '';
     }
 
+    function normalizeRating(val) {
+      const n = Math.round(Number(val));
+      return Number.isFinite(n) && n >= 1 && n <= 5 ? n : 3;
+    }
+
+    function formatStars(rating) {
+      const r = normalizeRating(rating);
+      return '★'.repeat(r) + '☆'.repeat(5 - r);
+    }
+
     function guessCategory(text, sourceUrl) {
       const hay = `${text || ''} ${sourceUrl || ''}`.toLowerCase();
       if (/하이탑.*(운영|역할|루틴|군단)|구글\s*아이디|개인\s*메모/.test(hay)) return 'ops';
@@ -837,6 +853,7 @@
             properties: {
               title: { type: 'STRING' },
               category: { type: 'STRING', enum: CATEGORY_IDS },
+              rating: { type: 'INTEGER' },
               oneLiner: { type: 'STRING' },
               visualSummary: { type: 'STRING' },
               ideas: { type: 'ARRAY', items: { type: 'STRING' } },
@@ -845,7 +862,7 @@
               tags: { type: 'ARRAY', items: { type: 'STRING' } },
               channels: { type: 'ARRAY', items: { type: 'STRING', enum: Object.keys(CHANNEL_NAMES) } }
             },
-            required: ['title', 'category', 'oneLiner', 'visualSummary', 'ideas', 'draft', 'memo', 'tags', 'channels']
+            required: ['title', 'category', 'rating', 'oneLiner', 'visualSummary', 'ideas', 'draft', 'memo', 'tags', 'channels']
           }
         }
       };
@@ -891,8 +908,9 @@
 - 반드시 아래 9개 category 중 가장 알맞은 1개를 선택한다:
 ${catGuide}
 반드시 순수 JSON만 반환:
-- title: 핵심 도구명·주제가 한눈에 보이는 명확한 제목 (15~45자, 'youtube.com 링크' 같은 일반 제목 금지)
+- title: 핵심 도구명·주제가 한눈에 보이는 명확한 제목 (15~45자, 'youtube.com 링크' 같은 일반 제목이나 별점 기호 금지)
 - category: 위 9개 id 중 정확히 1개
+- rating: 하이탑부동산 실무·콘텐츠 중요도 1~5 정수 (5=핵심 필수·즉시 활용, 4=높은 활용 가치, 3=참고·검토 후보, 2=제한 큼·주의 필요, 1=비추천·관련성 낮음)
 - oneLiner: 핵심 설명 1~2문장 (50~130자)
 - visualSummary: 이미지가 있으면 이미지에서 읽은 핵심 내용, 없으면 빈 문자열
 - ideas: 하이탑부동산 중개 업무·유튜브·블로그·스레드·인스타에 바로 적용할 활용 방법 2~3개 (배열)
@@ -949,6 +967,7 @@ ${catGuide}
       return {
         title,
         category: guessCategory(clean, sourceUrl),
+        rating: 3,
         oneLiner: clean.length > 140 ? clean.slice(0, 140) + '…' : clean,
         visualSummary: '',
         ideas: [],
@@ -1000,8 +1019,12 @@ ${catGuide}
       $('detailTitle').textContent = card.title || '정리된 자료';
       const blocks = [];
       const catMeta = CATEGORY_MAP[card.category];
-      if (catMeta) {
-        blocks.push(`<div><span class="cat-pill">${escapeHtml(catMeta.label)}</span></div>`);
+      const pillHtml = [
+        catMeta ? `<span class="cat-pill">${escapeHtml(catMeta.label)}</span>` : '',
+        `<span class="star-pill" aria-label="중요도 ${normalizeRating(card.rating)}점">${formatStars(card.rating)}</span>`
+      ].filter(Boolean).join('');
+      if (pillHtml) {
+        blocks.push(`<div class="meta-pills">${pillHtml}</div>`);
       }
       if (card.oneLiner) {
         blocks.push(`<div class="sec key"><h3>핵심 요약</h3><p>${escapeHtml(card.oneLiner)}</p></div>`);
@@ -1081,6 +1104,7 @@ ${catGuide}
           id: 'card-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
           title: result.title || '새 자료',
           category: resolvedCategory,
+          rating: normalizeRating(result.rating),
           referenceFormat: true,
           originalText: text,
           memo: typeof result.memo === 'string' ? result.memo : '',
@@ -1111,7 +1135,8 @@ ${catGuide}
         renderAttachments();
 
         const catLabel = CATEGORY_MAP[newCard.category]?.label || '';
-        $('doneBadge').textContent = (usedAI ? '정리 후 구글에 저장 완료' : '구글에 저장 완료') + (catLabel ? ` · ${catLabel}` : '');
+        const starLabel = formatStars(newCard.rating);
+        $('doneBadge').textContent = (usedAI ? '정리 후 구글에 저장 완료' : '구글에 저장 완료') + (catLabel ? ` · ${catLabel}` : '') + ` · ${starLabel}`;
         $('doneTitle').textContent = newCard.title;
         $('doneSub').textContent = newCard.oneLiner || newCard.visualSummary || '';
         $('inputView').hidden = true;

@@ -135,10 +135,21 @@
       display: block; font-family: inherit;
     }
     .item-card:active { transform: scale(0.995); border-color: var(--navy); }
+    .item-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    }
     .item-title {
       margin: 0; font-size: 15px; font-weight: 800; color: var(--navy); line-height: 1.45;
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      flex: 1; min-width: 0;
     }
+    .stars-badge {
+      flex: none; display: inline-flex; align-items: center; gap: 1px;
+      font-size: 12px; line-height: 1.2; padding: 2px 7px; border-radius: 999px;
+      background: #FFFBEB; border: 1px solid #FDE68A; letter-spacing: 0.03em; margin-top: 1px;
+    }
+    .stars-badge .star-on { color: #D97706; }
+    .stars-badge .star-off { color: #CBD5E1; }
     .item-desc {
       margin: 6px 0 0; font-size: 13px; color: var(--muted); line-height: 1.55;
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -165,6 +176,25 @@
       border: 1px solid #CBD5E1; background: #fff; color: var(--navy);
       font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; outline: none;
     }
+    .star-picker { display: inline-flex; align-items: center; gap: 2px; }
+    .star-pick-btn {
+      border: none; background: transparent; padding: 2px 3px; cursor: pointer;
+      font-size: 20px; line-height: 1; color: #CBD5E1; transition: transform 0.08s;
+    }
+    .star-pick-btn.on { color: #D97706; }
+    .star-pick-btn:active { transform: scale(1.18); }
+    .star-pick-btn:disabled { opacity: 0.5; cursor: wait; }
+    .sub-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .sort-controls { display: flex; align-items: center; gap: 6px; flex: none; }
+    .sort-btn {
+      height: 28px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid #CBD5E1; background: #fff; color: var(--navy);
+      font-size: 11px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .sort-btn.active { background: #FEF3C7; border-color: #F59E0B; color: #92400E; }
     .empty-box {
       padding: 44px 18px; text-align: center; background: #fff;
       border: 1px dashed #CBD5E1; border-radius: 16px;
@@ -317,12 +347,18 @@
 
     <div id="categoryFilterBar" class="chips cat-chips" role="group" aria-label="파트 필터"></div>
 
-    <div id="channelFilterBar" class="chips sub-chips" role="group" aria-label="채널 필터">
-      <button type="button" class="chip active" data-channel="ALL">채널 전체</button>
-      <button type="button" class="chip" data-channel="youtube">유튜브</button>
-      <button type="button" class="chip" data-channel="blog">블로그</button>
-      <button type="button" class="chip" data-channel="threads">스레드</button>
-      <button type="button" class="chip" data-channel="instagram">인스타</button>
+    <div class="sub-bar">
+      <div id="channelFilterBar" class="chips sub-chips" role="group" aria-label="채널 필터">
+        <button type="button" class="chip active" data-channel="ALL">채널 전체</button>
+        <button type="button" class="chip" data-channel="youtube">유튜브</button>
+        <button type="button" class="chip" data-channel="blog">블로그</button>
+        <button type="button" class="chip" data-channel="threads">스레드</button>
+        <button type="button" class="chip" data-channel="instagram">인스타</button>
+      </div>
+      <div class="sort-controls">
+        <button id="highRatingBtn" type="button" class="sort-btn" aria-pressed="false">★4+만</button>
+        <button id="sortRatingBtn" type="button" class="sort-btn" aria-pressed="false">★ 중요도순</button>
+      </div>
     </div>
 
     <div id="aiAnswerBox" class="ai-answer" hidden>
@@ -430,6 +466,8 @@
     let searchQuery = '';
     let selectedCategory = 'ALL';
     let selectedChannel = 'ALL';
+    let onlyHighRating = false;
+    let sortByRating = false;
     let aiFoundIds = null;
     let currentCardId = null;
 
@@ -505,6 +543,22 @@
         } catch {}
       }
       return Object.keys(CHANNEL_NAMES).filter(k => found.has(k));
+    }
+
+    function cardRating(c) {
+      const n = Math.round(Number(c?.rating));
+      if (Number.isFinite(n) && n >= 1 && n <= 5) return n;
+      const src = `${c?.title || ''} ${c?.memo || ''}`;
+      const mNum = src.match(/★\s*([1-5])(?![0-9])/);
+      if (mNum) return Number(mNum[1]);
+      const mStars = src.match(/(★+)(☆*)/);
+      if (mStars && mStars[1].length >= 1 && mStars[1].length <= 5) return mStars[1].length;
+      return 3;
+    }
+
+    function renderStarsHtml(rating) {
+      const r = cardRating({ rating });
+      return `<span class="stars-badge" aria-label="중요도 ${r}점"><span class="star-on">${'★'.repeat(r)}</span><span class="star-off">${'☆'.repeat(5 - r)}</span></span>`;
     }
 
     function cardCategory(c) {
@@ -590,13 +644,13 @@
       }
     }
 
-    async function updateCardCategoryInGoogle(cardId, nextCategory) {
+    async function updateCardMetaInGoogle(cardId, patch) {
       if (!gasUrl || !syncToken) throw new Error('연결키를 확인하세요');
       for (let attempt = 0; attempt < 2; attempt++) {
         const getRes = await fetchWithTimeout(syncGetUrl(gasUrl, syncToken), { cache: 'no-store' }, 25000);
         const latest = await parseSyncResponse(getRes);
         const remoteCards = latest.cards.map(restoreOriginalText).map(c =>
-          c.id === cardId ? { ...c, category: nextCategory, updatedAt: Date.now() } : c
+          c.id === cardId ? { ...c, ...patch, updatedAt: Date.now() } : c
         );
         const nextCards = remoteCards.map(preserveOriginalText);
         try {
@@ -716,12 +770,17 @@
       let filtered = cards.filter(c => {
         if (selectedCategory !== 'ALL' && cardCategory(c) !== selectedCategory) return false;
         if (selectedChannel !== 'ALL' && !cardChannels(c).includes(selectedChannel)) return false;
+        if (onlyHighRating && cardRating(c) < 4) return false;
         if (aiFoundIds) return aiFoundIds.includes(c.id);
         if (!qTokens.length) return true;
         const hay = cardSearchText(c);
         return qTokens.every(t => hay.includes(t));
       });
-      if (aiFoundIds) filtered.sort((a, b) => aiFoundIds.indexOf(a.id) - aiFoundIds.indexOf(b.id));
+      if (aiFoundIds) {
+        filtered.sort((a, b) => aiFoundIds.indexOf(a.id) - aiFoundIds.indexOf(b.id));
+      } else if (sortByRating) {
+        filtered.sort((a, b) => (cardRating(b) - cardRating(a)) || ((b.createdAt || 0) - (a.createdAt || 0)));
+      }
 
       const container = $('cardsList');
       if (!filtered.length) {
@@ -737,9 +796,13 @@
         const catMeta = CATEGORY_MAP[cardCategory(c)];
         const catTag = catMeta ? `<span class="tag cat-tag">${escapeHtml(catMeta.label)}</span>` : '';
         const chs = cardChannels(c).map(k => `<span class="tag">${CHANNEL_NAMES[k]}</span>`).join('');
+        const starsHtml = renderStarsHtml(cardRating(c));
         return `
           <button type="button" class="item-card" data-open-id="${escapeHtml(c.id)}">
-            <h2 class="item-title">${escapeHtml(title)}</h2>
+            <div class="item-head">
+              <h2 class="item-title">${escapeHtml(title)}</h2>
+              ${starsHtml}
+            </div>
             ${desc ? `<p class="item-desc">${escapeHtml(desc)}</p>` : ''}
             <div class="item-meta">
               <div class="item-tags">${catTag}${chs}</div>
@@ -757,11 +820,16 @@
       $('sheetTitle').textContent = card.title || '자료 상세';
 
       const curCat = cardCategory(card);
+      const curRating = cardRating(card);
       const catOptions = CATEGORIES.map(cat =>
         `<option value="${cat.id}"${cat.id === curCat ? ' selected' : ''}>${escapeHtml(cat.label)}</option>`
       ).join('');
+      const starBtns = [1, 2, 3, 4, 5].map(n =>
+        `<button type="button" class="star-pick-btn${n <= curRating ? ' on' : ''}" data-set-rating="${n}" aria-label="중요도 ${n}점">${n <= curRating ? '★' : '☆'}</button>`
+      ).join('');
       const blocks = [
-        `<div class="cat-edit-row"><label for="detailCategorySelect">파트 분류</label><select id="detailCategorySelect">${catOptions}</select></div>`
+        `<div class="cat-edit-row"><label for="detailCategorySelect">파트 분류</label><select id="detailCategorySelect">${catOptions}</select></div>`,
+        `<div class="cat-edit-row"><label>중요도</label><div id="detailStarPicker" class="star-picker" role="group" aria-label="중요도 별점">${starBtns}</div></div>`
       ];
       const summary = card.oneLiner || card.summary;
       if (summary) blocks.push(`<div class="sec key"><h3>핵심 요약</h3><p>${escapeHtml(summary)}</p></div>`);
@@ -900,6 +968,20 @@
         renderList();
       });
 
+      $('highRatingBtn').addEventListener('click', () => {
+        onlyHighRating = !onlyHighRating;
+        $('highRatingBtn').classList.toggle('active', onlyHighRating);
+        $('highRatingBtn').setAttribute('aria-pressed', String(onlyHighRating));
+        renderList();
+      });
+
+      $('sortRatingBtn').addEventListener('click', () => {
+        sortByRating = !sortByRating;
+        $('sortRatingBtn').classList.toggle('active', sortByRating);
+        $('sortRatingBtn').setAttribute('aria-pressed', String(sortByRating));
+        renderList();
+      });
+
       $('sheetBody').addEventListener('change', async e => {
         if (e.target.id !== 'detailCategorySelect' || !currentCardId) return;
         const sel = e.target;
@@ -907,7 +989,7 @@
         const cardId = currentCardId;
         sel.disabled = true;
         try {
-          await updateCardCategoryInGoogle(cardId, nextCat);
+          await updateCardMetaInGoogle(cardId, { category: nextCat });
           renderList();
           showToast(`파트 변경 완료 · ${CATEGORY_MAP[nextCat]?.label || nextCat}`);
         } catch {
@@ -916,6 +998,29 @@
           showToast('파트 변경 실패');
         } finally {
           sel.disabled = false;
+        }
+      });
+
+      $('sheetBody').addEventListener('click', async e => {
+        const btn = e.target.closest('[data-set-rating]');
+        if (!btn || !currentCardId) return;
+        const nextRating = Number(btn.dataset.setRating);
+        const cardId = currentCardId;
+        const allBtns = $('sheetBody').querySelectorAll('[data-set-rating]');
+        allBtns.forEach(b => { b.disabled = true; });
+        try {
+          await updateCardMetaInGoogle(cardId, { rating: nextRating });
+          allBtns.forEach(b => {
+            const v = Number(b.dataset.setRating);
+            b.classList.toggle('on', v <= nextRating);
+            b.textContent = v <= nextRating ? '★' : '☆';
+          });
+          renderList();
+          showToast(`중요도 변경 완료 · ${'★'.repeat(nextRating)}${'☆'.repeat(5 - nextRating)}`);
+        } catch {
+          showToast('중요도 변경 실패');
+        } finally {
+          allBtns.forEach(b => { b.disabled = false; });
         }
       });
 
