@@ -435,7 +435,8 @@ function bizSeed(){return[
   ['b6','상가견적서','https://hitoputube-creator.github.io/Commercial-Property-Quote/',false],
   ['b7','매물광고','https://hitoputube-creator.github.io/hitop-property-platform/listings.html',false],
   ['b8','부동산포스','https://www.rfine.kr/manage/',false],
-  ['b9','서식모음','https://hitoprealty.com/forms.html',true]
+  ['b9','서식모음','https://hitoprealty.com/forms.html',true],
+  ['b10','하이탑 계산기','https://hitoprealty.com/calculator.html',true]
 ].map(row)}
 function conSeed(){return[
   ['c1','하이탑부동산TV','https://www.youtube.com/@hitop_ai',true],
@@ -646,7 +647,7 @@ function workIcon(n){
   };
   return'<span class="work-mark" aria-hidden="true"><svg viewBox="0 0 24 24">'+(p[n]||'<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>')+'</svg></span>';
 }
-function desc(l){var m={'하이탑 스케줄러':'부동산·콘텐츠 일정 관리','매물관리':'매물 등록과 현장 운영 관리','업무일지':'상담과 처리 내역 기록','홈페이지':'하이탑 매물 홈페이지','계약문자':'계약 안내 문자 작성','매물광고':'홈페이지 광고 매물 관리','구글캘린더':'일정과 예약 확인','상가견적서':'수익률·상가 견적 계산','중개보수':'법정 중개보수 계산','부동산포스':'외부 매물 광고 관리'};return m[l.name]||'업무 링크 바로가기'}
+function desc(l){var m={'하이탑 스케줄러':'부동산·콘텐츠 일정 관리','매물관리':'매물 등록과 현장 운영 관리','업무일지':'상담과 처리 내역 기록','홈페이지':'하이탑 매물 홈페이지','계약문자':'계약 안내 문자 작성','매물광고':'홈페이지 광고 매물 관리','구글캘린더':'일정과 예약 확인','상가견적서':'수익률·상가 견적 계산','중개보수':'법정 중개보수 계산','부동산포스':'외부 매물 광고 관리','하이탑 계산기':'수익률·취득세·대출 계산'};return m[l.name]||'업무 링크 바로가기'}
 function isMajor(l){return ['매물관리','업무일지','홈페이지','하이탑 스케줄러'].indexOf(l.name)>-1}
 function coreList(){var rank={'매물관리':0,'업무일지':1,'홈페이지':2,'하이탑 스케줄러':3,'계약문자':4};return st.biz.slice().sort(function(a,b){var ra=rank[a.name],rb=rank[b.name];ra=ra==null?99:ra;rb=rb==null?99:rb;return ra-rb})}
 function tile(cls,l,at,major){var maj=major?' major':'';var body=major?'<span class="major-top">'+workIcon(l.name)+'<span class="tbody"><span class="name">'+esc(l.name)+'</span><span class="desc">'+esc(desc(l))+'</span></span></span>':'<span class="tbody"><span class="name">'+esc(l.name)+'</span></span>';return'<button class="'+cls+maj+'" '+at+'>'+body+icon()+'</button>'}
