@@ -136,6 +136,26 @@
     }
     .item-row:hover { background: #F8FAFC; border-color: #CBD5E1; }
     .item-row:active { border-color: var(--navy); background: #EEF2FF; }
+    .item-row.selected { background: #FEF2F2; border-color: #FCA5A5; }
+    .row-chk {
+      flex: none; width: 18px; height: 18px; border-radius: 5px;
+      border: 1.8px solid #CBD5E1; background: #fff; color: #fff;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 900;
+    }
+    .item-row.selected .row-chk { background: var(--danger); border-color: var(--danger); }
+    .bulk-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      background: #FFF1F2; border: 1px solid #FECDD3; border-radius: 12px; padding: 9px 12px;
+    }
+    .bulk-bar-left { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 800; color: var(--danger); }
+    .bulk-bar-right { display: flex; align-items: center; gap: 6px; }
+    .bulk-btn {
+      height: 30px; padding: 0 11px; border-radius: 8px; border: 1px solid #CBD5E1;
+      background: #fff; color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .bulk-btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .bulk-btn.danger:disabled { opacity: 0.45; cursor: not-allowed; }
     .item-row-cat {
       flex: none; font-size: 11px; font-weight: 700; color: var(--navy);
       background: #EEF2FF; border: 1px solid #D9E2FA; border-radius: 6px;
@@ -386,6 +406,18 @@
       <div class="sort-controls">
         <button id="highRatingBtn" type="button" class="sort-btn" aria-pressed="false">★4+만</button>
         <button id="sortRatingBtn" type="button" class="sort-btn" aria-pressed="false">★ 중요도순</button>
+        <button id="selectModeBtn" type="button" class="sort-btn" aria-pressed="false">선택 삭제</button>
+      </div>
+    </div>
+
+    <div id="bulkBar" class="bulk-bar" hidden>
+      <div class="bulk-bar-left">
+        <button id="selectAllVisibleBtn" type="button" class="bulk-btn">현재 목록 전체선택</button>
+        <span id="selectedCountLabel">0개 선택됨</span>
+      </div>
+      <div class="bulk-bar-right">
+        <button id="cancelSelectBtn" type="button" class="bulk-btn">취소</button>
+        <button id="bulkDeleteBtn" type="button" class="bulk-btn danger" disabled>선택 삭제</button>
       </div>
     </div>
 
@@ -498,6 +530,9 @@
     let sortByRating = false;
     let aiFoundIds = null;
     let currentCardId = null;
+    let selectMode = false;
+    let selectedIds = new Set();
+    let lastVisibleIds = [];
 
     const $ = id => document.getElementById(id);
 
@@ -707,12 +742,12 @@
       }
     }
 
-    async function deleteCardFromGoogle(cardId) {
+    async function deleteCardsFromGoogle(idSet) {
       if (!gasUrl || !syncToken) throw new Error('연결키를 확인하세요');
       for (let attempt = 0; attempt < 2; attempt++) {
         const getRes = await fetchWithTimeout(syncGetUrl(gasUrl, syncToken), { cache: 'no-store' }, 25000);
         const latest = await parseSyncResponse(getRes);
-        const remoteCards = latest.cards.map(restoreOriginalText).filter(c => c.id !== cardId);
+        const remoteCards = latest.cards.map(restoreOriginalText).filter(c => !idSet.has(c.id));
         const nextCards = remoteCards.map(preserveOriginalText);
         try {
           const postRes = await fetchWithTimeout(gasUrl, {
@@ -738,6 +773,10 @@
           throw err;
         }
       }
+    }
+
+    async function deleteCardFromGoogle(cardId) {
+      return deleteCardsFromGoogle(new Set([cardId]));
     }
 
     function formatRichText(text) {
@@ -812,6 +851,8 @@
 
       const container = $('cardsList');
       container.classList.add('compact');
+      lastVisibleIds = filtered.map(c => c.id);
+      updateBulkBar();
 
       if (!filtered.length) {
         container.innerHTML = cards.length
@@ -826,8 +867,10 @@
         const shortCat = selectedCategory === 'ALL' && catMeta ? catMeta.label.split(' ')[0] : '';
         const rating = cardRating(c);
         const dateShort = formatDate(c.createdAt).split(' ')[0];
+        const isSel = selectMode && selectedIds.has(c.id);
         return `
-          <button type="button" class="item-row" data-open-id="${escapeHtml(c.id)}">
+          <button type="button" class="item-row${isSel ? ' selected' : ''}" data-open-id="${escapeHtml(c.id)}">
+            ${selectMode ? `<span class="row-chk">${isSel ? '✓' : ''}</span>` : ''}
             ${shortCat ? `<span class="item-row-cat" title="${escapeHtml(catMeta.label)}">${escapeHtml(shortCat)}</span>` : ''}
             <span class="item-row-title">${escapeHtml(title)}</span>
             <span class="item-row-star">★${rating}</span>
@@ -835,6 +878,19 @@
           </button>
         `;
       }).join('');
+    }
+
+    function updateBulkBar() {
+      const bar = $('bulkBar');
+      bar.hidden = !selectMode;
+      $('selectModeBtn').classList.toggle('active', selectMode);
+      $('selectModeBtn').setAttribute('aria-pressed', String(selectMode));
+      const cnt = selectedIds.size;
+      $('selectedCountLabel').textContent = `${cnt}개 선택됨`;
+      $('bulkDeleteBtn').disabled = cnt === 0;
+      $('bulkDeleteBtn').textContent = cnt ? `선택 삭제 (${cnt})` : '선택 삭제';
+      const allVisSel = lastVisibleIds.length > 0 && lastVisibleIds.every(id => selectedIds.has(id));
+      $('selectAllVisibleBtn').textContent = allVisSel ? '전체 해제' : '현재 목록 전체선택';
     }
 
     function openDetail(cardId) {
@@ -1006,6 +1062,44 @@
         renderList();
       });
 
+      $('selectModeBtn').addEventListener('click', () => {
+        selectMode = !selectMode;
+        if (!selectMode) selectedIds.clear();
+        renderList();
+      });
+
+      $('cancelSelectBtn').addEventListener('click', () => {
+        selectMode = false;
+        selectedIds.clear();
+        renderList();
+      });
+
+      $('selectAllVisibleBtn').addEventListener('click', () => {
+        const allVisSel = lastVisibleIds.length > 0 && lastVisibleIds.every(id => selectedIds.has(id));
+        if (allVisSel) lastVisibleIds.forEach(id => selectedIds.delete(id));
+        else lastVisibleIds.forEach(id => selectedIds.add(id));
+        renderList();
+      });
+
+      $('bulkDeleteBtn').addEventListener('click', async () => {
+        const cnt = selectedIds.size;
+        if (!cnt) return;
+        if (!confirm(`선택한 ${cnt}개의 자료를 삭제할까요?`)) return;
+        const btn = $('bulkDeleteBtn');
+        btn.disabled = true;
+        btn.textContent = '삭제 중...';
+        try {
+          await deleteCardsFromGoogle(new Set(selectedIds));
+          selectedIds.clear();
+          selectMode = false;
+          renderList();
+          showToast(`${cnt}건 삭제 완료`);
+        } catch (err) {
+          showToast(err.message || '삭제 실패');
+          updateBulkBar();
+        }
+      });
+
       $('sheetBody').addEventListener('change', async e => {
         if (e.target.id !== 'detailCategorySelect' || !currentCardId) return;
         const sel = e.target;
@@ -1050,7 +1144,15 @@
 
       $('cardsList').addEventListener('click', e => {
         const cardBtn = e.target.closest('[data-open-id]');
-        if (cardBtn) openDetail(cardBtn.dataset.openId);
+        if (!cardBtn) return;
+        const id = cardBtn.dataset.openId;
+        if (selectMode) {
+          if (selectedIds.has(id)) selectedIds.delete(id);
+          else selectedIds.add(id);
+          renderList();
+          return;
+        }
+        openDetail(id);
       });
 
       $('closeDetailBtn').addEventListener('click', closeDetail);
