@@ -110,10 +110,41 @@ a{color:inherit;text-decoration:none}
 .btn-sm:disabled{opacity:.55;cursor:wait}
 
 .dr-result{
-  margin-top:6px;padding:11px 12px;border-radius:10px;
-  background:#EEF2FA;border:1px solid #C7D2FE;font-size:12.5px;line-height:1.65;color:var(--ink);
-  white-space:pre-wrap;
+  margin-top:6px;padding:12px 13px;border-radius:11px;
+  background:#F8FAFC;border:1px solid #C7D2FE;font-size:12.5px;line-height:1.68;color:var(--ink);
 }
+.md-h2{
+  margin:12px 0 7px;padding:6px 10px;border-radius:7px;
+  background:#EEF2FA;border-left:3.5px solid var(--gold);
+  font-size:13px;font-weight:800;color:var(--navy);line-height:1.4;
+}
+.md-h2:first-child{margin-top:0}
+.md-h3{
+  margin:11px 0 5px;font-size:12.8px;font-weight:800;color:#1D4ED8;
+  display:flex;align-items:center;gap:5px;
+}
+.md-h3::before{content:"▪";color:var(--gold);font-size:11px}
+.dr-result p{margin:5px 0}
+.dr-result ul,.dr-result ol{margin:5px 0 8px;padding-left:18px}
+.dr-result li{margin:4px 0}
+.dr-result li::marker{color:var(--navy);font-weight:800}
+.md-hl{
+  color:var(--navy);font-weight:800;
+  background:linear-gradient(transparent 58%,#FEF08A 58%);
+  padding:0 2px;border-radius:3px;
+}
+.md-em{color:var(--mist);font-style:italic;font-size:12px}
+.md-code{
+  display:inline-block;padding:1px 6px;border-radius:5px;
+  background:#EEF2FF;color:#3730A3;border:1px solid #C7D2FE;
+  font-size:11.5px;font-weight:700;font-family:monospace;word-break:break-all;
+}
+.md-quote{
+  margin:8px 0;padding:8px 10px;border-radius:8px;
+  background:#FFFBEB;border-left:3px solid #D97706;color:#78350F;font-weight:600;
+}
+.md-hr{border:none;border-top:1px dashed #CBD5E1;margin:10px 0}
+.dr-result a{color:#1D4ED8;font-weight:700;text-decoration:underline;text-underline-offset:2px;word-break:break-all}
 .empty{padding:48px 16px;text-align:center;background:#fff;border:1px dashed var(--line-strong);border-radius:var(--r-l);color:var(--mist);font-size:13.5px}
 
 @media(max-width:980px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -179,6 +210,48 @@ a{color:inherit;text-decoration:none}
     if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
     return String(n || 0);
   }
+  function formatInline(s){
+    return esc(s)
+      .replace(/`([^`\n]+)`/g, '<code class="md-code">$1</code>')
+      .replace(/\*\*([^*\n]+)\*\*/g, '<strong class="md-hl">$1</strong>')
+      .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<span class="md-em">$2</span>')
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+      .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/gi, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
+  }
+  function formatMd(text){
+    const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+    let html = '', inUl = false, inOl = false;
+    const close = () => { if (inUl) { html += '</ul>'; inUl = false; } if (inOl) { html += '</ol>'; inOl = false; } };
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line) { close(); continue; }
+      if (/^[-*_]{3,}$/.test(line)) { close(); html += '<hr class="md-hr">'; continue; }
+      const h2 = line.match(/^#{1,2}\s+(.+)$/);
+      if (h2) { close(); html += `<h4 class="md-h2">${formatInline(h2[1])}</h4>`; continue; }
+      const h3 = line.match(/^#{3,4}\s+(.+)$/);
+      if (h3) { close(); html += `<h5 class="md-h3">${formatInline(h3[1])}</h5>`; continue; }
+      const bq = line.match(/^>\s*(.+)$/);
+      if (bq) { close(); html += `<div class="md-quote">${formatInline(bq[1])}</div>`; continue; }
+      const ul = line.match(/^[-*•]\s+(.+)$/);
+      if (ul) {
+        if (inOl) { html += '</ol>'; inOl = false; }
+        if (!inUl) { html += '<ul>'; inUl = true; }
+        html += `<li>${formatInline(ul[1])}</li>`;
+        continue;
+      }
+      const ol = line.match(/^\d+[.)]\s+(.+)$/);
+      if (ol) {
+        if (inUl) { html += '</ul>'; inUl = false; }
+        if (!inOl) { html += '<ol>'; inOl = true; }
+        html += `<li>${formatInline(ol[1])}</li>`;
+        continue;
+      }
+      close();
+      html += `<p>${formatInline(line)}</p>`;
+    }
+    close();
+    return html;
+  }
 
   function render(){
     const q = query.trim().toLowerCase();
@@ -212,14 +285,14 @@ a{color:inherit;text-decoration:none}
                   </div>
                   <div class="repo-name">${esc(it.name)}</div>
                   <h3>${esc(it.koTitle)}</h3>
-                  <p class="summary">${esc(it.summary)}</p>
+                  <p class="summary">${formatInline(it.summary)}</p>
                   <div class="feat-box">
                     <div class="feat-title">핵심 기능</div>
-                    <ul class="feat-list">${(it.features || []).map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+                    <ul class="feat-list">${(it.features || []).map(f => `<li>${formatInline(f)}</li>`).join('')}</ul>
                   </div>
                   <div class="howto-box">
                     <b>하이탑 실무 활용법</b>
-                    ${esc(it.howToUse)}
+                    ${formatInline(it.howToUse)}
                   </div>
                   <div class="dr-result" id="dr_${esc(it.id)}" hidden></div>
                   <div class="card-foot">
@@ -266,7 +339,7 @@ a{color:inherit;text-decoration:none}
       if (!res.ok) throw new Error('API 오류 (' + res.status + ')');
       const data = await res.json();
       const txt = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('\n').trim();
-      box.textContent = txt || '결과를 불러오지 못했습니다.';
+      box.innerHTML = txt ? formatMd(txt) : '<p>결과를 불러오지 못했습니다.</p>';
       box.hidden = false;
       btn.textContent = '다시 분석';
     } catch (e) {
