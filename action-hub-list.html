@@ -1032,8 +1032,16 @@
       const ideas = valuesOf(card.ideas);
       if (ideas.length) blocks.push(`<div class="sec ideas"><h3>활용 방법</h3><ul>${ideas.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul></div>`);
       if (card.draft && card.draft !== summary) blocks.push(`<div class="sec"><h3>상세 정리</h3>${formatRichText(card.draft)}</div>`);
+      if (card.prevDraft && card.prevDraft !== card.draft) {
+        blocks.push(`<div class="sec"><details class="raw-details"><summary>이전 정리 보기 (딥리서치 전 원본)</summary><div style="margin-top:8px">${formatRichText(card.prevDraft)}</div></details></div>`);
+      }
       const memos = valuesOf(card.memo);
       if (memos.length) blocks.push(`<div class="sec"><h3>메모</h3><p>${escapeHtml(memos.join('\n'))}</p></div>`);
+      const allLinkText = [card.sourceUrl, card.notionUrl, card.originalText, card.prevDraft, ...memos].filter(Boolean).join('\n');
+      const extractedUrls = Array.from(new Set((allLinkText.match(/https?:\/\/[^\s<)"'\]>]+/gi) || []).map(u => u.replace(/[.,;!?]+$/, ''))));
+      if (extractedUrls.length) {
+        blocks.push(`<div class="sec"><h3>연결된 링크 (${extractedUrls.length})</h3><ul style="margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.7">${extractedUrls.map(u => `<li><a href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer" style="color:#1D4ED8;word-break:break-all">${escapeHtml(u)}</a></li>`).join('')}</ul></div>`);
+      }
       if (card.originalText) {
         blocks.push(`<div class="sec"><details class="raw-details"><summary>원문 보기</summary><pre>${escapeHtml(card.originalText)}</pre></details></div>`);
       }
@@ -1070,10 +1078,15 @@
         card.oneLiner ? `한줄 메모: ${card.oneLiner}` : '',
         card.summary ? `요약: ${card.summary}` : '',
         card.visualSummary ? `캡처 내용: ${card.visualSummary}` : '',
+        card.draft ? `기존 정리 내용: ${card.draft.slice(0, 1500)}` : '',
         valuesOf(card.memo).length ? `메모: ${valuesOf(card.memo).join('\n')}` : '',
         card.originalText ? `원문: ${card.originalText.slice(0, 1500)}` : '',
         card.sourceUrl ? `출처 링크: ${card.sourceUrl}` : ''
       ].filter(Boolean).join('\n');
+
+      // Preserve all existing links from previous draft / originalText / sourceUrl
+      const prevLinkPool = [card.sourceUrl, card.notionUrl, card.draft, card.originalText, ...valuesOf(card.memo)].filter(Boolean).join('\n');
+      const existingUrls = Array.from(new Set((prevLinkPool.match(/https?:\/\/[^\s<)"'\]>]+/gi) || []).map(u => u.replace(/[.,;!?]+$/, ''))));
 
       const prompt = [
         '당신은 부동산 콘텐츠(유튜브·쇼츠·블로그·인스타) 및 AI·영상편집 실무 전문 리서처입니다.',
@@ -1147,11 +1160,21 @@
         if (links.length) {
           reportText += '\n\n## 참고 출처\n' + links.join('\n');
         }
+        if (existingUrls.length) {
+          const missingUrls = existingUrls.filter(u => !reportText.includes(u));
+          if (missingUrls.length) {
+            reportText += '\n\n## 기존 자료 링크\n' + missingUrls.map(u => `- ${u}`).join('\n');
+          }
+        }
 
-        await updateCardMetaInGoogle(cardId, {
+        const patch = {
           draft: reportText,
           deepResearchedAt: Date.now()
-        });
+        };
+        if (card.draft && !card.prevDraft) {
+          patch.prevDraft = card.draft;
+        }
+        await updateCardMetaInGoogle(cardId, patch);
         renderList();
         if (currentCardId === cardId) openDetail(cardId);
         showToast('딥리서치 완료 및 Google 저장 완료!');
