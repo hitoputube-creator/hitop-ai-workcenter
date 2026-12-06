@@ -170,6 +170,27 @@
       background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 999px;
       padding: 1px 6px; white-space: nowrap;
     }
+    .item-row-dr {
+      flex: none; font-size: 10.5px; font-weight: 800; color: #4338CA;
+      background: #EEF2FF; border: 1px solid #C7D2FE; border-radius: 999px;
+      padding: 1px 6px; white-space: nowrap;
+    }
+    .dr-action-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 12px;
+      background: linear-gradient(135deg, #EEF2FF, #F5F3FF);
+      border: 1px solid #C7D2FE;
+    }
+    .dr-action-info { min-width: 0; flex: 1; }
+    .dr-action-info b { display: block; font-size: 13px; color: var(--navy); }
+    .dr-action-info span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .dr-btn {
+      flex: none; height: 36px; padding: 0 13px; border-radius: 10px; border: none;
+      background: linear-gradient(135deg, #0A1F5C, #3730A3); color: #fff;
+      font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(10, 31, 92, 0.18);
+    }
+    .dr-btn:disabled { opacity: 0.6; cursor: wait; }
     .item-row-date {
       flex: none; font-size: 11px; color: #94A3B8; white-space: nowrap;
       font-variant-numeric: tabular-nums;
@@ -873,6 +894,7 @@
             ${selectMode ? `<span class="row-chk">${isSel ? '✓' : ''}</span>` : ''}
             ${shortCat ? `<span class="item-row-cat" title="${escapeHtml(catMeta.label)}">${escapeHtml(shortCat)}</span>` : ''}
             <span class="item-row-title">${escapeHtml(title)}</span>
+            ${c.deepResearchedAt ? '<span class="item-row-dr">리서치</span>' : ''}
             <span class="item-row-star">★${rating}</span>
             <span class="item-row-date">${escapeHtml(dateShort)}</span>
           </button>
@@ -907,7 +929,17 @@
       const starBtns = [1, 2, 3, 4, 5].map(n =>
         `<button type="button" class="star-pick-btn${n <= curRating ? ' on' : ''}" data-set-rating="${n}" aria-label="중요도 ${n}점">${n <= curRating ? '★' : '☆'}</button>`
       ).join('');
+      const drStatus = card.deepResearchedAt
+        ? `마지막 딥리서치: ${formatDate(card.deepResearchedAt)}`
+        : '웹 검색으로 실행 도구·단계별 방법·실무 적용안까지 자동 조사해 저장합니다';
       const blocks = [
+        `<div class="dr-action-box">
+          <div class="dr-action-info">
+            <b>AI 딥리서치 (Google 검색 연동)</b>
+            <span>${escapeHtml(drStatus)}</span>
+          </div>
+          <button type="button" id="deepResearchBtn" class="dr-btn">${card.deepResearchedAt ? '다시 딥리서치' : '딥리서치 후 저장'}</button>
+        </div>`,
         `<div class="cat-edit-row"><label for="detailCategorySelect">파트 분류</label><select id="detailCategorySelect">${catOptions}</select></div>`,
         `<div class="cat-edit-row"><label>중요도</label><div id="detailStarPicker" class="star-picker" role="group" aria-label="중요도 별점">${starBtns}</div></div>`
       ];
@@ -940,6 +972,98 @@
     function closeDetail() {
       $('detailModal').classList.remove('open');
       currentCardId = null;
+    }
+
+    async function runDeepResearch(cardId) {
+      if (!geminiKey.trim()) { showToast('설정(⚙️)에서 Gemini API 키를 입력하세요'); return; }
+      const card = cards.find(c => c.id === cardId);
+      if (!card) return;
+      const btn = $('deepResearchBtn');
+      if (btn) { btn.disabled = true; btn.textContent = '딥리서치 중...'; }
+      showToast('웹 검색 기반 딥리서치를 진행 중입니다 (10~20초)...');
+
+      const rawContext = [
+        `제목: ${card.title || ''}`,
+        card.oneLiner ? `한줄 메모: ${card.oneLiner}` : '',
+        card.summary ? `요약: ${card.summary}` : '',
+        card.visualSummary ? `캡처 내용: ${card.visualSummary}` : '',
+        valuesOf(card.memo).length ? `메모: ${valuesOf(card.memo).join('\n')}` : '',
+        card.originalText ? `원문: ${card.originalText.slice(0, 1500)}` : '',
+        card.sourceUrl ? `출처 링크: ${card.sourceUrl}` : ''
+      ].filter(Boolean).join('\n');
+
+      const prompt = [
+        '당신은 부동산 콘텐츠(유튜브·쇼츠·블로그·인스타) 및 AI·영상편집 실무 전문 리서처입니다.',
+        '아래 사용자가 짧게 메모해 둔 자료를 바탕으로 Google 웹 검색을 활용해 실제로 바로 써먹을 수 있는 실전 딥리서치 보고서를 한국어로 작성해 주세요.',
+        '',
+        '[사용자 메모]',
+        rawContext,
+        '',
+        '[작성 형식 - 반드시 아래 5개 섹션으로 구체적이고 실무적으로 작성]',
+        '## 1. 정확한 개념·기법명 및 원리',
+        '- 이 메모가 가리키는 정확한 업계 용어/기법명과 작동 원리를 쉽게 설명',
+        '## 2. 추천 실행 도구 TOP 3~5',
+        '- 실제 사용 가능한 앱/웹/소프트웨어 이름, 무료·유료 여부, PC/모바일 지원, 핵심 특징 비교',
+        '## 3. 바로 따라하는 단계별 실행 방법',
+        '- 가장 추천하는 1~2개 도구 기준으로 1단계~5단계 메뉴명·버튼까지 구체적으로 안내',
+        '## 4. 하이탑부동산·콘텐츠(쇼츠/유튜브/블로그) 실무 적용 아이디어',
+        '- 매물 소개, 상가/토지 분석, 대표 출연 쇼츠 등에 바로 적용할 수 있는 구체적 아이디어 3가지',
+        '## 5. 주의사항 및 시간 단축 팁',
+        '- 실수하기 쉬운 포인트, 비용·저작권·작업 속도 팁',
+        '',
+        '불필요한 인사말 없이 바로 ## 1. 부터 작성하세요.'
+      ].join('\n');
+
+      try {
+        const res = await fetchWithTimeout(
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey.trim() },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              tools: [{ google_search: {} }],
+              generationConfig: { temperature: 0.3 }
+            })
+          },
+          55000
+        );
+        if (!res.ok) throw new Error('Gemini API 호출 실패 (' + res.status + ')');
+        const data = await res.json();
+        const cand = data?.candidates?.[0];
+        let reportText = (cand?.content?.parts || []).map(p => p.text || '').join('\n').trim();
+        if (!reportText) throw new Error('딥리서치 결과가 비어 있습니다');
+
+        // Append verified Google Search grounding links if present
+        const chunks = cand?.groundingMetadata?.groundingChunks || [];
+        const links = [];
+        const seen = new Set();
+        for (const ch of chunks) {
+          const u = ch?.web?.uri;
+          const t = ch?.web?.title || u;
+          if (u && /^https?:\/\//i.test(u) && !seen.has(u) && links.length < 6) {
+            seen.add(u);
+            links.push(`- ${t}: ${u}`);
+          }
+        }
+        if (links.length) {
+          reportText += '\n\n## 참고 출처\n' + links.join('\n');
+        }
+
+        await updateCardMetaInGoogle(cardId, {
+          draft: reportText,
+          deepResearchedAt: Date.now()
+        });
+        renderList();
+        if (currentCardId === cardId) openDetail(cardId);
+        showToast('딥리서치 완료 및 Google 저장 완료!');
+      } catch (err) {
+        showToast(err.message || '딥리서치 실패');
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = card.deepResearchedAt ? '다시 딥리서치' : '딥리서치 후 저장';
+        }
+      }
     }
 
     async function runAiFind() {
@@ -1120,6 +1244,10 @@
       });
 
       $('sheetBody').addEventListener('click', async e => {
+        if (e.target.closest('#deepResearchBtn') && currentCardId) {
+          runDeepResearch(currentCardId);
+          return;
+        }
         const btn = e.target.closest('[data-set-rating]');
         if (!btn || !currentCardId) return;
         const nextRating = Number(btn.dataset.setRating);
