@@ -140,6 +140,12 @@ dialog .err{color:var(--redink);font-size:13px;margin:10px 0 0;min-height:1em}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:light-dark(#191f28,#eef1f5);color:light-dark(#fff,#191f28);padding:11px 18px;border-radius:14px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:.2s;max-width:calc(100vw - 32px);text-align:center;z-index:20}
 .toast.on{opacity:1;transform:translateX(-50%)}
 
+.viewbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.viewbar .views{margin:0}
+.reports-link{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 18px;border:0;border-radius:6px;background:var(--card);color:var(--soft);font:700 15px "Noto Sans KR",sans-serif;text-decoration:none;white-space:nowrap}
+.reports-link:hover{background:var(--bluebg);color:var(--blueink)}
+.reports-link:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
 /* 화면 전환 탭: 진행 현황 / 콘텐츠 달력 */
 .views{display:flex;gap:6px;background:var(--faint);padding:4px;border-radius:14px;width:max-content;max-width:100%;margin:0 0 14px}
 .view{border:0;background:transparent;color:var(--soft);font:700 15px "Noto Sans KR",sans-serif;padding:9px 18px;border-radius:10px;cursor:pointer;min-height:40px;white-space:nowrap}
@@ -377,11 +383,13 @@ dialog .hint.warn{color:var(--amberink);font-weight:500}
     <a class="back" href="./index.html" aria-label="업무센터로 돌아가기"><span aria-hidden="true">←</span> 업무센터 <b>· AI 드림팀</b></a>
     <div class="stamp" id="stamp"><span id="stampTxt">불러오는 중…</span><button class="rf" id="rf" type="button">새로고침</button></div>
   </div>
-  <div class="views" role="tablist" aria-label="화면 선택">
-    <button class="view" role="tab" id="vt-status" data-v="status" aria-selected="true" aria-controls="viewStatus">진행 현황</button>
-    <button class="view" role="tab" id="vt-cal" data-v="cal" aria-selected="false" aria-controls="viewCal">콘텐츠 달력</button>
+  <div class="viewbar">
+    <div class="views" role="tablist" aria-label="화면 선택">
+      <button class="view" role="tab" id="vt-status" data-v="status" aria-selected="true" aria-controls="viewStatus">진행 현황</button>
+      <button class="view" role="tab" id="vt-cal" data-v="cal" aria-selected="false" aria-controls="viewCal">콘텐츠 달력</button>
+    </div>
+    <a class="reports-link" href="ai-reports.html">자료·보고 게시판</a>
   </div>
-  <p style="margin:0 0 16px"><a class="btn ghost" href="ai-reports.html" style="display:inline-flex;text-decoration:none;align-items:center;gap:8px">📋 자료·보고 게시판 <span style="font-size:12px;font-weight:500">날짜별 · Google Drive</span> →</a></p>
   <div class="card todo v-status" id="todo" aria-live="polite">
     <div class="th"><h2>오늘 소장님 할 일</h2><span class="cnt zero" id="todoCnt">-</span></div>
     <ol id="todoList"><li class="step"><div class="sh"><span class="no">·</span><span class="tt">불러오는 중이에요</span></div></li></ol>
