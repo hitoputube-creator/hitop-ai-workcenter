@@ -99,12 +99,20 @@
       scrollbar-width: none; -ms-overflow-style: none;
     }
     .chips::-webkit-scrollbar { display: none; }
+    .chips.cat-chips { flex-wrap: wrap; overflow-x: visible; gap: 6px; }
     .chip {
-      flex: none; height: 32px; padding: 0 13px; border-radius: 999px;
+      flex: none; height: 32px; padding: 0 12px; border-radius: 999px;
       border: 1px solid var(--border); background: #fff; color: var(--muted);
       font-size: 12px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .chip .chip-cnt {
+      font-size: 11px; font-weight: 800; opacity: 0.72;
     }
     .chip.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .chip.active .chip-cnt { opacity: 0.92; color: var(--gold); }
+    .chips.sub-chips .chip { height: 28px; padding: 0 10px; font-size: 11px; background: #F8FAFC; }
+    .chips.sub-chips .chip.active { background: var(--navy-light); border-color: var(--navy-light); color: #fff; }
 
     .ai-answer {
       background: #EFF4FF; border: 1px solid #D2DEF6; border-radius: 13px;
@@ -143,6 +151,19 @@
     .tag {
       background: #F1F5F9; color: #475569; padding: 2px 7px; border-radius: 6px;
       font-size: 11px; font-weight: 700;
+    }
+    .tag.cat-tag {
+      background: #EEF2FF; color: var(--navy); border: 1px solid #D9E2FA;
+    }
+    .cat-edit-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 12px; border-radius: 11px; background: #F8FAFC; border: 1px solid var(--border);
+    }
+    .cat-edit-row label { font-size: 12px; font-weight: 800; color: var(--navy); white-space: nowrap; }
+    .cat-edit-row select {
+      flex: 1; max-width: 240px; height: 34px; padding: 0 10px; border-radius: 9px;
+      border: 1px solid #CBD5E1; background: #fff; color: var(--navy);
+      font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; outline: none;
     }
     .empty-box {
       padding: 44px 18px; text-align: center; background: #fff;
@@ -294,8 +315,10 @@
       <button id="aiFindBtn" type="button" class="ai-btn">AI 검색</button>
     </div>
 
-    <div id="channelFilterBar" class="chips" role="group" aria-label="채널 필터">
-      <button type="button" class="chip active" data-channel="ALL">전체</button>
+    <div id="categoryFilterBar" class="chips cat-chips" role="group" aria-label="파트 필터"></div>
+
+    <div id="channelFilterBar" class="chips sub-chips" role="group" aria-label="채널 필터">
+      <button type="button" class="chip active" data-channel="ALL">채널 전체</button>
       <button type="button" class="chip" data-channel="youtube">유튜브</button>
       <button type="button" class="chip" data-channel="blog">블로그</button>
       <button type="button" class="chip" data-channel="threads">스레드</button>
@@ -368,6 +391,19 @@
     const KEY_PROPOSALS = 'hitop_proposals_v2';
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycby86L-8Eb27X_ahB6gV9Rlh5-gvM9oT04vgPp5HVSvJ-D9N7CFeCy8TAUo16o7E5l2B/exec';
 
+    const CATEGORIES = [
+      { id: 'shorts',     label: '📱 숏폼·쇼츠' },
+      { id: 'video',      label: '🎬 영상·편집' },
+      { id: 'image',      label: '🖼️ 이미지·디자인' },
+      { id: 'audio',      label: '🎙️ 음성·BGM' },
+      { id: 'ai',         label: '🤖 AI·자동화' },
+      { id: 'marketing',  label: '📣 마케팅·SNS' },
+      { id: 'realestate', label: '🏢 부동산·법령' },
+      { id: 'prompt',     label: '📝 프롬프트·문서' },
+      { id: 'ops',        label: '📌 운영·메모' }
+    ];
+    const CATEGORY_MAP = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+
     const CHANNEL_NAMES = { youtube: '유튜브', blog: '블로그', threads: '스레드', instagram: '인스타' };
     const CHANNEL_DOMAINS = {
       youtube: ['youtube.com', 'youtu.be', 'youtube-nocookie.com'],
@@ -392,6 +428,7 @@
     let revision = savedMeta.url === gasUrl && validRevision(savedMeta.revision) ? savedMeta.revision : null;
 
     let searchQuery = '';
+    let selectedCategory = 'ALL';
     let selectedChannel = 'ALL';
     let aiFoundIds = null;
     let currentCardId = null;
@@ -470,9 +507,25 @@
       return Object.keys(CHANNEL_NAMES).filter(k => found.has(k));
     }
 
+    function cardCategory(c) {
+      if (c && typeof c.category === 'string' && CATEGORY_MAP[c.category]) return c.category;
+      const hay = [c?.title, c?.oneLiner, ...valuesOf(c?.tags)].filter(Boolean).join(' ').toLowerCase();
+      if (/하이탑.*(운영|역할|루틴|군단)|구글\s*아이디|개인\s*메모/.test(hay)) return 'ops';
+      if (/부동산|파주|운정|경매|농촌체류형|토지|상가|오피스텔|법령|중개|도면|프롭테크/.test(hay)) return 'realestate';
+      if (/음성|tts|목소리|더빙|나레이션|bgm|음악|노래|작곡|elevenlabs|voice|받아쓰기|오디오|효과음/.test(hay)) return 'audio';
+      if (/쇼츠|숏폼|shorts|릴스|reels/.test(hay)) return 'shorts';
+      if (/모션그래픽|모션|remotion|ffmpeg|다빈치|capcut|영상\s*편집|영상\s*제작|화면\s*녹화|비디오|video/.test(hay)) return 'video';
+      if (/디자인|이미지|사진\s*보정|일러스트|ui\/ux|stitch|썸네일|3d|blender|svg|css/.test(hay)) return 'image';
+      if (/네이버|블로그|스레드|threads|인스타|마케팅|수익화|쿠팡|제휴|애드포스트|리틀리|홈판/.test(hay)) return 'marketing';
+      if (/프롬프트|prompt|기획|대본|hwpx|한글|pdf|ocr|문서/.test(hay)) return 'prompt';
+      if (/클로드|claude|mcp|에이전트|agent|스킬|skill|피클|오르카|헤르메스|gemini|github|자동화|ai/.test(hay)) return 'ai';
+      return 'prompt';
+    }
+
     function cardSearchText(c) {
+      const catLabel = CATEGORY_MAP[cardCategory(c)]?.label || '';
       return [
-        c.title, c.oneLiner, c.summary, c.draft, c.visualSummary,
+        c.title, catLabel, c.oneLiner, c.summary, c.draft, c.visualSummary,
         c.originalText, c.description, c.sourceUrl,
         ...valuesOf(c.ideas), ...valuesOf(c.tags), ...valuesOf(c.memo)
       ].filter(Boolean).join(' ').normalize('NFKC').toLowerCase().replace(/\s+/g, '');
@@ -534,6 +587,41 @@
       } catch {
         setSyncState('error');
         if (notify) showToast('불러오기 실패');
+      }
+    }
+
+    async function updateCardCategoryInGoogle(cardId, nextCategory) {
+      if (!gasUrl || !syncToken) throw new Error('연결키를 확인하세요');
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const getRes = await fetchWithTimeout(syncGetUrl(gasUrl, syncToken), { cache: 'no-store' }, 25000);
+        const latest = await parseSyncResponse(getRes);
+        const remoteCards = latest.cards.map(restoreOriginalText).map(c =>
+          c.id === cardId ? { ...c, category: nextCategory, updatedAt: Date.now() } : c
+        );
+        const nextCards = remoteCards.map(preserveOriginalText);
+        try {
+          const postRes = await fetchWithTimeout(gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'syncAll',
+              token: syncToken,
+              baseRevision: latest.revision,
+              cards: nextCards,
+              proposals: Array.isArray(latest.proposals) ? latest.proposals : [],
+              settings: latest.settings || profile
+            })
+          }, 25000);
+          const pushed = await parseSyncResponse(postRes);
+          cards = remoteCards;
+          revision = pushed.revision;
+          saveLocal();
+          setSyncState('connected');
+          return;
+        } catch (err) {
+          if (err.message === 'conflict' && attempt === 0) continue;
+          throw err;
+        }
       }
     }
 
@@ -607,10 +695,26 @@
       return html;
     }
 
+    function renderCategoryChips() {
+      const counts = {};
+      for (const c of cards) {
+        const k = cardCategory(c);
+        counts[k] = (counts[k] || 0) + 1;
+      }
+      const bar = $('categoryFilterBar');
+      const allBtn = `<button type="button" class="chip${selectedCategory === 'ALL' ? ' active' : ''}" data-category="ALL">전체 <span class="chip-cnt">${cards.length}</span></button>`;
+      const catBtns = CATEGORIES.map(cat =>
+        `<button type="button" class="chip${selectedCategory === cat.id ? ' active' : ''}" data-category="${cat.id}">${escapeHtml(cat.label)} <span class="chip-cnt">${counts[cat.id] || 0}</span></button>`
+      ).join('');
+      bar.innerHTML = allBtn + catBtns;
+    }
+
     function renderList() {
       $('totalBadge').textContent = cards.length;
+      renderCategoryChips();
       const qTokens = searchQuery.trim().split(/\s+/).filter(Boolean).map(t => t.normalize('NFKC').toLowerCase());
       let filtered = cards.filter(c => {
+        if (selectedCategory !== 'ALL' && cardCategory(c) !== selectedCategory) return false;
         if (selectedChannel !== 'ALL' && !cardChannels(c).includes(selectedChannel)) return false;
         if (aiFoundIds) return aiFoundIds.includes(c.id);
         if (!qTokens.length) return true;
@@ -622,7 +726,7 @@
       const container = $('cardsList');
       if (!filtered.length) {
         container.innerHTML = cards.length
-          ? `<div class="empty-box">검색 결과가 없습니다</div>`
+          ? `<div class="empty-box">해당 파트·조건에 맞는 자료가 없습니다</div>`
           : `<div class="empty-box">저장된 자료가 없습니다<br><a href="./action-hub.html">첫 자료 입력하기</a></div>`;
         return;
       }
@@ -630,13 +734,15 @@
       container.innerHTML = filtered.map(c => {
         const title = c.title || c.oneLiner || '제목 없음';
         const desc = c.oneLiner || c.summary || c.visualSummary || '';
+        const catMeta = CATEGORY_MAP[cardCategory(c)];
+        const catTag = catMeta ? `<span class="tag cat-tag">${escapeHtml(catMeta.label)}</span>` : '';
         const chs = cardChannels(c).map(k => `<span class="tag">${CHANNEL_NAMES[k]}</span>`).join('');
         return `
           <button type="button" class="item-card" data-open-id="${escapeHtml(c.id)}">
             <h2 class="item-title">${escapeHtml(title)}</h2>
             ${desc ? `<p class="item-desc">${escapeHtml(desc)}</p>` : ''}
             <div class="item-meta">
-              <div class="item-tags">${chs}</div>
+              <div class="item-tags">${catTag}${chs}</div>
               <span>${escapeHtml(formatDate(c.createdAt))}</span>
             </div>
           </button>
@@ -650,7 +756,13 @@
       currentCardId = card.id;
       $('sheetTitle').textContent = card.title || '자료 상세';
 
-      const blocks = [];
+      const curCat = cardCategory(card);
+      const catOptions = CATEGORIES.map(cat =>
+        `<option value="${cat.id}"${cat.id === curCat ? ' selected' : ''}>${escapeHtml(cat.label)}</option>`
+      ).join('');
+      const blocks = [
+        `<div class="cat-edit-row"><label for="detailCategorySelect">파트 분류</label><select id="detailCategorySelect">${catOptions}</select></div>`
+      ];
       const summary = card.oneLiner || card.summary;
       if (summary) blocks.push(`<div class="sec key"><h3>핵심 요약</h3><p>${escapeHtml(summary)}</p></div>`);
       if (card.visualSummary) blocks.push(`<div class="sec"><h3>캡처 내용</h3><p>${escapeHtml(card.visualSummary)}</p></div>`);
@@ -692,6 +804,7 @@
       try {
         const index = cards.map(c => ({
           id: c.id,
+          category: CATEGORY_MAP[cardCategory(c)]?.label || '',
           title: c.title || '',
           desc: (c.oneLiner || c.summary || '').slice(0, 260),
           tags: valuesOf(c.tags).slice(0, 6)
@@ -721,6 +834,7 @@
         const raw = data?.candidates?.[0]?.content?.parts?.filter(p => !p.thought).map(p => p.text || '').join('') || '';
         const parsed = JSON.parse(raw);
         aiFoundIds = (parsed.ids || []).filter(id => cards.some(c => c.id === id));
+        selectedCategory = 'ALL';
         selectedChannel = 'ALL';
         document.querySelectorAll('#channelFilterBar .chip').forEach(ch => ch.classList.toggle('active', ch.dataset.channel === 'ALL'));
         $('aiAnswerText').textContent = parsed.answer || `관련 자료 ${aiFoundIds.length}건`;
@@ -767,6 +881,15 @@
         renderList();
       });
 
+      $('categoryFilterBar').addEventListener('click', e => {
+        const chip = e.target.closest('[data-category]');
+        if (!chip) return;
+        selectedCategory = chip.dataset.category;
+        aiFoundIds = null;
+        $('aiAnswerBox').hidden = true;
+        renderList();
+      });
+
       $('channelFilterBar').addEventListener('click', e => {
         const chip = e.target.closest('.chip');
         if (!chip) return;
@@ -775,6 +898,25 @@
         $('aiAnswerBox').hidden = true;
         document.querySelectorAll('#channelFilterBar .chip').forEach(ch => ch.classList.toggle('active', ch === chip));
         renderList();
+      });
+
+      $('sheetBody').addEventListener('change', async e => {
+        if (e.target.id !== 'detailCategorySelect' || !currentCardId) return;
+        const sel = e.target;
+        const nextCat = sel.value;
+        const cardId = currentCardId;
+        sel.disabled = true;
+        try {
+          await updateCardCategoryInGoogle(cardId, nextCat);
+          renderList();
+          showToast(`파트 변경 완료 · ${CATEGORY_MAP[nextCat]?.label || nextCat}`);
+        } catch {
+          const cur = cards.find(c => c.id === cardId);
+          if (cur) sel.value = cardCategory(cur);
+          showToast('파트 변경 실패');
+        } finally {
+          sel.disabled = false;
+        }
       });
 
       $('cardsList').addEventListener('click', e => {
