@@ -12,6 +12,8 @@
   <link rel="manifest" href="./action-hub.webmanifest">
   <link rel="icon" href="./hitop-logo.png?v=20261201" type="image/png">
   <link rel="apple-touch-icon" href="./hitop-logo.png?v=20261201">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="./action-hub-auth-sync.js?v=20261206-sync1"></script>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
 
   <style>
@@ -418,6 +420,17 @@
     }
     .settings-head h3 { margin: 0; font-size: 15px; font-weight: 800; }
     .settings-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .cloud-sync-box {
+      padding: 10px 12px; border-radius: 12px; background: #F1F5F9; border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--text);
+    }
+    .cloud-sync-box.ok { background: #ECFDF5; border-color: #A7F3D0; color: #065F46; }
+    .cloud-sync-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .cloud-sync-status { font-weight: 700; line-height: 1.45; }
+    .cloud-sync-link {
+      display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 11px;
+      border-radius: 8px; background: var(--navy); color: #fff; text-decoration: none; font-size: 12px; font-weight: 700;
+    }
     .field label { display: block; font-size: 12px; font-weight: 800; color: var(--navy); margin-bottom: 5px; }
     .field input {
       width: 100%; padding: 10px 12px; border-radius: 10px;
@@ -549,6 +562,15 @@
           <label for="cfgGeminiKey">Gemini API Key</label>
           <input type="password" id="cfgGeminiKey" autocomplete="off">
         </div>
+        <div id="cloudSyncBox" class="cloud-sync-box">
+          <div class="cloud-sync-row">
+            <span id="cloudSyncStatus" class="cloud-sync-status">☁️ 자동 동기화 상태 확인 중...</span>
+            <a id="cloudLoginLink" href="./login.html?redirect=action-hub-list.html" class="cloud-sync-link" hidden>업무센터 로그인</a>
+          </div>
+          <div class="cloud-sync-row">
+            <button type="button" id="copySetupLinkBtn" class="small-btn">🔗 다른 기기용 원클릭 연결 링크 복사</button>
+          </div>
+        </div>
       </div>
       <div class="settings-foot">
         <button id="cancelSettingsBtn" type="button" class="small-btn">취소</button>
@@ -615,6 +637,8 @@
     let selectMode = false;
     let selectedIds = new Set();
     let lastVisibleIds = [];
+    let cloudSignedIn = false;
+    let cloudEmail = '';
 
     const $ = id => document.getElementById(id);
 
@@ -781,6 +805,9 @@
         if (data.settings && data.settings.geminiKey && !geminiKey.trim()) {
           geminiKey = String(data.settings.geminiKey).trim();
           try { localStorage.setItem(KEY_GEMINI, geminiKey); } catch {}
+          if (window.HitopHubSync) {
+            window.HitopHubSync.persistAll({ gasUrl, syncToken, geminiKey }, DEFAULT_GAS_URL).catch(() => {});
+          }
         } else if (geminiKey.trim() && !(data.settings && data.settings.geminiKey)) {
           syncGeminiKeyToGoogle(geminiKey.trim()).catch(() => {});
         }
@@ -1491,10 +1518,28 @@
       });
 
       // Settings modal
+      const updateCloudSyncUi = () => {
+        const box = $('cloudSyncBox');
+        const txt = $('cloudSyncStatus');
+        const link = $('cloudLoginLink');
+        if (!box || !txt) return;
+        if (link && window.HitopHubSync) link.href = window.HitopHubSync.loginUrlForCurrentPage();
+        if (cloudSignedIn) {
+          box.classList.add('ok');
+          txt.textContent = `☁️ 업무센터 계정(${cloudEmail || '로그인됨'})에 연결키·API키가 자동 저장됩니다`;
+          if (link) link.hidden = true;
+        } else {
+          box.classList.remove('ok');
+          txt.textContent = '☁️ 업무센터에 로그인하면 다른 브라우저·폰에서도 키를 다시 묻지 않습니다';
+          if (link) link.hidden = false;
+        }
+      };
+
       const openSettings = () => {
         $('cfgGasUrl').value = gasUrl;
         $('cfgSyncToken').value = syncToken;
         $('cfgGeminiKey').value = geminiKey;
+        updateCloudSyncUi();
         $('settingsModal').classList.add('open');
       };
       const closeSettings = () => $('settingsModal').classList.remove('open');
@@ -1502,6 +1547,20 @@
       $('closeSettingsBtn').addEventListener('click', closeSettings);
       $('cancelSettingsBtn').addEventListener('click', closeSettings);
       $('settingsModal').addEventListener('click', e => { if (e.target === $('settingsModal')) closeSettings(); });
+      $('copySetupLinkBtn').addEventListener('click', () => {
+        const u = $('cfgGasUrl').value.trim() || gasUrl;
+        const t = $('cfgSyncToken').value.trim() || syncToken;
+        const g = $('cfgGeminiKey').value.trim() || geminiKey;
+        if (!t) {
+          showToast('먼저 동기화 연결키를 입력하세요');
+          $('cfgSyncToken').focus();
+          return;
+        }
+        if (!window.HitopHubSync) return;
+        const link = window.HitopHubSync.buildSetupLink({ gasUrl: u, syncToken: t, geminiKey: g }, 'action-hub.html');
+        copyText(link);
+        showToast('다른 기기용 연결 링크 복사 완료 · 새 브라우저나 폰에서 한 번만 열어 주세요');
+      });
       $('saveSettingsBtn').addEventListener('click', async () => {
         const nextUrl = $('cfgGasUrl').value.trim();
         const nextToken = $('cfgSyncToken').value.trim();
@@ -1513,13 +1572,38 @@
         } catch {}
         gasUrl = nextUrl; syncToken = nextToken; geminiKey = nextGem;
         closeSettings();
+        let cloudSaved = false;
+        if (window.HitopHubSync) {
+          try {
+            const res = await window.HitopHubSync.persistAll({ gasUrl, syncToken, geminiKey }, DEFAULT_GAS_URL, { force: true });
+            cloudSaved = Boolean(res.cloudSaved);
+          } catch {}
+        }
         if (nextGem) {
           try { await syncGeminiKeyToGoogle(nextGem); } catch {}
         }
         await pullSheet(true);
+        if (cloudSaved) showToast('저장 완료 · 다른 브라우저에도 자동 동기화됩니다');
       });
 
-      pullSheet(false);
+      (async () => {
+        if (window.HitopHubSync) {
+          try {
+            const state = await window.HitopHubSync.bootstrap(DEFAULT_GAS_URL);
+            if (state.gasUrl && state.gasUrl !== gasUrl) { gasUrl = state.gasUrl; revision = null; }
+            if (state.syncToken) syncToken = state.syncToken;
+            if (state.geminiKey) geminiKey = state.geminiKey;
+            cloudSignedIn = Boolean(state.signedIn);
+            cloudEmail = state.email || '';
+            updateCloudSyncUi();
+            if (state.fromHash) showToast('연결 설정이 자동 적용되었습니다');
+            else if (state.fromCloud && state.syncToken) showToast('업무센터 계정에서 연결 설정을 불러왔습니다');
+          } catch {
+            updateCloudSyncUi();
+          }
+        }
+        await pullSheet(false);
+      })();
     });
   </script>
 </body>

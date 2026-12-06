@@ -11,6 +11,8 @@
 
   <link rel="manifest" href="./action-hub.webmanifest">
   <link rel="apple-touch-icon" href="./action-hub-icon-192.png">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="./action-hub-auth-sync.js?v=20261206-sync1"></script>
   <script defer src="./action-hub-pwa.js?v=20261205-share1"></script>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
 
@@ -84,9 +86,23 @@
       border-radius: 12px; padding: 10px 13px; font-size: 13px; font-weight: 600;
     }
     .sync-alert.show { display: flex; }
-    .sync-alert button {
-      flex: none; border: none; background: #991B1B; color: #fff;
+    .sync-alert-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+    .sync-alert button, .sync-alert a.alert-login-btn {
+      flex: none; border: none; background: #991B1B; color: #fff; text-decoration: none;
       border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .sync-alert a.alert-login-btn { background: var(--navy); }
+    .cloud-sync-box {
+      padding: 10px 12px; border-radius: 12px; background: #F1F5F9; border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--text);
+    }
+    .cloud-sync-box.ok { background: #ECFDF5; border-color: #A7F3D0; color: #065F46; }
+    .cloud-sync-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .cloud-sync-status { font-weight: 700; line-height: 1.45; }
+    .cloud-sync-link {
+      display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 11px;
+      border-radius: 8px; background: var(--navy); color: #fff; text-decoration: none; font-size: 12px; font-weight: 700;
     }
 
     .card {
@@ -330,7 +346,10 @@
   <main id="captureComposer">
     <div id="syncAlert" class="sync-alert" role="alert">
       <span id="syncAlertText">구글시트 연결 확인 필요</span>
-      <button id="syncAlertBtn" type="button">설정</button>
+      <div class="sync-alert-actions">
+        <a id="syncLoginBtn" href="./login.html?redirect=action-hub.html" class="alert-login-btn" hidden>업무센터 로그인</a>
+        <button id="syncAlertBtn" type="button">설정</button>
+      </div>
     </div>
 
     <!-- 1. 초기 입력 화면 -->
@@ -422,6 +441,16 @@
           <span id="connectionTestResult" class="test-msg"></span>
         </div>
 
+        <div id="cloudSyncBox" class="cloud-sync-box">
+          <div class="cloud-sync-row">
+            <span id="cloudSyncStatus" class="cloud-sync-status">☁️ 자동 동기화 상태 확인 중...</span>
+            <a id="cloudLoginLink" href="./login.html?redirect=action-hub.html" class="cloud-sync-link" hidden>업무센터 로그인</a>
+          </div>
+          <div class="cloud-sync-row">
+            <button type="button" id="copySetupLinkBtn" class="small-btn">🔗 다른 기기용 원클릭 연결 링크 복사</button>
+          </div>
+        </div>
+
         <details id="pwaInstallHelp" class="extra-details">
           <summary>앱 설치 · 프로필 설정</summary>
           <div class="extra-inner">
@@ -511,6 +540,9 @@
     let captureBusy = false;
     let isSubmitting = false;
     let lastSavedCard = null;
+    let cloudSignedIn = false;
+    let cloudEmail = '';
+    let bootstrapReady = Promise.resolve();
 
     const $ = id => document.getElementById(id);
 
@@ -571,9 +603,82 @@
       const alertBox = $('syncAlert');
       if (alertText) {
         $('syncAlertText').textContent = alertText;
+        const loginBtn = $('syncLoginBtn');
+        if (loginBtn) {
+          loginBtn.hidden = cloudSignedIn || Boolean(syncToken);
+          if (window.HitopHubSync) loginBtn.href = window.HitopHubSync.loginUrlForCurrentPage();
+        }
         alertBox.classList.add('show');
       } else {
         alertBox.classList.remove('show');
+      }
+    }
+
+    function updateCloudSyncUi() {
+      const box = $('cloudSyncBox');
+      const txt = $('cloudSyncStatus');
+      const link = $('cloudLoginLink');
+      if (!box || !txt) return;
+      if (link && window.HitopHubSync) link.href = window.HitopHubSync.loginUrlForCurrentPage();
+      if (cloudSignedIn) {
+        box.classList.add('ok');
+        txt.textContent = `☁️ 업무센터 계정(${cloudEmail || '로그인됨'})에 연결키·API키가 자동 저장됩니다`;
+        if (link) link.hidden = true;
+      } else {
+        box.classList.remove('ok');
+        txt.textContent = '☁️ 업무센터에 로그인하면 다른 브라우저·폰에서도 키를 다시 묻지 않습니다';
+        if (link) link.hidden = false;
+      }
+    }
+
+    async function syncGeminiKeyToGoogle(keyVal) {
+      if (!gasUrl || !syncToken || !keyVal) return;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const getRes = await fetchWithTimeout(syncGetUrl(gasUrl, syncToken), { cache: 'no-store' }, 25000);
+        const latest = await parseSyncResponse(getRes);
+        const nextSettings = { ...DEFAULT_PROFILE, ...(latest.settings || profile), geminiKey: keyVal };
+        try {
+          const postRes = await fetchWithTimeout(gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'syncAll',
+              token: syncToken,
+              baseRevision: latest.revision,
+              cards: latest.cards,
+              proposals: Array.isArray(latest.proposals) ? latest.proposals : [],
+              settings: nextSettings
+            })
+          }, 25000);
+          const pushed = await parseSyncResponse(postRes);
+          revision = pushed.revision;
+          profile = nextSettings;
+          saveLocal(false);
+          return;
+        } catch (err) {
+          if (err.message === 'conflict' && attempt === 0) continue;
+          throw err;
+        }
+      }
+    }
+
+    async function initSyncBootstrap() {
+      if (!window.HitopHubSync) return;
+      try {
+        const state = await window.HitopHubSync.bootstrap(DEFAULT_GAS_URL);
+        if (state.gasUrl && state.gasUrl !== gasUrl) {
+          gasUrl = state.gasUrl;
+          revision = null;
+        }
+        if (state.syncToken) syncToken = state.syncToken;
+        if (state.geminiKey) geminiKey = state.geminiKey;
+        cloudSignedIn = Boolean(state.signedIn);
+        cloudEmail = state.email || '';
+        updateCloudSyncUi();
+        if (state.fromHash) showToast('연결 설정이 자동 적용되었습니다');
+        else if (state.fromCloud && state.syncToken) showToast('업무센터 계정에서 연결 설정을 불러왔습니다');
+      } catch {
+        updateCloudSyncUi();
       }
     }
 
@@ -611,6 +716,11 @@
         if (data.settings && data.settings.geminiKey && !geminiKey.trim()) {
           geminiKey = String(data.settings.geminiKey).trim();
           try { localStorage.setItem(KEY_GEMINI, geminiKey); } catch {}
+          if (window.HitopHubSync) {
+            window.HitopHubSync.persistAll({ gasUrl, syncToken, geminiKey }, DEFAULT_GAS_URL).catch(() => {});
+          }
+        } else if (geminiKey.trim() && !(data.settings && data.settings.geminiKey)) {
+          syncGeminiKeyToGoogle(geminiKey.trim()).catch(() => {});
         }
         revision = data.revision;
         saveLocal(false);
@@ -636,7 +746,9 @@
         }
         const remoteCards = latest.cards.map(restoreOriginalText);
         const remoteProposals = Array.isArray(latest.proposals) ? latest.proposals : [];
+        const resolvedGeminiKey = geminiKey.trim() || String(latest.settings?.geminiKey || '').trim();
         const remoteProfile = { ...DEFAULT_PROFILE, ...(latest.settings || {}), ...profile };
+        if (resolvedGeminiKey) remoteProfile.geminiKey = resolvedGeminiKey;
         const nextCards = [newCard, ...remoteCards.filter(c => c.id !== newCard.id)].map(preserveOriginalText);
 
         try {
@@ -1065,6 +1177,12 @@ ${catGuide}
         $('smartInput').focus();
         return;
       }
+
+      await bootstrapReady;
+      if (images.length && !geminiKey.trim() && gasUrl && syncToken) {
+        await pullSheet(true);
+      }
+
       if (!gasUrl || !syncToken) {
         showToast('설정에서 연결키를 입력하세요');
         openSettings();
@@ -1165,6 +1283,7 @@ ${catGuide}
       $('cfgOutputStyle').value = profile.outputStyle || DEFAULT_PROFILE.outputStyle;
       $('connectionTestResult').textContent = '';
       $('connectionTestResult').className = 'test-msg';
+      updateCloudSyncUi();
       $('settingsModal').classList.add('open');
     }
 
@@ -1244,7 +1363,18 @@ ${catGuide}
       geminiKey = nextGem;
       saveLocal(false);
       closeSettings();
-      await pullSheet(false);
+      let cloudSaved = false;
+      if (window.HitopHubSync) {
+        try {
+          const res = await window.HitopHubSync.persistAll({ gasUrl, syncToken, geminiKey }, DEFAULT_GAS_URL, { force: true });
+          cloudSaved = Boolean(res.cloudSaved);
+        } catch {}
+      }
+      if (nextGem && nextUrl && nextToken) {
+        try { await syncGeminiKeyToGoogle(nextGem); } catch {}
+      }
+      const ok = await pullSheet(false);
+      if (ok && cloudSaved) showToast('저장 완료 · 다른 브라우저에도 자동 동기화됩니다');
     }
 
     function copyText(text) {
@@ -1335,8 +1465,22 @@ ${catGuide}
       $('settingsModal').addEventListener('click', e => { if (e.target === $('settingsModal')) closeSettings(); });
       $('testConnectionBtn').addEventListener('click', runConnectionTest);
       $('saveSettingsBtn').addEventListener('click', saveSettings);
+      $('copySetupLinkBtn').addEventListener('click', () => {
+        const u = $('cfgGasUrl').value.trim() || gasUrl;
+        const t = $('cfgSyncToken').value.trim() || syncToken;
+        const g = $('cfgGeminiKey').value.trim() || geminiKey;
+        if (!t) {
+          showToast('먼저 동기화 연결키를 입력하세요');
+          $('cfgSyncToken').focus();
+          return;
+        }
+        if (!window.HitopHubSync) return;
+        const link = window.HitopHubSync.buildSetupLink({ gasUrl: u, syncToken: t, geminiKey: g }, 'action-hub.html');
+        copyText(link);
+        showToast('다른 기기용 연결 링크 복사 완료 · 새 브라우저나 폰에서 한 번만 열어 주세요');
+      });
 
-      pullSheet(true);
+      bootstrapReady = initSyncBootstrap().then(() => pullSheet(true));
     });
   </script>
 </body>
