@@ -276,6 +276,41 @@
       background: var(--navy); color: #fff; text-decoration: none; font-size: 13px; font-weight: 800;
     }
 
+    /* Rich Markdown Report Styling */
+    .md-body { font-size: 13.5px; line-height: 1.72; color: #1E293B; }
+    .md-h2 {
+      margin: 18px 0 9px; padding: 7px 11px; border-radius: 8px;
+      background: #EEF2FA; border-left: 3.5px solid var(--gold);
+      font-size: 14px; font-weight: 800; color: var(--navy); line-height: 1.4;
+    }
+    .md-h2:first-child { margin-top: 4px; }
+    .md-h3 {
+      margin: 13px 0 6px; font-size: 13.5px; font-weight: 800; color: #1D4ED8;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .md-h3::before { content: "▪"; color: var(--gold); font-size: 12px; }
+    .md-body p { margin: 6px 0; }
+    .md-body ul, .md-body ol { margin: 6px 0 10px; padding-left: 20px; }
+    .md-body li { margin: 5px 0; }
+    .md-body li::marker { color: var(--navy); font-weight: 800; }
+    .md-hl {
+      color: var(--navy); font-weight: 800;
+      background: linear-gradient(transparent 58%, #FEF08A 58%);
+      padding: 0 2px; border-radius: 3px;
+    }
+    .md-code {
+      display: inline-block; padding: 1px 6px; border-radius: 5px;
+      background: #EEF2FF; color: #3730A3; border: 1px solid #C7D2FE;
+      font-size: 12.5px; font-weight: 700; font-family: inherit;
+    }
+    .md-quote {
+      margin: 10px 0; padding: 9px 12px; border-radius: 9px;
+      background: #FFFBEB; border-left: 3.5px solid #D97706;
+      color: #78350F; font-size: 13px; font-weight: 600;
+    }
+    .md-hr { border: none; border-top: 1px dashed #CBD5E1; margin: 14px 0; }
+    .md-body a { color: #1D4ED8; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+
     /* Floating + button */
     .fab {
       position: fixed; right: 18px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 40;
@@ -849,14 +884,21 @@
         if (inOl) { html += '</ol>'; inOl = false; }
       };
       const inline = s => escapeHtml(s)
-        .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
-        .replace(/(https?:\/\/[^\s<]+)/gi, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+        .replace(/`([^`\n]+)`/g, '<code class="md-code">$1</code>')
+        .replace(/\*\*([^*\n]+)\*\*/g, '<strong class="md-hl">$1</strong>')
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+        .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/gi, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
 
       for (const raw of lines) {
         const line = raw.trim();
         if (!line) { closeLists(); continue; }
-        const h = line.match(/^#{1,4}\s+(.+)$/);
-        if (h) { closeLists(); html += `<p><strong>${inline(h[1])}</strong></p>`; continue; }
+        if (/^[-*_]{3,}$/.test(line)) { closeLists(); html += '<hr class="md-hr">'; continue; }
+        const h2 = line.match(/^#{1,2}\s+(.+)$/);
+        if (h2) { closeLists(); html += `<h4 class="md-h2">${inline(h2[1])}</h4>`; continue; }
+        const h3 = line.match(/^#{3,4}\s+(.+)$/);
+        if (h3) { closeLists(); html += `<h5 class="md-h3">${inline(h3[1])}</h5>`; continue; }
+        const bq = line.match(/^>\s*(.+)$/);
+        if (bq) { closeLists(); html += `<div class="md-quote">${inline(bq[1])}</div>`; continue; }
         const ul = line.match(/^[-*•]\s+(.+)$/);
         if (ul) {
           if (inOl) { html += '</ol>'; inOl = false; }
@@ -875,7 +917,7 @@
         html += `<p>${inline(line)}</p>`;
       }
       closeLists();
-      return html;
+      return `<div class="md-body">${html}</div>`;
     }
 
     function renderCategoryChips() {
