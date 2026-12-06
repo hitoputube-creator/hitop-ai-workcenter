@@ -10,7 +10,8 @@
   <title>내 자료 · 하이탑 자료실</title>
 
   <link rel="manifest" href="./action-hub.webmanifest">
-  <link rel="apple-touch-icon" href="./action-hub-icon-192.png">
+  <link rel="icon" href="./hitop-logo.png?v=20261201" type="image/png">
+  <link rel="apple-touch-icon" href="./hitop-logo.png?v=20261201">
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
 
   <style>
@@ -50,7 +51,9 @@
       white-space: nowrap;
     }
     .back-link:active { background: rgba(255, 255, 255, 0.24); }
-    .title-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .title-wrap { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .brand-logo { width: 28px; height: 28px; border-radius: 7px; overflow: hidden; flex: none; display: block; }
+    .brand-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .title-wrap h1 { margin: 0; font-size: 16px; font-weight: 800; white-space: nowrap; }
     .count-badge {
       background: var(--gold); color: var(--navy);
@@ -395,6 +398,7 @@
       <div class="left-group">
         <a href="./action-hub.html" class="back-link">← 입력</a>
         <div class="title-wrap">
+          <span class="brand-logo"><img src="./hitop-logo.png?v=20261201" alt="하이탑"></span>
           <span id="syncDot" class="status-dot"></span>
           <h1>내 자료</h1>
           <span id="totalBadge" class="count-badge">0</span>
