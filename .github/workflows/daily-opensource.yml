@@ -1,0 +1,40 @@
+name: Daily Open-Source 3 Picks
+
+on:
+  schedule:
+    # 매일 오전 08:00 KST (UTC 23:00)
+    - cron: '0 23 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch daily 3 high-star open-source picks
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/fetch-opensource-daily.mjs
+
+      - name: Commit and push updated data
+        run: |
+          git config user.name "hitop-bot"
+          git config user.email "bot@hitoprealty.com"
+          git add data/opensource-daily.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: update daily open-source 3 picks"
+            git push
+          fi

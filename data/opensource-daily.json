@@ -1,0 +1,70 @@
+{
+  "updatedAt": "2026-12-06T12:24:38.278Z",
+  "days": [
+    {
+      "date": "2026-12-06",
+      "items": [
+        {
+          "id": "2026-12-06_github_1",
+          "date": "2026-12-06",
+          "source": "github",
+          "name": "morluto/rea",
+          "url": "https://github.com/morluto/rea",
+          "stars": 490936,
+          "language": "TypeScript",
+          "topics": ["agent-skills", "ai", "android", "claude-code", "cli"],
+          "koTitle": "Rea — 앱·웹 동작 역분석 및 AI 에이전트 스킬 도구",
+          "category": "에이전트 · 업무자동화",
+          "summary": "기존 앱이나 서비스의 구조·동작 방식을 빠르게 역분석하고, AI 에이전트 스킬(`claude-code`, CLI)로 재구성할 수 있게 도와주는 초인기 오픈소스 도구입니다.",
+          "features": [
+            "GitHub 별 49만+ 기록 — AI 에이전트·CLI 기반 자동 분석 워크플로우 지원",
+            "앱 동작 구조부터 웹·네이티브 기능까지 빠르게 파악해 나만의 도구로 재설계",
+            "Claude Code 및 Agent Skills 생태계와 바로 연동 가능"
+          ],
+          "howToUse": "경쟁 부동산 앱·콘텐츠 툴의 화면 구조나 자동화 흐름을 참고해 하이탑 업무센터·매물관리·쇼츠 제작실의 새 기능을 기획할 때 벤치마킹 도구로 활용할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-06_github_2",
+          "date": "2026-12-06",
+          "source": "github",
+          "name": "openclaw/openclaw",
+          "url": "https://github.com/openclaw/openclaw",
+          "stars": 395726,
+          "language": "TypeScript",
+          "topics": ["ai", "assistant", "openclaw", "automation"],
+          "koTitle": "OpenClaw — PC·모바일 어디서나 실제로 일하는 AI 비서",
+          "category": "AI · 자동화",
+          "summary": "단순 대화형 챗봇을 넘어 OS와 플랫폼을 가리지 않고 실제 컴퓨터·웹 작업을 대신 실행해 주는 차세대 오픈소스 AI 어시스턴트입니다.",
+          "features": [
+            "GitHub 별 39만+ — Windows/Mac/모바일 멀티 플랫폼 자동 실행 지원",
+            "메신저·브라우저·파일 정리를 연결해 반복 업무를 스스로 처리",
+            "오픈소스 플러그인으로 나만의 업무 스킬과 스케줄을 자유롭게 확장"
+          ],
+          "howToUse": "매일 아침 부동산 뉴스·경매/분양 공고 수집, 블로그·쇼츠 소재 정리, 고객 안내 초안 생성 같은 정례 루틴을 자동 비서로 돌려 소장님 업무 시간을 크게 줄일 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-06_huggingface_3",
+          "date": "2026-12-06",
+          "source": "huggingface",
+          "name": "enzostvs/deepsite",
+          "url": "https://huggingface.co/spaces/enzostvs/deepsite",
+          "stars": 16556,
+          "language": "Web Space",
+          "topics": ["ai-web", "landing-page", "no-code"],
+          "koTitle": "DeepSite — 한 줄 프롬프트로 랜딩페이지·웹앱 즉시 제작",
+          "category": "이미지 · 디자인",
+          "summary": "Hugging Face에서 좋아요 1.6만+를 받은 무료 AI 웹사이트 생성 스페이스로, 설치 없이 브라우저에서 설명만 입력하면 완성도 높은 HTML 페이지를 즉시 만들어 줍니다.",
+          "features": [
+            "별도 설치 없이 브라우저에서 바로 무료 실행 가능 (Hugging Face Space)",
+            "실시간 미리보기와 코드 동시 생성으로 몇 초 만에 시안 완성",
+            "생성된 HTML을 그대로 복사해 GitHub Pages나 홈페이지에 바로 배포 가능"
+          ],
+          "howToUse": "신규 분양 상가·토지 전용 홍보 랜딩페이지, 고객용 투자 분석 리포트 웹페이지, 이벤트 안내 페이지를 외주 없이 5분 만에 세련되게 제작할 때 바로 써먹을 수 있습니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        }
+      ]
+    }
+  ]
+}
