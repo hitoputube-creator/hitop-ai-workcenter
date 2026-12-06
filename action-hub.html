@@ -608,6 +608,10 @@
         cards = data.cards.map(restoreOriginalText);
         proposals = Array.isArray(data.proposals) ? data.proposals : [];
         profile = { ...DEFAULT_PROFILE, ...(data.settings || {}) };
+        if (data.settings && data.settings.geminiKey && !geminiKey.trim()) {
+          geminiKey = String(data.settings.geminiKey).trim();
+          try { localStorage.setItem(KEY_GEMINI, geminiKey); } catch {}
+        }
         revision = data.revision;
         saveLocal(false);
         setSyncState('connected');

@@ -721,6 +721,12 @@
         cards = data.cards.map(restoreOriginalText);
         proposals = Array.isArray(data.proposals) ? data.proposals : [];
         profile = { ...profile, ...(data.settings || {}) };
+        if (data.settings && data.settings.geminiKey && !geminiKey.trim()) {
+          geminiKey = String(data.settings.geminiKey).trim();
+          try { localStorage.setItem(KEY_GEMINI, geminiKey); } catch {}
+        } else if (geminiKey.trim() && !(data.settings && data.settings.geminiKey)) {
+          syncGeminiKeyToGoogle(geminiKey.trim()).catch(() => {});
+        }
         revision = data.revision;
         saveLocal();
         setSyncState('connected');
@@ -729,6 +735,37 @@
       } catch {
         setSyncState('error');
         if (notify) showToast('불러오기 실패');
+      }
+    }
+
+    async function syncGeminiKeyToGoogle(keyVal) {
+      if (!gasUrl || !syncToken || !keyVal) return;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const getRes = await fetchWithTimeout(syncGetUrl(gasUrl, syncToken), { cache: 'no-store' }, 25000);
+        const latest = await parseSyncResponse(getRes);
+        const nextSettings = { ...(latest.settings || profile), geminiKey: keyVal };
+        try {
+          const postRes = await fetchWithTimeout(gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'syncAll',
+              token: syncToken,
+              baseRevision: latest.revision,
+              cards: latest.cards,
+              proposals: Array.isArray(latest.proposals) ? latest.proposals : [],
+              settings: nextSettings
+            })
+          }, 25000);
+          const pushed = await parseSyncResponse(postRes);
+          revision = pushed.revision;
+          profile = nextSettings;
+          saveLocal();
+          return;
+        } catch (err) {
+          if (err.message === 'conflict' && attempt === 0) continue;
+          throw err;
+        }
       }
     }
 
@@ -1355,6 +1392,9 @@
         } catch {}
         gasUrl = nextUrl; syncToken = nextToken; geminiKey = nextGem;
         closeSettings();
+        if (nextGem) {
+          try { await syncGeminiKeyToGoogle(nextGem); } catch {}
+        }
         await pullSheet(true);
       });
 
