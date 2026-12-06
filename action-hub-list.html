@@ -310,6 +310,27 @@
     }
     .md-hr { border: none; border-top: 1px dashed #CBD5E1; margin: 14px 0; }
     .md-body a { color: #1D4ED8; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+    .cmp-tabs {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      margin: 0 0 10px; padding: 4px; background: #F1F5F9; border-radius: 10px;
+    }
+    .cmp-tab {
+      flex: 1; min-width: 84px; height: 32px; border: none; border-radius: 7px;
+      background: transparent; color: var(--muted); font-size: 12px; font-weight: 800;
+      cursor: pointer; transition: 0.12s; font-family: inherit;
+    }
+    .cmp-tab.active { background: #fff; color: var(--navy); box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1); }
+    .cmp-split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .cmp-pane { background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+    .cmp-pane-title { font-size: 11.5px; font-weight: 800; color: var(--navy); margin: 0 0 6px; padding-bottom: 5px; border-bottom: 1px solid var(--border); }
+    @media (max-width: 560px) { .cmp-split { grid-template-columns: 1fr; } }
+    .ref-links-box {
+      background: #F8FAFC; border: 1px solid #CBD5E1; border-left: 3.5px solid #1D4ED8;
+      border-radius: 11px; padding: 11px 13px;
+    }
+    .ref-links-box h3 { margin: 0 0 7px; font-size: 12.5px; font-weight: 800; color: var(--navy); }
+    .ref-links-list { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 5px; }
+    .ref-links-list a { font-size: 12.5px; font-weight: 700; color: #1D4ED8; word-break: break-all; text-decoration: underline; text-underline-offset: 2px; }
 
     /* Floating + button */
     .fab {
@@ -1031,16 +1052,41 @@
       if (card.visualSummary) blocks.push(`<div class="sec"><h3>캡처 내용</h3><p>${escapeHtml(card.visualSummary)}</p></div>`);
       const ideas = valuesOf(card.ideas);
       if (ideas.length) blocks.push(`<div class="sec ideas"><h3>활용 방법</h3><ul>${ideas.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul></div>`);
-      if (card.draft && card.draft !== summary) blocks.push(`<div class="sec"><h3>상세 정리</h3>${formatRichText(card.draft)}</div>`);
-      if (card.prevDraft && card.prevDraft !== card.draft) {
-        blocks.push(`<div class="sec"><details class="raw-details"><summary>이전 정리 보기 (딥리서치 전 원본)</summary><div style="margin-top:8px">${formatRichText(card.prevDraft)}</div></details></div>`);
+      if (card.draft && card.draft !== summary) {
+        if (card.prevDraft && card.prevDraft !== card.draft) {
+          blocks.push(`
+            <div class="sec">
+              <h3>상세 정리 · 비교</h3>
+              <div class="cmp-tabs" role="tablist">
+                <button type="button" class="cmp-tab active" data-cmp="new">딥리서치 결과</button>
+                <button type="button" class="cmp-tab" data-cmp="old">기존 자료</button>
+                <button type="button" class="cmp-tab" data-cmp="both">나란히 비교</button>
+              </div>
+              <div id="cmpPanelNew">${formatRichText(card.draft)}</div>
+              <div id="cmpPanelOld" hidden>${formatRichText(card.prevDraft)}</div>
+              <div id="cmpPanelBoth" class="cmp-split" hidden>
+                <div class="cmp-pane"><div class="cmp-pane-title">딥리서치 결과</div>${formatRichText(card.draft)}</div>
+                <div class="cmp-pane"><div class="cmp-pane-title">기존 자료</div>${formatRichText(card.prevDraft)}</div>
+              </div>
+            </div>
+          `);
+        } else {
+          blocks.push(`<div class="sec"><h3>상세 정리</h3>${formatRichText(card.draft)}</div>`);
+        }
       }
       const memos = valuesOf(card.memo);
       if (memos.length) blocks.push(`<div class="sec"><h3>메모</h3><p>${escapeHtml(memos.join('\n'))}</p></div>`);
-      const allLinkText = [card.sourceUrl, card.notionUrl, card.originalText, card.prevDraft, ...memos].filter(Boolean).join('\n');
+      const allLinkText = [card.sourceUrl, card.notionUrl, card.draft, card.prevDraft, card.originalText, ...memos].filter(Boolean).join('\n');
       const extractedUrls = Array.from(new Set((allLinkText.match(/https?:\/\/[^\s<)"'\]>]+/gi) || []).map(u => u.replace(/[.,;!?]+$/, ''))));
       if (extractedUrls.length) {
-        blocks.push(`<div class="sec"><h3>연결된 링크 (${extractedUrls.length})</h3><ul style="margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.7">${extractedUrls.map(u => `<li><a href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer" style="color:#1D4ED8;word-break:break-all">${escapeHtml(u)}</a></li>`).join('')}</ul></div>`);
+        blocks.push(`
+          <div class="ref-links-box">
+            <h3>참고 링크 모음 (${extractedUrls.length}개)</h3>
+            <ul class="ref-links-list">
+              ${extractedUrls.map(u => `<li><a href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer">${escapeHtml(u)}</a></li>`).join('')}
+            </ul>
+          </div>
+        `);
       }
       if (card.originalText) {
         blocks.push(`<div class="sec"><details class="raw-details"><summary>원문 보기</summary><pre>${escapeHtml(card.originalText)}</pre></details></div>`);
@@ -1365,6 +1411,15 @@
       });
 
       $('sheetBody').addEventListener('click', async e => {
+        const cmpTab = e.target.closest('[data-cmp]');
+        if (cmpTab) {
+          const mode = cmpTab.dataset.cmp;
+          $('sheetBody').querySelectorAll('[data-cmp]').forEach(t => t.classList.toggle('active', t === cmpTab));
+          if ($('cmpPanelNew')) $('cmpPanelNew').hidden = mode !== 'new';
+          if ($('cmpPanelOld')) $('cmpPanelOld').hidden = mode !== 'old';
+          if ($('cmpPanelBoth')) $('cmpPanelBoth').hidden = mode !== 'both';
+          return;
+        }
         if (e.target.closest('#deepResearchBtn') && currentCardId) {
           runDeepResearch(currentCardId);
           return;
