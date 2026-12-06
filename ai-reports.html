@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 자료·보고 게시판 | 하이탑부동산</title>
+<link rel="icon" href="hitop-logo.png">
+<script src="admin-guard.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="auth.js"></script>
+<link rel="stylesheet" href="ai-reports.css">
+</head>
+<body>
+<main class="shell">
+ <header><a href="ai-dreamteam.html">← AI 드림팀</a><span class="brand">하이탑 AI 업무센터</span></header>
+ <section class="hero"><div><p class="eyebrow">AI TEAM REPORTS</p><h1>자료·보고 게시판</h1><p>AI들이 모은 자료와 업무 보고를 날짜별로 확인하세요.</p><p class="storage">Google Drive에 원본 저장 · 한국 시간 기준</p></div><button id="newReport" disabled>＋ 보고서 등록</button></section>
+ <div id="status" class="status" role="status" aria-live="polite">로그인 및 관리자 권한을 확인하고 있습니다.</div>
+ <section class="filters" aria-label="보고서 검색"><label>보고 날짜<input type="date" id="reportDate" required></label><button id="today" class="secondary">오늘</button><label>작성 AI<select id="agentFilter"><option value="">전체 AI</option></select></label><label class="search">제목·내용 검색<input type="search" id="search" placeholder="찾을 내용을 입력하세요"></label><button id="refresh" class="secondary" disabled>새로고침</button></section>
+ <section class="list-head"><h2 id="dateHeading">일일 보고</h2><span id="count">—</span><a id="folderLink" hidden target="_blank" rel="noopener noreferrer">날짜 폴더 열기 ↗</a></section>
+ <div id="reports" aria-live="polite"></div>
+ <footer>하이탑부동산 · 스마일 소장 · 031-949-8969</footer>
+</main>
+<dialog id="editor"><form id="reportForm"><div class="dialog-head"><h2>보고서 등록</h2><button type="button" id="closeEditor" class="secondary" aria-label="닫기">✕</button></div><p class="hint">보고일에 해당하는 Google Drive 폴더에 저장합니다.</p>
+ <div class="form-row"><label>보고일<input type="date" name="date" required></label><label>작성 AI<select name="agent" id="agentInput" required></select></label></div>
+ <label>제목<input name="title" maxlength="180" required placeholder="보고서 제목"></label>
+ <label>분류<select name="category"><option>자료 조사</option><option>업무 보고</option><option>콘텐츠 기획</option><option>분석 보고</option><option>기타</option></select></label>
+ <label>요약<input name="summary" maxlength="500" placeholder="핵심 내용을 한 줄로 정리하세요"></label>
+ <label>보고 내용<textarea name="content" rows="10" maxlength="50000" required placeholder="조사 자료, 분석 결과, 다음 할 일 등을 입력하세요"></textarea></label>
+ <label>출처·자료 링크<textarea name="sourceUrls" rows="3" placeholder="https:// 주소를 한 줄에 하나씩 입력하세요"></textarea></label><p class="hint">링크는 최대 20개입니다. 연결된 파일은 원래 위치와 공유 권한을 유지합니다.</p>
+ <p id="formStatus" role="status" class="hint"></p><div class="actions"><button type="button" id="cancelEditor" class="secondary">취소</button><button id="saveReport" type="submit">드라이브에 저장</button></div>
+ </form></dialog>
+<script src="ai-reports.js"></script>
+</body></html>
