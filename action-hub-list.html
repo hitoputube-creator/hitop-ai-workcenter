@@ -127,6 +127,33 @@
 
     /* Card List */
     .list { display: flex; flex-direction: column; gap: 10px; }
+    .list.compact { gap: 4px; }
+    .item-row {
+      background: #fff; border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 12px; cursor: pointer; text-align: left; width: 100%;
+      display: flex; align-items: center; gap: 8px; font-family: inherit;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .item-row:hover { background: #F8FAFC; border-color: #CBD5E1; }
+    .item-row:active { border-color: var(--navy); background: #EEF2FF; }
+    .item-row-cat {
+      flex: none; font-size: 11px; font-weight: 700; color: var(--navy);
+      background: #EEF2FF; border: 1px solid #D9E2FA; border-radius: 6px;
+      padding: 2px 6px; white-space: nowrap;
+    }
+    .item-row-title {
+      flex: 1; min-width: 0; font-size: 13.5px; font-weight: 700; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .item-row-star {
+      flex: none; font-size: 11px; font-weight: 800; color: #D97706;
+      background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 999px;
+      padding: 1px 6px; white-space: nowrap;
+    }
+    .item-row-date {
+      flex: none; font-size: 11px; color: #94A3B8; white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
     .item-card {
       background: #fff; border: 1px solid var(--border); border-radius: 15px;
       padding: 14px 15px; cursor: pointer; text-align: left; width: 100%;
@@ -783,10 +810,32 @@
       }
 
       const container = $('cardsList');
+      const isCompactAll = selectedCategory === 'ALL';
+      container.classList.toggle('compact', isCompactAll);
+
       if (!filtered.length) {
         container.innerHTML = cards.length
           ? `<div class="empty-box">해당 파트·조건에 맞는 자료가 없습니다</div>`
           : `<div class="empty-box">저장된 자료가 없습니다<br><a href="./action-hub.html">첫 자료 입력하기</a></div>`;
+        return;
+      }
+
+      if (isCompactAll) {
+        container.innerHTML = filtered.map(c => {
+          const title = c.title || c.oneLiner || '제목 없음';
+          const catMeta = CATEGORY_MAP[cardCategory(c)];
+          const shortCat = catMeta ? catMeta.label.split(' ')[0] : '';
+          const rating = cardRating(c);
+          const dateShort = formatDate(c.createdAt).split(' ')[0];
+          return `
+            <button type="button" class="item-row" data-open-id="${escapeHtml(c.id)}">
+              ${shortCat ? `<span class="item-row-cat" title="${escapeHtml(catMeta.label)}">${escapeHtml(shortCat)}</span>` : ''}
+              <span class="item-row-title">${escapeHtml(title)}</span>
+              <span class="item-row-star">★${rating}</span>
+              <span class="item-row-date">${escapeHtml(dateShort)}</span>
+            </button>
+          `;
+        }).join('');
         return;
       }
 
