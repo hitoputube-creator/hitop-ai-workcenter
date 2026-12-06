@@ -210,7 +210,7 @@ h2.hero-label:before{content:"";position:absolute;left:0;top:2px;bottom:2px;widt
     <div class="top-actions">
       <div class="today">
         <button class="date" id="dateBtn"><b id="d1">--</b><span id="d2">--</span></button>
-        <div class="today-summary">오늘 요약: 미확인 문의 --건 · 오늘 일정 --개</div>
+        <div class="today-summary"><a href="./scheduler.html" style="color:inherit;text-decoration:none">오늘 일정 · 콘텐츠 할 일 확인 →</a></div>
       </div>
       <button class="btn" id="setBtn">설정</button>
       <button class="btn" id="logoutBtn">로그아웃</button>
@@ -418,6 +418,7 @@ var gov=[
 ].map(function(x){return{id:x[0],name:x[1],url:x[2],desc:'',newTab:true,icon:''}});
 function row(x){return{id:x[0],name:x[1],url:x[2],newTab:x[3],icon:'',desc:''}}
 function bizSeed(){return[
+  ['bscheduler','하이탑 스케줄러','./scheduler.html',false],
   ['b0','홈페이지','https://hitoputube-creator.github.io/hitop-property-platform/',false],
   ['b1','매물관리',PROPERTY_MAIN_URL,true],
   ['b2','구글캘린더','https://calendar.google.com/calendar/u/0/r',false],
@@ -630,6 +631,7 @@ function move(arr,i,d){var j=i+d;if(i<0||j<0||j>=arr.length)return false;var x=a
 function icon(){return'<span class="ext"></span>'}
 function workIcon(n){
   var p={
+    '하이탑 스케줄러':'<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3v6M16 3v6M4 11h16M8 15h3M14 15h2"/>',
     '매물관리':'<path d="M4 10.5 12 4l8 6.5"/><path d="M6.5 9.5V20h11V9.5"/><path d="M10 20v-6h4v6"/>',
     '업무일지':'<path d="M7 4h8l3 3v13H7z"/><path d="M14 4v4h4"/><path d="M9.5 12h5"/><path d="M9.5 16h5"/>',
     '홈페이지':'<path d="M4 10.5 12 4l8 6.5"/><path d="M6 9.5V20h12V9.5"/><path d="M9 20v-5h6v5"/>',
@@ -637,9 +639,9 @@ function workIcon(n){
   };
   return'<span class="work-mark" aria-hidden="true"><svg viewBox="0 0 24 24">'+(p[n]||'<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>')+'</svg></span>';
 }
-function desc(l){var m={'매물관리':'매물 등록과 현장 운영 관리','업무일지':'상담과 처리 내역 기록','홈페이지':'하이탑 매물 홈페이지','계약문자':'계약 안내 문자 작성','매물광고':'홈페이지 광고 매물 관리','구글캘린더':'일정과 예약 확인','상가견적서':'수익률·상가 견적 계산','중개보수':'법정 중개보수 계산','부동산포스':'외부 매물 광고 관리'};return m[l.name]||'업무 링크 바로가기'}
-function isMajor(l){return ['매물관리','업무일지','홈페이지','계약문자'].indexOf(l.name)>-1}
-function coreList(){var rank={'매물관리':0,'업무일지':1,'홈페이지':2,'계약문자':3};return st.biz.slice().sort(function(a,b){var ra=rank[a.name],rb=rank[b.name];ra=ra==null?99:ra;rb=rb==null?99:rb;return ra-rb})}
+function desc(l){var m={'하이탑 스케줄러':'부동산·콘텐츠·운영 일정과 오늘 할 일','매물관리':'매물 등록과 현장 운영 관리','업무일지':'상담과 처리 내역 기록','홈페이지':'하이탑 매물 홈페이지','계약문자':'계약 안내 문자 작성','매물광고':'홈페이지 광고 매물 관리','구글캘린더':'일정과 예약 확인','상가견적서':'수익률·상가 견적 계산','중개보수':'법정 중개보수 계산','부동산포스':'외부 매물 광고 관리'};return m[l.name]||'업무 링크 바로가기'}
+function isMajor(l){return ['매물관리','업무일지','홈페이지','하이탑 스케줄러'].indexOf(l.name)>-1}
+function coreList(){var rank={'매물관리':0,'업무일지':1,'홈페이지':2,'하이탑 스케줄러':3,'계약문자':4};return st.biz.slice().sort(function(a,b){var ra=rank[a.name],rb=rank[b.name];ra=ra==null?99:ra;rb=rb==null?99:rb;return ra-rb})}
 function tile(cls,l,at,major){var maj=major?' major':'';var body=major?'<span class="major-top">'+workIcon(l.name)+'<span class="tbody"><span class="name">'+esc(l.name)+'</span><span class="desc">'+esc(desc(l))+'</span></span></span>':'<span class="tbody"><span class="name">'+esc(l.name)+'</span></span>';return'<button class="'+cls+maj+'" '+at+'>'+body+icon()+'</button>'}
 function editBtns(type,idv,cid){
   var cat=cid?' data-cat="'+esc(cid)+'"':'';
@@ -666,7 +668,7 @@ function toggleEdit(scope){
   st.edit[scope]=next;
 }
 function renderBiz(){
-  biz.innerHTML=coreList().slice(0,10).map(function(l){
+  biz.innerHTML=coreList().map(function(l){
     var major=isMajor(l),cls=major?'tile':'tile secondary';
     return'<div class="work-item '+(major?'major-item':'secondary')+'">'+tile(cls,l,'data-open="biz" data-id="'+esc(l.id)+'"',major)+(st.edit.biz?editBtns('biz',l.id):'')+'</div>';
   }).join('');
