@@ -1,0 +1,2276 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081840">
+<title>하이탑 콘텐츠 보드 · 하이탑 AI 부동산 업무센터</title>
+<link rel="icon" href="./hitop-logo.png?v=20261201" type="image/png">
+<link rel="apple-touch-icon" href="./hitop-logo.png?v=20261201">
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<script src="admin-guard.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="auth.js?v=20261128-sso2"></script>
+<style>
+:root{
+  --navy-deep:#081840;
+  --navy:#0A1F5C;
+  --navy-light:#16317D;
+  --navy-soft:#EEF2FA;
+  --gold:#C9A84C;
+  --gold-deep:#9B7B22;
+  --gold-tint:#FBF5E6;
+  --bg:#EEF1F7;
+  --surface:#FFFFFF;
+  --surface-2:#F6F8FC;
+  --line:#E2E6F0;
+  --line-strong:#CBD2E1;
+  --ink:#141E3C;
+  --ink-2:#334155;
+  --mist:#64748B;
+  --mist-2:#94A3B8;
+  --ok:#059669;
+  --ok-bg:#ECFDF5;
+  --ok-line:#A7F3D0;
+  --danger:#DC2626;
+  --danger-bg:#FEF2F2;
+  --danger-line:#FECACA;
+  --r-m:12px;
+  --r-l:16px;
+  --shadow-sm:0 1px 2px rgba(8,24,64,.04);
+  --shadow:0 2px 6px rgba(8,24,64,.06),0 10px 24px rgba(8,24,64,.05);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{
+  min-height:100%;margin:0;background:var(--bg);color:var(--ink);
+  font-family:Pretendard,"Noto Sans KR","Malgun Gothic",-apple-system,BlinkMacSystemFont,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+
+/* ── Topbar (opensource-hub 동일 톤) ── */
+.topbar{
+  position:sticky;top:0;z-index:30;
+  background:var(--navy-deep);
+  border-bottom:2px solid var(--gold);
+  color:#fff;
+  padding-top:env(safe-area-inset-top);
+}
+.topbar-inner{
+  max-width:1380px;margin:0 auto;padding:0 18px;min-height:56px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{width:34px;height:34px;border-radius:9px;overflow:hidden;flex:none;display:block}
+.brand-mark img{width:100%;height:100%;object-fit:cover;display:block}
+.brand-title{font-size:15.5px;font-weight:800;white-space:nowrap;letter-spacing:-.01em}
+.status-dot{
+  width:9px;height:9px;border-radius:50%;flex:none;
+  background:#F59E0B;box-shadow:0 0 0 3px rgba(245,158,11,.25);
+}
+.status-dot.connected{background:#34D399;box-shadow:0 0 0 3px rgba(52,211,153,.25)}
+.status-dot.syncing{background:#38BDF8;box-shadow:0 0 0 3px rgba(56,189,248,.28);animation:pulse 1s infinite}
+.status-dot.error{background:#FB7185;box-shadow:0 0 0 3px rgba(251,113,133,.28)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.38}}
+.brand-badge{
+  font-size:11px;font-weight:700;color:#FDE68A;
+  background:rgba(201,168,76,.16);border:1px solid rgba(201,168,76,.35);
+  padding:2px 8px;border-radius:999px;white-space:nowrap;
+}
+.top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.top-nav{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.nav-link{
+  height:32px;padding:0 11px;border-radius:8px;font-size:12.5px;font-weight:600;
+  color:#DCE4F7;display:inline-flex;align-items:center;
+  border:1px solid transparent;transition:.15s;white-space:nowrap;
+}
+.nav-link:hover{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.16)}
+.icon-btn{
+  width:34px;height:34px;border-radius:9px;
+  border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);
+  color:#fff;font-size:15px;display:inline-flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:.12s;
+}
+.icon-btn:hover{background:rgba(255,255,255,.2)}
+
+/* ── Main Shell ── */
+.shell{
+  max-width:1380px;margin:0 auto;
+  padding:16px 18px calc(44px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;gap:12px;
+}
+
+/* 연결 안내 배너 */
+.sync-banner{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;
+  border-radius:14px;padding:12px 15px;font-size:13px;font-weight:700;
+}
+.sync-banner.info{background:var(--gold-tint);border-color:#F3E0A4;color:#7C580F}
+.sync-banner-actions{display:flex;align-items:center;gap:8px}
+.sync-banner button{
+  height:32px;padding:0 12px;border-radius:8px;border:none;
+  background:var(--navy);color:#fff;font-size:12px;font-weight:800;cursor:pointer;
+}
+
+/* Hero Bar */
+.hero{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);
+  padding:15px 18px;box-shadow:var(--shadow-sm);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.hero-left h1{margin:0;font-size:18px;font-weight:900;color:var(--navy-deep);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hero-left p{margin:4px 0 0;font-size:12.5px;color:var(--mist)}
+.hero-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hero-meta{
+  font-size:12px;font-weight:700;color:var(--navy);background:var(--navy-soft);
+  padding:6px 12px;border-radius:999px;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.drive-link-btn{
+  height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--line-strong);
+  background:#fff;color:var(--navy);font-size:12px;font-weight:700;
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;transition:.12s;
+}
+.drive-link-btn:hover{background:var(--navy-soft);border-color:var(--navy)}
+.btn-primary{
+  height:36px;padding:0 15px;border-radius:10px;border:1px solid var(--navy);
+  background:var(--navy);color:#fff;font-size:13px;font-weight:800;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  box-shadow:0 3px 10px rgba(10,31,92,.18);transition:.12s;
+}
+.btn-primary:hover{background:var(--navy-deep)}
+.btn-primary:disabled{opacity:.55;cursor:wait}
+.btn-gold{
+  height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--gold);
+  background:var(--gold-tint);color:var(--gold-deep);font-size:13px;font-weight:800;
+  cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+}
+.btn-gold:hover{background:#F7EAC6}
+
+/* ── Filter Toolbar ── */
+.toolbar{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);
+  padding:12px 14px;display:flex;flex-direction:column;gap:10px;
+  box-shadow:var(--shadow-sm);
+}
+.toolbar-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.search-input{
+  height:38px;flex:1;min-width:220px;border:1px solid var(--line-strong);border-radius:10px;
+  padding:0 13px;font-size:13.5px;outline:none;background:#fff;
+}
+.search-input:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(10,31,92,.08)}
+.filter-rows{display:flex;flex-direction:column;gap:8px}
+.filter-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.filter-label{
+  font-size:11.5px;font-weight:800;color:var(--mist);
+  min-width:34px;flex:none;
+}
+.chip-group{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pill{
+  height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface-2);color:var(--ink-2);font-size:12px;font-weight:700;cursor:pointer;
+  display:inline-flex;align-items:center;gap:5px;transition:.12s;white-space:nowrap;
+}
+.pill:hover{border-color:var(--line-strong);background:#fff;color:var(--navy)}
+.pill.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.pill .cnt{font-size:11px;opacity:.75;font-variant-numeric:tabular-nums}
+.pill.active .cnt{opacity:.95;color:#FDE68A}
+
+/* ── Mobile Stage Tabs (<=860px) ── */
+.mobile-stage-tabs{
+  display:none;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  padding:5px;gap:4px;box-shadow:var(--shadow-sm);
+  position:sticky;top:62px;z-index:20;
+}
+.m-tab{
+  flex:1;min-width:0;height:44px;border:1px solid transparent;border-radius:10px;
+  background:transparent;color:var(--mist);cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  padding:4px 2px;transition:.12s;
+}
+.m-tab-name{font-size:11.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.m-tab-cnt{
+  font-size:10.5px;font-weight:800;padding:0 6px;border-radius:999px;
+  background:var(--surface-2);color:var(--mist);font-variant-numeric:tabular-nums;
+}
+.m-tab.active{background:var(--navy);color:#fff;box-shadow:0 2px 8px rgba(10,31,92,.2)}
+.m-tab.active .m-tab-cnt{background:var(--gold);color:var(--navy-deep)}
+
+/* ── Kanban Board ── */
+.kanban{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;
+  align-items:start;
+}
+.col{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);
+  display:flex;flex-direction:column;min-height:420px;
+  box-shadow:var(--shadow-sm);transition:border-color .15s,background .15s;
+}
+.col.drag-over{
+  border-color:var(--navy);background:#F0F5FF;
+  box-shadow:0 0 0 3px rgba(10,31,92,.12);
+}
+.col-head{
+  padding:12px 14px;border-bottom:1px solid var(--line);
+  border-radius:var(--r-l) var(--r-l) 0 0;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.col[data-status="소재 대기"] .col-head{background:#F8FAFC;border-top:3px solid #64748B}
+.col[data-status="작업중"] .col-head{background:#EFF6FF;border-top:3px solid #2563EB}
+.col[data-status="발행 대기"] .col-head{background:var(--gold-tint);border-top:3px solid var(--gold)}
+.col[data-status="발행 완료"] .col-head{background:var(--ok-bg);border-top:3px solid var(--ok)}
+.col-title-wrap{display:flex;align-items:center;gap:7px;min-width:0}
+.col-title{margin:0;font-size:14px;font-weight:900;color:var(--navy-deep);white-space:nowrap}
+.col-count{
+  font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px;
+  background:#fff;border:1px solid var(--line);color:var(--navy);
+  font-variant-numeric:tabular-nums;
+}
+.col-add-mini{
+  border:1px solid var(--line-strong);background:#fff;color:var(--navy);
+  border-radius:8px;height:26px;padding:0 8px;font-size:11.5px;font-weight:800;cursor:pointer;
+}
+.col-add-mini:hover{background:var(--navy);color:#fff;border-color:var(--navy)}
+.col-body{
+  padding:10px;display:flex;flex-direction:column;gap:9px;flex:1;
+}
+.col-empty{
+  padding:32px 12px;text-align:center;color:var(--mist-2);font-size:12.5px;font-weight:600;
+  border:1.5px dashed var(--line);border-radius:12px;background:var(--surface-2);
+}
+
+/* ── Kanban Card ── */
+.k-card{
+  background:#fff;border:1px solid var(--line);border-radius:13px;
+  padding:12px;cursor:pointer;
+  display:flex;flex-direction:column;gap:7px;
+  box-shadow:0 1px 3px rgba(8,24,64,.04);
+  transition:border-color .14s,box-shadow .14s,transform .08s,opacity .14s;
+}
+.k-card:hover{border-color:#B6C6E3;box-shadow:0 4px 14px rgba(8,24,64,.08);transform:translateY(-1px)}
+.k-card.dragging{opacity:.45;transform:scale(.98)}
+.k-card-top{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.ch-badge{
+  font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;white-space:nowrap;
+}
+.ch-블로그{background:#ECFDF5;color:#047857;border:1px solid #A7F3D0}
+.ch-스레드{background:#F1F5F9;color:#0F172A;border:1px solid #CBD5E1}
+.ch-인스타{background:#FDF2F8;color:#BE185D;border:1px solid #FBCFE8}
+.ch-페이스북{background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE}
+.ch-유튜브{background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA}
+.fmt-badge{
+  font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;
+  background:var(--navy-soft);color:var(--navy);border:1px solid #D9E2FA;white-space:nowrap;
+}
+.cat-badge{
+  font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;
+  background:var(--gold-tint);color:var(--gold-deep);border:1px solid rgba(201,168,76,.35);
+  max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.k-title{
+  margin:0;font-size:14px;font-weight:800;color:var(--ink);line-height:1.45;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  word-break:keep-all;
+}
+.k-comment{
+  margin:0;font-size:12px;color:var(--mist);line-height:1.5;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.k-indicators{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.k-ind{
+  font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;
+  background:#F8FAFC;border:1px solid var(--line);color:var(--ink-2);
+  display:inline-flex;align-items:center;gap:3px;
+}
+.k-ind.warn{background:#FFFBEB;border-color:#FDE68A;color:#92400E}
+.k-ind.pub{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok)}
+.k-foot{
+  margin-top:2px;padding-top:8px;border-top:1px solid #F1F5F9;
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+}
+.k-date{font-size:11px;color:var(--mist-2);font-variant-numeric:tabular-nums}
+.k-moves{display:flex;align-items:center;gap:4px}
+.move-btn{
+  height:26px;padding:0 8px;border-radius:7px;border:1px solid var(--line-strong);
+  background:#fff;color:var(--navy);font-size:11.5px;font-weight:800;cursor:pointer;
+  display:inline-flex;align-items:center;gap:2px;transition:.12s;
+}
+.move-btn:hover:not(:disabled){background:var(--navy);color:#fff;border-color:var(--navy)}
+.move-btn:disabled{opacity:.3;cursor:not-allowed}
+
+/* ── Loading Skeleton ── */
+.loading-bar{
+  text-align:center;padding:38px 16px;background:#fff;
+  border:1px solid var(--line);border-radius:var(--r-l);
+  color:var(--mist);font-size:13.5px;font-weight:700;
+}
+
+/* ── Modals ── */
+.modal-bg{
+  display:none;position:fixed;inset:0;z-index:60;
+  background:rgba(8,24,64,.55);backdrop-filter:blur(4px);
+  align-items:center;justify-content:center;padding:14px;overflow-y:auto;
+}
+.modal-bg.open{display:flex}
+.modal-box{
+  width:min(540px,100%);max-height:92dvh;
+  background:#fff;border:1px solid var(--line);border-radius:18px;
+  display:flex;flex-direction:column;overflow:hidden;
+  box-shadow:0 24px 60px rgba(8,24,64,.3);margin:auto;
+}
+.modal-box.wide{width:min(820px,100%)}
+.modal-head{
+  background:var(--navy-deep);color:#fff;
+  border-bottom:2px solid var(--gold);
+  padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;
+}
+.modal-head h3{margin:0;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}
+.modal-head-sub{font-size:11.5px;color:#CBD5E1;font-weight:600}
+.modal-close{
+  width:32px;height:32px;border-radius:9px;border:1px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.1);color:#fff;font-size:17px;line-height:1;
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none;
+}
+.modal-close:hover{background:rgba(255,255,255,.22)}
+.modal-body{
+  padding:16px 18px;overflow-y:auto;flex:1;
+  display:flex;flex-direction:column;gap:14px;
+}
+.modal-foot{
+  padding:12px 18px calc(12px + env(safe-area-inset-bottom));
+  background:#F8FAFC;border-top:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;flex:none;
+}
+.modal-foot.end{justify-content:flex-end}
+.foot-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* Form Elements */
+.field{display:flex;flex-direction:column;gap:5px}
+.field-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.field label{font-size:12.5px;font-weight:800;color:var(--navy)}
+.field-hint{font-size:11.5px;color:var(--mist);font-weight:600}
+.input,.select,.textarea{
+  width:100%;border:1px solid var(--line-strong);border-radius:10px;
+  background:#fff;color:var(--ink);padding:10px 12px;font-size:13.5px;outline:none;
+  transition:border-color .12s,box-shadow .12s;
+}
+.input:focus,.select:focus,.textarea:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(10,31,92,.08)}
+.textarea{resize:vertical;line-height:1.65;min-height:90px}
+.textarea.tall{min-height:220px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.url-row{display:flex;gap:6px;align-items:center}
+.url-row .input{flex:1;min-width:0}
+
+.btn-sm{
+  height:32px;padding:0 11px;border-radius:8px;border:1px solid var(--line-strong);
+  background:#fff;color:var(--navy);font-size:12px;font-weight:700;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;
+  transition:.12s;
+}
+.btn-sm:hover{background:var(--navy-soft);border-color:var(--navy)}
+.btn-sm:disabled{opacity:.55;cursor:not-allowed}
+.btn-sm.copy-btn{background:var(--navy-soft);border-color:#C7D2FE;color:var(--navy)}
+.btn-sm.copy-btn:hover{background:var(--navy);color:#fff}
+.btn-sm.naver{background:#03C75A;border-color:#03C75A;color:#fff;font-weight:800}
+.btn-sm.naver:hover{background:#02B351}
+.btn-sm.publish{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:800}
+.btn-sm.publish:hover{background:#047857}
+.btn-sm.danger{background:var(--danger-bg);border-color:var(--danger-line);color:var(--danger)}
+.btn-sm.danger:hover{background:#FEE2E2;border-color:var(--danger)}
+.btn-md{height:38px;padding:0 15px;border-radius:10px;font-size:13px;font-weight:800}
+
+/* Detail Modal Specifics */
+.meta-box{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:13px;
+  padding:13px;display:flex;flex-direction:column;gap:10px;
+}
+.pub-banner{
+  background:var(--ok-bg);border:1px solid var(--ok-line);border-radius:12px;
+  padding:10px 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  font-size:12.5px;color:#065F46;font-weight:700;
+}
+.pub-banner a{color:#047857;text-decoration:underline;word-break:break-all;font-weight:800}
+.channel-tabs{
+  display:flex;gap:6px;flex-wrap:wrap;
+  padding:5px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;
+}
+.ch-tab{
+  flex:1;min-width:74px;height:36px;border:1px solid transparent;border-radius:9px;
+  background:transparent;color:var(--mist);font-size:12.5px;font-weight:800;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;transition:.12s;
+}
+.ch-tab:hover{color:var(--navy);background:#fff}
+.ch-tab.active{background:var(--navy);color:#fff;box-shadow:0 2px 6px rgba(10,31,92,.2)}
+.ch-note{
+  padding:9px 12px;border-radius:10px;font-size:12px;font-weight:600;line-height:1.5;
+  background:#EFF6FF;border:1px solid #BFDBFE;color:#1E3A8A;
+}
+.ch-note.blog{background:var(--ok-bg);border-color:var(--ok-line);color:#065F46}
+.format-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fmt-btn{
+  height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line-strong);
+  background:#fff;color:var(--ink-2);font-size:12.5px;font-weight:700;cursor:pointer;transition:.12s;
+}
+.fmt-btn:hover{border-color:var(--navy);color:var(--navy)}
+.fmt-btn.active{background:var(--navy);border-color:var(--navy);color:#fff}
+
+.checkpoint-box{
+  background:#FFFBEB;border:1px solid #FDE68A;border-left:4px solid var(--gold);
+  border-radius:12px;padding:12px 13px;display:flex;flex-direction:column;gap:7px;
+}
+.checkpoint-box label{color:#92400E}
+.checkpoint-box .textarea{background:#fff;border-color:#F3E0A4;min-height:84px}
+
+/* Images section */
+.img-box{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:13px;
+  padding:13px;display:flex;flex-direction:column;gap:10px;
+}
+.img-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.img-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
+.img-card{
+  background:#fff;border:1px solid var(--line);border-radius:11px;overflow:hidden;
+  display:flex;flex-direction:column;
+}
+.img-thumb-wrap{
+  height:110px;background:#F1F5F9;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;position:relative;cursor:pointer;
+}
+.img-thumb-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+.img-thumb-placeholder{font-size:11.5px;color:var(--mist);font-weight:700;text-align:center;padding:8px}
+.img-info{padding:8px;display:flex;flex-direction:column;gap:6px}
+.img-name{font-size:11.5px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.img-btns{display:flex;gap:4px}
+.img-btns button,.img-btns a{
+  flex:1;height:26px;padding:0 5px;border-radius:6px;border:1px solid var(--line-strong);
+  background:#fff;color:var(--navy);font-size:11px;font-weight:700;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;text-decoration:none;
+}
+.img-btns button:hover,.img-btns a:hover{background:var(--navy-soft);border-color:var(--navy)}
+.img-btns .img-del-btn{flex:none;width:28px;color:var(--danger);border-color:var(--danger-line);background:var(--danger-bg)}
+
+/* Cloud sync box in settings */
+.cloud-sync-box{
+  padding:11px 13px;border-radius:12px;background:#F1F5F9;border:1px solid var(--line);
+  display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--ink);
+}
+.cloud-sync-box.ok{background:var(--ok-bg);border-color:var(--ok-line);color:#065F46}
+.cloud-sync-status{font-weight:700;line-height:1.5}
+.test-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.test-msg{font-size:12px;font-weight:700;color:var(--mist)}
+.test-msg.ok{color:var(--ok)}
+.test-msg.err{color:var(--danger)}
+
+/* Category quick chips in Add modal */
+.cat-presets{display:flex;gap:5px;flex-wrap:wrap;margin-top:2px}
+.cat-preset-btn{
+  height:26px;padding:0 9px;border-radius:999px;border:1px solid var(--line-strong);
+  background:var(--surface-2);color:var(--ink-2);font-size:11.5px;font-weight:700;cursor:pointer;
+}
+.cat-preset-btn:hover,.cat-preset-btn.active{background:var(--navy);border-color:var(--navy);color:#fff}
+
+/* Toast */
+#toast{
+  position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));
+  transform:translateX(-50%);z-index:90;
+  max-width:calc(100vw - 28px);padding:11px 16px;border-radius:12px;
+  background:#0F172A;color:#fff;font-size:13px;font-weight:700;
+  box-shadow:0 10px 25px rgba(15,23,42,.3);
+  display:none;text-align:center;
+}
+#toast.show{display:block}
+
+/* ── Responsive ── */
+@media(max-width:1120px){
+  .kanban{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:860px){
+  .topbar{position:static}
+  .topbar-inner{padding:8px 12px;gap:8px;flex-wrap:wrap}
+  .brand-badge{display:none}
+  .top-right{width:100%;justify-content:space-between}
+  .top-nav{gap:3px}
+  .nav-link{height:30px;padding:0 8px;font-size:11.5px}
+  .shell{padding:12px 12px calc(36px + env(safe-area-inset-bottom))}
+  .hero{padding:13px 14px}
+  .hero-left h1{font-size:16.5px}
+  .mobile-stage-tabs{display:flex;top:6px;z-index:25}
+  .move-btn{height:30px;padding:0 10px;font-size:12px}
+  .kanban{display:block}
+  .col{display:none;min-height:300px}
+  .col.mobile-active{display:flex}
+  .grid-2{grid-template-columns:1fr}
+  .modal-bg{padding:0;align-items:flex-end}
+  .modal-box,.modal-box.wide{
+    width:100%;max-height:94dvh;border-radius:18px 18px 0 0;margin:0;
+  }
+  .modal-body{padding:14px}
+  .modal-foot{padding:10px 14px calc(12px + env(safe-area-inset-bottom))}
+  .ch-tab{min-width:calc(20% - 5px);font-size:11.5px;padding:0 4px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <a class="brand-mark" href="./index.html" title="업무센터 홈"><img src="./hitop-logo.png?v=20261201" alt="하이탑"></a>
+      <span id="syncDot" class="status-dot" title="연결 상태"></span>
+      <span class="brand-title">하이탑 콘텐츠 보드</span>
+      <span class="brand-badge">구글 시트 · 드라이브 실시간 연동</span>
+    </div>
+    <div class="top-right">
+      <nav class="top-nav" aria-label="주요 메뉴">
+        <a class="nav-link" href="./index.html">업무센터 홈</a>
+        <a class="nav-link" href="./action-hub-list.html">내 자료실</a>
+        <a class="nav-link" href="./scheduler.html" target="_blank" rel="noopener">하이탑 스케줄러</a>
+        <a class="nav-link" href="https://hitoputube-creator.github.io/hitop-content-studio/?office=hitop" target="_blank" rel="noopener">컨텐츠실</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button id="refreshBtn" type="button" class="icon-btn" title="새로고침" aria-label="새로고침">🔄</button>
+        <button id="openSettingsBtn" type="button" class="icon-btn" title="연결 설정" aria-label="설정">⚙️</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="shell">
+  <!-- 연결 상태 안내 배너 -->
+  <div id="syncBanner" class="sync-banner info" role="alert" hidden>
+    <span id="syncBannerText">콘텐츠 보드 구글 시트 웹 앱 URL과 연결키를 설정해 주세요.</span>
+    <div class="sync-banner-actions">
+      <button id="syncBannerBtn" type="button">연결 설정 열기</button>
+    </div>
+  </div>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-left">
+      <h1>콘텐츠 제작·발행 보드</h1>
+      <p>소재 정리 → 초안 작성·확인 → 이미지 첨부 → 발행 기록까지 PC·폰에서 실시간으로 관리합니다.</p>
+    </div>
+    <div class="hero-right">
+      <span id="boardSummaryMeta" class="hero-meta">전체 0건</span>
+      <a id="driveFolderLink" class="drive-link-btn" href="#" target="_blank" rel="noopener noreferrer" hidden>📁 드라이브 폴더</a>
+      <a id="sheetLink" class="drive-link-btn" href="#" target="_blank" rel="noopener noreferrer" hidden>📊 구글 시트</a>
+      <button id="openAddModalBtn" type="button" class="btn-primary">+ 소재 추가</button>
+    </div>
+  </section>
+
+  <!-- 검색 & 필터 툴바 -->
+  <section class="toolbar" aria-label="필터 및 검색">
+    <div class="toolbar-top">
+      <input id="searchInput" type="search" class="search-input" placeholder="소재 제목, 제목 후보, 본문, 태그, 분류, 코멘트 검색..." aria-label="카드 검색">
+      <button id="resetFilterBtn" type="button" class="btn-sm" hidden>필터 초기화</button>
+    </div>
+    <div class="filter-rows">
+      <div class="filter-row">
+        <span class="filter-label">채널</span>
+        <div id="channelFilterBar" class="chip-group" role="group" aria-label="채널별 필터"></div>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label">형식</span>
+        <div id="formatFilterBar" class="chip-group" role="group" aria-label="형식별 필터"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 모바일 칸반 탭 (<=860px) -->
+  <div id="mobileStageTabs" class="mobile-stage-tabs" role="tablist" aria-label="진행 상태 탭"></div>
+
+  <!-- 칸반 보드 4칸 -->
+  <div id="boardLoading" class="loading-bar" hidden>구글 시트에서 콘텐츠 보드를 불러오는 중...</div>
+  <section id="kanbanBoard" class="kanban" aria-label="콘텐츠 칸반 보드"></section>
+</main>
+
+<!-- 1. [+ 소재 추가] 모달 -->
+<div id="addModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="addModalTitle">+ 새 소재 추가</h3>
+      <button type="button" class="modal-close" data-close="addModal" aria-label="닫기">×</button>
+    </div>
+    <form id="addCardForm" class="modal-body">
+      <div class="field">
+        <label for="addTitle">소재 제목 *</label>
+        <input id="addTitle" class="input" type="text" required maxlength="300" placeholder="예: 파주 운정3지구 상가 임대료 2026년 흐름 정리">
+      </div>
+      <div class="field">
+        <label for="addSourceUrl">출처 링크</label>
+        <input id="addSourceUrl" class="input" type="text" maxlength="2000" placeholder="https://... (뉴스·공고·참고 글 주소)">
+      </div>
+      <div class="field">
+        <label for="addCategory">분류</label>
+        <input id="addCategory" class="input" type="text" maxlength="80" placeholder="직접 입력하거나 아래에서 선택">
+        <div id="addCatPresets" class="cat-presets"></div>
+      </div>
+      <div class="field">
+        <label for="addComment">내 한 줄 코멘트</label>
+        <textarea id="addComment" class="textarea" rows="2" maxlength="1000" placeholder="어떤 각도로 쓸지, 현장 느낌이나 강조 포인트를 메모하세요"></textarea>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="addChannel">기본 채널</label>
+          <select id="addChannel" class="select">
+            <option value="블로그">블로그</option>
+            <option value="스레드">스레드</option>
+            <option value="인스타">인스타</option>
+            <option value="페이스북">페이스북</option>
+            <option value="유튜브">유튜브</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="addFormat">콘텐츠 형식</label>
+          <select id="addFormat" class="select">
+            <option value="글">글</option>
+            <option value="인포그래픽">인포그래픽</option>
+            <option value="카드뉴스">카드뉴스</option>
+            <option value="모션그래픽">모션그래픽</option>
+          </select>
+        </div>
+      </div>
+    </form>
+    <div class="modal-foot end">
+      <button type="button" class="btn-sm btn-md" data-close="addModal">취소</button>
+      <button id="submitAddBtn" type="submit" form="addCardForm" class="btn-primary">소재 대기 칸에 추가</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2. 카드 상세 모달 -->
+<div id="detailModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <div>
+        <h3 id="detailModalTitle">카드 상세</h3>
+        <div id="detailModalSub" class="modal-head-sub"></div>
+      </div>
+      <button id="closeDetailBtn" type="button" class="modal-close" aria-label="닫기">×</button>
+    </div>
+
+    <div id="detailModalBody" class="modal-body">
+      <!-- 발행 완료 정보 배너 -->
+      <div id="detailPubBanner" class="pub-banner" hidden>
+        <div>
+          ✅ 발행 완료 (<span id="detailPubDateText"></span>)
+          <div style="margin-top:3px"><a id="detailPubUrlLink" href="#" target="_blank" rel="noopener noreferrer"></a></div>
+        </div>
+        <button id="editPublishUrlBtn" type="button" class="btn-sm">게시 URL 수정</button>
+      </div>
+
+      <!-- 기본 소재 정보 -->
+      <div class="meta-box">
+        <div class="field">
+          <label for="dTitle">소재 제목</label>
+          <input id="dTitle" class="input" type="text" maxlength="300">
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="dStatus">진행 단계</label>
+            <select id="dStatus" class="select">
+              <option value="소재 대기">소재 대기</option>
+              <option value="작업중">작업중</option>
+              <option value="발행 대기">발행 대기</option>
+              <option value="발행 완료">발행 완료</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="dCategory">분류</label>
+            <input id="dCategory" class="input" type="text" list="categoryDatalist" maxlength="80" placeholder="분류 입력">
+            <datalist id="categoryDatalist"></datalist>
+          </div>
+        </div>
+        <div class="field">
+          <label for="dSourceUrl">출처 링크</label>
+          <div class="url-row">
+            <input id="dSourceUrl" class="input" type="text" maxlength="2000" placeholder="https://...">
+            <a id="dSourceOpenBtn" class="btn-sm" href="#" target="_blank" rel="noopener noreferrer" hidden>열기 ↗</a>
+          </div>
+        </div>
+        <div class="field">
+          <label for="dComment">내 한 줄 코멘트</label>
+          <input id="dComment" class="input" type="text" maxlength="1000" placeholder="핵심 방향·현장 메모">
+        </div>
+      </div>
+
+      <!-- 채널 탭 -->
+      <div class="field">
+        <label>채널 선택</label>
+        <div id="detailChannelTabs" class="channel-tabs" role="tablist" aria-label="채널 탭"></div>
+        <div id="detailChannelNote" class="ch-note blog"></div>
+      </div>
+
+      <!-- 형식 선택 -->
+      <div class="field">
+        <label>콘텐츠 형식</label>
+        <div id="detailFormatRow" class="format-row" role="group" aria-label="콘텐츠 형식"></div>
+      </div>
+
+      <!-- 제목 후보 -->
+      <div class="field">
+        <div class="field-head">
+          <label for="dTitleCandidates">제목 후보</label>
+          <button type="button" class="btn-sm copy-btn" data-copy-target="dTitleCandidates">📋 복사</button>
+        </div>
+        <textarea id="dTitleCandidates" class="textarea" rows="3" maxlength="2000" placeholder="블로그 제목 후보를 한 줄씩 적어두세요"></textarea>
+      </div>
+
+      <!-- 본문 -->
+      <div class="field">
+        <div class="field-head">
+          <label for="dBody">본문 <span id="dBodyCount" class="field-hint">0자</span></label>
+          <button type="button" class="btn-sm copy-btn" data-copy-target="dBody">📋 복사</button>
+        </div>
+        <textarea id="dBody" class="textarea tall" maxlength="45000" placeholder="발행할 본문을 작성·수정하세요"></textarea>
+      </div>
+
+      <!-- 태그 -->
+      <div class="field">
+        <div class="field-head">
+          <label for="dTags">태그</label>
+          <button type="button" class="btn-sm copy-btn" data-copy-target="dTags">📋 복사</button>
+        </div>
+        <input id="dTags" class="input" type="text" maxlength="1000" placeholder="#파주부동산 #운정신도시 #하이탑부동산">
+      </div>
+
+      <!-- 확인 포인트 -->
+      <div class="checkpoint-box">
+        <div class="field-head">
+          <label for="dCheckPoints">⚠️ 확인 포인트 (숫자·법령·추정표현과 출처)</label>
+          <button type="button" class="btn-sm copy-btn" data-copy-target="dCheckPoints">📋 복사</button>
+        </div>
+        <textarea id="dCheckPoints" class="textarea" rows="3" maxlength="5000" placeholder="예: 1) 세율 수치 국세청 원문 재확인 / 2) 시행일 2026-07-01 보도자료 링크 확인"></textarea>
+      </div>
+
+      <!-- 이미지 업로드 (드라이브 카드별 폴더) -->
+      <div class="img-box">
+        <div class="img-head">
+          <div>
+            <strong style="font-size:13px;color:var(--navy)">🖼️ 첨부 이미지 (구글 드라이브 카드별 폴더 저장)</strong>
+            <div id="imgUploadStatus" class="field-hint">이미지 파일 선택 또는 Ctrl+V 붙여넣기로 바로 업로드됩니다 (최대 8MB)</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <input id="cardImageInput" type="file" accept="image/*" multiple hidden>
+            <button id="uploadImageBtn" type="button" class="btn-sm">+ 이미지 업로드</button>
+          </div>
+        </div>
+        <div id="detailImageGrid" class="img-grid"></div>
+      </div>
+    </div>
+
+    <div class="modal-foot">
+      <div class="foot-group">
+        <button id="deleteCardBtn" type="button" class="btn-sm btn-md danger">휴지통 삭제</button>
+      </div>
+      <div class="foot-group">
+        <a id="openNaverBlogBtn" class="btn-sm btn-md naver" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener noreferrer">네이버 블로그 글쓰기 열기 ↗</a>
+        <button id="markPublishedBtn" type="button" class="btn-sm btn-md publish">✓ 발행 완료</button>
+        <button id="saveDetailBtn" type="button" class="btn-primary">저장</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. 발행 완료 URL 입력 모달 -->
+<div id="publishModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="publishModalTitle">
+  <div class="modal-box" style="max-width:460px">
+    <div class="modal-head">
+      <h3 id="publishModalTitle">✓ 발행 완료 처리</h3>
+      <button type="button" class="modal-close" data-close="publishModal" aria-label="닫기">×</button>
+    </div>
+    <form id="publishForm" class="modal-body">
+      <p style="margin:0;font-size:13px;color:var(--ink-2);line-height:1.55">
+        게시된 글의 URL을 입력하면 카드가 <strong>발행 완료</strong> 칸으로 이동하고 발행일이 자동 기록됩니다.
+      </p>
+      <div class="field">
+        <label for="pubUrlInput">게시 URL</label>
+        <input id="pubUrlInput" class="input" type="text" maxlength="2000" placeholder="https://blog.naver.com/...">
+      </div>
+      <div class="field">
+        <label for="pubDateInput">발행일</label>
+        <input id="pubDateInput" class="input" type="date">
+      </div>
+    </form>
+    <div class="modal-foot end">
+      <button type="button" class="btn-sm btn-md" data-close="publishModal">취소</button>
+      <button id="confirmPublishBtn" type="submit" form="publishForm" class="btn-sm btn-md publish">발행 완료 저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 4. 설정 모달 -->
+<div id="settingsModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+  <div class="modal-box" style="max-width:480px">
+    <div class="modal-head">
+      <h3 id="settingsModalTitle">⚙️ 콘텐츠 보드 연결 설정</h3>
+      <button type="button" class="modal-close" data-close="settingsModal" aria-label="닫기">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin:0;font-size:12.5px;color:var(--mist);line-height:1.55">
+        카드 데이터는 브라우저(localStorage)에 저장하지 않고, 아래 연결된 <strong>콘텐츠 보드 전용 구글 시트·드라이브</strong>에만 저장합니다.
+      </p>
+      <div class="field">
+        <label for="cfgGasUrl">콘텐츠 보드 웹 앱 URL</label>
+        <input id="cfgGasUrl" class="input" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+      </div>
+      <div class="field">
+        <label for="cfgToken">연결키 (BOARD_TOKEN)</label>
+        <div class="url-row">
+          <input id="cfgToken" class="input" type="password" autocomplete="off" placeholder="Apps Script 스크립트 속성의 BOARD_TOKEN">
+          <button id="toggleTokenVisBtn" type="button" class="btn-sm">보기</button>
+        </div>
+      </div>
+      <div class="test-row">
+        <button id="testConnBtn" type="button" class="btn-sm">연결 테스트</button>
+        <span id="testConnMsg" class="test-msg"></span>
+      </div>
+
+      <div id="cloudSyncBox" class="cloud-sync-box">
+        <div id="cloudSyncStatus" class="cloud-sync-status">☁️ 업무센터 계정 동기화 상태 확인 중...</div>
+        <div>
+          <button id="copySetupLinkBtn" type="button" class="btn-sm">🔗 다른 기기용 원클릭 연결 링크 복사</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot end">
+      <button type="button" class="btn-sm btn-md" data-close="settingsModal">취소</button>
+      <button id="saveSettingsBtn" type="button" class="btn-primary">저장 및 연결</button>
+    </div>
+  </div>
+</div>
+
+<!-- 이미지 확대 보기 모달 -->
+<div id="lightboxModal" class="modal-bg" role="dialog" aria-modal="true" aria-label="이미지 미리보기">
+  <div class="modal-box wide" style="background:#0F172A;border-color:#334155">
+    <div class="modal-head" style="background:#0F172A">
+      <h3 id="lightboxTitle" style="font-size:14px">이미지 미리보기</h3>
+      <button type="button" class="modal-close" data-close="lightboxModal" aria-label="닫기">×</button>
+    </div>
+    <div style="padding:12px;display:flex;align-items:center;justify-content:center;max-height:76dvh;overflow:auto;background:#020617">
+      <img id="lightboxImg" src="" alt="미리보기" style="max-width:100%;max-height:72dvh;border-radius:8px;display:block">
+    </div>
+    <div class="modal-foot end" style="background:#0F172A;border-top-color:#1E293B">
+      <button id="lightboxDownloadBtn" type="button" class="btn-primary">다운로드</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==========================================================================
+   * 상수 및 메모리 상태
+   * ※ 카드 데이터는 절대 localStorage에 저장하지 않습니다.
+   *   연결 설정(웹앱 URL, 연결키)만 업무센터 계정(Supabase user_metadata.content_board)
+   *   및 브라우저 연결 설정에 동기화하여 PC·폰 어디서든 바로 같은 보드를 엽니다.
+   * ========================================================================== */
+  const STATUSES = ['소재 대기', '작업중', '발행 대기', '발행 완료'];
+  const CHANNELS = ['블로그', '스레드', '인스타', '페이스북', '유튜브'];
+  const FORMATS = ['글', '인포그래픽', '카드뉴스', '모션그래픽'];
+  const CATEGORY_PRESETS = ['파주·운정 호재', '매물소개', '부동산 세법·법령', '시장동향', '실무·팁', '현장소식', '기타'];
+
+  const CHANNEL_NOTES = {
+    '블로그': {
+      cls: 'blog',
+      text: '📝 블로그 탭 (1단계 주력) — 제목 후보·본문·태그를 확인하고 확인 포인트를 점검한 뒤, [네이버 블로그 글쓰기 열기]로 바로 발행할 수 있습니다.'
+    },
+    '스레드': {
+      cls: '',
+      text: '🧵 스레드 탭 — 짧은 핵심 요약·질문형 본문으로 편집·복사·저장할 수 있습니다. (2단계에서 블로그 글 자동 변환 연동 예정)'
+    },
+    '인스타': {
+      cls: '',
+      text: '📷 인스타 탭 — 카드뉴스 문구·캡션·해시태그와 첨부 이미지를 관리할 수 있습니다. (2단계에서 자동 변환 연동 예정)'
+    },
+    '페이스북': {
+      cls: '',
+      text: '📘 페이스북 탭 — 지역 소식·매물 안내 문구와 출처 링크를 관리할 수 있습니다. (2단계에서 자동 변환 연동 예정)'
+    },
+    '유튜브': {
+      cls: '',
+      text: '▶️ 유튜브 탭 — 쇼츠·롱폼 제목 후보·대본·설명란 태그를 정리할 수 있습니다. (2단계에서 자동 변환 연동 예정)'
+    }
+  };
+
+  // 연결 설정 전용 키 (카드 데이터 저장 절대 금지)
+  const CFG_KEY_URL = 'hitop_cb_gas_url_v1';
+  const CFG_KEY_TOKEN = 'hitop_cb_token_v1';
+  const CFG_KEY_UPDATED = 'hitop_cb_cfg_updated_v1';
+
+  let gasUrl = '';
+  let syncToken = '';
+  let cfgUpdatedAt = 0;
+  let cloudSignedIn = false;
+  let cloudEmail = '';
+  let cloudSynced = false;
+
+  // 메모리 전용 보드 상태 (localStorage 저장 안 함)
+  let cards = [];
+  let driveFolderUrl = '';
+  let sheetUrl = '';
+  let filterChannel = 'ALL';
+  let filterFormat = 'ALL';
+  let searchQuery = '';
+  let mobileActiveStatus = STATUSES[0];
+
+  // 상세 모달 편집 상태
+  let activeCardId = null;
+  let detailChannel = '블로그';
+  let detailFormat = '글';
+  let detailDirty = false;
+  let draggingCardId = null;
+  let isUploadingImage = false;
+
+  // 비공개 드라이브 이미지 메모리 캐시 (fileId -> { dataUrl, name, mimeType })
+  const imageCache = new Map();
+  let lightboxCurrent = null;
+
+  const $ = id => document.getElementById(id);
+
+  /* ==========================================================================
+   * 유틸리티
+   * ========================================================================== */
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  }
+
+  function isValidGasUrl(url) {
+    return typeof url === 'string' && /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url.trim());
+  }
+
+  function normalizeUserUrl(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    if (/^https?:\/\//i.test(s)) return s;
+    if (/^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(s)) return 'https://' + s;
+    return s;
+  }
+
+  function kstToday() {
+    return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+  }
+
+  function shortDate(str) {
+    const s = String(str || '').trim();
+    if (!s) return '';
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}:\d{2}))?/);
+    if (m) return `${m[2]}.${m[3]}${m[4] ? ' ' + m[4] : ''}`;
+    return s.slice(0, 16);
+  }
+
+  function copyText(text, label) {
+    const val = String(text || '');
+    if (!val.trim()) {
+      showToast('복사할 내용이 비어 있습니다');
+      return;
+    }
+    const doneMsg = label ? `${label} 복사 완료` : '복사되었습니다';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(val).then(() => showToast(doneMsg)).catch(() => fallbackCopy(val, doneMsg));
+    } else {
+      fallbackCopy(val, doneMsg);
+    }
+  }
+
+  function fallbackCopy(text, doneMsg) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast(doneMsg || '복사되었습니다');
+    } catch {
+      showToast('복사에 실패했습니다');
+    }
+    document.body.removeChild(ta);
+  }
+
+  function fetchWithTimeout(url, options = {}, ms = 35000) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
+    return fetch(url, ctrl ? { ...options, signal: ctrl.signal } : options)
+      .finally(() => { if (timer) clearTimeout(timer); });
+  }
+
+  function base64UrlEncode(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function base64UrlDecode(token) {
+    let b64 = String(token || '').replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const bin = atob(b64);
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  }
+
+  function setSyncDot(state) {
+    $('syncDot').className = 'status-dot' + (state ? ' ' + state : '');
+  }
+
+  function showSyncBanner(msg, isError = false) {
+    const el = $('syncBanner');
+    if (!msg) {
+      el.hidden = true;
+      return;
+    }
+    $('syncBannerText').textContent = msg;
+    el.className = 'sync-banner' + (isError ? '' : ' info');
+    el.hidden = false;
+  }
+
+  /* ==========================================================================
+   * 연결 설정 동기화 (action-hub 방식: Supabase user_metadata.content_board + #setup=)
+   * ※ 카드 데이터가 아닌 연결 URL·연결키만 동기화합니다.
+   * ========================================================================== */
+  function readLocalConfig() {
+    try {
+      return {
+        gasUrl: (localStorage.getItem(CFG_KEY_URL) || '').trim(),
+        syncToken: (localStorage.getItem(CFG_KEY_TOKEN) || '').trim(),
+        updatedAt: Number(localStorage.getItem(CFG_KEY_UPDATED) || 0)
+      };
+    } catch {
+      return { gasUrl: '', syncToken: '', updatedAt: 0 };
+    }
+  }
+
+  function writeLocalConfig(u, t, ts) {
+    try {
+      if (u) localStorage.setItem(CFG_KEY_URL, u);
+      if (t) localStorage.setItem(CFG_KEY_TOKEN, t);
+      if (ts) localStorage.setItem(CFG_KEY_UPDATED, String(ts));
+    } catch {}
+  }
+
+  function consumeSetupHash() {
+    const rawHash = location.hash || '';
+    if (!rawHash || !rawHash.includes('setup=')) return false;
+    try {
+      const params = new URLSearchParams(rawHash.startsWith('#') ? rawHash.slice(1) : rawHash);
+      const encoded = params.get('setup');
+      if (!encoded) return false;
+      const parsed = JSON.parse(base64UrlDecode(encoded));
+      if (!parsed || typeof parsed !== 'object') return false;
+      const nextUrl = isValidGasUrl(parsed.u) ? parsed.u.trim() : gasUrl;
+      const nextToken = typeof parsed.t === 'string' && parsed.t.trim() ? parsed.t.trim() : syncToken;
+      if (nextUrl || nextToken) {
+        gasUrl = nextUrl;
+        syncToken = nextToken;
+        cfgUpdatedAt = Date.now();
+        writeLocalConfig(gasUrl, syncToken, cfgUpdatedAt);
+      }
+      params.delete('setup');
+      const rest = params.toString();
+      history.replaceState(history.state, '', location.pathname + location.search + (rest ? '#' + rest : ''));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function syncConfigFromCloud() {
+    if (typeof hitopWcAuthClient === 'undefined' || !hitopWcAuthClient) return false;
+    try {
+      const { data: sessData } = await hitopWcAuthClient.auth.getSession();
+      if (!sessData || !sessData.session) return false;
+      const { data: userData, error } = await hitopWcAuthClient.auth.getUser();
+      const user = (!error && userData && userData.user) ? userData.user : sessData.session.user;
+      if (!user) return false;
+
+      cloudSignedIn = true;
+      cloudEmail = user.email || '';
+
+      const meta = user.user_metadata && typeof user.user_metadata.content_board === 'object'
+        ? user.user_metadata.content_board
+        : null;
+
+      if (meta && isValidGasUrl(meta.gasUrl) && typeof meta.syncToken === 'string' && meta.syncToken.trim()) {
+        cloudSynced = true;
+        const cloudTs = Number(meta.updatedAt || 0);
+        // 로컬에 없거나 클라우드가 더 최신이면 클라우드 설정 적용
+        if (!gasUrl || !syncToken || cloudTs >= cfgUpdatedAt) {
+          gasUrl = meta.gasUrl.trim();
+          syncToken = meta.syncToken.trim();
+          cfgUpdatedAt = cloudTs || Date.now();
+          writeLocalConfig(gasUrl, syncToken, cfgUpdatedAt);
+          return true;
+        }
+      }
+
+      // 로컬(또는 #setup 링크)에 설정이 있는데 클라우드에 없으면 자동 백필
+      if (isValidGasUrl(gasUrl) && syncToken && (!meta || meta.gasUrl !== gasUrl || meta.syncToken !== syncToken)) {
+        await pushConfigToCloud(gasUrl, syncToken);
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  async function pushConfigToCloud(u, t) {
+    if (typeof hitopWcAuthClient === 'undefined' || !hitopWcAuthClient) return false;
+    try {
+      const { data: sessData } = await hitopWcAuthClient.auth.getSession();
+      if (!sessData || !sessData.session) return false;
+      const next = { gasUrl: u, syncToken: t, updatedAt: Date.now() };
+      const { error } = await hitopWcAuthClient.auth.updateUser({
+        data: { content_board: next }
+      });
+      if (!error) {
+        cloudSignedIn = true;
+        cloudSynced = true;
+        cfgUpdatedAt = next.updatedAt;
+        writeLocalConfig(u, t, cfgUpdatedAt);
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  function updateCloudSyncUi() {
+    const box = $('cloudSyncBox');
+    const status = $('cloudSyncStatus');
+    if (cloudSignedIn && (cloudSynced || (gasUrl && syncToken))) {
+      box.classList.add('ok');
+      status.textContent = `☁️ 업무센터 계정(${cloudEmail || '로그인됨'})에 콘텐츠 보드 연결 설정이 동기화됩니다. PC·폰 어디서든 로그인만 하면 같은 보드가 열립니다.`;
+    } else if (cloudSignedIn) {
+      box.classList.remove('ok');
+      status.textContent = `☁️ ${cloudEmail || '업무센터 계정'} 로그인됨 · 웹 앱 URL과 연결키를 1회 저장하면 다른 기기에도 자동 동기화됩니다.`;
+    } else {
+      box.classList.remove('ok');
+      status.textContent = '☁️ 업무센터 로그인 상태를 확인 중입니다.';
+    }
+  }
+
+  /* ==========================================================================
+   * Apps Script JSON API 통신
+   * ========================================================================== */
+  const ERROR_LABELS = {
+    UNAUTHORIZED: '연결키(BOARD_TOKEN)가 올바르지 않습니다. 설정을 확인해 주세요.',
+    NOT_CONFIGURED: 'Apps Script에서 setup() 함수를 먼저 1회 실행해 주세요.',
+    FOLDER_NOT_FOUND: '구글 드라이브 콘텐츠보드 폴더를 찾을 수 없습니다.',
+    SHEET_NOT_FOUND: '구글 시트를 찾을 수 없습니다.',
+    MISSING_TITLE: '소재 제목을 입력해 주세요.',
+    NOT_FOUND: '해당 카드를 찾을 수 없습니다 (이미 삭제되었을 수 있습니다).',
+    IMAGE_TOO_LARGE: '이미지 용량이 8MB를 초과합니다.',
+    INVALID_IMAGE_TYPE: '지원하지 않는 이미지 형식입니다 (JPG, PNG, WEBP, GIF 가능).',
+    PAYLOAD_TOO_LARGE: '전송 용량이 너무 큽니다. 이미지 크기를 줄여 주세요.',
+    BUSY: '다른 작업이 저장 중입니다. 잠시 후 다시 시도해 주세요.'
+  };
+
+  async function apiCall(action, payload = {}, customCreds = null) {
+    const endpoint = (customCreds ? customCreds.gasUrl : gasUrl).trim();
+    const token = (customCreds ? customCreds.syncToken : syncToken).trim();
+    if (!isValidGasUrl(endpoint) || !token) {
+      throw new Error('설정(⚙️)에서 웹 앱 URL과 연결키를 입력해 주세요.');
+    }
+
+    const res = await fetchWithTimeout(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ ...payload, action, token })
+    }, action === 'uploadImage' ? 60000 : 30000);
+
+    if (!res.ok) {
+      throw new Error(`서버 응답 오류 (HTTP ${res.status})`);
+    }
+    const data = await res.json();
+    if (!data || data.ok !== true) {
+      const code = data && data.error ? data.error : 'SERVER_ERROR';
+      throw new Error(ERROR_LABELS[code] || `요청 처리 실패 (${code})`);
+    }
+    return data;
+  }
+
+  async function loadBoard(notify = false) {
+    if (!isValidGasUrl(gasUrl) || !syncToken) {
+      setSyncDot('error');
+      showSyncBanner('아직 콘텐츠 보드가 연결되지 않았습니다. 오른쪽 위 ⚙️ 설정에서 웹 앱 URL과 연결키를 입력해 주세요.', false);
+      cards = [];
+      renderAll();
+      return false;
+    }
+
+    setSyncDot('syncing');
+    if (cards.length === 0) $('boardLoading').hidden = false;
+
+    try {
+      const data = await apiCall('list');
+      cards = Array.isArray(data.cards) ? data.cards : [];
+      driveFolderUrl = data.folderUrl || '';
+      sheetUrl = data.sheetUrl || '';
+
+      if (driveFolderUrl) {
+        $('driveFolderLink').href = driveFolderUrl;
+        $('driveFolderLink').hidden = false;
+      }
+      if (sheetUrl) {
+        $('sheetLink').href = sheetUrl;
+        $('sheetLink').hidden = false;
+      }
+
+      setSyncDot('connected');
+      showSyncBanner('');
+      renderAll();
+      if (notify) showToast(`새로고침 완료 (${cards.length}건)`);
+      return true;
+    } catch (err) {
+      setSyncDot('error');
+      showSyncBanner(err.message || '구글 시트 연결에 실패했습니다. 설정을 확인해 주세요.', true);
+      if (notify) showToast(err.message || '불러오기 실패');
+      renderAll();
+      return false;
+    } finally {
+      $('boardLoading').hidden = true;
+    }
+  }
+
+  /* ==========================================================================
+   * 필터 & 렌더링
+   * ========================================================================== */
+  function getFilteredCards() {
+    const q = searchQuery.trim().toLowerCase();
+    return cards.filter(c => {
+      if (filterChannel !== 'ALL' && c['채널'] !== filterChannel) return false;
+      if (filterFormat !== 'ALL' && c['형식'] !== filterFormat) return false;
+      if (!q) return true;
+      const hay = [
+        c['소재제목'], c['분류'], c['한줄코멘트'], c['제목후보'],
+        c['본문'], c['태그'], c['확인포인트'], c['출처링크'], c['발행URL']
+      ].join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  function renderFilterBars() {
+    // 채널 카운트 (형식·검색 제외 전체 대비 또는 현재 기준 -> 전체 대비가 직관적)
+    const chCounts = {};
+    const fmtCounts = {};
+    for (const c of cards) {
+      chCounts[c['채널']] = (chCounts[c['채널']] || 0) + 1;
+      fmtCounts[c['형식']] = (fmtCounts[c['형식']] || 0) + 1;
+    }
+
+    $('channelFilterBar').innerHTML = [
+      `<button type="button" class="pill${filterChannel === 'ALL' ? ' active' : ''}" data-f-ch="ALL">전체 <span class="cnt">${cards.length}</span></button>`,
+      ...CHANNELS.map(ch =>
+        `<button type="button" class="pill${filterChannel === ch ? ' active' : ''}" data-f-ch="${esc(ch)}">${esc(ch)} <span class="cnt">${chCounts[ch] || 0}</span></button>`
+      )
+    ].join('');
+
+    $('formatFilterBar').innerHTML = [
+      `<button type="button" class="pill${filterFormat === 'ALL' ? ' active' : ''}" data-f-fmt="ALL">전체 <span class="cnt">${cards.length}</span></button>`,
+      ...FORMATS.map(fmt =>
+        `<button type="button" class="pill${filterFormat === fmt ? ' active' : ''}" data-f-fmt="${esc(fmt)}">${esc(fmt)} <span class="cnt">${fmtCounts[fmt] || 0}</span></button>`
+      )
+    ].join('');
+
+    const hasFilter = filterChannel !== 'ALL' || filterFormat !== 'ALL' || searchQuery.trim() !== '';
+    $('resetFilterBtn').hidden = !hasFilter;
+  }
+
+  function renderCardHtml(c) {
+    const idx = STATUSES.indexOf(c['상태']);
+    const prevStatus = idx > 0 ? STATUSES[idx - 1] : '';
+    const nextStatus = idx >= 0 && idx < STATUSES.length - 1 ? STATUSES[idx + 1] : '';
+    const imgs = Array.isArray(c['이미지파일목록']) ? c['이미지파일목록'] : [];
+    const hasCheck = Boolean((c['확인포인트'] || '').trim());
+    const hasPubUrl = Boolean((c['발행URL'] || '').trim());
+    const dateLabel = c['상태'] === '발행 완료' && c['발행일']
+      ? `발행 ${shortDate(c['발행일'])}`
+      : `수정 ${shortDate(c['수정일'] || c['생성일'])}`;
+
+    return `
+      <article class="k-card" draggable="true" data-card-id="${esc(c.id)}">
+        <div class="k-card-top">
+          <span class="ch-badge ch-${esc(c['채널'] || '블로그')}">${esc(c['채널'] || '블로그')}</span>
+          <span class="fmt-badge">${esc(c['형식'] || '글')}</span>
+          ${c['분류'] ? `<span class="cat-badge">${esc(c['분류'])}</span>` : ''}
+        </div>
+        <h3 class="k-title">${esc(c['소재제목'] || '제목 없음')}</h3>
+        ${c['한줄코멘트'] ? `<p class="k-comment">${esc(c['한줄코멘트'])}</p>` : ''}
+        ${(hasCheck || imgs.length || hasPubUrl) ? `
+          <div class="k-indicators">
+            ${hasCheck ? '<span class="k-ind warn">⚠️ 확인포인트</span>' : ''}
+            ${imgs.length ? `<span class="k-ind">🖼️ ${imgs.length}</span>` : ''}
+            ${hasPubUrl ? `<a class="k-ind pub" href="${esc(c['발행URL'])}" target="_blank" rel="noopener noreferrer" data-stop-open="1">🔗 게시글 ↗</a>` : ''}
+          </div>
+        ` : ''}
+        <div class="k-foot">
+          <span class="k-date">${esc(dateLabel)}</span>
+          <div class="k-moves" data-stop-open="1">
+            <button type="button" class="move-btn" data-move-id="${esc(c.id)}" data-move-to="${esc(prevStatus)}" ${prevStatus ? '' : 'disabled'} title="${prevStatus ? prevStatus + '(으)로 이동' : ''}">←</button>
+            <button type="button" class="move-btn" data-move-id="${esc(c.id)}" data-move-to="${esc(nextStatus)}" ${nextStatus ? '' : 'disabled'} title="${nextStatus ? nextStatus + '(으)로 이동' : ''}">→</button>
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderBoard() {
+    const filtered = getFilteredCards();
+    const grouped = Object.fromEntries(STATUSES.map(st => [st, []]));
+    for (const c of filtered) {
+      const st = grouped[c['상태']] ? c['상태'] : STATUSES[0];
+      grouped[st].push(c);
+    }
+
+    $('boardSummaryMeta').textContent = filtered.length === cards.length
+      ? `전체 ${cards.length}건 · 발행 완료 ${grouped['발행 완료'].length}건`
+      : `필터 ${filtered.length} / 전체 ${cards.length}건`;
+
+    // 모바일 상태 탭
+    $('mobileStageTabs').innerHTML = STATUSES.map(st => `
+      <button type="button" role="tab" aria-selected="${mobileActiveStatus === st}" class="m-tab${mobileActiveStatus === st ? ' active' : ''}" data-mobile-tab="${esc(st)}">
+        <span class="m-tab-name">${esc(st)}</span>
+        <span class="m-tab-cnt">${grouped[st].length}</span>
+      </button>
+    `).join('');
+
+    // 4개 칸반 컬럼
+    $('kanbanBoard').innerHTML = STATUSES.map(st => {
+      const list = grouped[st];
+      const activeCls = mobileActiveStatus === st ? ' mobile-active' : '';
+      const bodyHtml = list.length
+        ? list.map(renderCardHtml).join('')
+        : `<div class="col-empty">${cards.length ? '조건에 맞는 카드가 없습니다' : '아직 카드가 없습니다'}</div>`;
+      return `
+        <div class="col${activeCls}" data-status="${esc(st)}">
+          <div class="col-head">
+            <div class="col-title-wrap">
+              <h2 class="col-title">${esc(st)}</h2>
+              <span class="col-count">${list.length}</span>
+            </div>
+            ${st === '소재 대기' ? '<button type="button" class="col-add-mini" data-quick-add="1">+ 추가</button>' : ''}
+          </div>
+          <div class="col-body" data-drop-status="${esc(st)}">
+            ${bodyHtml}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderAll() {
+    renderFilterBars();
+    renderBoard();
+  }
+
+  /* ==========================================================================
+   * 카드 이동 (드래그 또는 버튼)
+   * ========================================================================== */
+  async function moveCardStatus(cardId, nextStatus, extra = {}) {
+    const card = cards.find(c => c.id === cardId);
+    if (!card || !nextStatus) return;
+    if (card['상태'] === nextStatus && !extra['발행URL'] && !extra['발행일']) return;
+
+    // 발행 완료로 버튼 이동할 때 게시 URL이 비어있으면 바로 발행 모달을 띄워 편하게 입력받기
+    if (nextStatus === '발행 완료' && !extra.skipPrompt && !card['발행URL']) {
+      openPublishModal(cardId);
+      return;
+    }
+
+    const prevStatus = card['상태'];
+    card['상태'] = nextStatus;
+    if (extra['발행URL'] !== undefined) card['발행URL'] = extra['발행URL'];
+    if (extra['발행일'] !== undefined) card['발행일'] = extra['발행일'];
+    renderAll();
+
+    setSyncDot('syncing');
+    try {
+      const payload = { id: cardId, '상태': nextStatus };
+      if (extra['발행URL'] !== undefined) payload['발행URL'] = extra['발행URL'];
+      if (extra['발행일'] !== undefined) payload['발행일'] = extra['발행일'];
+      const res = await apiCall('move', payload);
+      replaceCardInMemory(res.card);
+      setSyncDot('connected');
+      renderAll();
+      showToast(`'${nextStatus}' 칸으로 이동했습니다`);
+    } catch (err) {
+      card['상태'] = prevStatus;
+      setSyncDot('error');
+      renderAll();
+      showToast(err.message || '이동에 실패했습니다');
+    }
+  }
+
+  function replaceCardInMemory(updated) {
+    if (!updated || !updated.id) return;
+    const i = cards.findIndex(c => c.id === updated.id);
+    if (i >= 0) cards[i] = updated;
+    else cards.unshift(updated);
+  }
+
+  /* ==========================================================================
+   * [+ 소재 추가] 모달
+   * ========================================================================== */
+  function openAddModal() {
+    if (!isValidGasUrl(gasUrl) || !syncToken) {
+      showToast('먼저 설정(⚙️)에서 구글 시트를 연결해 주세요');
+      openSettingsModal();
+      return;
+    }
+    $('addCardForm').reset();
+    $('addChannel').value = filterChannel !== 'ALL' ? filterChannel : '블로그';
+    $('addFormat').value = filterFormat !== 'ALL' ? filterFormat : '글';
+    updateAddCatPresets('');
+    $('addModal').classList.add('open');
+    setTimeout(() => $('addTitle').focus(), 60);
+  }
+
+  function updateAddCatPresets(selectedVal) {
+    $('addCatPresets').innerHTML = CATEGORY_PRESETS.map(cat =>
+      `<button type="button" class="cat-preset-btn${selectedVal === cat ? ' active' : ''}" data-preset-cat="${esc(cat)}">${esc(cat)}</button>`
+    ).join('');
+  }
+
+  async function handleAddSubmit(e) {
+    e.preventDefault();
+    const title = $('addTitle').value.trim();
+    if (!title) {
+      showToast('소재 제목을 입력하세요');
+      $('addTitle').focus();
+      return;
+    }
+
+    const btn = $('submitAddBtn');
+    btn.disabled = true;
+    btn.textContent = '저장 중...';
+    setSyncDot('syncing');
+
+    try {
+      const res = await apiCall('create', {
+        '소재제목': title,
+        '출처링크': normalizeUserUrl($('addSourceUrl').value),
+        '분류': $('addCategory').value.trim(),
+        '한줄코멘트': $('addComment').value.trim(),
+        '채널': $('addChannel').value,
+        '형식': $('addFormat').value,
+        '상태': '소재 대기'
+      });
+      replaceCardInMemory(res.card);
+      mobileActiveStatus = '소재 대기';
+      closeModal('addModal');
+      setSyncDot('connected');
+      renderAll();
+      showToast('새 소재가 구글 시트에 저장되었습니다');
+    } catch (err) {
+      setSyncDot('error');
+      showToast(err.message || '소재 추가 실패');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '소재 대기 칸에 추가';
+    }
+  }
+
+  /* ==========================================================================
+   * 카드 상세 모달
+   * ========================================================================== */
+  function openDetailModal(cardId) {
+    const card = cards.find(c => c.id === cardId);
+    if (!card) return;
+    activeCardId = card.id;
+    detailChannel = CHANNELS.includes(card['채널']) ? card['채널'] : '블로그';
+    detailFormat = FORMATS.includes(card['형식']) ? card['형식'] : '글';
+    detailDirty = false;
+
+    $('detailModalTitle').textContent = card['소재제목'] || '카드 상세';
+    $('detailModalSub').textContent = `생성 ${shortDate(card['생성일']) || '-'} · 수정 ${shortDate(card['수정일']) || '-'}`;
+
+    $('dTitle').value = card['소재제목'] || '';
+    $('dStatus').value = STATUSES.includes(card['상태']) ? card['상태'] : '소재 대기';
+    $('dCategory').value = card['분류'] || '';
+    $('dSourceUrl').value = card['출처링크'] || '';
+    $('dComment').value = card['한줄코멘트'] || '';
+    $('dTitleCandidates').value = card['제목후보'] || '';
+    $('dBody').value = card['본문'] || '';
+    $('dTags').value = card['태그'] || '';
+    $('dCheckPoints').value = card['확인포인트'] || '';
+
+    updateSourceLinkButton();
+    updateBodyCharCount();
+    renderDetailPublishBanner(card);
+    renderDetailChannelTabs();
+    renderDetailFormatRow();
+    renderDetailImages(card);
+
+    $('detailModal').classList.add('open');
+    $('detailModalBody').scrollTop = 0;
+  }
+
+  function requestCloseDetail() {
+    if (detailDirty && !confirm('저장하지 않은 수정 내용이 있습니다. 닫을까요?')) return;
+    detailDirty = false;
+    activeCardId = null;
+    $('detailModal').classList.remove('open');
+  }
+
+  function updateSourceLinkButton() {
+    const url = normalizeUserUrl($('dSourceUrl').value);
+    const btn = $('dSourceOpenBtn');
+    if (/^https?:\/\//i.test(url)) {
+      btn.href = url;
+      btn.hidden = false;
+    } else {
+      btn.hidden = true;
+    }
+  }
+
+  function updateBodyCharCount() {
+    const v = $('dBody').value || '';
+    const withSpace = v.length;
+    const noSpace = v.replace(/\s+/g, '').length;
+    $('dBodyCount').textContent = `공백포함 ${withSpace.toLocaleString()}자 · 공백제외 ${noSpace.toLocaleString()}자`;
+  }
+
+  function renderDetailPublishBanner(card) {
+    const banner = $('detailPubBanner');
+    if (card['상태'] === '발행 완료' || card['발행URL'] || card['발행일']) {
+      $('detailPubDateText').textContent = card['발행일'] || '-';
+      const link = $('detailPubUrlLink');
+      if (card['발행URL']) {
+        link.href = card['발행URL'];
+        link.textContent = card['발행URL'];
+        link.hidden = false;
+      } else {
+        link.textContent = '(게시 URL 미입력)';
+        link.removeAttribute('href');
+      }
+      banner.hidden = false;
+    } else {
+      banner.hidden = true;
+    }
+  }
+
+  function renderDetailChannelTabs() {
+    $('detailChannelTabs').innerHTML = CHANNELS.map(ch =>
+      `<button type="button" role="tab" aria-selected="${detailChannel === ch}" class="ch-tab${detailChannel === ch ? ' active' : ''}" data-d-ch="${esc(ch)}">${esc(ch)}</button>`
+    ).join('');
+    const note = CHANNEL_NOTES[detailChannel] || CHANNEL_NOTES['블로그'];
+    const noteEl = $('detailChannelNote');
+    noteEl.className = 'ch-note' + (note.cls ? ' ' + note.cls : '');
+    noteEl.textContent = note.text;
+  }
+
+  function renderDetailFormatRow() {
+    $('detailFormatRow').innerHTML = FORMATS.map(fmt =>
+      `<button type="button" class="fmt-btn${detailFormat === fmt ? ' active' : ''}" data-d-fmt="${esc(fmt)}">${esc(fmt)}</button>`
+    ).join('');
+  }
+
+  function collectDetailPayload() {
+    return {
+      '소재제목': $('dTitle').value.trim(),
+      '상태': $('dStatus').value,
+      '분류': $('dCategory').value.trim(),
+      '출처링크': normalizeUserUrl($('dSourceUrl').value),
+      '한줄코멘트': $('dComment').value.trim(),
+      '채널': detailChannel,
+      '형식': detailFormat,
+      '제목후보': $('dTitleCandidates').value,
+      '본문': $('dBody').value,
+      '태그': $('dTags').value.trim(),
+      '확인포인트': $('dCheckPoints').value
+    };
+  }
+
+  async function saveDetailCard(silentSuccess = false) {
+    if (!activeCardId) return false;
+    const payload = collectDetailPayload();
+    if (!payload['소재제목']) {
+      showToast('소재 제목은 비워둘 수 없습니다');
+      $('dTitle').focus();
+      return false;
+    }
+
+    const btn = $('saveDetailBtn');
+    btn.disabled = true;
+    btn.textContent = '저장 중...';
+    setSyncDot('syncing');
+
+    try {
+      const res = await apiCall('update', { id: activeCardId, ...payload });
+      replaceCardInMemory(res.card);
+      detailDirty = false;
+      $('detailModalTitle').textContent = res.card['소재제목'] || '카드 상세';
+      $('detailModalSub').textContent = `생성 ${shortDate(res.card['생성일']) || '-'} · 수정 ${shortDate(res.card['수정일']) || '-'}`;
+      renderDetailPublishBanner(res.card);
+      setSyncDot('connected');
+      renderAll();
+      if (!silentSuccess) showToast('구글 시트에 저장되었습니다');
+      return true;
+    } catch (err) {
+      setSyncDot('error');
+      showToast(err.message || '저장에 실패했습니다');
+      return false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '저장';
+    }
+  }
+
+  async function handleDeleteCurrentCard() {
+    if (!activeCardId) return;
+    const card = cards.find(c => c.id === activeCardId);
+    if (!confirm(`'${card ? card['소재제목'] : '이 카드'}'를 휴지통으로 보낼까요?\n(구글 시트의 '휴지통' 탭과 드라이브 휴지통으로 이동됩니다.)`)) {
+      return;
+    }
+
+    const btn = $('deleteCardBtn');
+    btn.disabled = true;
+    btn.textContent = '삭제 중...';
+    setSyncDot('syncing');
+
+    try {
+      await apiCall('delete', { id: activeCardId });
+      cards = cards.filter(c => c.id !== activeCardId);
+      detailDirty = false;
+      activeCardId = null;
+      $('detailModal').classList.remove('open');
+      setSyncDot('connected');
+      renderAll();
+      showToast('휴지통으로 이동했습니다');
+    } catch (err) {
+      setSyncDot('error');
+      showToast(err.message || '삭제에 실패했습니다');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '휴지통 삭제';
+    }
+  }
+
+  /* ==========================================================================
+   * 이미지 업로드 · 비공개 드라이브 썸네일 미리보기 · 다운로드 · 삭제
+   * ========================================================================== */
+  function renderDetailImages(card) {
+    const grid = $('detailImageGrid');
+    const imgs = Array.isArray(card['이미지파일목록']) ? card['이미지파일목록'] : [];
+    if (!imgs.length) {
+      grid.innerHTML = '<div style="grid-column:1/-1;font-size:12px;color:var(--mist-2);padding:8px 2px">첨부된 이미지가 없습니다.</div>';
+      return;
+    }
+
+    grid.innerHTML = imgs.map(img => {
+      const fid = img.fileId || '';
+      const cached = fid ? imageCache.get(fid) : null;
+      const thumbHtml = cached && cached.dataUrl
+        ? `<img src="${cached.dataUrl}" alt="${esc(img.name || '이미지')}">`
+        : `<div class="img-thumb-placeholder" data-thumb-slot="${esc(fid)}">${fid ? '미리보기 불러오는 중...' : '드라이브 링크'}</div>`;
+      return `
+        <div class="img-card" data-img-id="${esc(fid)}">
+          <div class="img-thumb-wrap" data-preview-img="${esc(fid)}" title="클릭해 크게 보기">
+            ${thumbHtml}
+          </div>
+          <div class="img-info">
+            <div class="img-name" title="${esc(img.name || '')}">${esc(img.name || '이미지')}</div>
+            <div class="img-btns">
+              <button type="button" data-dl-img="${esc(fid)}" data-dl-url="${esc(img.downloadUrl || img.driveUrl || '')}" data-dl-name="${esc(img.name || 'image.jpg')}">다운로드</button>
+              ${img.driveUrl ? `<a href="${esc(img.driveUrl)}" target="_blank" rel="noopener noreferrer">드라이브</a>` : ''}
+              ${fid ? `<button type="button" class="img-del-btn" data-del-img="${esc(fid)}" title="이미지 삭제">×</button>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // 캐시에 없는 비공개 드라이브 이미지는 Apps Script getImage로 안전하게 로드
+    imgs.forEach(img => {
+      if (img.fileId && !imageCache.has(img.fileId)) {
+        loadPrivateImagePreview(img.fileId, img.name);
+      }
+    });
+  }
+
+  async function loadPrivateImagePreview(fileId, fallbackName) {
+    try {
+      const res = await apiCall('getImage', { fileId });
+      if (res && res.dataUrl) {
+        imageCache.set(fileId, {
+          dataUrl: res.dataUrl,
+          name: res.name || fallbackName || 'image.jpg',
+          mimeType: res.mimeType || 'image/jpeg'
+        });
+        const slot = document.querySelector(`[data-thumb-slot="${CSS.escape(fileId)}"]`);
+        if (slot && slot.parentElement) {
+          slot.parentElement.innerHTML = `<img src="${res.dataUrl}" alt="${esc(res.name || '이미지')}">`;
+        }
+      }
+    } catch {
+      const slot = document.querySelector(`[data-thumb-slot="${CSS.escape(fileId)}"]`);
+      if (slot) slot.textContent = '미리보기 실패 (드라이브에서 열기)';
+    }
+  }
+
+  async function fileToUploadPayload(file) {
+    // 6MB 이하 원본 이미지(인포그래픽/카드뉴스 선명도 유지)는 그대로 base64 인코딩
+    if (file.size <= 6 * 1024 * 1024 && /^image\/(jpeg|jpg|png|webp|gif)$/i.test(file.type)) {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('파일을 읽을 수 없습니다'));
+        reader.readAsDataURL(file);
+      });
+      return {
+        fileName: file.name || `image_${Date.now()}.jpg`,
+        mimeType: file.type === 'image/jpg' ? 'image/jpeg' : file.type,
+        dataUrl
+      };
+    }
+
+    // 6MB 초과 또는 HEIC 등 기타 이미지는 고화질 JPEG(최대 2048px)로 변환
+    const objUrl = URL.createObjectURL(file);
+    const img = new Image();
+    try {
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = () => reject(new Error('이미지를 열 수 없습니다'));
+        img.src = objUrl;
+      });
+      const ratio = Math.min(1, 2048 / img.naturalWidth, 3200 / img.naturalHeight);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * ratio));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * ratio));
+      const ctx = canvas.getContext('2d', { alpha: false });
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+      const baseName = (file.name || `image_${Date.now()}`).replace(/\.[^.]+$/, '') + '.jpg';
+      return { fileName: baseName, mimeType: 'image/jpeg', dataUrl };
+    } finally {
+      URL.revokeObjectURL(objUrl);
+    }
+  }
+
+  async function uploadCardImages(fileList) {
+    if (!activeCardId || isUploadingImage) return;
+    const files = Array.from(fileList || []).filter(f => f && f.size && (!f.type || f.type.startsWith('image/')));
+    if (!files.length) return;
+
+    isUploadingImage = true;
+    const btn = $('uploadImageBtn');
+    const status = $('imgUploadStatus');
+    btn.disabled = true;
+    setSyncDot('syncing');
+
+    let uploaded = 0;
+    try {
+      for (let i = 0; i < files.length; i++) {
+        status.textContent = `드라이브에 업로드 중... (${i + 1}/${files.length})`;
+        const prepared = await fileToUploadPayload(files[i]);
+        const res = await apiCall('uploadImage', {
+          id: activeCardId,
+          fileName: prepared.fileName,
+          mimeType: prepared.mimeType,
+          base64Data: prepared.dataUrl
+        });
+        if (res.image && res.image.fileId) {
+          imageCache.set(res.image.fileId, {
+            dataUrl: prepared.dataUrl,
+            name: res.image.name,
+            mimeType: res.image.mimeType
+          });
+        }
+        replaceCardInMemory(res.card);
+        renderDetailImages(res.card);
+        renderAll();
+        uploaded++;
+      }
+      setSyncDot('connected');
+      showToast(`이미지 ${uploaded}장 드라이브 저장 완료`);
+    } catch (err) {
+      setSyncDot('error');
+      showToast(err.message || '이미지 업로드 실패');
+    } finally {
+      isUploadingImage = false;
+      btn.disabled = false;
+      status.textContent = '이미지 파일 선택 또는 Ctrl+V 붙여넣기로 바로 업로드됩니다 (최대 8MB)';
+    }
+  }
+
+  async function downloadCardImage(fileId, fallbackUrl, fileName) {
+    const name = fileName || 'image.jpg';
+    let cached = fileId ? imageCache.get(fileId) : null;
+    if (!cached && fileId) {
+      showToast('이미지 다운로드 준비 중...');
+      await loadPrivateImagePreview(fileId, name);
+      cached = imageCache.get(fileId);
+    }
+    if (cached && cached.dataUrl) {
+      const a = document.createElement('a');
+      a.href = cached.dataUrl;
+      a.download = cached.name || name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      return;
+    }
+    if (fallbackUrl) {
+      window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
+    } else {
+      showToast('다운로드할 수 없습니다');
+    }
+  }
+
+  async function deleteCardImage(fileId) {
+    if (!activeCardId || !fileId) return;
+    if (!confirm('이 이미지를 카드에서 제거하고 드라이브 휴지통으로 옮길까요?')) return;
+    setSyncDot('syncing');
+    try {
+      const res = await apiCall('deleteImage', { id: activeCardId, fileId });
+      imageCache.delete(fileId);
+      replaceCardInMemory(res.card);
+      renderDetailImages(res.card);
+      renderAll();
+      setSyncDot('connected');
+      showToast('이미지를 삭제했습니다');
+    } catch (err) {
+      setSyncDot('error');
+      showToast(err.message || '이미지 삭제 실패');
+    }
+  }
+
+  /* ==========================================================================
+   * 발행 완료 모달
+   * ========================================================================== */
+  let publishTargetId = null;
+
+  function openPublishModal(cardId) {
+    const card = cards.find(c => c.id === cardId);
+    if (!card) return;
+    publishTargetId = cardId;
+    $('pubUrlInput').value = card['발행URL'] || '';
+    $('pubDateInput').value = (card['발행일'] && /^\d{4}-\d{2}-\d{2}$/.test(card['발행일'])) ? card['발행일'] : kstToday();
+    $('publishModal').classList.add('open');
+    setTimeout(() => $('pubUrlInput').focus(), 60);
+  }
+
+  async function handlePublishSubmit(e) {
+    e.preventDefault();
+    if (!publishTargetId) return;
+
+    const btn = $('confirmPublishBtn');
+    btn.disabled = true;
+    btn.textContent = '처리 중...';
+
+    try {
+      // 상세 모달이 열려 있고 수정 중인 내용이 있다면 먼저 저장
+      if (activeCardId === publishTargetId && detailDirty) {
+        const ok = await saveDetailCard(true);
+        if (!ok) return;
+      }
+
+      const pubUrl = normalizeUserUrl($('pubUrlInput').value);
+      const pubDate = $('pubDateInput').value || kstToday();
+
+      const res = await apiCall('move', {
+        id: publishTargetId,
+        '상태': '발행 완료',
+        '발행URL': pubUrl,
+        '발행일': pubDate
+      });
+      replaceCardInMemory(res.card);
+      closeModal('publishModal');
+
+      if (activeCardId === publishTargetId) {
+        $('dStatus').value = '발행 완료';
+        renderDetailPublishBanner(res.card);
+        detailDirty = false;
+      }
+      setSyncDot('connected');
+      renderAll();
+      showToast('발행 완료로 이동하고 발행일을 기록했습니다');
+    } catch (err) {
+      setSyncDot('error');
+      showToast(err.message || '발행 완료 처리 실패');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '발행 완료 저장';
+    }
+  }
+
+  /* ==========================================================================
+   * 설정 모달
+   * ========================================================================== */
+  function openSettingsModal() {
+    $('cfgGasUrl').value = gasUrl;
+    $('cfgToken').value = syncToken;
+    $('cfgToken').type = 'password';
+    $('toggleTokenVisBtn').textContent = '보기';
+    $('testConnMsg').textContent = '';
+    $('testConnMsg').className = 'test-msg';
+    updateCloudSyncUi();
+    $('settingsModal').classList.add('open');
+  }
+
+  async function runConnectionTest() {
+    const u = $('cfgGasUrl').value.trim();
+    const t = $('cfgToken').value.trim();
+    const out = $('testConnMsg');
+    out.className = 'test-msg';
+    out.textContent = '연결 확인 중...';
+
+    if (!isValidGasUrl(u) || !t) {
+      out.className = 'test-msg err';
+      out.textContent = '웹 앱 URL(/exec)과 연결키를 모두 입력해 주세요';
+      return;
+    }
+
+    try {
+      const res = await apiCall('ping', {}, { gasUrl: u, syncToken: t });
+      out.className = 'test-msg ok';
+      out.textContent = `연결 성공 · 현재 카드 ${res.cardCount}건 (${res.folderName || '콘텐츠보드'})`;
+    } catch (err) {
+      out.className = 'test-msg err';
+      out.textContent = err.message || '연결 실패';
+    }
+  }
+
+  async function handleSaveSettings() {
+    const nextUrl = $('cfgGasUrl').value.trim();
+    const nextToken = $('cfgToken').value.trim();
+    if (!isValidGasUrl(nextUrl) || !nextToken) {
+      showToast('올바른 웹 앱 URL과 연결키를 입력해 주세요');
+      return;
+    }
+
+    const btn = $('saveSettingsBtn');
+    btn.disabled = true;
+    btn.textContent = '연결 중...';
+
+    gasUrl = nextUrl;
+    syncToken = nextToken;
+    cfgUpdatedAt = Date.now();
+    writeLocalConfig(gasUrl, syncToken, cfgUpdatedAt);
+
+    try {
+      const synced = await pushConfigToCloud(gasUrl, syncToken);
+      updateCloudSyncUi();
+      closeModal('settingsModal');
+      const ok = await loadBoard(false);
+      if (ok) {
+        showToast(synced ? '연결 완료 · 업무센터 계정에도 자동 동기화되었습니다' : '구글 시트 연결 완료');
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '저장 및 연결';
+    }
+  }
+
+  function closeModal(id) {
+    $(id).classList.remove('open');
+  }
+
+  /* ==========================================================================
+   * 이벤트 바인딩 & 초기화
+   * ========================================================================== */
+  function bindEvents() {
+    // 상단 버튼
+    $('refreshBtn').addEventListener('click', () => loadBoard(true));
+    $('openSettingsBtn').addEventListener('click', openSettingsModal);
+    $('syncBannerBtn').addEventListener('click', openSettingsModal);
+    $('openAddModalBtn').addEventListener('click', openAddModal);
+
+    // 검색 & 필터
+    $('searchInput').addEventListener('input', e => {
+      searchQuery = e.target.value;
+      renderAll();
+    });
+    $('resetFilterBtn').addEventListener('click', () => {
+      filterChannel = 'ALL';
+      filterFormat = 'ALL';
+      searchQuery = '';
+      $('searchInput').value = '';
+      renderAll();
+    });
+    $('channelFilterBar').addEventListener('click', e => {
+      const btn = e.target.closest('[data-f-ch]');
+      if (!btn) return;
+      filterChannel = btn.dataset.fCh;
+      renderAll();
+    });
+    $('formatFilterBar').addEventListener('click', e => {
+      const btn = e.target.closest('[data-f-fmt]');
+      if (!btn) return;
+      filterFormat = btn.dataset.fFmt;
+      renderAll();
+    });
+
+    // 모바일 상태 탭
+    $('mobileStageTabs').addEventListener('click', e => {
+      const tab = e.target.closest('[data-mobile-tab]');
+      if (!tab) return;
+      mobileActiveStatus = tab.dataset.mobileTab;
+      renderBoard();
+    });
+
+    // 칸반 클릭 (카드 열기 / 빠른 이동 / 빠른 추가)
+    $('kanbanBoard').addEventListener('click', e => {
+      if (e.target.closest('[data-quick-add]')) {
+        openAddModal();
+        return;
+      }
+      const moveBtn = e.target.closest('[data-move-id]');
+      if (moveBtn) {
+        e.stopPropagation();
+        if (!moveBtn.disabled && moveBtn.dataset.moveTo) {
+          moveCardStatus(moveBtn.dataset.moveId, moveBtn.dataset.moveTo);
+        }
+        return;
+      }
+      if (e.target.closest('[data-stop-open]')) return;
+      const cardEl = e.target.closest('[data-card-id]');
+      if (cardEl) openDetailModal(cardEl.dataset.cardId);
+    });
+
+    // 칸반 드래그 앤 드롭 (PC)
+    $('kanbanBoard').addEventListener('dragstart', e => {
+      const cardEl = e.target.closest('[data-card-id]');
+      if (!cardEl) return;
+      draggingCardId = cardEl.dataset.cardId;
+      cardEl.classList.add('dragging');
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', draggingCardId);
+      }
+    });
+    $('kanbanBoard').addEventListener('dragend', e => {
+      const cardEl = e.target.closest('[data-card-id]');
+      if (cardEl) cardEl.classList.remove('dragging');
+      draggingCardId = null;
+      document.querySelectorAll('.col.drag-over').forEach(el => el.classList.remove('drag-over'));
+    });
+    $('kanbanBoard').addEventListener('dragover', e => {
+      const col = e.target.closest('.col[data-status]');
+      if (!col || !draggingCardId) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      document.querySelectorAll('.col.drag-over').forEach(el => {
+        if (el !== col) el.classList.remove('drag-over');
+      });
+      col.classList.add('drag-over');
+    });
+    $('kanbanBoard').addEventListener('dragleave', e => {
+      const col = e.target.closest('.col[data-status]');
+      if (col && !col.contains(e.relatedTarget)) {
+        col.classList.remove('drag-over');
+      }
+    });
+    $('kanbanBoard').addEventListener('drop', e => {
+      const col = e.target.closest('.col[data-status]');
+      if (!col) return;
+      e.preventDefault();
+      col.classList.remove('drag-over');
+      const cardId = draggingCardId || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+      const targetStatus = col.dataset.status;
+      draggingCardId = null;
+      if (cardId && targetStatus) {
+        moveCardStatus(cardId, targetStatus);
+      }
+    });
+
+    // 공용 모달 닫기
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+    ['addModal', 'publishModal', 'settingsModal', 'lightboxModal'].forEach(id => {
+      $(id).addEventListener('click', e => { if (e.target === $(id)) closeModal(id); });
+    });
+
+    // 소재 추가 모달
+    $('addCatPresets').addEventListener('click', e => {
+      const btn = e.target.closest('[data-preset-cat]');
+      if (!btn) return;
+      $('addCategory').value = btn.dataset.presetCat;
+      updateAddCatPresets(btn.dataset.presetCat);
+    });
+    $('addCategory').addEventListener('input', e => updateAddCatPresets(e.target.value.trim()));
+    $('addCardForm').addEventListener('submit', handleAddSubmit);
+
+    // 카드 상세 모달
+    $('closeDetailBtn').addEventListener('click', requestCloseDetail);
+    $('detailModal').addEventListener('click', e => { if (e.target === $('detailModal')) requestCloseDetail(); });
+    $('saveDetailBtn').addEventListener('click', () => saveDetailCard(false));
+    $('deleteCardBtn').addEventListener('click', handleDeleteCurrentCard);
+    $('markPublishedBtn').addEventListener('click', () => {
+      if (activeCardId) openPublishModal(activeCardId);
+    });
+    $('editPublishUrlBtn').addEventListener('click', () => {
+      if (activeCardId) openPublishModal(activeCardId);
+    });
+
+    // 상세 모달 입력 변경 추적
+    ['dTitle', 'dStatus', 'dCategory', 'dSourceUrl', 'dComment', 'dTitleCandidates', 'dBody', 'dTags', 'dCheckPoints'].forEach(id => {
+      $(id).addEventListener('input', () => {
+        detailDirty = true;
+        if (id === 'dSourceUrl') updateSourceLinkButton();
+        if (id === 'dBody') updateBodyCharCount();
+      });
+      $(id).addEventListener('change', () => { detailDirty = true; });
+    });
+
+    // 채널 탭 / 형식 버튼
+    $('detailChannelTabs').addEventListener('click', e => {
+      const tab = e.target.closest('[data-d-ch]');
+      if (!tab) return;
+      detailChannel = tab.dataset.dCh;
+      detailDirty = true;
+      renderDetailChannelTabs();
+    });
+    $('detailFormatRow').addEventListener('click', e => {
+      const btn = e.target.closest('[data-d-fmt]');
+      if (!btn) return;
+      detailFormat = btn.dataset.dFmt;
+      detailDirty = true;
+      renderDetailFormatRow();
+    });
+
+    // 복사 버튼들
+    const copyLabels = {
+      dTitleCandidates: '제목 후보',
+      dBody: '본문',
+      dTags: '태그',
+      dCheckPoints: '확인 포인트'
+    };
+    $('detailModalBody').addEventListener('click', e => {
+      const cp = e.target.closest('[data-copy-target]');
+      if (cp) {
+        const targetId = cp.dataset.copyTarget;
+        copyText($(targetId).value, copyLabels[targetId]);
+        return;
+      }
+      const delImg = e.target.closest('[data-del-img]');
+      if (delImg) {
+        deleteCardImage(delImg.dataset.delImg);
+        return;
+      }
+      const dlImg = e.target.closest('[data-dl-img]');
+      if (dlImg) {
+        downloadCardImage(dlImg.dataset.dlImg, dlImg.dataset.dlUrl, dlImg.dataset.dlName);
+        return;
+      }
+      const preview = e.target.closest('[data-preview-img]');
+      if (preview) {
+        const fid = preview.dataset.previewImg;
+        const cached = fid ? imageCache.get(fid) : null;
+        if (cached && cached.dataUrl) {
+          lightboxCurrent = { fileId: fid, name: cached.name, dataUrl: cached.dataUrl };
+          $('lightboxTitle').textContent = cached.name || '이미지 미리보기';
+          $('lightboxImg').src = cached.dataUrl;
+          $('lightboxModal').classList.add('open');
+        }
+      }
+    });
+
+    // 이미지 업로드 (파일 선택 + Ctrl+V 붙여넣기)
+    $('uploadImageBtn').addEventListener('click', () => $('cardImageInput').click());
+    $('cardImageInput').addEventListener('change', e => {
+      uploadCardImages(e.target.files);
+      e.target.value = '';
+    });
+    $('detailModal').addEventListener('paste', e => {
+      const data = e.clipboardData;
+      if (!data) return;
+      const files = data.files && data.files.length
+        ? Array.from(data.files).filter(f => f.type.startsWith('image/'))
+        : Array.from(data.items || []).filter(i => i.kind === 'file' && i.type.startsWith('image/')).map(i => i.getAsFile()).filter(Boolean);
+      if (files.length) {
+        e.preventDefault();
+        uploadCardImages(files);
+      }
+    });
+
+    $('lightboxDownloadBtn').addEventListener('click', () => {
+      if (lightboxCurrent) {
+        downloadCardImage(lightboxCurrent.fileId, '', lightboxCurrent.name);
+      }
+    });
+
+    // 발행 완료 모달
+    $('publishForm').addEventListener('submit', handlePublishSubmit);
+
+    // 설정 모달
+    $('toggleTokenVisBtn').addEventListener('click', () => {
+      const input = $('cfgToken');
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      $('toggleTokenVisBtn').textContent = show ? '숨김' : '보기';
+    });
+    $('testConnBtn').addEventListener('click', runConnectionTest);
+    $('saveSettingsBtn').addEventListener('click', handleSaveSettings);
+    $('copySetupLinkBtn').addEventListener('click', () => {
+      const u = $('cfgGasUrl').value.trim() || gasUrl;
+      const t = $('cfgToken').value.trim() || syncToken;
+      if (!isValidGasUrl(u) || !t) {
+        showToast('먼저 웹 앱 URL과 연결키를 입력하세요');
+        return;
+      }
+      const encoded = base64UrlEncode(JSON.stringify({ u, t }));
+      const basePath = location.pathname.replace(/[^/]*$/, '');
+      const link = `${location.origin}${basePath}content-board.html#setup=${encoded}`;
+      copyText(link, '다른 기기용 연결 링크');
+    });
+
+    // ESC 키로 최상단 모달 닫기
+    window.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if ($('lightboxModal').classList.contains('open')) closeModal('lightboxModal');
+      else if ($('publishModal').classList.contains('open')) closeModal('publishModal');
+      else if ($('settingsModal').classList.contains('open')) closeModal('settingsModal');
+      else if ($('addModal').classList.contains('open')) closeModal('addModal');
+      else if ($('detailModal').classList.contains('open')) requestCloseDetail();
+    });
+  }
+
+  async function init() {
+    $('categoryDatalist').innerHTML = CATEGORY_PRESETS.map(c => `<option value="${esc(c)}"></option>`).join('');
+    bindEvents();
+
+    const localCfg = readLocalConfig();
+    gasUrl = localCfg.gasUrl;
+    syncToken = localCfg.syncToken;
+    cfgUpdatedAt = localCfg.updatedAt;
+
+    const appliedFromHash = consumeSetupHash();
+    renderAll();
+
+    const appliedFromCloud = await syncConfigFromCloud();
+    updateCloudSyncUi();
+    if (appliedFromHash) showToast('연결 설정이 자동 적용되었습니다');
+    else if (appliedFromCloud) showToast('업무센터 계정에서 콘텐츠 보드 연결 설정을 불러왔습니다');
+
+    await loadBoard(false);
+  }
+
+  window.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+</body>
+</html>
