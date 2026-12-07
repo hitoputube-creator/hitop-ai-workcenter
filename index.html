@@ -361,6 +361,14 @@ h2.hero-label:before{content:"";position:absolute;left:0;top:2px;bottom:2px;widt
   <div class="modal">
     <h3>설정</h3>
     <div>
+      <b class="lab">핵심 업무 클라우드 동기화</b>
+      <p class="note" id="bizSyncInfo" style="margin:0 0 8px">동기화 상태 확인 중...</p>
+      <div class="actions">
+        <button class="btn" id="bizPullBtn">클라우드에서 불러오기</button>
+        <button class="btn" id="bizPushBtn">이 브라우저 목록으로 저장</button>
+      </div>
+    </div>
+    <div>
       <b class="lab">데이터 백업 / 복원</b>
       <div class="actions">
         <button class="btn" id="backup">JSON 백업</button>
@@ -368,7 +376,7 @@ h2.hero-label:before{content:"";position:absolute;left:0;top:2px;bottom:2px;widt
         <input type="file" id="restoreFile" accept=".json,application/json" hidden>
       </div>
     </div>
-    <p class="note">기존 localStorage 키를 유지하며 사용자 링크와 카테고리를 보존합니다.</p>
+    <p class="note">핵심 업무는 로그인한 계정에 자동 동기화되며, JSON 백업/복원으로 전체 데이터를 보관할 수 있습니다.</p>
     <div class="foot"><button class="btn" data-close="settings">닫기</button></div>
   </div>
 </div>
@@ -413,11 +421,12 @@ function sideAll(){return window.innerWidth>1180}
 
 (function(){
 'use strict';
-var KB='hitop_biz_sc',KC='hitop_content_sc',KU='hitop_user_cats_v1',KO='hitop_other_sites_v1',KV='hitop_data_ver',MIG_OTHER='hitop_other_sites_migrated_at',MIG_CATS='hitop_user_cats_migrated_at',VER='2026-09-30-property-main-v5';
+var KB='hitop_biz_sc',KB_SYNC_AT='hitop_biz_synced_at',KB_LOCAL_BACKUP='hitop_biz_sc_local_backup',KC='hitop_content_sc',KU='hitop_user_cats_v1',KO='hitop_other_sites_v1',KV='hitop_data_ver',MIG_OTHER='hitop_other_sites_migrated_at',MIG_CATS='hitop_user_cats_migrated_at',VER='2026-12-07-biz-cloud-sync-v6';
 var DIARY_URL = 'https://haitop-realestate-diary.vercel.app/';
 var PROPERTY_MAIN_URL = 'https://hitoputube-creator.github.io/haitop-realty-system/property-main.html';
 var SB_URL='https://xaxbkdnrzsghsabkdvzj.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhheGJrZG5yenNnaHNhYmtkdnpqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQwNjc5NTIsImV4cCI6MjA4OTY0Mzk1Mn0.l27ZYQHLt48p7EQrZ8gbAOmJHvCfIur84CtgoWlA8Wg',SL='user_links';
 var st={biz:[],content:[],cats:[],order:[],other:[],edit:{biz:false,content:false,public:false,other:false},open:{content:true},publicOpen:false,otherOpen:false,sharedReady:false,sharedError:null,cm:'add',cid:null,linkCtx:null};
+var bizMutationSeq=0,bizSaveTimer=null;
 var gov=[
   ['gov-1','토지이음','https://www.eum.go.kr'],
   ['gov-2','경기토지정보','https://bud.gg.go.kr'],
@@ -596,6 +605,105 @@ function saveSharedLink(cat,l,idx,active){
 function saveSharedOrder(cat,links){
   return upsertLinkRows(links.map(function(l,i){return sbRow(l,cat,i,l.isActive!==false)})).then(loadSharedLinks);
 }
+function authClient(){
+  try{return typeof hitopWcAuthClient!=='undefined'&&hitopWcAuthClient?hitopWcAuthClient:null}catch(e){return null}
+}
+function setBizSyncInfo(msg){
+  var el=document.getElementById('bizSyncInfo');
+  if(el)el.textContent=msg;
+}
+function packBizItem(l){
+  l=clean(l);
+  var o={i:l.id,n:l.name,u:l.url};
+  if(l.desc)o.d=l.desc;
+  if(l.newTab===false)o.t=0;
+  return o;
+}
+function unpackBizItem(o){
+  if(!o||typeof o!=='object')return null;
+  var name=o.n!=null?o.n:o.name,u=o.u!=null?o.u:o.url;
+  if(!name&&!u)return null;
+  return clean({
+    id:o.i||o.id,
+    name:name,
+    url:u,
+    desc:o.d!=null?o.d:(o.desc||''),
+    newTab:o.t!=null?o.t!==0:(o.newTab!==false),
+    icon:o.icon||''
+  });
+}
+function isDefaultBizList(list){
+  var seed=bizSeed().map(clean);
+  if(!Array.isArray(list)||list.length!==seed.length)return false;
+  var byId={};
+  seed.forEach(function(s){byId[s.id]=s});
+  return list.every(function(l){
+    var s=byId[l.id];
+    return !!(s&&s.name===l.name&&s.url===l.url&&(l.desc||'')===(s.desc||''));
+  });
+}
+function saveBizToCloud(list,opts){
+  opts=opts||{};
+  var client=authClient();
+  if(!client)return Promise.resolve(false);
+  var payload={v:1,updatedAt:Date.now(),items:(Array.isArray(list)?list:[]).map(packBizItem)};
+  return client.auth.getSession().then(function(res){
+    if(!res||!res.data||!res.data.session)return false;
+    return client.auth.updateUser({data:{workcenter_biz:payload}}).then(function(uRes){
+      if(uRes&&uRes.error)throw uRes.error;
+      localStorage.setItem(KB_SYNC_AT,String(payload.updatedAt));
+      setBizSyncInfo('동기화 완료 ('+payload.items.length+'개 · '+new Date(payload.updatedAt).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+')');
+      if(opts.notify)toast('핵심 업무가 클라우드에 저장되었습니다');
+      return true;
+    });
+  }).catch(function(e){
+    console.warn('[workcenter_biz] cloud save failed',e);
+    setBizSyncInfo('클라우드 저장 실패 (로컬에는 저장됨)');
+    if(opts.alertOnError)alert('핵심 업무 클라우드 저장 실패: '+(e.message||e));
+    return false;
+  });
+}
+function scheduleBizCloudSave(){
+  clearTimeout(bizSaveTimer);
+  bizSaveTimer=setTimeout(function(){saveBizToCloud(st.biz)},400);
+}
+function syncBizLinks(opts){
+  opts=opts||{};
+  var client=authClient();
+  if(!client){setBizSyncInfo('로그인 세션 없음 (로컬 모드)');return Promise.resolve(false)}
+  var seq=bizMutationSeq;
+  return client.auth.getSession().then(function(res){
+    if(!res||!res.data||!res.data.session){setBizSyncInfo('로그인 세션 없음');return false}
+    return client.auth.getUser().then(function(uRes){
+      var user=(uRes&&!uRes.error&&uRes.data&&uRes.data.user)?uRes.data.user:res.data.session.user;
+      var meta=user&&user.user_metadata&&user.user_metadata.workcenter_biz;
+      if(meta&&Array.isArray(meta.items)){
+        if(!opts.force&&bizMutationSeq!==seq)return true;
+        var cloudItems=meta.items.map(unpackBizItem).filter(Boolean);
+        if(!localStorage.getItem(KB_SYNC_AT)&&!isDefaultBizList(st.biz)){
+          try{localStorage.setItem(KB_LOCAL_BACKUP,JSON.stringify(st.biz))}catch(e){}
+        }
+        st.biz=cloudItems;
+        sv(KB,st.biz);
+        localStorage.setItem(KB_SYNC_AT,String(meta.updatedAt||Date.now()));
+        render();
+        setBizSyncInfo('동기화 완료 ('+st.biz.length+'개)');
+        if(opts.notify)toast('클라우드에서 핵심 업무를 불러왔습니다');
+        return true;
+      }
+      if(!isDefaultBizList(st.biz)){
+        return saveBizToCloud(st.biz,{notify:false});
+      }
+      setBizSyncInfo('클라우드 대기 중 (기존 브라우저에서 열면 자동 업로드됩니다)');
+      if(opts.notify)toast('아직 클라우드에 저장된 핵심 업무가 없습니다');
+      return false;
+    });
+  }).catch(function(e){
+    console.warn('[workcenter_biz] cloud sync failed',e);
+    setBizSyncInfo('동기화 확인 실패 (로컬 목록 사용 중)');
+    return false;
+  });
+}
 function restoreCats(raw){
   var d=raw&&Array.isArray(raw.cats)?raw:catsSeed();
   d.catOrder=Array.isArray(d.catOrder)?d.catOrder:[];
@@ -611,27 +719,17 @@ function restoreCats(raw){
 }
 function initData(){
   localStorage.setItem(KV,VER);
-  st.biz=(js(KB,null)||bizSeed()).map(clean);
-  // 기존 PC·모바일 저장 목록에 최신 핵심 업무 주소를 반영한다.
+  var savedBiz=js(KB,null);
+  st.biz=(Array.isArray(savedBiz)?savedBiz:bizSeed()).map(clean);
+  // 기존 PC·모바일 저장 목록에 구버전 핵심 업무 주소만 최신 주소로 교체한다.
   st.biz.forEach(function(l){
-    if(l.name==='업무일지')l.url=DIARY_URL;
-    if(l.name==='매물관리')l.url=PROPERTY_MAIN_URL;
+    if(l.name==='업무일지'&&/haitop-realestate-diary/.test(l.url))l.url=DIARY_URL;
+    if(l.name==='매물관리'&&/haitop-realty-system\/?$/.test(l.url))l.url=PROPERTY_MAIN_URL;
   });
   // 저장공간 관리는 검색창 옆 전용 버튼으로 이동했으므로 핵심 업무 목록에서 제외.
   st.biz=st.biz.filter(function(l){return l.name!=='저장공간 관리'});
-  // seed에 새 항목이 추가되면 기존 저장 목록에도 자동 반영(단일 소스: bizSeed()).
-  var bizNames={};
-  st.biz.forEach(function(l){bizNames[l.name]=true});
-  bizSeed().forEach(function(seedItem){
-    if(!bizNames[seedItem.name])st.biz.push(clean(seedItem));
-  });
-  st.content=(js(KC,null)||conSeed()).map(clean);
-  // seed에 새 항목이 추가되면 기존 저장 목록에도 자동 반영(단일 소스: conSeed()).
-  var contentNames={};
-  st.content.forEach(function(l){contentNames[l.name]=true});
-  conSeed().forEach(function(seedItem){
-    if(!contentNames[seedItem.name])st.content.push(clean(seedItem));
-  });
+  var savedContent=js(KC,null);
+  st.content=(Array.isArray(savedContent)?savedContent:conSeed()).map(clean);
   st.other=(js(KO,null)||[]).map(clean);
   var d=restoreCats(js(KU,null));
   st.cats=d.cats;
@@ -791,8 +889,10 @@ function saveLinkModal(){
   if(!name||!u){alert('이름과 URL을 입력해주세요.');return}
   var data={id:ctx.id||id(),name:name,url:u,desc:ld.value.trim(),newTab:lt.checked,icon:''};
   if(ctx.store==='biz'){
+    bizMutationSeq++;
     if(ctx.mode==='add')st.biz.push(data);else st.biz[st.biz.findIndex(function(x){return x.id===ctx.id})]=data;
     sv(KB,st.biz);
+    saveBizToCloud(st.biz);
   }else if(ctx.store==='content'){
     if(ctx.mode==='add')st.content.push(data);else st.content[st.content.findIndex(function(x){return x.id===ctx.id})]=data;
     sv(KC,st.content);
@@ -869,7 +969,7 @@ document.addEventListener('click',function(e){
       if(act==='cat-edit'){openCat('edit',cid);return}
       if(act==='cat-del'&&confirm('이 카테고리와 안의 링크를 삭제하시겠습니까?')){st.cats=st.cats.filter(function(x){return x.id!==cid});st.order=st.order.filter(function(x){return x!==cid});saveCats();render();return}
       if(act==='cat-up'||act==='cat-down'){moveCategory(cid,act==='cat-up'?-1:1);return}
-      if(act.indexOf('biz-')===0){var bi=st.biz.findIndex(function(x){return x.id===idv});if(act==='biz-edit')openLinkModal({store:'biz',mode:'edit',id:idv});if(act==='biz-del'&&confirm('이 링크를 삭제하시겠습니까?'))removeLink(st.biz,idv,function(){sv(KB,st.biz)});if((act==='biz-up'||act==='biz-down')&&move(st.biz,bi,act==='biz-up'?-1:1)){sv(KB,st.biz);render()}return}
+      if(act.indexOf('biz-')===0){var bi=st.biz.findIndex(function(x){return x.id===idv});if(act==='biz-edit')openLinkModal({store:'biz',mode:'edit',id:idv});if(act==='biz-del'&&confirm('이 링크를 삭제하시겠습니까?'))removeLink(st.biz,idv,function(){bizMutationSeq++;sv(KB,st.biz);saveBizToCloud(st.biz)});if((act==='biz-up'||act==='biz-down')&&move(st.biz,bi,act==='biz-up'?-1:1)){bizMutationSeq++;sv(KB,st.biz);render();scheduleBizCloudSave()}return}
       if(act.indexOf('content-')===0){var ci=st.content.findIndex(function(x){return x.id===idv});if(act==='content-edit')openLinkModal({store:'content',mode:'edit',id:idv});if(act==='content-del'&&confirm('이 링크를 삭제하시겠습니까?'))removeLink(st.content,idv,function(){sv(KC,st.content)});if((act==='content-up'||act==='content-down')&&move(st.content,ci,act==='content-up'?-1:1)){sv(KC,st.content);render()}return}
       if(act.indexOf('other-')===0){var oi=st.other.findIndex(function(x){return x.id===idv});if(act==='other-edit')openLinkModal({store:'other',mode:'edit',id:idv});if(act==='other-del'&&confirm('이 사이트를 삭제하시겠습니까?')){var od=st.other[oi]||{id:idv};saveSharedLink('other',od,oi<0?0:oi,false).then(function(){toast('삭제되었습니다')}).catch(function(e){alert('Supabase 삭제 실패: '+(e.message||e))})}if((act==='other-up'||act==='other-down')&&move(st.other,oi,act==='other-up'?-1:1)){render();saveSharedOrder('other',st.other).catch(function(e){alert('Supabase 순서 저장 실패: '+(e.message||e))})}return}
       if(act.indexOf('link-')===0){var cat=findCat(cid),li=(cat.links||[]).findIndex(function(x){return x.id===idv});if(act==='link-edit')openLinkModal({store:'cat',mode:'edit',cid:cid,id:idv});if(act==='link-del'&&confirm('이 링크를 삭제하시겠습니까?'))removeLink(cat.links,idv,saveCats);if((act==='link-up'||act==='link-down')&&move(cat.links,li,act==='link-up'?-1:1)){saveCats();render()}return}
@@ -943,12 +1043,14 @@ storageBtn.onclick=function(){location.href='https://hitop-control-center.vercel
 q.oninput=function(){search(q.value)};
 q.onfocus=function(){if(q.value)search(q.value)};
 results.onclick=function(e){var r=e.target.closest('.sr');if(!r)return;if(r.dataset.new==='1'||ext(r.dataset.url))window.open(r.dataset.url,'_blank','noopener');else location.href=r.dataset.url;q.value='';results.classList.remove('show')};
-backup.onclick=backup;
+document.getElementById('backup').onclick=backup;
+document.getElementById('bizPullBtn').onclick=function(){syncBizLinks({force:true,notify:true})};
+document.getElementById('bizPushBtn').onclick=function(){if(confirm('현재 브라우저의 핵심 업무 목록('+st.biz.length+'개)으로 클라우드를 덮어쓰시겠습니까?')){bizMutationSeq++;saveBizToCloud(st.biz,{notify:true,alertOnError:true})}};
 restore.onclick=function(){restoreFile.click()};
 restoreFile.onchange=function(e){
   var f=e.target.files&&e.target.files[0];if(!f)return;
   var rd=new FileReader;
-  rd.onload=function(){try{var d=JSON.parse(rd.result);if(Array.isArray(d.biz)){st.biz=d.biz.map(clean);sv(KB,st.biz)}if(Array.isArray(d.content)){st.content=d.content.map(clean);sv(KC,st.content)}restoreSharedBackup(d).then(function(){render();toast('복원 완료')}).catch(function(err){alert('Supabase 복원 실패: '+(err.message||err))})}catch(err){alert('파일을 읽을 수 없습니다.')}};
+  rd.onload=function(){try{var d=JSON.parse(rd.result);var bizTask=Promise.resolve();if(Array.isArray(d.biz)){bizMutationSeq++;st.biz=d.biz.map(clean);sv(KB,st.biz);bizTask=saveBizToCloud(st.biz)}if(Array.isArray(d.content)){st.content=d.content.map(clean);sv(KC,st.content)}Promise.all([bizTask,restoreSharedBackup(d)]).then(function(){render();toast('복원 완료')}).catch(function(err){alert('Supabase 복원 실패: '+(err.message||err))})}catch(err){alert('파일을 읽을 수 없습니다.')}};
   rd.readAsText(f);e.target.value='';
 };
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){['settings','catModal','linkModal'].forEach(hide);results.classList.remove('show')}});
@@ -965,7 +1067,7 @@ function aiPortalToolCount(){
   }catch(e){return 31}
 }
 window.hitopMigrateUserLinks=function(){return migrateLocalLinks().then(loadSharedLinks)};
-initData();ver.textContent='data '+VER;render();syncSharedLinks();
+initData();ver.textContent='data '+VER;render();syncSharedLinks();syncBizLinks();
 var aiCountEl=document.getElementById('aiPortalCount');
 if(aiCountEl)aiCountEl.textContent=aiPortalToolCount()+'개 도구';
 })();
