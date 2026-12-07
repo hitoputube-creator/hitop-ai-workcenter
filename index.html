@@ -590,10 +590,10 @@ h2.hero-label:before{
             </span>
             <span class="ext" aria-hidden="true"></span>
           </a>
-          <a class="ai-portal-tile" id="opensourceHubTile" href="./opensource-hub.html" title="GitHub·Hugging Face 인기 오픈소스 매일 3선">
+          <a class="ai-portal-tile" id="opensourceHubTile" href="./opensource-hub.html" title="GitHub·Hugging Face 인기 오픈소스 매일 3선 (비공개 · 로그인 필요)">
             <span class="ai-portal-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></span>
             <span class="ai-portal-info">
-              <span class="ai-portal-title">오픈소스 자료실</span>
+              <span class="ai-portal-title-row"><span class="ai-portal-title">오픈소스 자료실</span><span class="private-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>비공개</span></span>
               <span class="ai-portal-desc">GitHub·Hugging Face 매일 3선 자동 수집</span>
             </span>
             <span class="ext" aria-hidden="true"></span>
@@ -701,7 +701,7 @@ function sideAll(){return window.innerWidth>1180}
 
 (function(){
 'use strict';
-var KB='hitop_biz_sc',KB_SYNC_AT='hitop_biz_synced_at',KB_LOCAL_BACKUP='hitop_biz_sc_local_backup',KC='hitop_content_sc',KU='hitop_user_cats_v1',KO='hitop_other_sites_v1',KPRIV='hitop_private_badges_v1',KV='hitop_data_ver',MIG_OTHER='hitop_other_sites_migrated_at',MIG_CATS='hitop_user_cats_migrated_at',VER='2026-12-07-biz-cloud-sync-v7';
+var KB='hitop_biz_sc',KB_SYNC_AT='hitop_biz_synced_at',KB_LOCAL_BACKUP='hitop_biz_sc_local_backup',KC='hitop_content_sc',KU='hitop_user_cats_v1',KO='hitop_other_sites_v1',KPRIV='hitop_private_badges_v1',KV='hitop_data_ver',MIG_OTHER='hitop_other_sites_migrated_at',MIG_CATS='hitop_user_cats_migrated_at',VER='2026-12-07-biz-cloud-sync-v8';
 var DIARY_URL = 'https://haitop-realestate-diary.vercel.app/';
 var PROPERTY_MAIN_URL = 'https://hitoputube-creator.github.io/haitop-realty-system/property-main.html';
 var SB_URL='https://xaxbkdnrzsghsabkdvzj.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhheGJrZG5yenNnaHNhYmtkdnpqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQwNjc5NTIsImV4cCI6MjA4OTY0Mzk1Mn0.l27ZYQHLt48p7EQrZ8gbAOmJHvCfIur84CtgoWlA8Wg',SL='user_links';
@@ -765,7 +765,7 @@ function ext(u){return/^https?:/i.test(u||'')}
 function clean(l){l=l||{};var o={id:String(l.id||id()),name:String(l.name||'이름 없음').replace('매물관리-관리용','매물관리').replace('매물광고-홈페이지','매물광고').replace(/_/g,' ').trim(),url:url(l.url),desc:l.desc||'',newTab:l.newTab!==false,icon:l.icon||''};if(typeof l.isPrivate==='boolean')o.isPrivate=l.isPrivate;return o}
 function privateOverrides(){var m=js(KPRIV,null);return m&&typeof m==='object'?m:{}}
 function setPrivateOverride(idv,val){if(!idv)return;var m=privateOverrides();if(typeof val==='boolean')m[idv]=val;else delete m[idv];sv(KPRIV,m)}
-function autoPrivateUrl(u){return/haitop-realty-system|haitop-realestate-diary\.vercel\.app|scheduler\.html|script\.google\.com\/macros|calendar\.google\.com|rfine\.kr\/manage|hitop-content-studio|hitop-image-studio\.bluezebra32\.chatgpt\.site|ai-dreamteam\.html|action-hub\.html|hitop-control-center\.vercel\.app/i.test(String(u||''))}
+function autoPrivateUrl(u){return/haitop-realty-system|haitop-realestate-diary\.vercel\.app|scheduler\.html|script\.google\.com\/macros|calendar\.google\.com|rfine\.kr\/manage|hitop-content-studio|hitop-image-studio\.bluezebra32\.chatgpt\.site|ai-dreamteam\.html|action-hub\.html|opensource-hub\.html|hitop-control-center\.vercel\.app/i.test(String(u||''))}
 function isPrivateLink(l){if(!l)return false;if(typeof l.isPrivate==='boolean')return l.isPrivate;var ov=privateOverrides();if(l.id&&typeof ov[l.id]==='boolean')return ov[l.id];if(l.sourceId&&typeof ov[l.sourceId]==='boolean')return ov[l.sourceId];return autoPrivateUrl(l.url)}
 function privateBadge(l){return isPrivateLink(l)?'<span class="private-badge" title="로그인 필요한 비공개 페이지"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>비공개</span>':''}
 function isGov(c){return c&&(c.id==='default-gov-sites'||/공공|정부|등기|토지|세움터|국토/i.test(c.name||''))}
