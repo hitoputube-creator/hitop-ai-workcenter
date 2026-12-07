@@ -99,41 +99,71 @@ a{color:inherit;text-decoration:none}
 .day-badge{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--gold-tint);color:var(--gold-deep);border:1px solid rgba(201,168,76,.35)}
 
 .toc-list{display:flex;flex-direction:column;gap:5px}
+.toc-header{
+  display:grid;grid-template-columns:126px minmax(0,1fr) 82px 46px 14px;
+  align-items:center;gap:12px;
+  padding:4px 14px;font-size:11px;font-weight:800;color:var(--mist);letter-spacing:.01em;
+}
+.toc-header span:nth-child(3),.toc-header span:nth-child(4){text-align:center}
 .toc-row{
-  display:flex;align-items:center;gap:9px;width:100%;
+  display:grid;grid-template-columns:126px minmax(0,1fr) 82px 46px 14px;
+  align-items:center;gap:12px;width:100%;
   background:#fff;border:1px solid var(--line);border-radius:11px;
-  padding:10px 13px;cursor:pointer;text-align:left;
+  padding:10px 14px;cursor:pointer;text-align:left;
   transition:border-color .12s,background .12s,transform .08s,box-shadow .12s;
 }
 .toc-row:hover{background:#F8FAFC;border-color:#B6C6E3;box-shadow:0 2px 8px rgba(10,31,92,.05)}
 .toc-row:active{transform:scale(.997);border-color:var(--navy);background:#EEF2FF}
 .toc-cat{
-  flex:none;font-size:11px;font-weight:700;color:var(--navy);
-  background:#EEF2FF;border:1px solid #D9E2FA;border-radius:6px;
-  padding:2px 7px;white-space:nowrap;
+  display:inline-flex;align-items:center;justify-content:center;
+  width:100%;height:26px;padding:0 6px;border-radius:7px;
+  font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  color:var(--navy);background:#EEF2FF;border:1px solid #D9E2FA;
 }
-.toc-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.toc-title-line{display:flex;align-items:center;gap:6px;min-width:0}
-.toc-title{
-  font-size:13.5px;font-weight:800;color:var(--ink);
+.toc-cat.c-agent{color:#3730A3;background:#EEF2FF;border-color:#C7D2FE}
+.toc-cat.c-design{color:#9D174D;background:#FDF2F8;border-color:#FBCFE8}
+.toc-cat.c-ai{color:#0F766E;background:#F0FDFA;border-color:#99F6E4}
+.toc-cat.c-voice{color:#6D28D9;background:#F5F3FF;border-color:#DDD6FE}
+.toc-cat.c-video{color:#B45309;background:#FFFBEB;border-color:#FDE68A}
+.toc-main{min-width:0;display:flex;flex-direction:column;gap:4px}
+.toc-title-line{display:flex;align-items:center;gap:7px;min-width:0}
+.toc-proj{
+  flex:none;font-size:12.5px;font-weight:900;color:var(--navy-deep);
+  background:#F1F5F9;border:1px solid #CBD5E1;border-radius:6px;
+  padding:1px 7px;letter-spacing:-.01em;white-space:nowrap;
+}
+.toc-headline{
+  flex:1;min-width:0;font-size:13.5px;font-weight:800;color:var(--ink);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
+.toc-kw{
+  color:#0A1F5C;font-weight:900;
+  background:linear-gradient(transparent 52%,#FEF08A 52%);
+  padding:0 2px;border-radius:3px;
+}
+.toc-sub-line{display:flex;align-items:center;gap:6px;min-width:0}
+.toc-pt-badge{
+  flex:none;font-size:10.5px;font-weight:800;color:#1D4ED8;
+  background:#EFF6FF;border:1px solid #BFDBFE;border-radius:5px;
+  padding:1px 5px;white-space:nowrap;
+}
 .toc-sub{
-  font-size:11.5px;color:var(--mist);
+  flex:1;min-width:0;font-size:12px;font-weight:600;color:#475569;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .toc-star{
-  flex:none;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;
-  white-space:nowrap;font-variant-numeric:tabular-nums;
+  display:inline-flex;align-items:center;justify-content:center;
+  width:100%;height:24px;padding:0 6px;border-radius:999px;
+  font-size:11px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums;
 }
 .toc-star.github{background:var(--gh-bg);color:var(--gh-ink);border:1px solid #E2E8F0}
 .toc-star.huggingface{background:var(--hf-bg);color:var(--hf-ink);border:1px solid #FDE68A}
 .toc-star.gemini{background:#EEF2FF;color:#4338CA;border:1px solid #C7D2FE}
 .toc-date{
-  flex:none;font-size:11.5px;font-weight:600;color:var(--mist-2);white-space:nowrap;
+  text-align:center;font-size:11.5px;font-weight:600;color:var(--mist-2);white-space:nowrap;
   font-variant-numeric:tabular-nums;
 }
-.toc-chev{flex:none;color:var(--mist-2);font-size:14px;font-weight:700;line-height:1}
+.toc-chev{text-align:right;color:var(--mist-2);font-size:15px;font-weight:700;line-height:1}
 
 /* ── 카드 보기 ── */
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
@@ -260,8 +290,11 @@ a{color:inherit;text-decoration:none}
   .brand-badge{display:none}
   .cards{grid-template-columns:1fr}
   .search-input{width:100%;min-width:0}
-  .toc-row{padding:9px 10px;gap:7px}
-  .toc-sub{display:none}
+  .toc-header{display:none}
+  .toc-row{grid-template-columns:92px minmax(0,1fr) 64px 10px;padding:9px 10px;gap:8px}
+  .toc-cat{font-size:10px;height:24px}
+  .toc-proj{font-size:11.5px;padding:1px 5px}
+  .toc-sub-line{display:none}
   .toc-date{display:none}
 }
 </style>
@@ -506,15 +539,47 @@ a{color:inherit;text-decoration:none}
     return { cls, txt, fullTxt };
   }
 
+  function catColorClass(cat){
+    const c = String(cat || '');
+    if (/음성|오디오/.test(c)) return 'c-voice';
+    if (/영상|쇼츠/.test(c)) return 'c-video';
+    if (/이미지|디자인/.test(c)) return 'c-design';
+    if (/에이전트|업무자동화/.test(c)) return 'c-agent';
+    return 'c-ai';
+  }
+  function splitTitle(it){
+    const raw = String(it.koTitle || it.name || '').trim();
+    const parts = raw.split(/\s+[—–-]\s+/);
+    if (parts.length >= 2) {
+      return { proj: parts[0].trim(), headline: parts.slice(1).join(' — ').trim() };
+    }
+    const shortName = String(it.name || '').split('/').pop() || raw;
+    return { proj: shortName, headline: raw };
+  }
+  function highlightKeywords(text){
+    const safe = esc(text);
+    return safe.replace(/(완전\s*로컬|구독료\s*없는|원클릭|무료·대체|무료|로컬\s*AI|로컬|AI\s*음성·더빙|음성·더빙|AI\s*쇼츠|쇼츠\s*자동|인포그래픽·도표|52종|SQL\s*분석과\s*차트|WebGL\s*유리\s*질감|생성형\s*UI|브랜드\s*디자인\s*가이드|공식\s*MCP|FLUX|폴더\s*구조|수집\s*엔진|실전\s*스킬|랜딩페이지·웹앱|역분석|경량\s*로컬\s*AI\s*에이전트|실제로\s*일하는\s*AI\s*비서)/g, '<span class="toc-kw">$1</span>');
+  }
+
+  function renderTocHeader(){
+    return `<div class="toc-header"><span>분야</span><span>프로젝트 · 핵심 포인트</span><span>인기</span><span>날짜</span><span></span></div>`;
+  }
+
   function renderTocRow(it){
     const b = badgeMeta(it);
-    const sub = it.highlight || it.summary || '';
+    const { proj, headline } = splitTitle(it);
+    const pt = it.highlight || '';
+    const sub = pt || it.summary || '';
+    const ptTag = pt ? '<span class="toc-pt-badge">포인트</span>' : '';
     return `
       <button type="button" class="toc-row" data-open="${esc(it.id)}">
-        <span class="toc-cat">${esc(it.category || '오픈소스')}</span>
+        <span class="toc-cat ${catColorClass(it.category)}">${esc(it.category || '오픈소스')}</span>
         <span class="toc-main">
-          <span class="toc-title-line"><span class="toc-title">${esc(it.koTitle || it.name)}</span></span>
-          ${sub ? `<span class="toc-sub">${esc(sub)}</span>` : ''}
+          <span class="toc-title-line">
+            <span class="toc-proj">${esc(proj)}</span>
+            <span class="toc-headline">${highlightKeywords(headline)}</span>
+          </span>
+          ${sub ? `<span class="toc-sub-line">${ptTag}<span class="toc-sub">${esc(sub)}</span></span>` : ''}
         </span>
         <span class="toc-star ${b.cls}">${b.txt}</span>
         <span class="toc-date">${esc(shortDate(it.date))}</span>
@@ -592,7 +657,7 @@ a{color:inherit;text-decoration:none}
       $('feed').innerHTML = '<div class="empty">표시할 오픈소스 자료가 없습니다. 분야 탭이나 검색어를 확인해 주세요.</div>';
     } else if (sortMode === 'stars') {
       const inner = viewMode === 'list'
-        ? `<div class="toc-list">${filtered.map(renderTocRow).join('')}</div>`
+        ? `<div class="toc-list">${renderTocHeader()}${filtered.map(renderTocRow).join('')}</div>`
         : `<div class="cards">${filtered.map(renderCard).join('')}</div>`;
       $('feed').innerHTML = `
         <section class="day-section">
@@ -613,10 +678,12 @@ a{color:inherit;text-decoration:none}
         groups.get(d).push(it);
       }
       const sections = [];
+      let isFirst = true;
       for (const [date, list] of groups.entries()) {
         const inner = viewMode === 'list'
-          ? `<div class="toc-list">${list.map(renderTocRow).join('')}</div>`
+          ? `<div class="toc-list">${isFirst ? renderTocHeader() : ''}${list.map(renderTocRow).join('')}</div>`
           : `<div class="cards">${list.map(renderCard).join('')}</div>`;
+        isFirst = false;
         sections.push(`
           <section class="day-section">
             <div class="day-head">
