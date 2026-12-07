@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>매일 오픈소스 3선 · 하이탑 자료실</title>
+<title>매일 오픈소스 5선 · 하이탑 자료실</title>
 <link rel="icon" href="./hitop-logo.png?v=20261201" type="image/png">
 <link rel="apple-touch-icon" href="./hitop-logo.png?v=20261201">
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
@@ -149,13 +149,57 @@ a{color:inherit;text-decoration:none}
 .md-hr{border:none;border-top:1px dashed #CBD5E1;margin:10px 0}
 .dr-result a{color:#1D4ED8;font-weight:700;text-decoration:underline;text-underline-offset:2px;word-break:break-all}
 .empty{padding:48px 16px;text-align:center;background:#fff;border:1px dashed var(--line-strong);border-radius:var(--r-l);color:var(--mist);font-size:13.5px}
+.src-badge.gemini{background:#EEF2FF;color:#4338CA}
+.highlight-line{
+  font-size:12px;font-weight:700;color:#1E40AF;
+  background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;
+  padding:5px 9px;line-height:1.45;
+}
+.toolbar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn-add{
+  height:34px;padding:0 13px;border-radius:9px;border:1px solid var(--navy);
+  background:var(--navy);color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;transition:.12s;
+}
+.btn-add:hover{background:var(--navy-deep)}
+.btn-sm.danger{color:#B91C1C;border-color:#FECACA}
+.btn-sm.danger:hover{background:#FEF2F2;border-color:#EF4444}
+.modal-bg{
+  display:none;position:fixed;inset:0;z-index:60;
+  background:rgba(8,24,64,.52);backdrop-filter:blur(6px);
+  align-items:center;justify-content:center;padding:16px;
+}
+.modal-bg.open{display:flex}
+.modal-box{
+  width:min(640px,100%);max-height:90vh;overflow:auto;
+  background:#fff;border:1px solid var(--line);border-radius:18px;
+  padding:22px;box-shadow:0 24px 60px rgba(8,24,64,.28);
+  display:flex;flex-direction:column;gap:12px;
+}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.modal-head h3{margin:0;font-size:17px;font-weight:800;color:var(--navy-deep)}
+.modal-close{border:0;background:transparent;font-size:20px;line-height:1;cursor:pointer;color:var(--mist);padding:4px 8px}
+.modal-desc{margin:0;font-size:12.5px;color:var(--mist);line-height:1.55}
+.modal-box textarea{
+  width:100%;min-height:220px;padding:12px;border:1px solid var(--line-strong);border-radius:11px;
+  font:13px/1.6 Pretendard,"Noto Sans KR",sans-serif;resize:vertical;outline:none;
+}
+.modal-box textarea:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(10,31,92,.08)}
+.modal-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.modal-row label{font-size:12.5px;font-weight:700;color:var(--ink-2)}
+.modal-row input[type="date"]{
+  height:34px;padding:0 10px;border:1px solid var(--line-strong);border-radius:9px;font-size:13px;
+}
+.modal-foot{display:flex;justify-content:flex-end;gap:8px;padding-top:6px;border-top:1px solid var(--line)}
+.modal-status{font-size:12.5px;color:var(--navy);font-weight:700;min-height:18px}
 
 @media(max-width:980px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:660px){
   .topbar-inner{height:auto;padding:10px 14px;flex-wrap:wrap}
   .brand-badge{display:none}
   .cards{grid-template-columns:1fr}
-  .search-input{width:100%}
+  .toolbar-right{width:100%}
+  .search-input{width:100%;flex:1}
 }
 </style>
 </head>
@@ -165,8 +209,8 @@ a{color:inherit;text-decoration:none}
   <div class="topbar-inner">
     <div class="brand">
       <div class="brand-mark"><img src="./hitop-logo.png?v=20261201" alt="하이탑"></div>
-      <span class="brand-title">매일 오픈소스 3선</span>
-      <span class="brand-badge">GitHub · Hugging Face 자동 수집</span>
+      <span class="brand-title">매일 오픈소스 5선</span>
+      <span class="brand-badge">오전 6시 자동 수집 · 제미나이 보고서 연동</span>
     </div>
     <nav class="top-nav">
       <a class="nav-link" href="./index.html">업무센터 홈</a>
@@ -180,8 +224,8 @@ a{color:inherit;text-decoration:none}
 <main class="shell">
   <section class="hero">
     <div>
-      <h1>GitHub · Hugging Face 인기 오픈소스 매일 3선</h1>
-      <p>매일 오전 8시(KST) 별·좋아요가 높은 핫한 오픈소스 3개를 자동 선별해 핵심 기능과 하이탑 실무 활용법을 정리해 드립니다.</p>
+      <h1>GitHub · Hugging Face 인기 오픈소스 매일 5선</h1>
+      <p>매일 오전 6시(KST) 급상승·고스타 오픈소스 5개를 자동 선별해 핵심 설명과 하이탑 실무 활용법을 정리해 드립니다.</p>
     </div>
     <div class="hero-meta" id="updatedMeta">불러오는 중...</div>
   </section>
@@ -191,20 +235,84 @@ a{color:inherit;text-decoration:none}
       <button type="button" class="pill active" data-src="all">전체 보기</button>
       <button type="button" class="pill" data-src="github">GitHub 인기</button>
       <button type="button" class="pill" data-src="huggingface">Hugging Face</button>
+      <button type="button" class="pill" data-src="gemini">직접 등록</button>
     </div>
-    <input type="search" class="search-input" id="searchInput" placeholder="프로젝트명, 기능, 활용법 검색...">
+    <div class="toolbar-right">
+      <input type="search" class="search-input" id="searchInput" placeholder="프로젝트명, 기능, 활용법 검색...">
+      <button type="button" class="btn-add" id="openImportBtn">+ 제미나이 글 등록</button>
+    </div>
   </section>
 
   <div id="feed"></div>
 </main>
 
+<div class="modal-bg" id="importModal" aria-hidden="true">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>제미나이 오픈소스 보고서 붙여넣기 등록</h3>
+      <button type="button" class="modal-close" id="closeImportBtn" aria-label="닫기">×</button>
+    </div>
+    <p class="modal-desc">다른 제미나이에서 받은 <strong>인기 오픈소스 5선 보고서</strong>나 추천 글을 통째로 복사해 붙여넣으세요. 번호별 프로젝트·핵심 기능·실무 활용법을 자동으로 카드로 정리해 등록합니다.</p>
+    <div class="modal-row">
+      <label for="importDate">보고서 날짜</label>
+      <input type="date" id="importDate">
+      <span style="font-size:12px;color:var(--mist)">(본문에 날짜가 있으면 자동 인식)</span>
+    </div>
+    <textarea id="importText" placeholder="예: 2026년 12월 7일 인기 오픈소스 5선 보고서 내용을 그대로 붙여넣으세요..."></textarea>
+    <div class="modal-status" id="importStatus"></div>
+    <div class="modal-foot">
+      <button type="button" class="btn-sm" id="cancelImportBtn">취소</button>
+      <button type="button" class="btn-add" id="submitImportBtn">자동 정리해서 등록</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function(){
   'use strict';
   const $ = id => document.getElementById(id);
+  const CUSTOM_KEY = 'hitop_opensource_custom_v1';
   let db = { updatedAt: '', days: [] };
+  let customItems = [];
   let srcFilter = 'all';
   let query = '';
+
+  function kstToday(){
+    return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+  }
+  function loadCustom(){
+    try {
+      const raw = localStorage.getItem(CUSTOM_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch { return []; }
+  }
+  function saveCustom(){
+    try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(customItems)); } catch {}
+  }
+  function mergedDays(){
+    const byDate = new Map();
+    for (const d of db.days || []) {
+      if (!d || !d.date) continue;
+      byDate.set(d.date, [...(d.items || [])]);
+    }
+    for (const it of customItems) {
+      if (!it || !it.date) continue;
+      const list = byDate.get(it.date) || [];
+      if (!list.some(x => x.id === it.id)) list.unshift(it);
+      byDate.set(it.date, list);
+    }
+    return Array.from(byDate.entries())
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .map(([date, items]) => ({ date, items }));
+  }
+  function findItemById(itemId){
+    for (const d of mergedDays()) {
+      const f = (d.items || []).find(x => x.id === itemId);
+      if (f) return f;
+    }
+    return null;
+  }
 
   function esc(s){
     return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -261,11 +369,15 @@ a{color:inherit;text-decoration:none}
     const sections = [];
     let totalCount = 0;
 
-    for (const day of db.days || []) {
+    for (const day of mergedDays()) {
       const items = (day.items || []).filter(it => {
-        if (srcFilter !== 'all' && it.source !== srcFilter) return false;
+        if (srcFilter === 'gemini') {
+          if (!it.custom && it.source !== 'gemini') return false;
+        } else if (srcFilter !== 'all' && it.source !== srcFilter) {
+          return false;
+        }
         if (!q) return true;
-        const hay = [it.koTitle, it.name, it.summary, it.howToUse, it.category, ...(it.features || []), ...(it.topics || [])].join(' ').toLowerCase();
+        const hay = [it.koTitle, it.name, it.highlight, it.summary, it.howToUse, it.category, ...(it.features || []), ...(it.topics || [])].join(' ').toLowerCase();
         return hay.includes(q);
       });
       if (!items.length) continue;
@@ -279,20 +391,31 @@ a{color:inherit;text-decoration:none}
           <div class="cards">
             ${items.map(it => {
               const isGh = it.source === 'github';
-              const badgeTxt = isGh ? `GitHub ★ ${fmtStars(it.stars)}` : `Hugging Face ♥ ${fmtStars(it.stars)}`;
+              const isHf = it.source === 'huggingface';
+              const badgeCls = it.custom ? 'gemini' : (isGh ? 'github' : (isHf ? 'huggingface' : 'gemini'));
+              const badgeTxt = it.custom
+                ? (it.stars ? `제미나이 등록 · ★ ${fmtStars(it.stars)}` : '제미나이 등록')
+                : (isGh ? `GitHub ★ ${fmtStars(it.stars)}` : `Hugging Face ♥ ${fmtStars(it.stars)}`);
+              const featHtml = (it.features && it.features.length)
+                ? `<div class="feat-box"><div class="feat-title">핵심 기능</div><ul class="feat-list">${it.features.map(f => `<li>${formatInline(f)}</li>`).join('')}</ul></div>`
+                : '';
+              const hlHtml = it.highlight
+                ? `<div class="highlight-line">⚡ ${formatInline(it.highlight)}</div>`
+                : '';
+              const delBtn = it.custom
+                ? `<button type="button" class="btn-sm danger" data-del="${esc(it.id)}">삭제</button>`
+                : '';
               return `
                 <article class="card" id="card_${esc(it.id)}">
                   <div class="card-top">
-                    <span class="src-badge ${esc(it.source)}">${badgeTxt}</span>
+                    <span class="src-badge ${badgeCls}">${badgeTxt}</span>
                     <span class="cat-tag">${esc(it.category || '오픈소스')}</span>
                   </div>
                   <div class="repo-name">${esc(it.name)}</div>
                   <h3>${esc(it.koTitle)}</h3>
+                  ${hlHtml}
                   <p class="summary">${formatInline(it.summary)}</p>
-                  <div class="feat-box">
-                    <div class="feat-title">핵심 기능</div>
-                    <ul class="feat-list">${(it.features || []).map(f => `<li>${formatInline(f)}</li>`).join('')}</ul>
-                  </div>
+                  ${featHtml}
                   <div class="howto-box">
                     <b>하이탑 실무 활용법</b>
                     ${formatInline(it.howToUse)}
@@ -301,6 +424,7 @@ a{color:inherit;text-decoration:none}
                   <div class="card-foot">
                     <span class="diff-tag">난이도: ${esc(it.difficulty || '보통')}</span>
                     <div class="card-btns">
+                      ${delBtn}
                       <button type="button" class="btn-sm" data-dr="${esc(it.id)}">AI 상세 활용법</button>
                       <a class="btn-sm primary" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">원본 열기 ↗</a>
                     </div>
@@ -319,14 +443,169 @@ a{color:inherit;text-decoration:none}
     $('updatedMeta').textContent = `누적 ${totalCount}개 · 최근 업데이트 ${db.updatedAt ? new Date(new Date(db.updatedAt).getTime() + 9*3600000).toISOString().slice(0,16).replace('T',' ') : '-'}`;
   }
 
+  function guessRepoUrl(name, text){
+    const mUrl = String(text || '').match(/https?:\/\/(?:github\.com|huggingface\.co)\/[^\s)]+/i);
+    if (mUrl) return mUrl[0];
+    const cleanName = String(name || '').replace(/\s*\/\s*/g, '/').trim();
+    if (/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(cleanName)) {
+      return 'https://github.com/' + cleanName;
+    }
+    return 'https://github.com/search?q=' + encodeURIComponent(cleanName || 'opensource');
+  }
+
+  function detectDateFromText(text, fallback){
+    const m = String(text || '').match(/(20\d{2})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
+    if (m) return `${m[1]}-${String(m[2]).padStart(2,'0')}-${String(m[3]).padStart(2,'0')}`;
+    const iso = String(text || '').match(/(20\d{2}-\d{2}-\d{2})/);
+    if (iso) return iso[1];
+    return fallback || kstToday();
+  }
+
+  function parseGeminiReportRule(text, fallbackDate){
+    const date = detectDateFromText(text, fallbackDate);
+    const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+    const tableMeta = {};
+    for (const l of lines) {
+      const cols = l.split('\t').map(s => s.trim()).filter(Boolean);
+      if (cols.length >= 4 && /^\d+$/.test(cols[0])) {
+        const key = cols[1].replace(/\s*\/\s*/g, '/').toLowerCase();
+        tableMeta[key] = { category: cols[2], highlight: cols[3] };
+      }
+    }
+
+    const blocks = [];
+    let cur = null;
+    for (const raw of lines) {
+      const line = raw.trim();
+      const head = line.match(/^(\d+)\.\s+([^\n(]+?)\s*(?:\(([^)]+)\))?\s*$/);
+      if (head && head[2].length <= 80 && !/^(순위|핵심|실무)/.test(head[2])) {
+        if (cur) blocks.push(cur);
+        cur = { num: head[1], rawName: head[2].trim(), subtitle: (head[3] || '').trim(), lines: [] };
+        continue;
+      }
+      if (cur) cur.lines.push(line);
+    }
+    if (cur) blocks.push(cur);
+
+    const parsed = [];
+    for (const b of blocks) {
+      const body = b.lines.join('\n').trim();
+      if (!body || body.length < 15) continue;
+      const name = b.rawName.replace(/\s*\/\s*/g, '/').trim();
+      const meta = tableMeta[name.toLowerCase()] || {};
+      const featMatch = body.match(/핵심\s*기능\s*[:：]\s*([\s\S]*?)(?=실무\s*활용법\s*[:：]|$)/);
+      const howMatch = body.match(/실무\s*활용법\s*[:：]\s*([\s\S]*)$/);
+      const summary = featMatch ? featMatch[1].replace(/\n+/g, ' ').trim() : body.split('\n').filter(Boolean)[0] || '';
+      const howLines = howMatch
+        ? howMatch[1].split('\n').map(s => s.replace(/^[-*•]\s*/, '').trim()).filter(Boolean)
+        : [];
+      const howToUse = howLines.length ? howLines.join(' ') : '원본 저장소에서 설치·실행 방법을 확인해 하이탑 업무 및 콘텐츠 제작에 바로 적용해 보세요.';
+      const starMatch = (meta.highlight || body).match(/\+?([\d,]+)\s*스타/);
+      const stars = starMatch ? Number(starMatch[1].replace(/,/g, '')) : 0;
+      parsed.push({
+        id: `${date}_custom_${Date.now()}_${parsed.length + 1}`,
+        date,
+        source: /huggingface/i.test(body) ? 'huggingface' : 'github',
+        custom: true,
+        name,
+        url: guessRepoUrl(name, body),
+        stars,
+        language: 'Open Source',
+        topics: [],
+        koTitle: b.subtitle ? `${name.split('/').pop()} — ${b.subtitle}` : name,
+        category: meta.category || '제미나이 추천',
+        highlight: meta.highlight || '',
+        summary,
+        features: howLines.slice(0, 3),
+        howToUse,
+        difficulty: '보통'
+      });
+    }
+    return parsed;
+  }
+
+  async function parseWithGeminiAi(text, fallbackDate){
+    const key = (localStorage.getItem('hitop_gemini_key') || '').trim();
+    if (!key) return [];
+    const date = detectDateFromText(text, fallbackDate);
+    const prompt = `아래 텍스트에서 소개된 오픈소스 프로젝트들을 JSON 배열로 정리해 주세요.\n반드시 JSON 배열만 반환하세요:\n[{"name":"owner/repo 또는 프로젝트명","url":"https://github.com/...","koTitle":"한글 제목","category":"분야","highlight":"주목 포인트 1줄","summary":"핵심 설명 1~2문장","features":["기능1","기능2"],"howToUse":"하이탑부동산 실무 활용법 2문장","difficulty":"보통"}]\n\n텍스트:\n${text.slice(0, 12000)}`;
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
+      })
+    });
+    if (!res.ok) throw new Error('Gemini API 오류 (' + res.status + ')');
+    const data = await res.json();
+    const raw = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(x => x && (x.name || x.koTitle)).map((x, idx) => ({
+      id: `${date}_custom_${Date.now()}_${idx + 1}`,
+      date,
+      source: /huggingface/i.test(x.url || '') ? 'huggingface' : 'github',
+      custom: true,
+      name: String(x.name || x.koTitle).trim(),
+      url: guessRepoUrl(x.name, x.url),
+      stars: Number(x.stars || 0),
+      language: 'Open Source',
+      topics: [],
+      koTitle: String(x.koTitle || x.name).trim(),
+      category: String(x.category || '제미나이 추천').trim(),
+      highlight: String(x.highlight || '').trim(),
+      summary: String(x.summary || '').trim(),
+      features: Array.isArray(x.features) ? x.features.slice(0, 4) : [],
+      howToUse: String(x.howToUse || '').trim(),
+      difficulty: String(x.difficulty || '보통').trim()
+    }));
+  }
+
+  function openImportModal(){
+    $('importDate').value = kstToday();
+    $('importText').value = '';
+    $('importStatus').textContent = '';
+    $('importModal').classList.add('open');
+    setTimeout(() => $('importText').focus(), 40);
+  }
+  function closeImportModal(){
+    $('importModal').classList.remove('open');
+  }
+
+  async function handleImport(){
+    const text = $('importText').value.trim();
+    if (!text) { $('importStatus').textContent = '제미나이 보고서 내용을 붙여넣어 주세요.'; return; }
+    const btn = $('submitImportBtn');
+    const chosenDate = $('importDate').value || kstToday();
+    btn.disabled = true;
+    $('importStatus').textContent = '보고서 정리 중...';
+    try {
+      let items = parseGeminiReportRule(text, chosenDate);
+      if (!items.length) {
+        $('importStatus').textContent = 'AI로 자동 정리 중...';
+        items = await parseWithGeminiAi(text, chosenDate);
+      }
+      if (!items.length) {
+        $('importStatus').textContent = '오픈소스 항목을 찾지 못했습니다. 번호 목록(1. 프로젝트명) 형식이거나 Gemini API 키가 필요합니다.';
+        return;
+      }
+      customItems = [...items, ...customItems];
+      saveCustom();
+      render();
+      closeImportModal();
+      alert(`${items.length}개 오픈소스 카드가 등록되었습니다.`);
+    } catch (err) {
+      $('importStatus').textContent = '정리 실패: ' + (err.message || err);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   async function runQuickGuide(itemId, btn){
     const key = (localStorage.getItem('hitop_gemini_key') || '').trim();
     if (!key) { alert('내 자료실(⚙️ 설정)에 Gemini API 키를 먼저 저장해 주세요.'); return; }
-    let target = null;
-    for (const d of db.days || []) {
-      const f = (d.items || []).find(x => x.id === itemId);
-      if (f) { target = f; break; }
-    }
+    const target = findItemById(itemId);
     if (!target) return;
 
     btn.disabled = true;
@@ -362,14 +641,32 @@ a{color:inherit;text-decoration:none}
   });
   $('searchInput').addEventListener('input', e => { query = e.target.value; render(); });
   $('feed').addEventListener('click', e => {
+    const del = e.target.closest('[data-del]');
+    if (del) {
+      if (!confirm('직접 등록한 이 카드를 삭제하시겠습니까?')) return;
+      customItems = customItems.filter(x => x.id !== del.dataset.del);
+      saveCustom();
+      render();
+      return;
+    }
     const btn = e.target.closest('[data-dr]');
     if (btn) runQuickGuide(btn.dataset.dr, btn);
   });
 
+  $('openImportBtn').addEventListener('click', openImportModal);
+  $('closeImportBtn').addEventListener('click', closeImportModal);
+  $('cancelImportBtn').addEventListener('click', closeImportModal);
+  $('importModal').addEventListener('click', e => { if (e.target === $('importModal')) closeImportModal(); });
+  $('submitImportBtn').addEventListener('click', handleImport);
+
+  customItems = loadCustom();
   fetch('./data/opensource-daily.json?v=' + Date.now())
     .then(r => r.json())
     .then(json => { db = json; render(); })
-    .catch(() => { $('feed').innerHTML = '<div class="empty">데이터를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.</div>'; });
+    .catch(() => {
+      if (customItems.length) render();
+      else $('feed').innerHTML = '<div class="empty">데이터를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.</div>';
+    });
 })();
 </script>
 </body>

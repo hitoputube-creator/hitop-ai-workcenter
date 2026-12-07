@@ -1,9 +1,224 @@
 {
-  "updatedAt": "2026-12-06T12:24:38.278Z",
+  "updatedAt": "2026-12-07T02:50:00.000Z",
   "days": [
+    {
+      "date": "2026-12-07",
+      "items": [
+        {
+          "id": "2026-12-07_gemini_1",
+          "date": "2026-12-07",
+          "source": "github",
+          "name": "debpalash/VoiceStudio",
+          "url": "https://github.com/Boltdiaqueduct/VoiceStudio-Local",
+          "stars": 405,
+          "language": "Python",
+          "topics": ["voice-cloning", "tts", "whisper", "local-ai", "mcp"],
+          "koTitle": "VoiceStudio — 구독료 없는 완전 로컬 AI 음성·더빙 스튜디오",
+          "category": "음성 · 오디오",
+          "highlight": "오늘 하루 +405 스타 · 구독료 없는 완전 로컬 ElevenLabs 대안",
+          "summary": "유료 음성 AI 서비스인 일레븐랩스(ElevenLabs)의 핵심 기능을 내 PC에서 무료로 실행할 수 있게 만든 오픈소스 도구입니다. 짧은 샘플로 목소리 복제, 영상 더빙, Whisper 기반 녹음 텍스트 전사, 오디오북 변환까지 지원합니다.",
+          "features": [
+            "짧은 샘플로 내 목소리 복제(Voice Cloning) 및 원하는 톤의 음성 생성",
+            "영상 더빙, 실시간 받아쓰기, 녹음 파일 텍스트 전사(Whisper) 646개 언어 지원",
+            "로컬 API·MCP 연동 및 지정 폴더 자동 처리 기능 내장 (커뮤니티 윈도우 포터블 배포판 연결)"
+          ],
+          "howToUse": "유튜브 매물 브리핑·상가/토지 분석 영상에서 내 목소리를 학습시켜 대본만으로 일관된 내레이션을 뽑고, 현장 임장·고객 상담 녹음도 외부 서버 유출 없이 PC 안에서 안전하게 텍스트로 정리해 블로그 초안에 활용할 수 있습니다.",
+          "difficulty": "보통 (로컬 설치)"
+        },
+        {
+          "id": "2026-12-07_gemini_2",
+          "date": "2026-12-07",
+          "source": "github",
+          "name": "RinDig/icm-architect",
+          "url": "https://github.com/RinDig/icm-architect",
+          "stars": 7426,
+          "language": "Markdown",
+          "topics": ["agent-skills", "folder-architecture", "obsidian", "ai-workflow"],
+          "koTitle": "icm-architect — 폴더 구조를 AI 에이전트 설계도로 바꾸는 스킬",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "하루 만에 +2,810 스타 급등 · 지저분한 폴더를 AI 작업실로 자동 재구성",
+          "summary": "복잡한 코딩 프레임워크 없이 잘 정리된 폴더와 파일 구조 자체가 AI 에이전트의 작업 아키텍처가 되도록 설계해 주는 에이전트 스킬입니다. 뒤섞인 기존 폴더를 검사해 카탈로그·규칙·결과물로 자동 분류합니다.",
+          "features": [
+            "기존 업무 폴더를 자동 검사(Audit)해 카탈로그·규칙·결과물·불필요 파일로 정리",
+            "새로운 업무 프로세스를 AI가 읽기 쉬운 폴더 체계로 자동 설계",
+            "구글 드라이브·원드라이브·옵시디언 볼트와 자연스럽게 결합"
+          ],
+          "howToUse": "드라이브나 옵시디언에 쌓인 상업용 매물 자료, 계약서 양식, AI 공부 노트, 블로그 원고 폴더를 AI가 읽기 좋은 구조로 한 번에 재정비해 블로그 자동화·코딩 에이전트의 정확도를 크게 높일 수 있습니다.",
+          "difficulty": "쉬움 (스킬 적용)"
+        },
+        {
+          "id": "2026-12-07_gemini_3",
+          "date": "2026-12-07",
+          "source": "github",
+          "name": "datasette/datasette-agent",
+          "url": "https://github.com/datasette/datasette-agent",
+          "stars": 130,
+          "language": "Python",
+          "topics": ["datasette", "sqlite", "data-analysis", "charts", "ai-agent"],
+          "koTitle": "datasette-agent — 말로 물어보면 SQL 분석과 차트까지 그리는 AI 비서",
+          "category": "AI · 자동화",
+          "highlight": "자연어로 DB 분석 + 설명 주석이 달린 차트까지 자동 생성",
+          "summary": "오픈소스 데이터 탐색 도구 Datasette에 대화형 AI 비서를 붙인 플러그인입니다. SQL 문법을 몰라도 일상 언어로 질문하면 SQLite DB를 조회해 패턴을 찾고 설명 주석이 달린 차트까지 생성합니다.",
+          "features": [
+            "SQL 몰라도 한국어·일상 언어로 데이터 조회 및 다중 테이블 패턴 분석",
+            "결측치·특이점에 설명 주석이 자동으로 달린 시각화 차트 생성",
+            "엑셀·구글시트 데이터를 SQLite로 옮겨 로컬에서 빠르게 분석"
+          ],
+          "howToUse": "파주·운정 상가/오피스텔/토지/공장창고 매물 목록과 실거래 데이터를 넣어두고 '최근 6개월 수익률 5% 이상 상가 면적별 차트'처럼 말로 분석해 고객 투자 브리핑이나 네이버 블로그 시각 자료로 활용할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-07_gemini_4",
+          "date": "2026-12-07",
+          "source": "github",
+          "name": "microsoft/FreeHand",
+          "url": "https://github.com/microsoft/FreeHand",
+          "stars": 3671,
+          "language": "Python",
+          "topics": ["microsoft-research", "agent-harness", "autonomous-agent", "local-ai"],
+          "koTitle": "FreeHand — 모델 자율성을 극대화한 MS 경량 로컬 AI 에이전트",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "마이크로소프트 리서치 공개 · 모델이 스스로 판단·실행하는 경량 에이전트",
+          "summary": "마이크로소프트 리서치(Microsoft Research)의 AgentOpt 시리즈로 공개된 로컬 AI 에이전트 실행 환경입니다. 정해진 작업 경계 안에서 AI 모델이 스스로 도구와 명령어를 선택해 업무를 끝까지 처리합니다.",
+          "features": [
+            "복잡한 단계별 규칙 없이 작업 경계만 지정하면 AI가 스스로 도구 선택·실행",
+            "로컬 파일 정리, 스크립트 실행, 정해진 규칙 기반 웹 리서치 요약에 적합",
+            "경량 아키텍처로 다양한 LLM 모델과 유연하게 연결 가능"
+          ],
+          "howToUse": "반복적인 파일 정리나 웹 리서치 요약 테스트에 유용합니다. 다만 내 PC 권한으로 직접 실행되므로 중요한 계약서·고객 정보 폴더가 아닌 전용 테스트 폴더 안에서 경계를 정해 안전하게 실험해 보세요.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-07_gemini_5",
+          "date": "2026-12-07",
+          "source": "github",
+          "name": "bilalgursen/liquid-glass",
+          "url": "https://github.com/bilalgursen/liquid-glass",
+          "stars": 1805,
+          "language": "TypeScript",
+          "topics": ["react", "webgl", "glassmorphism", "ui-components"],
+          "koTitle": "liquid-glass — 빛이 굴절되는 WebGL 유리 질감 리액트 UI 컴포넌트",
+          "category": "이미지 · 디자인",
+          "highlight": "빛이 굴절되는 WebGL 유리 질감 버튼·스위치 오픈소스 컴포넌트",
+          "summary": "리액트(React) 기반 웹앱에 바로 적용할 수 있는 오픈소스 UI 컴포넌트 라이브러리입니다. 버튼, 스위치, 슬라이더에 빛이 굴절되는 WebGL 유리 질감(Glassmorphism)과 스프링 물리 효과를 기본 제공합니다.",
+          "features": [
+            "WebGL 기반 실시간 빛 굴절 유리 질감(Liquid Glass) 효과 기본 내장",
+            "버튼·스위치·슬라이더에 부드러운 스프링 물리 애니메이션 적용",
+            "React/TypeScript 웹앱에 컴포넌트로 간편 도입 가능"
+          ],
+          "howToUse": "부동산 통합 계산기, 가계약 문자 생성기, AI 업무센터 대시보드의 주요 버튼과 탭에 적용해 보세요. 짙은 네이비 배경 위에 유리 질감 패널과 골드 포인트를 조합하면 프리미엄 브랜드 이미지가 돋보입니다.",
+          "difficulty": "보통 (웹앱 적용)"
+        }
+      ]
+    },
     {
       "date": "2026-12-06",
       "items": [
+        {
+          "id": "2026-12-06_gemini_1",
+          "date": "2026-12-06",
+          "source": "github",
+          "name": "Niko1221/Strata",
+          "url": "https://github.com/Niko1221/Strata",
+          "stars": 54177,
+          "language": "C++",
+          "topics": ["local-llm", "inference", "windows", "one-click"],
+          "koTitle": "Strata — 일반 PC에서 대형 AI를 돌리는 원클릭 추론 엔진",
+          "category": "AI · 자동화",
+          "highlight": "오늘 하루 +787 스타 · 윈도우 PC 원클릭 설치 지원",
+          "summary": "고가 서버 장비 없이 일반 PC(Intel, AMD, Nvidia, Apple)에서 대형 오픈소스 AI 모델을 구동할 수 있는 추론 엔진입니다. 윈도우·맥·리눅스에서 원클릭 설치가 가능합니다.",
+          "features": [
+            "복잡한 환경 설정 없이 윈도우·맥·리눅스 원클릭 설치 지원",
+            "일반 소비자용 CPU/GPU 하드웨어에서도 대형 오픈소스 AI 모델 구동",
+            "외부 클라우드 전송 없는 완전 로컬 실행으로 보안 우수"
+          ],
+          "howToUse": "유료 API 비용 없이 사무실 윈도우 PC에서 직접 AI를 돌려 계약서 특약 초안 작성, 매물 설명서 요약, 고객 상담 기록 정리를 무료로 처리하고 민감한 고객 정보 보안까지 지킬 수 있습니다.",
+          "difficulty": "쉬움 (원클릭 설치)"
+        },
+        {
+          "id": "2026-12-06_gemini_2",
+          "date": "2026-12-06",
+          "source": "github",
+          "name": "VoltAgent/awesome-design-md",
+          "url": "https://github.com/VoltAgent/awesome-design-md",
+          "stars": 135905,
+          "language": "Markdown",
+          "topics": ["design-system", "design-md", "ai-coding", "ui-ux"],
+          "koTitle": "awesome-design-md — AI 코딩 에이전트용 브랜드 디자인 가이드 모음",
+          "category": "이미지 · 디자인",
+          "highlight": "오늘 하루 +687 스타 · AI 코딩 시 브랜드급 UI 자동 구현",
+          "summary": "유명 IT 기업과 브랜드의 디자인 시스템(색상, 폰트, 여백, 버튼 스타일)을 DESIGN.md 문서 형태로 분석해 모아둔 저장소입니다. 프로젝트 폴더에 넣으면 AI가 통일된 고급 UI를 자동 구현합니다.",
+          "features": [
+            "글로벌 브랜드급 디자인 시스템을 AI가 바로 읽는 DESIGN.md 규격으로 정리",
+            "색상·폰트·여백·컴포넌트 규칙을 한 파일로 프로젝트에 즉시 적용",
+            "Claude Code·Cursor·Antigravity 등 모든 AI 코딩 도구와 호환"
+          ],
+          "howToUse": "부동산 통합 계산기, 상업용 견적서 생성기, 업무 대시보드에 하이탑 전용 네이비·골드 DESIGN.md를 만들어 두면 앞으로 어떤 웹 도구를 새로 만들어도 일관된 프리미엄 디자인을 유지할 수 있습니다.",
+          "difficulty": "쉬움 (문서 적용)"
+        },
+        {
+          "id": "2026-12-06_gemini_3",
+          "date": "2026-12-06",
+          "source": "github",
+          "name": "Alishahryar1/free-claude-code",
+          "url": "https://github.com/Alishahryar1/free-claude-code",
+          "stars": 77819,
+          "language": "TypeScript",
+          "topics": ["claude-code", "free-llm", "local-models", "ai-coding"],
+          "koTitle": "free-claude-code — 클로드 코드 무료·대체 모델 연동 도구",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "오늘 하루 +388 스타 · 무료·로컬 모델로 클로드 코드 활용",
+          "summary": "터미널 기반 AI 코딩 도구인 클로드 코드(Claude Code)의 편리한 작업 환경은 유지하면서, 유료 API 대신 무료 티어나 로컬 오픈소스 모델을 연결해 사용할 수 있도록 돕는 프로젝트입니다.",
+          "features": [
+            "클로드 코드 워크플로우에 무료 API 및 로컬 오픈소스 LLM 모델 연결",
+            "반복적인 HTML/CSS 수정·테스트 시 토큰 요금 부담 대폭 절감",
+            "단순 작업은 무료 모델, 복잡한 로직은 유료 모델로 하이브리드 운영 가능"
+          ],
+          "howToUse": "웹앱 기능을 자주 수정하거나 블로그 자동화 스크립트를 테스트할 때 단순 레이아웃·문구 수정은 무료 모델로 처리해 매달 나가는 AI 코딩 비용을 크게 아낄 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-06_gemini_4",
+          "date": "2026-12-06",
+          "source": "github",
+          "name": "ChromeDevTools/chrome-devtools-mcp",
+          "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+          "stars": 61387,
+          "language": "TypeScript",
+          "topics": ["chrome", "devtools", "mcp", "debugging", "browser-automation"],
+          "koTitle": "chrome-devtools-mcp — AI가 크롬 화면을 직접 보고 고치는 공식 MCP",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "오늘 하루 +346 스타 · AI가 브라우저 화면을 직접 보고 자동 디버깅",
+          "summary": "구글 크롬 개발자 도구(DevTools)를 AI 코딩 에이전트와 직접 연결해 주는 공식 MCP 도구입니다. AI가 실제 브라우저 화면, 콘솔 오류, 네트워크 상태를 실시간으로 확인하며 문제를 해결합니다.",
+          "features": [
+            "크롬 공식 DevTools MCP 서버로 브라우저 DOM·콘솔·네트워크 실시간 검사",
+            "버튼 오류·레이아웃 깨짐을 AI가 직접 재현하고 수정 결과까지 검증",
+            "성능 분석과 모바일 화면 반응형 점검 자동화 지원"
+          ],
+          "howToUse": "GitHub Pages나 Vercel에 올려둔 매물 관리 웹앱·문자 생성기에서 버튼이 안 눌리거나 모바일 화면이 깨질 때, 스크린샷으로 일일이 설명하지 않고 AI에게 직접 검사·수정을 맡길 수 있습니다.",
+          "difficulty": "보통 (MCP 연동)"
+        },
+        {
+          "id": "2026-12-06_gemini_5",
+          "date": "2026-12-06",
+          "source": "github",
+          "name": "unslothai/unsloth",
+          "url": "https://github.com/unslothai/unsloth",
+          "stars": 81705,
+          "language": "Python",
+          "topics": ["llm", "flux", "image-generation", "fine-tuning", "local-ai"],
+          "koTitle": "unsloth — 최신 텍스트·이미지 AI(FLUX) 로컬 통합 실행 UI",
+          "category": "이미지 · 디자인",
+          "highlight": "오늘 하루 +175 스타 · 텍스트·이미지(FLUX) 모델 통합 실행",
+          "summary": "오픈소스 AI 모델의 메모리 사용량을 줄이고 속도를 높여주는 대표 프로젝트로, 최신 텍스트 모델(GGUF·Qwen·DeepSeek·Gemma)과 FLUX 고화질 이미지 생성 모델을 로컬 웹 UI에서 통합 실행합니다.",
+          "features": [
+            "텍스트 LLM과 고화질 이미지 생성(FLUX) 모델을 한 웹 UI에서 통합 관리",
+            "메모리 최적화 기술로 일반 PC GPU에서도 빠르고 가볍게 실행",
+            "월 유료 구독 없이 로컬에서 무제한 이미지·텍스트 생성 및 학습"
+          ],
+          "howToUse": "네이버 블로그, 스레드, 유튜브 썸네일에 들어갈 상가·오피스텔·토지 배경 이미지와 카드뉴스 소재를 유료 구독 없이 PC에서 직접 만들고 텍스트 작업까지 한 화면에서 처리할 수 있습니다.",
+          "difficulty": "보통 (로컬 설치)"
+        },
         {
           "id": "2026-12-06_github_1",
           "date": "2026-12-06",
@@ -58,11 +273,121 @@
           "summary": "Hugging Face에서 좋아요 1.6만+를 받은 무료 AI 웹사이트 생성 스페이스로, 설치 없이 브라우저에서 설명만 입력하면 완성도 높은 HTML 페이지를 즉시 만들어 줍니다.",
           "features": [
             "별도 설치 없이 브라우저에서 바로 무료 실행 가능 (Hugging Face Space)",
-            "실시간 미리보기와 코드 동시 생성으로 몇 초 만에 시안 완성",
-            "생성된 HTML을 그대로 복사해 GitHub Pages나 홈페이지에 바로 배포 가능"
+            "실시간 미리보기와 HTML/CSS 코드 즉시 다운로드 지원",
+            "최신 오픈소스 모델 기반으로 세련된 반응형 웹 시안 빠른 생성"
           ],
-          "howToUse": "신규 분양 상가·토지 전용 홍보 랜딩페이지, 고객용 투자 분석 리포트 웹페이지, 이벤트 안내 페이지를 외주 없이 5분 만에 세련되게 제작할 때 바로 써먹을 수 있습니다.",
+          "howToUse": "신규 분양 현장 홍보 페이지, 상가·지식산업센터 매물 소개 원페이지, 고객 상담용 인터랙티브 안내 페이지 시안을 5분 안에 만들고 GitHub Pages로 바로 배포할 수 있습니다.",
           "difficulty": "쉬움 (웹 바로 실행)"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "items": [
+        {
+          "id": "2026-12-05_gemini_1",
+          "date": "2026-12-05",
+          "source": "github",
+          "name": "mattpocock/skills",
+          "url": "https://github.com/mattpocock/skills",
+          "stars": 341325,
+          "language": "Markdown",
+          "topics": ["agent-skills", "claude-code", "ai-coding"],
+          "koTitle": "mattpocock/skills — AI 코딩 에이전트용 실전 스킬 모음집",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "오늘 하루 +743 스타 급상승 · AI 코딩 품질 향상",
+          "summary": "유명 개발자 맷 포콕(Matt Pocock)이 공개한 AI 에이전트용 .agents 스킬 모음집입니다. 클로드 코드 등 AI 코딩 도구에 규칙 파일을 넣어두면 실수를 줄이고 깔끔하게 작업하도록 유도합니다.",
+          "features": [
+            "AI 코딩 에이전트가 바로 읽는 실전 검증 .agents 스킬 규칙 모음",
+            "코드 수정 시 기존 기능을 망가뜨리거나 오류 내는 빈도 대폭 감소",
+            "프로젝트 폴더에 넣기만 하면 즉시 적용 가능"
+          ],
+          "howToUse": "직접 운영 중인 부동산 통합 계산기, 매물·고객 관리 웹앱, 견적서 생성기를 수정하거나 새 기능을 추가할 때 프로젝트 폴더에 적용해 오류 없이 작업 시간을 크게 아낄 수 있습니다.",
+          "difficulty": "쉬움 (스킬 적용)"
+        },
+        {
+          "id": "2026-12-05_gemini_2",
+          "date": "2026-12-05",
+          "source": "github",
+          "name": "zhouxiaoka/autoclip",
+          "url": "https://github.com/zhouxiaoka/autoclip",
+          "stars": 22709,
+          "language": "Python",
+          "topics": ["shorts", "video-editing", "opusclip-alternative", "mcp"],
+          "koTitle": "AutoClip — 구독료 없는 로컬 AI 쇼츠 자동 제작기",
+          "category": "영상 · 쇼츠",
+          "highlight": "무료·로컬 기반 OpusClip 대안 · 자막·썸네일 자동화",
+          "summary": "유료 서비스 OpusClip을 대체하는 오픈소스 데스크톱 도구입니다. 긴 영상 링크나 파일을 넣으면 AI가 핵심 구간을 잘라내고 자막·썸네일·SNS 업로드 문구까지 한 번에 만들어 줍니다.",
+          "features": [
+            "긴 영상 하나로 유튜브 쇼츠·릴스·스레드용 핵심 클립 자동 분할",
+            "자막, 썸네일, SNS 업로드용 문구까지 한 번에 자동 생성",
+            "내 PC에서 무료로 로컬 실행되며 MCP 서버 연동 지원"
+          ],
+          "howToUse": "유튜브용으로 찍어둔 긴 상가·토지·지식산업센터 현장 브리핑이나 임장 영상을 넣어 월 구독료 없이 짧은 쇼츠 클립 여러 개로 양산하는 데 최적입니다.",
+          "difficulty": "보통 (로컬 설치)"
+        },
+        {
+          "id": "2026-12-05_gemini_3",
+          "date": "2026-12-05",
+          "source": "github",
+          "name": "cathrynlavery/diagram-design",
+          "url": "https://github.com/cathrynlavery/diagram-design",
+          "stars": 79964,
+          "language": "HTML",
+          "topics": ["infographics", "svg", "diagram", "agent-skills"],
+          "koTitle": "diagram-design — 출판 퀄리티 52종 인포그래픽·도표 생성 스킬",
+          "category": "이미지 · 디자인",
+          "highlight": "52종 고품질 HTML/SVG 도표 생성 스킬",
+          "summary": "클로드 코드·커서 등에 연동해 쓰는 디자인 스킬입니다. 투박한 기본 도표 대신 잡지·보고서 수준의 깔끔한 52가지 유형의 HTML+SVG 인포그래픽 도표를 자동 생성합니다.",
+          "features": [
+            "52종 이상의 출판 퀄리티 HTML + SVG 인포그래픽 도표 템플릿 제공",
+            "브랜드 컬러(네이비·골드 등) 지정으로 통일감 있는 자료 제작",
+            "별도 디자인 툴 없이 텍스트 설명만으로 깔끔한 이미지 도표 생성"
+          ],
+          "howToUse": "네이버 블로그 포스팅이나 고객 제안서에 들어갈 상가·공장 계약 절차도, 수익률 구조 비교표, 파주·운정 개발 호재 타임라인을 하이탑 네이비·골드 컬러로 빠르게 뽑아 쓸 수 있습니다.",
+          "difficulty": "쉬움 (스킬 적용)"
+        },
+        {
+          "id": "2026-12-05_gemini_4",
+          "date": "2026-12-05",
+          "source": "github",
+          "name": "thesysdev/openui",
+          "url": "https://github.com/thesysdev/openui",
+          "stars": 19427,
+          "language": "TypeScript",
+          "topics": ["generative-ui", "react", "ai-ui"],
+          "koTitle": "OpenUI — AI가 표·차트·입력폼 화면을 즉석에서 그리는 생성형 UI",
+          "category": "이미지 · 디자인",
+          "highlight": "오늘 하루 +222 스타 · AI가 직접 인터랙티브 화면 생성",
+          "summary": "AI가 텍스트로만 답하는 것을 넘어, 상황에 맞는 표·차트·입력 폼 같은 인터랙티브 화면(UI)을 실시간으로 그려주는 오픈소스 생성형 UI 표준 프레임워크입니다.",
+          "features": [
+            "AI 응답을 단순 텍스트가 아닌 클릭·조작 가능한 표·차트·폼으로 즉시 렌더링",
+            "상황에 맞는 비교표와 시뮬레이터 UI를 실시간 동적 구성",
+            "오픈 표준 기반으로 기존 웹 대시보드와 유연하게 결합"
+          ],
+          "howToUse": "부동산 업무 대시보드나 상업용 견적서 앱에 적용하면 고객 조건 입력 시 AI가 클릭·비교가 가능한 맞춤형 매물 비교표나 수익률 시뮬레이터를 즉석에서 띄워주도록 고도화할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-05_gemini_5",
+          "date": "2026-12-05",
+          "source": "github",
+          "name": "firecrawl/firecrawl",
+          "url": "https://github.com/firecrawl/firecrawl",
+          "stars": 217627,
+          "language": "TypeScript",
+          "topics": ["web-scraping", "markdown", "ai-agent", "crawling"],
+          "koTitle": "Firecrawl — 웹사이트를 AI가 바로 읽는 데이터로 바꾸는 수집 엔진",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "웹사이트를 AI가 바로 읽는 깔끔한 마크다운·데이터로 자동 변환",
+          "summary": "복잡한 웹페이지의 광고와 불필요한 코드를 걷어내고, AI 에이전트가 가장 잘 이해하는 깔끔한 텍스트(Markdown)와 구조화된 데이터로 변환해 주는 오픈소스 수집 엔진입니다.",
+          "features": [
+            "복잡한 웹페이지에서 광고·메뉴를 제거하고 핵심 본문만 Markdown 추출",
+            "Dify·Make·n8n 및 AI 멀티 에이전트 파이프라인과 간편 연동",
+            "정형 JSON 데이터 추출 및 사이트 전체 크롤링 지원"
+          ],
+          "howToUse": "블로그 자동화 멀티 에이전트나 자동화 툴에 연결해 시청 공고, LH 분양 공고, 부동산 뉴스 페이지를 매일 자동으로 긁어와 핵심 요약·블로그 초안 작성까지 안정적으로 이어갈 수 있습니다.",
+          "difficulty": "보통 (API/연동)"
         }
       ]
     }

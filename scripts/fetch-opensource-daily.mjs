@@ -25,20 +25,23 @@ async function fetchJson(url, headers = {}) {
 }
 
 async function fetchGithubCandidates(seenUrls) {
-  const since = new Date(Date.now() - 45 * 86400000).toISOString().slice(0, 10);
+  const sinceRecent = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
+  const sinceActive = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
   const queries = [
-    `topic:ai stars:>1500 pushed:>${since}`,
-    `(agent OR video OR design OR automation OR mcp) stars:>2000 pushed:>${since}`
+    `(ai OR agent OR mcp OR local-llm OR voice OR shorts OR ui OR automation) created:>${sinceRecent} stars:>150`,
+    `(agent OR skills OR video OR voice OR design OR automation OR mcp OR crawl) stars:>1000 pushed:>${sinceActive}`,
+    `topic:ai stars:>2000 pushed:>${sinceActive}`
   ];
   const headers = GH_TOKEN ? { Authorization: `Bearer ${GH_TOKEN}` } : {};
   const pool = [];
+  const seenInPool = new Set();
   for (const q of queries) {
     try {
       const url = `https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&sort=stars&order=desc&per_page=25`;
       const data = await fetchJson(url, headers);
       for (const r of data.items || []) {
-        if (!r.html_url || seenUrls.has(r.html_url)) continue;
-        if (pool.some(p => p.url === r.html_url)) continue;
+        if (!r.html_url || seenUrls.has(r.html_url) || seenInPool.has(r.html_url)) continue;
+        seenInPool.add(r.html_url);
         pool.push({
           source: 'github',
           name: r.full_name,
@@ -47,14 +50,15 @@ async function fetchGithubCandidates(seenUrls) {
           stars: r.stargazers_count || 0,
           language: r.language || 'Open Source',
           topics: (r.topics || []).slice(0, 5),
-          rawDesc: r.description || ''
+          rawDesc: r.description || '',
+          isHotNew: Boolean(r.created_at && r.created_at.slice(0, 10) >= sinceRecent)
         });
       }
     } catch (e) {
       console.warn('GitHub query failed:', e.message);
     }
   }
-  pool.sort((a, b) => b.stars - a.stars);
+  pool.sort((a, b) => (b.isHotNew ? 1 : 0) - (a.isHotNew ? 1 : 0) || b.stars - a.stars);
   return pool;
 }
 
@@ -117,7 +121,7 @@ function fallbackKoreanGuide(item) {
 
 async function enrichWithGemini(item) {
   if (!GEMINI_KEY) return fallbackKoreanGuide(item);
-  const prompt = `다음 오픈소스 프로젝트를 한국 실무자(부동산 중개법인 대표, 유튜브/쇼츠/블로그 콘텐츠 제작, AI 업무 자동화 활용)를 위해 JSON으로 정리해 주세요.
+  const prompt = `다음 오픈소스 프로젝트를 한국 실무자(파주·운정 부동산 중개법인 하이탑부동산 대표 — 부동산 통합 계산기/매물관리/상가견적서/업무센터 웹앱 운영, 유튜브·쇼츠·네이버 블로그·스레드 콘텐츠 제작, 로컬 AI 비용 절감 및 업무 자동화)를 위해 JSON으로 정리해 주세요.
 프로젝트: ${item.name} (${item.source}, 별/좋아요 ${item.stars})
 원문 설명: ${item.rawDesc}
 태그: ${(item.topics || []).join(', ')}
@@ -125,12 +129,13 @@ URL: ${item.url}
 
 반드시 아래 JSON 스키마만 반환하세요:
 {
-  "koTitle": "한글 핵심 제목 (40자 이내)",
+  "koTitle": "한글 핵심 제목 (45자 이내)",
   "category": "AI · 자동화 | 영상 · 쇼츠 | 이미지 · 디자인 | 음성 · 오디오 | 에이전트 · 업무자동화 중 택1",
-  "summary": "무엇을 하는 도구인지 쉬운 한국어 1~2문장",
+  "highlight": "오늘의 주목 포인트 한 줄 요약 (예: 무료 로컬 대안 · 원클릭 설치 지원 등 35자 이내)",
+  "summary": "무엇을 하는 프로그램인지 쉬운 한국어 1~2문장",
   "features": ["핵심 기능 1", "핵심 기능 2", "핵심 기능 3"],
-  "howToUse": "하이탑부동산/유튜브/쇼츠/블로그 실무에서 어떻게 써먹으면 좋은지 구체적 활용법 2~3문장",
-  "difficulty": "쉬움 (웹 바로 실행) | 보통 (설치/연동) | 개발자용 중 택1"
+  "howToUse": "하이탑부동산 실무(매물/계약/웹앱/유튜브/쇼츠/블로그/자동화)에 바로 써먹을 수 있는 구체적 활용법 2~3문장",
+  "difficulty": "쉬움 (웹 바로 실행) | 쉬움 (원클릭/스킬) | 보통 (설치/연동) | 개발자용 중 택1"
 }`;
 
   try {
@@ -167,9 +172,9 @@ async function main() {
     }
   }
 
-  // Skip if today already has 3 items unless FORCE=1
+  // Skip if today already has 5 items unless FORCE=1
   const existingToday = db.days.find(d => d.date === today);
-  if (existingToday && existingToday.items.length >= 3 && process.env.FORCE !== '1') {
+  if (existingToday && existingToday.items.length >= 5 && process.env.FORCE !== '1') {
     console.log(`Already have ${existingToday.items.length} items for ${today}.`);
     return;
   }
@@ -179,11 +184,11 @@ async function main() {
     fetchHuggingFaceCandidates(seenUrls)
   ]);
 
-  // Pick 2 from GitHub + 1 from Hugging Face (fallback to whichever has items)
+  // Pick 4 from GitHub (prioritizing newly trending + high star) + 1 from Hugging Face (total 5)
   const picks = [];
-  for (const r of gh) { if (picks.length < 2) picks.push(r); }
-  for (const s of hf) { if (picks.length < 3) picks.push(s); }
-  for (const r of gh) { if (picks.length < 3 && !picks.some(p => p.url === r.url)) picks.push(r); }
+  for (const r of gh) { if (picks.length < 4) picks.push(r); }
+  for (const s of hf) { if (picks.length < 5) picks.push(s); }
+  for (const r of gh) { if (picks.length < 5 && !picks.some(p => p.url === r.url)) picks.push(r); }
 
   if (!picks.length) {
     console.log('No new candidates found.');
@@ -204,6 +209,7 @@ async function main() {
       topics: item.topics,
       koTitle: guide.koTitle,
       category: guide.category,
+      highlight: guide.highlight || '',
       summary: guide.summary,
       features: Array.isArray(guide.features) ? guide.features.slice(0, 4) : [],
       howToUse: guide.howToUse,
