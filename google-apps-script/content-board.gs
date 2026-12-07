@@ -5,7 +5,7 @@
  * - 저장소: 구글 스프레드시트 1개(카드목록 / 휴지통 / _폴더매핑) + 구글 드라이브 '콘텐츠보드' 폴더
  * - 폴더와 시트는 이름이 아니라 ID(ROOT_FOLDER_ID, SHEET_ID)로 저장·조회하므로
  *   나중에 드라이브에서 폴더를 옮기거나 이름을 바꿔도 그대로 작동합니다.
- * - 모든 요청과 응답은 JSON입니다 (브라우저 CORS 호환 + 2단계 AI 자동 작성 연동).
+ * - 보안: doGet(URL 쿼리 토큰)을 차단하고 doPost(JSON 본문 토큰)만 허용합니다.
  * - 비밀 토큰(BOARD_TOKEN)은 스크립트 속성에만 보관하며 로그·코드에 노출하지 않습니다.
  * ============================================================================ */
 
@@ -17,7 +17,8 @@ var CB_MAIN_SHEET_NAME = '카드목록';
 var CB_TRASH_SHEET_NAME = '휴지통';
 var CB_FOLDER_MAP_SHEET_NAME = '_폴더매핑';
 
-var CB_HEADERS = [
+// 1단계 기본 17열 (순서 절대 변경 금지 — 기존 카드 호환 유지)
+var CB_BASE_HEADERS = [
   'id',
   '소재제목',
   '출처링크',
@@ -37,11 +38,23 @@ var CB_HEADERS = [
   '수정일'
 ];
 
-var CB_TRASH_HEADERS = CB_HEADERS.concat(['삭제일']);
+// 2단계 확장 4열 (항상 기존 열 뒤에 추가)
+var CB_STAGE2_HEADERS = [
+  'newsId',
+  '추천이유',
+  '키워드후보',
+  '등록자'
+];
+
+var CB_HEADERS = CB_BASE_HEADERS.concat(CB_STAGE2_HEADERS);
+
+// 휴지통 시트는 기존 18열('삭제일') 위치를 유지하고 뒤에 4열을 추가
+var CB_TRASH_HEADERS = CB_BASE_HEADERS.concat(['삭제일']).concat(CB_STAGE2_HEADERS);
 
 var CB_ALLOWED_STATUSES = ['소재 대기', '작업중', '발행 대기', '발행 완료'];
 var CB_ALLOWED_CHANNELS = ['블로그', '스레드', '인스타', '페이스북', '유튜브'];
 var CB_ALLOWED_FORMATS = ['글', '인포그래픽', '카드뉴스', '모션그래픽'];
+var CB_ALLOWED_CREATORS = ['나', 'AI'];
 
 var CB_MAX_POST_BYTES = 12 * 1024 * 1024; // 이미지 base64 업로드 허용 (약 8MB 원본 파일 기준)
 var CB_MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -90,7 +103,7 @@ function setup() {
     props.setProperty(CB_PROP_SHEET_ID, ss.getId());
   }
 
-  // 3) 시트 탭 및 헤더 초기화
+  // 3) 시트 탭 및 헤더 초기화 (기존 열 보존 + 누락된 새 열 뒤에 추가)
   ensureSheets_(ss);
 
   // 4) 연결키(BOARD_TOKEN) 자동 생성 (이미 있으면 유지, 절대 로그 출력 금지)
@@ -106,32 +119,11 @@ function setup() {
 }
 
 /* ============================================================================
- * HTTP 엔트리포인트 (GET / POST 모두 JSON 응답)
+ * HTTP 엔트리포인트 (POST 전용 — URL 쿼리 토큰 노출 차단)
  * ============================================================================ */
 
-function doGet(e) {
-  try {
-    var params = (e && e.parameter) ? e.parameter : {};
-    var token = params.token || '';
-    verifyToken_(token);
-
-    var action = String(params.action || 'list').trim();
-    if (action === 'ping') {
-      return jsonOut_(handlePing_());
-    }
-    if (action === 'list') {
-      return jsonOut_(handleList_(params));
-    }
-    if (action === 'get') {
-      return jsonOut_(handleGet_(params.id));
-    }
-    if (action === 'getImage') {
-      return jsonOut_(handleGetImage_(params.fileId));
-    }
-    throw new Error('INVALID_ACTION');
-  } catch (err) {
-    return jsonError_(err);
-  }
+function doGet() {
+  return jsonOut_({ ok: false, error: 'POST_REQUIRED' });
 }
 
 function doPost(e) {
@@ -161,6 +153,7 @@ function doPost(e) {
     // 읽기 전용 액션은 잠금 없이 처리
     if (action === 'ping') return jsonOut_(handlePing_());
     if (action === 'list') return jsonOut_(handleList_(body));
+    if (action === 'listNewsIds') return jsonOut_(handleListNewsIds_());
     if (action === 'get') return jsonOut_(handleGet_(body.id));
     if (action === 'getImage') return jsonOut_(handleGetImage_(body.fileId));
 
@@ -196,6 +189,7 @@ function handlePing_() {
   return {
     ok: true,
     service: 'hitop-content-board',
+    version: 'stage2',
     cardCount: count,
     folderId: ctx.rootFolder.getId(),
     folderName: ctx.rootFolder.getName(),
@@ -215,17 +209,20 @@ function handleList_(filter) {
   var statusFilter = strVal_(filter && (filter['상태'] || filter.status));
   var channelFilter = strVal_(filter && (filter['채널'] || filter.channel));
   var formatFilter = strVal_(filter && (filter['형식'] || filter.format));
+  var creatorFilter = strVal_(filter && (filter['등록자'] || filter.createdBy));
   var query = strVal_(filter && (filter.q || filter.query)).toLowerCase();
 
-  if (statusFilter || channelFilter || formatFilter || query) {
+  if (statusFilter || channelFilter || formatFilter || creatorFilter || query) {
     cards = cards.filter(function(c) {
       if (statusFilter && c['상태'] !== statusFilter) return false;
       if (channelFilter && c['채널'] !== channelFilter) return false;
       if (formatFilter && c['형식'] !== formatFilter) return false;
+      if (creatorFilter && c['등록자'] !== creatorFilter) return false;
       if (query) {
         var hay = [
           c['소재제목'], c['분류'], c['한줄코멘트'], c['제목후보'],
-          c['본문'], c['태그'], c['확인포인트'], c['출처링크']
+          c['본문'], c['태그'], c['확인포인트'], c['출처링크'],
+          c['추천이유'], c['키워드후보']
         ].join(' ').toLowerCase();
         if (hay.indexOf(query) === -1) return false;
       }
@@ -249,6 +246,47 @@ function handleList_(filter) {
   };
 }
 
+/**
+ * AI 자동 추천 중복 방지용 조회.
+ * 카드목록 + 휴지통([패스]된 카드 포함) 양쪽의 newsId와 소재제목을 반환합니다.
+ */
+function handleListNewsIds_() {
+  var ctx = openContext_();
+  var sheets = ensureSheets_(ctx.ss);
+  var today = kstTodayDate_();
+  var newsIdMap = {};
+  var titles = [];
+  var todayAiCount = 0;
+
+  var mainCards = readAllCards_(sheets.main);
+  for (var i = 0; i < mainCards.length; i++) {
+    var c = mainCards[i];
+    if (c['newsId']) newsIdMap[c['newsId']] = true;
+    if (c['소재제목']) titles.push(c['소재제목']);
+    if (c['등록자'] === 'AI' && String(c['생성일'] || '').indexOf(today) === 0) {
+      todayAiCount++;
+    }
+  }
+
+  var trashInfo = readTrashNewsMeta_(sheets.trash);
+  for (var j = 0; j < trashInfo.length; j++) {
+    var t = trashInfo[j];
+    if (t.newsId) newsIdMap[t.newsId] = true;
+    if (t.title) titles.push(t.title);
+    if (t.creator === 'AI' && String(t.createdAt || '').indexOf(today) === 0) {
+      todayAiCount++;
+    }
+  }
+
+  return {
+    ok: true,
+    newsIds: Object.keys(newsIdMap),
+    titles: titles,
+    todayAiCount: todayAiCount,
+    today: today
+  };
+}
+
 function handleGet_(id) {
   var cardId = strVal_(id);
   if (!cardId) throw new Error('MISSING_ID');
@@ -267,6 +305,11 @@ function handleCreate_(body) {
   var title = strVal_(pick_(payload, ['소재제목', 'title']));
   if (!title) throw new Error('MISSING_TITLE');
 
+  var newsId = limitStr_(strVal_(pick_(payload, ['newsId', 'news_id'])), 120);
+  if (newsId && isNewsIdRecorded_(sheets.main, sheets.trash, newsId)) {
+    return { ok: true, duplicate: true, newsId: newsId };
+  }
+
   var now = kstNowString_();
   var id = strVal_(pick_(payload, ['id'])) || generateCardId_();
   if (findCardRow_(sheets.main, id)) {
@@ -276,6 +319,7 @@ function handleCreate_(body) {
   var status = normalizeEnum_(pick_(payload, ['상태', 'status']), CB_ALLOWED_STATUSES, '소재 대기');
   var channel = normalizeEnum_(pick_(payload, ['채널', 'channel']), CB_ALLOWED_CHANNELS, '블로그');
   var format = normalizeEnum_(pick_(payload, ['형식', 'format']), CB_ALLOWED_FORMATS, '글');
+  var creator = normalizeEnum_(pick_(payload, ['등록자', 'createdBy']), CB_ALLOWED_CREATORS, '나');
   var images = normalizeImages_(pick_(payload, ['이미지파일목록', 'images']));
   var publishUrl = sanitizeUrl_(pick_(payload, ['발행URL', 'publishUrl']));
   var publishDate = strVal_(pick_(payload, ['발행일', 'publishDate']));
@@ -300,11 +344,15 @@ function handleCreate_(body) {
     '발행URL': limitStr_(publishUrl, 2000),
     '발행일': limitStr_(publishDate, 40),
     '생성일': now,
-    '수정일': now
+    '수정일': now,
+    'newsId': newsId,
+    '추천이유': limitStr_(strVal_(pick_(payload, ['추천이유', 'recommendReason', 'reason'])), 1000),
+    '키워드후보': limitStr_(normalizeKeywords_(pick_(payload, ['키워드후보', 'keywordCandidates', 'keywords'])), 1000),
+    '등록자': creator
   };
 
   sheets.main.appendRow(cardToRow_(card));
-  return { ok: true, card: card };
+  return { ok: true, duplicate: false, card: card };
 }
 
 function handleUpdate_(body) {
@@ -362,6 +410,12 @@ function handleUpdate_(body) {
   if (hasAny_(payload, ['발행일', 'publishDate'])) {
     c['발행일'] = limitStr_(strVal_(pick_(payload, ['발행일', 'publishDate'])), 40);
   }
+  if (hasAny_(payload, ['추천이유', 'recommendReason', 'reason'])) {
+    c['추천이유'] = limitStr_(strVal_(pick_(payload, ['추천이유', 'recommendReason', 'reason'])), 1000);
+  }
+  if (hasAny_(payload, ['키워드후보', 'keywordCandidates', 'keywords'])) {
+    c['키워드후보'] = limitStr_(normalizeKeywords_(pick_(payload, ['키워드후보', 'keywordCandidates', 'keywords'])), 1000);
+  }
   if (c['상태'] === '발행 완료' && !c['발행일']) {
     c['발행일'] = kstTodayDate_();
   }
@@ -416,7 +470,6 @@ function handleUploadImage_(body) {
 
   var rawBase64 = strVal_(body.base64Data || body.data);
   if (!rawBase64) throw new Error('MISSING_FILE_DATA');
-  // data:image/...;base64, 접두어가 붙어 왔으면 제거
   var commaIdx = rawBase64.indexOf(',');
   if (rawBase64.indexOf('data:') === 0 && commaIdx > -1) {
     rawBase64 = rawBase64.slice(commaIdx + 1);
@@ -550,8 +603,8 @@ function handleDelete_(body) {
   var found = findCardRow_(sheets.main, cardId);
   if (!found) throw new Error('NOT_FOUND');
 
-  // 1) 휴지통 시트에 복사 (복구 가능)
-  var trashRow = cardToRow_(found.card).concat([kstNowString_()]);
+  // 1) 휴지통 시트에 복사 (기존 18열 '삭제일' 유지 + 19~22열 2단계 필드 보존)
+  var trashRow = cardToTrashRow_(found.card, kstNowString_());
   sheets.trash.appendRow(trashRow);
 
   // 2) 카드목록 시트에서 행 제거
@@ -572,7 +625,7 @@ function handleDelete_(body) {
 }
 
 /* ============================================================================
- * 내부 헬퍼 (ID 기반 폴더·시트 조회, 인증, 파싱)
+ * 내부 헬퍼 (ID 기반 폴더·시트 조회, 무손실 헤더 확장, 인증, 파싱)
  * ============================================================================ */
 
 function openContext_() {
@@ -613,25 +666,28 @@ function ensureSheets_(ss) {
       main = ss.insertSheet(CB_MAIN_SHEET_NAME);
     }
   }
-  initHeaderIfEmpty_(main, CB_HEADERS);
+  ensureHeaders_(main, CB_HEADERS);
 
   var trash = ss.getSheetByName(CB_TRASH_SHEET_NAME);
   if (!trash) {
     trash = ss.insertSheet(CB_TRASH_SHEET_NAME);
   }
-  initHeaderIfEmpty_(trash, CB_TRASH_HEADERS);
+  ensureHeaders_(trash, CB_TRASH_HEADERS);
 
   var folderMap = ss.getSheetByName(CB_FOLDER_MAP_SHEET_NAME);
   if (!folderMap) {
     folderMap = ss.insertSheet(CB_FOLDER_MAP_SHEET_NAME);
     folderMap.hideSheet();
   }
-  initHeaderIfEmpty_(folderMap, ['cardId', 'folderId', 'createdAt']);
+  ensureHeaders_(folderMap, ['cardId', 'folderId', 'createdAt']);
 
   return { main: main, trash: trash, folderMap: folderMap };
 }
 
-function initHeaderIfEmpty_(sheet, headers) {
+/**
+ * 기존 시트 데이터를 깨뜨리지 않고 헤더를 초기화하거나 누락된 뒷열만 안전하게 덧붙입니다.
+ */
+function ensureHeaders_(sheet, headers) {
   if (sheet.getLastRow() === 0) {
     var range = sheet.getRange(1, 1, 1, headers.length);
     range.setValues([headers]);
@@ -639,6 +695,17 @@ function initHeaderIfEmpty_(sheet, headers) {
     range.setBackground('#0A1F5C');
     range.setFontColor('#FFFFFF');
     sheet.setFrozenRows(1);
+    return;
+  }
+
+  var currentCols = sheet.getLastColumn();
+  if (currentCols < headers.length) {
+    var missing = headers.slice(currentCols);
+    var appendRange = sheet.getRange(1, currentCols + 1, 1, missing.length);
+    appendRange.setValues([missing]);
+    appendRange.setFontWeight('bold');
+    appendRange.setBackground('#0A1F5C');
+    appendRange.setFontColor('#FFFFFF');
   }
 }
 
@@ -706,6 +773,45 @@ function readAllCards_(sheet) {
   return cards;
 }
 
+function readTrashNewsMeta_(trashSheet) {
+  var lastRow = trashSheet.getLastRow();
+  if (lastRow < 2) return [];
+  var values = trashSheet.getRange(2, 1, lastRow - 1, CB_TRASH_HEADERS.length).getValues();
+  var titleIdx = CB_TRASH_HEADERS.indexOf('소재제목');
+  var createdIdx = CB_TRASH_HEADERS.indexOf('생성일');
+  var newsIdIdx = CB_TRASH_HEADERS.indexOf('newsId');
+  var creatorIdx = CB_TRASH_HEADERS.indexOf('등록자');
+  var out = [];
+  for (var i = 0; i < values.length; i++) {
+    var r = values[i];
+    if (!strVal_(r[0])) continue;
+    var createdRaw = r[createdIdx];
+    var createdStr = createdRaw instanceof Date
+      ? Utilities.formatDate(createdRaw, 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss')
+      : strVal_(createdRaw);
+    out.push({
+      title: strVal_(r[titleIdx]),
+      newsId: strVal_(r[newsIdIdx]),
+      creator: strVal_(r[creatorIdx]) || '나',
+      createdAt: createdStr
+    });
+  }
+  return out;
+}
+
+function isNewsIdRecorded_(mainSheet, trashSheet, newsId) {
+  if (!newsId) return false;
+  var mainCards = readAllCards_(mainSheet);
+  for (var i = 0; i < mainCards.length; i++) {
+    if (mainCards[i]['newsId'] === newsId) return true;
+  }
+  var trashInfo = readTrashNewsMeta_(trashSheet);
+  for (var j = 0; j < trashInfo.length; j++) {
+    if (trashInfo[j].newsId === newsId) return true;
+  }
+  return false;
+}
+
 function findCardRow_(sheet, cardId) {
   var lastRow = sheet.getLastRow();
   if (lastRow < 2) return null;
@@ -736,7 +842,7 @@ function rowToCard_(row) {
   var card = {};
   for (var i = 0; i < CB_HEADERS.length; i++) {
     var key = CB_HEADERS[i];
-    var val = row[i];
+    var val = i < row.length ? row[i] : '';
     if (key === '이미지파일목록') {
       card[key] = parseImagesCell_(val);
     } else if (val instanceof Date) {
@@ -745,6 +851,7 @@ function rowToCard_(row) {
       card[key] = val === null || val === undefined ? '' : String(val);
     }
   }
+  if (!card['등록자']) card['등록자'] = '나';
   return card;
 }
 
@@ -754,9 +861,29 @@ function cardToRow_(card) {
       var list = normalizeImages_(card[key]);
       return list.length ? JSON.stringify(list) : '[]';
     }
+    if (key === '등록자') {
+      return card[key] || '나';
+    }
     var val = card[key];
     return val === null || val === undefined ? '' : String(val);
   });
+}
+
+function cardToTrashRow_(card, deletedAt) {
+  var baseCols = CB_BASE_HEADERS.map(function(key) {
+    if (key === '이미지파일목록') {
+      var list = normalizeImages_(card[key]);
+      return list.length ? JSON.stringify(list) : '[]';
+    }
+    var val = card[key];
+    return val === null || val === undefined ? '' : String(val);
+  });
+  var stage2Cols = CB_STAGE2_HEADERS.map(function(key) {
+    if (key === '등록자') return card[key] || '나';
+    var val = card[key];
+    return val === null || val === undefined ? '' : String(val);
+  });
+  return baseCols.concat([deletedAt]).concat(stage2Cols);
 }
 
 function parseImagesCell_(val) {
@@ -792,6 +919,16 @@ function normalizeImages_(val) {
     }
   }
   return out;
+}
+
+function normalizeKeywords_(val) {
+  if (Array.isArray(val)) {
+    return val
+      .map(function(x) { return strVal_(x); })
+      .filter(function(x) { return Boolean(x); })
+      .join(', ');
+  }
+  return strVal_(val);
 }
 
 function verifyToken_(token) {
@@ -874,6 +1011,7 @@ function jsonOut_(obj) {
 function jsonError_(err) {
   var msg = (err && err.message) ? String(err.message) : 'SERVER_ERROR';
   var allowed = [
+    'POST_REQUIRED',
     'INVALID_REQUEST',
     'INVALID_JSON',
     'PAYLOAD_TOO_LARGE',

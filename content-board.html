@@ -251,8 +251,46 @@ a{color:inherit;text-decoration:none}
   transition:border-color .14s,box-shadow .14s,transform .08s,opacity .14s;
 }
 .k-card:hover{border-color:#B6C6E3;box-shadow:0 4px 14px rgba(8,24,64,.08);transform:translateY(-1px)}
+.k-card.is-ai{border-left:3.5px solid #4F46E5;background:linear-gradient(180deg,#FAF9FF 0%,#FFFFFF 44px)}
 .k-card.dragging{opacity:.45;transform:scale(.98)}
 .k-card-top{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.ai-badge{
+  font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;white-space:nowrap;
+  background:linear-gradient(135deg,#4F46E5,#6366F1);color:#fff;
+  box-shadow:0 1px 3px rgba(79,70,229,.25);
+}
+.k-ai-reason{
+  margin:0;font-size:12px;font-weight:600;color:#312E81;line-height:1.5;
+  background:#F5F3FF;border:1px solid #DDD6FE;border-radius:8px;padding:7px 9px;
+}
+.k-kw-list{display:flex;flex-wrap:wrap;gap:4px}
+.k-kw-chip{
+  font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;
+  background:#EEF2FF;color:#3730A3;border:1px solid #C7D2FE;
+  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.k-ai-actions{
+  display:grid;grid-template-columns:1fr auto;gap:6px;margin-top:2px;
+}
+.btn-ai-pick{
+  height:32px;padding:0 10px;border-radius:8px;border:none;
+  background:var(--navy);color:#fff;font-size:12px;font-weight:800;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;transition:.12s;
+}
+.btn-ai-pick:hover{background:var(--navy-deep)}
+.btn-ai-pass{
+  height:32px;padding:0 11px;border-radius:8px;border:1px solid var(--line-strong);
+  background:#fff;color:var(--mist);font-size:12px;font-weight:700;cursor:pointer;
+  transition:.12s;
+}
+.btn-ai-pass:hover{background:var(--danger-bg);border-color:var(--danger-line);color:var(--danger)}
+.ai-detail-box{
+  background:#F5F3FF;border:1px solid #DDD6FE;border-left:4px solid #4F46E5;
+  border-radius:12px;padding:12px 13px;display:flex;flex-direction:column;gap:9px;
+}
+.ai-detail-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ai-detail-title{font-size:12.5px;font-weight:800;color:#312E81;display:inline-flex;align-items:center;gap:6px}
+.ai-detail-quick{display:flex;align-items:center;gap:6px}
 .ch-badge{
   font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;white-space:nowrap;
 }
@@ -646,13 +684,38 @@ a{color:inherit;text-decoration:none}
   <div class="modal-box wide">
     <div class="modal-head">
       <div>
-        <h3 id="detailModalTitle">카드 상세</h3>
+        <h3 id="detailModalTitleWrap"><span id="detailAiBadge" class="ai-badge" hidden>✨ AI 추천</span> <span id="detailModalTitle">카드 상세</span></h3>
         <div id="detailModalSub" class="modal-head-sub"></div>
       </div>
       <button id="closeDetailBtn" type="button" class="modal-close" aria-label="닫기">×</button>
     </div>
 
     <div id="detailModalBody" class="modal-body">
+      <!-- AI 추천 요약 박스 -->
+      <div id="detailAiBox" class="ai-detail-box" hidden>
+        <div class="ai-detail-head">
+          <span class="ai-detail-title">✨ AI 추천 정보</span>
+          <div id="detailAiQuickBar" class="ai-detail-quick" hidden>
+            <button id="detailAiPickBtn" type="button" class="btn-ai-pick">이걸로 작업 →</button>
+            <button id="detailAiPassBtn" type="button" class="btn-ai-pass">패스</button>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-head">
+            <label for="dRecommendReason" style="color:#312E81">추천 이유</label>
+            <button type="button" class="btn-sm copy-btn" data-copy-target="dRecommendReason">📋 복사</button>
+          </div>
+          <input id="dRecommendReason" class="input" type="text" maxlength="1000" placeholder="파주·운정 고객에게 의미 있는 이유 1줄">
+        </div>
+        <div class="field">
+          <div class="field-head">
+            <label for="dKeywordCandidates" style="color:#312E81">블로그 롱테일 키워드 후보 (3개)</label>
+            <button type="button" class="btn-sm copy-btn" data-copy-target="dKeywordCandidates">📋 복사</button>
+          </div>
+          <input id="dKeywordCandidates" class="input" type="text" maxlength="1000" placeholder="키워드1, 키워드2, 키워드3">
+        </div>
+      </div>
+
       <!-- 발행 완료 정보 배너 -->
       <div id="detailPubBanner" class="pub-banner" hidden>
         <div>
@@ -1263,7 +1326,8 @@ a{color:inherit;text-decoration:none}
       if (!q) return true;
       const hay = [
         c['소재제목'], c['분류'], c['한줄코멘트'], c['제목후보'],
-        c['본문'], c['태그'], c['확인포인트'], c['출처링크'], c['발행URL']
+        c['본문'], c['태그'], c['확인포인트'], c['출처링크'], c['발행URL'],
+        c['추천이유'], c['키워드후보'], c['등록자'] === 'AI' ? 'ai 추천' : ''
       ].join(' ').toLowerCase();
       return hay.includes(q);
     });
@@ -1296,6 +1360,11 @@ a{color:inherit;text-decoration:none}
     $('resetFilterBtn').hidden = !hasFilter;
   }
 
+  function parseKeywordList(raw) {
+    if (Array.isArray(raw)) return raw.map(s => String(s || '').trim()).filter(Boolean);
+    return String(raw || '').split(/[,|\n]+/).map(s => s.trim()).filter(Boolean);
+  }
+
   function renderCardHtml(c) {
     const idx = STATUSES.indexOf(c['상태']);
     const prevStatus = idx > 0 ? STATUSES[idx - 1] : '';
@@ -1303,24 +1372,37 @@ a{color:inherit;text-decoration:none}
     const imgs = Array.isArray(c['이미지파일목록']) ? c['이미지파일목록'] : [];
     const hasCheck = Boolean((c['확인포인트'] || '').trim());
     const hasPubUrl = Boolean((c['발행URL'] || '').trim());
+    const isAi = c['등록자'] === 'AI';
+    const reason = (c['추천이유'] || '').trim();
+    const keywords = parseKeywordList(c['키워드후보']).slice(0, 3);
+    const showAiQuick = isAi && c['상태'] === '소재 대기';
     const dateLabel = c['상태'] === '발행 완료' && c['발행일']
       ? `발행 ${shortDate(c['발행일'])}`
       : `수정 ${shortDate(c['수정일'] || c['생성일'])}`;
 
     return `
-      <article class="k-card" draggable="true" data-card-id="${esc(c.id)}">
+      <article class="k-card${isAi ? ' is-ai' : ''}" draggable="true" data-card-id="${esc(c.id)}">
         <div class="k-card-top">
+          ${isAi ? '<span class="ai-badge">✨ AI 추천</span>' : ''}
           <span class="ch-badge ch-${esc(c['채널'] || '블로그')}">${esc(c['채널'] || '블로그')}</span>
           <span class="fmt-badge">${esc(c['형식'] || '글')}</span>
           ${c['분류'] ? `<span class="cat-badge">${esc(c['분류'])}</span>` : ''}
         </div>
         <h3 class="k-title">${esc(c['소재제목'] || '제목 없음')}</h3>
-        ${c['한줄코멘트'] ? `<p class="k-comment">${esc(c['한줄코멘트'])}</p>` : ''}
+        ${reason ? `<p class="k-ai-reason">💡 ${esc(reason)}</p>` : ''}
+        ${keywords.length ? `<div class="k-kw-list">${keywords.map(kw => `<span class="k-kw-chip">#${esc(kw.replace(/^#+/, ''))}</span>`).join('')}</div>` : ''}
+        ${c['한줄코멘트'] && !reason ? `<p class="k-comment">${esc(c['한줄코멘트'])}</p>` : ''}
         ${(hasCheck || imgs.length || hasPubUrl) ? `
           <div class="k-indicators">
             ${hasCheck ? '<span class="k-ind warn">⚠️ 확인포인트</span>' : ''}
             ${imgs.length ? `<span class="k-ind">🖼️ ${imgs.length}</span>` : ''}
             ${hasPubUrl ? `<a class="k-ind pub" href="${esc(c['발행URL'])}" target="_blank" rel="noopener noreferrer" data-stop-open="1">🔗 게시글 ↗</a>` : ''}
+          </div>
+        ` : ''}
+        ${showAiQuick ? `
+          <div class="k-ai-actions" data-stop-open="1">
+            <button type="button" class="btn-ai-pick" data-ai-pick="${esc(c.id)}">이걸로 작업 →</button>
+            <button type="button" class="btn-ai-pass" data-ai-pass="${esc(c.id)}">패스</button>
           </div>
         ` : ''}
         <div class="k-foot">
@@ -1421,6 +1503,30 @@ a{color:inherit;text-decoration:none}
     }
   }
 
+  async function passCardToTrash(cardId) {
+    const card = cards.find(c => c.id === cardId);
+    if (!card) return;
+    if (!confirm(`'${card['소재제목']}' 추천 소재를 패스(휴지통 이동)할까요?\n패스한 소식은 다시 추천되지 않습니다.`)) {
+      return;
+    }
+    setSyncDot('syncing');
+    try {
+      await apiCall('delete', { id: cardId });
+      cards = cards.filter(c => c.id !== cardId);
+      if (activeCardId === cardId) {
+        detailDirty = false;
+        activeCardId = null;
+        $('detailModal').classList.remove('open');
+      }
+      setSyncDot('connected');
+      renderAll();
+      showToast('패스 완료 · 휴지통으로 이동했습니다 (재추천 방지)');
+    } catch (err) {
+      setSyncDot('error');
+      showToast(err.message || '패스 처리에 실패했습니다');
+    }
+  }
+
   function replaceCardInMemory(updated) {
     if (!updated || !updated.id) return;
     const i = cards.findIndex(c => c.id === updated.id);
@@ -1501,8 +1607,16 @@ a{color:inherit;text-decoration:none}
     detailFormat = FORMATS.includes(card['형식']) ? card['형식'] : '글';
     detailDirty = false;
 
+    const isAi = card['등록자'] === 'AI';
+    const hasAiMeta = isAi || Boolean((card['추천이유'] || '').trim()) || Boolean((card['키워드후보'] || '').trim());
+    $('detailAiBadge').hidden = !isAi;
+    $('detailAiBox').hidden = !hasAiMeta;
+    $('detailAiQuickBar').hidden = !(isAi && card['상태'] === '소재 대기');
+    $('dRecommendReason').value = card['추천이유'] || '';
+    $('dKeywordCandidates').value = card['키워드후보'] || '';
+
     $('detailModalTitle').textContent = card['소재제목'] || '카드 상세';
-    $('detailModalSub').textContent = `생성 ${shortDate(card['생성일']) || '-'} · 수정 ${shortDate(card['수정일']) || '-'}`;
+    $('detailModalSub').textContent = `${isAi ? 'AI 추천 · ' : ''}생성 ${shortDate(card['생성일']) || '-'} · 수정 ${shortDate(card['수정일']) || '-'}`;
 
     $('dTitle').value = card['소재제목'] || '';
     $('dStatus').value = STATUSES.includes(card['상태']) ? card['상태'] : '소재 대기';
@@ -1597,7 +1711,9 @@ a{color:inherit;text-decoration:none}
       '제목후보': $('dTitleCandidates').value,
       '본문': $('dBody').value,
       '태그': $('dTags').value.trim(),
-      '확인포인트': $('dCheckPoints').value
+      '확인포인트': $('dCheckPoints').value,
+      '추천이유': $('dRecommendReason').value.trim(),
+      '키워드후보': $('dKeywordCandidates').value.trim()
     };
   }
 
@@ -2031,10 +2147,22 @@ a{color:inherit;text-decoration:none}
       renderBoard();
     });
 
-    // 칸반 클릭 (카드 열기 / 빠른 이동 / 빠른 추가)
+    // 칸반 클릭 (카드 열기 / AI 빠른 결정 / 빠른 이동 / 빠른 추가)
     $('kanbanBoard').addEventListener('click', e => {
       if (e.target.closest('[data-quick-add]')) {
         openAddModal();
+        return;
+      }
+      const pickBtn = e.target.closest('[data-ai-pick]');
+      if (pickBtn) {
+        e.stopPropagation();
+        moveCardStatus(pickBtn.dataset.aiPick, '작업중');
+        return;
+      }
+      const passBtn = e.target.closest('[data-ai-pass]');
+      if (passBtn) {
+        e.stopPropagation();
+        passCardToTrash(passBtn.dataset.aiPass);
         return;
       }
       const moveBtn = e.target.closest('[data-move-id]');
@@ -2119,6 +2247,22 @@ a{color:inherit;text-decoration:none}
     $('detailModal').addEventListener('click', e => { if (e.target === $('detailModal')) requestCloseDetail(); });
     $('saveDetailBtn').addEventListener('click', () => saveDetailCard(false));
     $('deleteCardBtn').addEventListener('click', handleDeleteCurrentCard);
+    $('detailAiPickBtn').addEventListener('click', async () => {
+      if (!activeCardId) return;
+      const targetId = activeCardId;
+      if (detailDirty) {
+        const ok = await saveDetailCard(true);
+        if (!ok) return;
+      }
+      await moveCardStatus(targetId, '작업중');
+      if (activeCardId === targetId) {
+        $('dStatus').value = '작업중';
+        $('detailAiQuickBar').hidden = true;
+      }
+    });
+    $('detailAiPassBtn').addEventListener('click', () => {
+      if (activeCardId) passCardToTrash(activeCardId);
+    });
     $('markPublishedBtn').addEventListener('click', () => {
       if (activeCardId) openPublishModal(activeCardId);
     });
@@ -2127,7 +2271,7 @@ a{color:inherit;text-decoration:none}
     });
 
     // 상세 모달 입력 변경 추적
-    ['dTitle', 'dStatus', 'dCategory', 'dSourceUrl', 'dComment', 'dTitleCandidates', 'dBody', 'dTags', 'dCheckPoints'].forEach(id => {
+    ['dTitle', 'dStatus', 'dCategory', 'dSourceUrl', 'dComment', 'dTitleCandidates', 'dBody', 'dTags', 'dCheckPoints', 'dRecommendReason', 'dKeywordCandidates'].forEach(id => {
       $(id).addEventListener('input', () => {
         detailDirty = true;
         if (id === 'dSourceUrl') updateSourceLinkButton();
@@ -2157,7 +2301,9 @@ a{color:inherit;text-decoration:none}
       dTitleCandidates: '제목 후보',
       dBody: '본문',
       dTags: '태그',
-      dCheckPoints: '확인 포인트'
+      dCheckPoints: '확인 포인트',
+      dRecommendReason: '추천 이유',
+      dKeywordCandidates: '키워드 후보'
     };
     $('detailModalBody').addEventListener('click', e => {
       const cp = e.target.closest('[data-copy-target]');

@@ -1,0 +1,36 @@
+name: Content Board Nightly Suggest
+
+on:
+  schedule:
+    # 매일 한국시간(KST) 21:00 = UTC 12:00
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+    inputs:
+      force_run:
+        description: '오늘 이미 5건이 등록돼 있어도 추가 추천 실행 (기본: false)'
+        required: false
+        default: 'false'
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  suggest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Suggest content topics and register to Content Board
+        env:
+          CONTENT_BOARD_URL: ${{ secrets.CONTENT_BOARD_URL }}
+          CONTENT_BOARD_TOKEN: ${{ secrets.CONTENT_BOARD_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FORCE_RUN: ${{ inputs.force_run == true && '1' || '0' }}
+        run: node scripts/content-board-suggest.mjs
