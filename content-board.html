@@ -291,6 +291,52 @@ a{color:inherit;text-decoration:none}
 .ai-detail-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .ai-detail-title{font-size:12.5px;font-weight:800;color:#312E81;display:inline-flex;align-items:center;gap:6px}
 .ai-detail-quick{display:flex;align-items:center;gap:6px}
+.k-my-comment{
+  margin:0;font-size:12px;font-weight:600;color:var(--ink-2);line-height:1.5;
+  background:#F8FAFC;border:1px solid var(--line);border-left:3px solid var(--gold);
+  border-radius:7px;padding:6px 8px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.draft-badge{
+  font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:3px;
+}
+.ds-대기{background:#FEF3C7;color:#92400E;border:1px solid #FDE68A}
+.ds-작성중{background:#DBEAFE;color:#1E40AF;border:1px solid #93C5FD}
+.ds-완료{background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok-line)}
+.ds-실패{background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-line)}
+.draft-status-bar{
+  background:#F8FAFC;border:1px solid var(--line);border-radius:12px;
+  padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.draft-status-bar.is-err{background:var(--danger-bg);border-color:var(--danger-line)}
+.draft-status-bar.is-ok{background:var(--ok-bg);border-color:var(--ok-line)}
+.draft-status-bar.is-wait{background:#FFFBEB;border-color:#FDE68A}
+.draft-status-info{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.draft-status-line{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12.5px;font-weight:800;color:var(--ink)}
+.draft-err-msg{font-size:12px;font-weight:600;color:var(--danger);word-break:break-word}
+.ref-box{
+  background:#F8FAFC;border:1px solid var(--line);border-left:4px solid #2563EB;
+  border-radius:12px;padding:12px 13px;display:flex;flex-direction:column;gap:8px;
+}
+.ref-links-list{
+  margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;
+  font-size:12px;line-height:1.5;
+}
+.ref-links-list a{color:#1D4ED8;font-weight:700;text-decoration:underline;word-break:break-all}
+.prev-draft-box{
+  background:#F8FAFC;border:1px dashed var(--line-strong);border-radius:12px;padding:10px 13px;
+}
+.prev-draft-box summary{font-size:12.5px;font-weight:800;color:var(--mist);cursor:pointer;display:flex;align-items:center;justify-content:space-between}
+.prev-draft-pre{
+  margin:10px 0 0;padding:10px 12px;border-radius:9px;background:#fff;border:1px solid var(--line);
+  white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.65;max-height:280px;overflow:auto;
+  font-family:inherit;color:var(--ink-2);
+}
+.ws-note{
+  margin:0;padding:9px 11px;border-radius:10px;font-size:12px;font-weight:700;line-height:1.5;
+  background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;
+}
 .ch-badge{
   font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;white-space:nowrap;
 }
@@ -691,6 +737,18 @@ a{color:inherit;text-decoration:none}
     </div>
 
     <div id="detailModalBody" class="modal-body">
+      <!-- 초안 작성 상태 + AI 다시 쓰기 바 -->
+      <div id="detailDraftBar" class="draft-status-bar">
+        <div class="draft-status-info">
+          <div class="draft-status-line">
+            <span id="detailDraftBadge" class="draft-badge"></span>
+            <span id="detailDraftLabel">블로그 초안 자동 작성</span>
+          </div>
+          <div id="detailDraftErr" class="draft-err-msg" hidden></div>
+        </div>
+        <button id="redraftBtn" type="button" class="btn-sm copy-btn">🔄 AI 다시 쓰기</button>
+      </div>
+
       <!-- AI 추천 요약 박스 -->
       <div id="detailAiBox" class="ai-detail-box" hidden>
         <div class="ai-detail-head">
@@ -806,8 +864,38 @@ a{color:inherit;text-decoration:none}
           <label for="dCheckPoints">⚠️ 확인 포인트 (숫자·법령·추정표현과 출처)</label>
           <button type="button" class="btn-sm copy-btn" data-copy-target="dCheckPoints">📋 복사</button>
         </div>
-        <textarea id="dCheckPoints" class="textarea" rows="3" maxlength="5000" placeholder="예: 1) 세율 수치 국세청 원문 재확인 / 2) 시행일 2026-07-01 보도자료 링크 확인"></textarea>
+        <textarea id="dCheckPoints" class="textarea" rows="4" maxlength="8000" placeholder="예: 내용 → 출처URL (또는 ⚠️ 출처 없음 — 직접 확인 필요)"></textarea>
       </div>
+
+      <!-- 이미지 프롬프트 -->
+      <div class="field">
+        <div class="field-head">
+          <label for="dImagePrompts">🎨 이미지 프롬프트 (썸네일 1 + 본문 이미지 2)</label>
+          <button type="button" class="btn-sm copy-btn" data-copy-target="dImagePrompts">📋 복사</button>
+        </div>
+        <textarea id="dImagePrompts" class="textarea" rows="5" maxlength="8000" placeholder="제미나이가 작성한 썸네일·본문 이미지 프롬프트가 채워집니다"></textarea>
+      </div>
+
+      <!-- 참고 출처 -->
+      <div class="ref-box">
+        <div class="field-head">
+          <label for="dReferences" style="color:#1E3A8A">🔗 참고 출처 (구글 검색 근거 URL)</label>
+          <button type="button" class="btn-sm copy-btn" data-copy-target="dReferences">📋 복사</button>
+        </div>
+        <textarea id="dReferences" class="textarea" rows="3" maxlength="8000" placeholder="구글 검색으로 확인된 참고 출처 URL이 저장됩니다"></textarea>
+        <ul id="dRefLinksList" class="ref-links-list" hidden></ul>
+      </div>
+
+      <!-- 이전 초안 백업 (AI 다시 쓰기 시 저장됨) -->
+      <details id="detailPrevDraftBox" class="prev-draft-box" hidden>
+        <summary>
+          <span>🗂️ 이전 초안 백업 보기</span>
+        </summary>
+        <div style="margin-top:8px;display:flex;justify-content:flex-end">
+          <button id="copyPrevDraftBtn" type="button" class="btn-sm copy-btn">📋 이전 초안 복사</button>
+        </div>
+        <pre id="dPrevDraftText" class="prev-draft-pre"></pre>
+      </details>
 
       <!-- 이미지 업로드 (드라이브 카드별 폴더) -->
       <div class="img-box">
@@ -838,7 +926,35 @@ a{color:inherit;text-decoration:none}
   </div>
 </div>
 
-<!-- 3. 발행 완료 URL 입력 모달 -->
+<!-- 3. 작업중 이동 + 초안 요청 모달 -->
+<div id="workStartModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="workStartTitle">
+  <div class="modal-box" style="max-width:480px">
+    <div class="modal-head">
+      <h3 id="workStartTitle">✍️ 작업중으로 이동</h3>
+      <button type="button" class="modal-close" data-close="workStartModal" aria-label="닫기">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:14px;font-weight:800;color:var(--navy-deep);line-height:1.45" id="wsCardTitle"></div>
+      <p id="wsBodyExistsNote" class="ws-note" hidden>
+        이미 본문이 작성되어 있어 자동 초안 덮어쓰기는 막혀 있습니다. 기존 글을 새로 쓰려면 카드 상세의 [AI 다시 쓰기]를 이용해 주세요.
+      </p>
+      <div class="field">
+        <label for="wsCommentInput">내 한 줄 코멘트 (선택)</label>
+        <textarea id="wsCommentInput" class="textarea" rows="3" maxlength="1000" placeholder="예: 운정 상가 현장에서 요즘 느끼는 공실 체감과 비교해서 담백하게 써줘"></textarea>
+        <span class="field-hint">코멘트를 남기면 제미나이가 이 관점을 글의 핵심으로 삼아 10분 안에 초안을 작성합니다.</span>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn-sm btn-md" data-close="workStartModal">취소</button>
+      <div class="foot-group">
+        <button id="wsJustMoveBtn" type="button" class="btn-sm btn-md">그냥 이동</button>
+        <button id="wsRequestDraftBtn" type="button" class="btn-primary">✍️ 초안 요청</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 4. 발행 완료 URL 입력 모달 -->
 <div id="publishModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="publishModalTitle">
   <div class="modal-box" style="max-width:460px">
     <div class="modal-head">
@@ -1327,7 +1443,7 @@ a{color:inherit;text-decoration:none}
       const hay = [
         c['소재제목'], c['분류'], c['한줄코멘트'], c['제목후보'],
         c['본문'], c['태그'], c['확인포인트'], c['출처링크'], c['발행URL'],
-        c['추천이유'], c['키워드후보'], c['등록자'] === 'AI' ? 'ai 추천' : ''
+        c['추천이유'], c['키워드후보'], c['참고출처'], c['등록자'] === 'AI' ? 'ai 추천' : ''
       ].join(' ').toLowerCase();
       return hay.includes(q);
     });
@@ -1365,6 +1481,20 @@ a{color:inherit;text-decoration:none}
     return String(raw || '').split(/[,|\n]+/).map(s => s.trim()).filter(Boolean);
   }
 
+  function renderDraftBadgeHtml(c) {
+    const ds = String(c['초안상태'] || '').trim();
+    if (!ds) return '';
+    const map = {
+      '대기': '⏳ 대기',
+      '작성중': '✍️ 작성중',
+      '완료': '✅ 완료',
+      '실패': '⚠️ 실패'
+    };
+    const label = map[ds] || ds;
+    const tip = ds === '실패' && c['초안오류'] ? ` title="${esc(c['초안오류'])}"` : '';
+    return `<span class="draft-badge ds-${esc(ds)}"${tip}>${label}</span>`;
+  }
+
   function renderCardHtml(c) {
     const idx = STATUSES.indexOf(c['상태']);
     const prevStatus = idx > 0 ? STATUSES[idx - 1] : '';
@@ -1374,8 +1504,10 @@ a{color:inherit;text-decoration:none}
     const hasPubUrl = Boolean((c['발행URL'] || '').trim());
     const isAi = c['등록자'] === 'AI';
     const reason = (c['추천이유'] || '').trim();
+    const myComment = (c['한줄코멘트'] || '').trim();
     const keywords = parseKeywordList(c['키워드후보']).slice(0, 3);
     const showAiQuick = isAi && c['상태'] === '소재 대기';
+    const draftBadge = renderDraftBadgeHtml(c);
     const dateLabel = c['상태'] === '발행 완료' && c['발행일']
       ? `발행 ${shortDate(c['발행일'])}`
       : `수정 ${shortDate(c['수정일'] || c['생성일'])}`;
@@ -1384,14 +1516,15 @@ a{color:inherit;text-decoration:none}
       <article class="k-card${isAi ? ' is-ai' : ''}" draggable="true" data-card-id="${esc(c.id)}">
         <div class="k-card-top">
           ${isAi ? '<span class="ai-badge">✨ AI 추천</span>' : ''}
+          ${draftBadge}
           <span class="ch-badge ch-${esc(c['채널'] || '블로그')}">${esc(c['채널'] || '블로그')}</span>
           <span class="fmt-badge">${esc(c['형식'] || '글')}</span>
           ${c['분류'] ? `<span class="cat-badge">${esc(c['분류'])}</span>` : ''}
         </div>
         <h3 class="k-title">${esc(c['소재제목'] || '제목 없음')}</h3>
         ${reason ? `<p class="k-ai-reason">💡 ${esc(reason)}</p>` : ''}
+        ${myComment ? `<p class="k-my-comment">💬 ${esc(myComment)}</p>` : ''}
         ${keywords.length ? `<div class="k-kw-list">${keywords.map(kw => `<span class="k-kw-chip">#${esc(kw.replace(/^#+/, ''))}</span>`).join('')}</div>` : ''}
-        ${c['한줄코멘트'] && !reason ? `<p class="k-comment">${esc(c['한줄코멘트'])}</p>` : ''}
         ${(hasCheck || imgs.length || hasPubUrl) ? `
           <div class="k-indicators">
             ${hasCheck ? '<span class="k-ind warn">⚠️ 확인포인트</span>' : ''}
@@ -1466,12 +1599,70 @@ a{color:inherit;text-decoration:none}
   }
 
   /* ==========================================================================
-   * 카드 이동 (드래그 또는 버튼)
+   * 카드 이동 (드래그 또는 버튼) + 작업중 이동 시 초안 요청 모달
    * ========================================================================== */
+  let workStartCardId = null;
+
+  function openWorkStartModal(cardId) {
+    const card = cards.find(c => c.id === cardId);
+    if (!card) return;
+    workStartCardId = cardId;
+    $('wsCardTitle').textContent = card['소재제목'] || '제목 없음';
+
+    const rawComment = String(card['한줄코멘트'] || '').trim();
+    // AI 추천 시 자동 기입된 "출처: ... (점수 N)" 기본 문구면 대표님이 코멘트를 바로 적기 쉽게 비워둠
+    const isAutoSourceNote = card['등록자'] === 'AI' && /^출처:\s*.+\(점수\s*\d+\)$/.test(rawComment);
+    $('wsCommentInput').value = isAutoSourceNote ? '' : rawComment;
+
+    const hasBody = Boolean(String(card['본문'] || '').trim());
+    $('wsBodyExistsNote').hidden = !hasBody;
+    $('wsRequestDraftBtn').disabled = hasBody;
+
+    $('workStartModal').classList.add('open');
+    setTimeout(() => $('wsCommentInput').focus(), 60);
+  }
+
+  async function submitWorkStart(requestDraft) {
+    if (!workStartCardId) return;
+    const cardId = workStartCardId;
+    const comment = $('wsCommentInput').value.trim();
+
+    const btnA = $('wsRequestDraftBtn');
+    const btnB = $('wsJustMoveBtn');
+    btnA.disabled = true;
+    btnB.disabled = true;
+    try {
+      closeModal('workStartModal');
+      const extra = { skipWorkModal: true, requestDraft: Boolean(requestDraft) };
+      // 사용자가 코멘트를 입력했거나 기존에 자동 출처 메모가 아니었을 때 반영
+      if (comment) extra['한줄코멘트'] = comment;
+      await moveCardStatus(cardId, '작업중', extra);
+      if (activeCardId === cardId) {
+        const updated = cards.find(c => c.id === cardId);
+        if (updated) {
+          $('dStatus').value = '작업중';
+          if (comment) $('dComment').value = updated['한줄코멘트'] || '';
+          $('detailAiQuickBar').hidden = true;
+          renderDetailDraftBar(updated);
+        }
+      }
+    } finally {
+      btnA.disabled = false;
+      btnB.disabled = false;
+      workStartCardId = null;
+    }
+  }
+
   async function moveCardStatus(cardId, nextStatus, extra = {}) {
     const card = cards.find(c => c.id === cardId);
     if (!card || !nextStatus) return;
-    if (card['상태'] === nextStatus && !extra['발행URL'] && !extra['발행일']) return;
+    if (card['상태'] === nextStatus && !extra['발행URL'] && !extra['발행일'] && !extra.requestDraft) return;
+
+    // '작업중'으로 이동할 때(아직 작업중이 아닌 경우) 작은 창에서 한 줄 코멘트 + [초안 요청]/[그냥 이동] 선택
+    if (nextStatus === '작업중' && !extra.skipWorkModal && card['상태'] !== '작업중') {
+      openWorkStartModal(cardId);
+      return;
+    }
 
     // 발행 완료로 버튼 이동할 때 게시 URL이 비어있으면 바로 발행 모달을 띄워 편하게 입력받기
     if (nextStatus === '발행 완료' && !extra.skipPrompt && !card['발행URL']) {
@@ -1483,6 +1674,8 @@ a{color:inherit;text-decoration:none}
     card['상태'] = nextStatus;
     if (extra['발행URL'] !== undefined) card['발행URL'] = extra['발행URL'];
     if (extra['발행일'] !== undefined) card['발행일'] = extra['발행일'];
+    if (extra['한줄코멘트'] !== undefined) card['한줄코멘트'] = extra['한줄코멘트'];
+    if (extra.requestDraft && !String(card['본문'] || '').trim()) card['초안상태'] = '대기';
     renderAll();
 
     setSyncDot('syncing');
@@ -1490,11 +1683,19 @@ a{color:inherit;text-decoration:none}
       const payload = { id: cardId, '상태': nextStatus };
       if (extra['발행URL'] !== undefined) payload['발행URL'] = extra['발행URL'];
       if (extra['발행일'] !== undefined) payload['발행일'] = extra['발행일'];
+      if (extra['한줄코멘트'] !== undefined) payload['한줄코멘트'] = extra['한줄코멘트'];
+      if (extra.requestDraft) payload.requestDraft = true;
       const res = await apiCall('move', payload);
       replaceCardInMemory(res.card);
       setSyncDot('connected');
       renderAll();
-      showToast(`'${nextStatus}' 칸으로 이동했습니다`);
+      if (res.draftSkipped === 'BODY_EXISTS') {
+        showToast('본문이 이미 있어 덮어쓰지 않고 작업중으로만 이동했습니다');
+      } else if (extra.requestDraft) {
+        showToast('작업중 이동 · 초안 작성 대기 등록 (10분 이내 자동 작성)');
+      } else {
+        showToast(`'${nextStatus}' 칸으로 이동했습니다`);
+      }
     } catch (err) {
       card['상태'] = prevStatus;
       setSyncDot('error');
@@ -1627,7 +1828,12 @@ a{color:inherit;text-decoration:none}
     $('dBody').value = card['본문'] || '';
     $('dTags').value = card['태그'] || '';
     $('dCheckPoints').value = card['확인포인트'] || '';
+    $('dImagePrompts').value = card['이미지프롬프트'] || '';
+    $('dReferences').value = card['참고출처'] || '';
 
+    renderDetailDraftBar(card);
+    renderReferenceLinks($('dReferences').value);
+    renderPrevDraftBox(card);
     updateSourceLinkButton();
     updateBodyCharCount();
     renderDetailPublishBanner(card);
@@ -1637,6 +1843,107 @@ a{color:inherit;text-decoration:none}
 
     $('detailModal').classList.add('open');
     $('detailModalBody').scrollTop = 0;
+  }
+
+  function renderDetailDraftBar(card) {
+    const bar = $('detailDraftBar');
+    const badge = $('detailDraftBadge');
+    const label = $('detailDraftLabel');
+    const errEl = $('detailDraftErr');
+    const btn = $('redraftBtn');
+    const ds = String(card['초안상태'] || '').trim();
+    const hasBody = Boolean(String(card['본문'] || '').trim());
+
+    bar.className = 'draft-status-bar' + (ds === '실패' ? ' is-err' : (ds === '완료' ? ' is-ok' : (ds === '대기' || ds === '작성중' ? ' is-wait' : '')));
+    if (ds) {
+      const map = { '대기': '⏳ 대기', '작성중': '✍️ 작성중', '완료': '✅ 완료', '실패': '⚠️ 실패' };
+      badge.className = 'draft-badge ds-' + ds;
+      badge.textContent = map[ds] || ds;
+      badge.hidden = false;
+    } else {
+      badge.hidden = true;
+    }
+
+    if (ds === '대기') label.textContent = '제미나이 초안 작성 대기 중 (10분 이내 자동 작성)';
+    else if (ds === '작성중') label.textContent = '제미나이가 구글 검색으로 근거를 찾아 작성 중입니다...';
+    else if (ds === '완료') label.textContent = `블로그 초안 작성 완료${card['초안완료일'] ? ' · ' + shortDate(card['초안완료일']) : ''}`;
+    else if (ds === '실패') label.textContent = '초안 작성 중 오류가 발생했습니다';
+    else label.textContent = hasBody ? '블로그 초안이 작성되어 있습니다' : '제미나이 블로그 초안 자동 작성을 요청할 수 있습니다';
+
+    const errText = String(card['초안오류'] || '').trim();
+    errEl.textContent = errText;
+    errEl.hidden = !errText;
+
+    btn.textContent = hasBody ? '🔄 AI 다시 쓰기' : '✍️ AI 초안 요청';
+    btn.disabled = ds === '작성중';
+  }
+
+  function renderReferenceLinks(rawText) {
+    const listEl = $('dRefLinksList');
+    const urls = Array.from(new Set(
+      (String(rawText || '').match(/https?:\/\/[^\s<)"'\]>]+/gi) || [])
+        .map(u => u.replace(/[.,;!?]+$/, ''))
+    ));
+    if (!urls.length) {
+      listEl.hidden = true;
+      listEl.innerHTML = '';
+      return;
+    }
+    listEl.innerHTML = urls.map(u => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a></li>`).join('');
+    listEl.hidden = false;
+  }
+
+  function renderPrevDraftBox(card) {
+    const prev = String(card['이전초안'] || '').trim();
+    const box = $('detailPrevDraftBox');
+    if (!prev) {
+      box.hidden = true;
+      box.open = false;
+      $('dPrevDraftText').textContent = '';
+      return;
+    }
+    $('dPrevDraftText').textContent = prev;
+    box.hidden = false;
+    box.open = false;
+  }
+
+  async function handleRequestRedraft() {
+    if (!activeCardId) return;
+    const card = cards.find(c => c.id === activeCardId);
+    if (!card) return;
+    const hasBody = Boolean(String($('dBody').value || card['본문'] || '').trim());
+    const msg = hasBody
+      ? '기존 초안을 [이전초안] 열에 백업한 뒤, 제미나이에 블로그 초안을 다시 요청할까요?'
+      : '이 카드의 블로그 초안을 제미나이에 작성 요청할까요? (10분 이내 자동 작성)';
+    if (!confirm(msg)) return;
+
+    const btn = $('redraftBtn');
+    btn.disabled = true;
+    btn.textContent = '요청 중...';
+    setSyncDot('syncing');
+
+    try {
+      if (detailDirty) {
+        const saved = await saveDetailCard(true);
+        if (!saved) return;
+      }
+      const res = await apiCall('requestRedraft', {
+        id: activeCardId,
+        '한줄코멘트': $('dComment').value.trim()
+      });
+      replaceCardInMemory(res.card);
+      $('dStatus').value = res.card['상태'] || $('dStatus').value;
+      $('detailAiQuickBar').hidden = !(res.card['등록자'] === 'AI' && res.card['상태'] === '소재 대기');
+      renderDetailDraftBar(res.card);
+      renderPrevDraftBox(res.card);
+      setSyncDot('connected');
+      renderAll();
+      showToast(hasBody ? '기존 초안 백업 완료 · 다시 쓰기 대기 등록됨 (10분 이내 작성)' : 'AI 초안 작성 대기 등록됨 (10분 이내 작성)');
+    } catch (err) {
+      setSyncDot('error');
+      showToast(err.message || '초안 요청 실패');
+      renderDetailDraftBar(card);
+    }
   }
 
   function requestCloseDetail() {
@@ -1713,7 +2020,9 @@ a{color:inherit;text-decoration:none}
       '태그': $('dTags').value.trim(),
       '확인포인트': $('dCheckPoints').value,
       '추천이유': $('dRecommendReason').value.trim(),
-      '키워드후보': $('dKeywordCandidates').value.trim()
+      '키워드후보': $('dKeywordCandidates').value.trim(),
+      '이미지프롬프트': $('dImagePrompts').value,
+      '참고출처': $('dReferences').value
     };
   }
 
@@ -2228,9 +2537,13 @@ a{color:inherit;text-decoration:none}
     document.querySelectorAll('[data-close]').forEach(btn => {
       btn.addEventListener('click', () => closeModal(btn.dataset.close));
     });
-    ['addModal', 'publishModal', 'settingsModal', 'lightboxModal'].forEach(id => {
+    ['addModal', 'workStartModal', 'publishModal', 'settingsModal', 'lightboxModal'].forEach(id => {
       $(id).addEventListener('click', e => { if (e.target === $(id)) closeModal(id); });
     });
+
+    // 작업중 이동 모달
+    $('wsRequestDraftBtn').addEventListener('click', () => submitWorkStart(true));
+    $('wsJustMoveBtn').addEventListener('click', () => submitWorkStart(false));
 
     // 소재 추가 모달
     $('addCatPresets').addEventListener('click', e => {
@@ -2247,6 +2560,8 @@ a{color:inherit;text-decoration:none}
     $('detailModal').addEventListener('click', e => { if (e.target === $('detailModal')) requestCloseDetail(); });
     $('saveDetailBtn').addEventListener('click', () => saveDetailCard(false));
     $('deleteCardBtn').addEventListener('click', handleDeleteCurrentCard);
+    $('redraftBtn').addEventListener('click', handleRequestRedraft);
+    $('copyPrevDraftBtn').addEventListener('click', () => copyText($('dPrevDraftText').textContent, '이전 초안'));
     $('detailAiPickBtn').addEventListener('click', async () => {
       if (!activeCardId) return;
       const targetId = activeCardId;
@@ -2254,11 +2569,7 @@ a{color:inherit;text-decoration:none}
         const ok = await saveDetailCard(true);
         if (!ok) return;
       }
-      await moveCardStatus(targetId, '작업중');
-      if (activeCardId === targetId) {
-        $('dStatus').value = '작업중';
-        $('detailAiQuickBar').hidden = true;
-      }
+      openWorkStartModal(targetId);
     });
     $('detailAiPassBtn').addEventListener('click', () => {
       if (activeCardId) passCardToTrash(activeCardId);
@@ -2271,11 +2582,12 @@ a{color:inherit;text-decoration:none}
     });
 
     // 상세 모달 입력 변경 추적
-    ['dTitle', 'dStatus', 'dCategory', 'dSourceUrl', 'dComment', 'dTitleCandidates', 'dBody', 'dTags', 'dCheckPoints', 'dRecommendReason', 'dKeywordCandidates'].forEach(id => {
+    ['dTitle', 'dStatus', 'dCategory', 'dSourceUrl', 'dComment', 'dTitleCandidates', 'dBody', 'dTags', 'dCheckPoints', 'dRecommendReason', 'dKeywordCandidates', 'dImagePrompts', 'dReferences'].forEach(id => {
       $(id).addEventListener('input', () => {
         detailDirty = true;
         if (id === 'dSourceUrl') updateSourceLinkButton();
         if (id === 'dBody') updateBodyCharCount();
+        if (id === 'dReferences') renderReferenceLinks($('dReferences').value);
       });
       $(id).addEventListener('change', () => { detailDirty = true; });
     });
@@ -2303,7 +2615,9 @@ a{color:inherit;text-decoration:none}
       dTags: '태그',
       dCheckPoints: '확인 포인트',
       dRecommendReason: '추천 이유',
-      dKeywordCandidates: '키워드 후보'
+      dKeywordCandidates: '키워드 후보',
+      dImagePrompts: '이미지 프롬프트',
+      dReferences: '참고 출처'
     };
     $('detailModalBody').addEventListener('click', e => {
       const cp = e.target.closest('[data-copy-target]');
@@ -2388,6 +2702,7 @@ a{color:inherit;text-decoration:none}
     window.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
       if ($('lightboxModal').classList.contains('open')) closeModal('lightboxModal');
+      else if ($('workStartModal').classList.contains('open')) closeModal('workStartModal');
       else if ($('publishModal').classList.contains('open')) closeModal('publishModal');
       else if ($('settingsModal').classList.contains('open')) closeModal('settingsModal');
       else if ($('addModal').classList.contains('open')) closeModal('addModal');
