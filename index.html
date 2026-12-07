@@ -422,25 +422,6 @@ h2.hero-label:before{
 @media(max-width:720px){.shell{width:calc(100% - 24px);padding-top:12px}.top{flex-direction:column;align-items:flex-start;padding:16px 18px}.brand{align-items:flex-start}h1{font-size:18px;white-space:normal}.top-actions{justify-content:flex-start}.today{align-items:flex-start;margin-right:0}.date{text-align:left}.core,.grid,.content-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.pub-list{grid-template-columns:1fr}.head{flex-direction:column}.panel{padding:16px}.tile.major{min-height:114px;padding:15px}.tile.secondary{min-height:60px;padding:10px 11px}.btn{min-height:38px}.name{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.acc-top{grid-template-columns:1fr}.acc-cat-actions{padding:0 12px 10px}.edit-controls{width:100%}.edit-controls .mini{flex:1;min-width:44px}.pub .name{display:block}.today-summary{white-space:normal}}
 @media(max-width:520px){.content-tools{grid-template-columns:1fr}.storage-btn{padding:0 12px;gap:0}.storage-btn .label{display:none}}
 
-/* 모바일 바로가기: 각 도구를 홈 화면 앱처럼 식별 */
-.shortcut-mark{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:9px;background:var(--shortcut-bg,#334155);color:#fff;font-size:12px;font-weight:900;letter-spacing:-.07em;box-shadow:inset 0 1px rgba(255,255,255,.25),0 3px 8px rgba(15,23,42,.12)}
-.shortcut-mark svg{width:19px;height:19px;fill:currentColor}
-.small .shortcut-mark{margin-right:9px}
-@media(max-width:720px){
-  .core,.grid{gap:10px}
-  .tile.major,.tile.secondary,.tile.small{min-height:104px;padding:12px 9px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;border-radius:16px}
-  .tile.major .major-top{display:flex;flex-direction:column;align-items:center;gap:7px;padding-right:0}
-  .tile.major .work-mark,.tile.secondary .sec-mark,.tile.small .shortcut-mark{width:46px;height:46px;margin:0;border-radius:14px;background:var(--shortcut-bg,#334155);color:#fff;box-shadow:inset 0 1px rgba(255,255,255,.27),0 6px 12px rgba(15,23,42,.13)}
-  .tile.major .work-mark svg,.tile.secondary .sec-mark svg,.tile.small .shortcut-mark svg{width:24px;height:24px}
-  .tile.major .tbody,.tile.secondary .tbody,.tile.small .tbody{width:100%;flex:none;overflow:visible}
-  .tile.major .name,.tile.secondary .name,.tile.small .name{font-size:12px;line-height:1.25;white-space:normal;display:block;overflow:hidden;text-overflow:ellipsis}
-  .tile.major .desc,.tile.secondary .sec-desc,.tile.small .ext,.tile.major .ext,.tile.secondary .ext{display:none}
-  .tile.major .private-badge,.tile.secondary .private-badge,.tile.small .private-badge{position:absolute;top:7px;right:7px;font-size:9px;padding:1px 4px}
-  .tile.secondary .name-row,.tile.small .name-row{justify-content:center}
-  .tile.small{min-height:94px}
-}
-@media(max-width:520px){.content-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.ai-portal-tile{min-height:112px;flex-direction:column;justify-content:center;text-align:center;padding:10px 7px;gap:7px}.ai-portal-mark{width:46px;height:46px;border-radius:14px}.ai-portal-info{width:100%;align-items:center}.ai-portal-title{font-size:12px}.ai-portal-desc,.ai-portal-tile .ext{display:none}.ai-portal-title-row{justify-content:center}.ai-portal-count{align-self:center}}
-
 /* 정렬 정리: 오른쪽 사이트 목록을 왼쪽 칸 높이에 맞추고 전부 보이기 */
 @media(min-width:1181px){
 .layout{align-items:stretch}
@@ -1059,17 +1040,6 @@ function govCat(){return ordered().find(isGov)}
 function saveCats(){sv(KU,{cats:st.cats,catOrder:st.order})}
 function move(arr,i,d){var j=i+d;if(i<0||j<0||j>=arr.length)return false;var x=arr.splice(i,1)[0];arr.splice(j,0,x);return true}
 function icon(){return'<span class="ext"></span>'}
-function shortcutStyle(l){
-  var colors={'하이탑 스케줄러':'#7159C1','홈페이지':'#17689A','매물관리':'#2563EB','업무일지':'#16846E','구글캘린더':'#4285F4','계약문자':'#E4872F','중개보수':'#994FC1','상가견적서':'#C58B17','매물광고':'#D34B68','부동산포스':'#334F86','서식모음':'#596B8A','하이탑 계산기':'#388A7C','하이탑부동산TV':'#D52B32','부부경매일기':'#B54842','하이탑블로그':'#03A95D','하이탑카페':'#168456','하이탑 Threads':'#24252C','콘텐츠 스튜디오':'#DB486A','쇼츠 제작실':'#7C54CC'};
-  var host='';try{host=new URL(l.url,location.href).hostname}catch(e){}
-  var color=colors[l.name]||(/youtube/.test(host)?'#D52B32':/naver/.test(host)?'#03A95D':/google/.test(host)?'#4285F4':/threads/.test(host)?'#24252C':'#526C9A');
-  return ' style="--shortcut-bg:'+color+'"';
-}
-function shortcutMark(l){
-  var symbols={'하이탑부동산TV':'▶','부부경매일기':'▶','하이탑블로그':'N','하이탑카페':'c','하이탑 Threads':'@','콘텐츠 스튜디오':'✦','쇼츠 제작실':'▶'};
-  var mark=symbols[l.name]||String(l.name||'?').trim().slice(0,1);
-  return '<span class="shortcut-mark" aria-hidden="true">'+esc(mark)+'</span>';
-}
 function workIcon(n,markCls){
   var p={
     '하이탑 스케줄러':'<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3v6M16 3v6M4 11h16M8 15h3M14 15h2"/>',
@@ -1090,7 +1060,7 @@ function workIcon(n,markCls){
 function desc(l){if(l&&l.desc)return l.desc;var m={'하이탑 스케줄러':'부동산·콘텐츠 일정 관리','매물관리':'매물 등록과 현장 운영 관리','업무일지':'상담과 처리 내역 기록','홈페이지':'하이탑 매물 홈페이지','계약문자':'계약 안내 문자 작성','매물광고':'홈페이지 광고 매물 관리','구글캘린더':'일정과 예약 확인','상가견적서':'수익률·상가 견적 계산','중개보수':'법정 중개보수 계산','부동산포스':'외부 매물 광고 관리','서식모음':'계약서·필수 부동산 서식','하이탑 계산기':'수익률·취득세·대출 계산'};return m[l.name]||'업무 링크 바로가기'}
 function isMajor(l){return ['매물관리','업무일지','홈페이지','하이탑 스케줄러'].indexOf(l.name)>-1}
 function coreList(){var rank={'매물관리':0,'업무일지':1,'홈페이지':2,'하이탑 스케줄러':3,'계약문자':4};return st.biz.slice().sort(function(a,b){var ra=rank[a.name],rb=rank[b.name];ra=ra==null?99:ra;rb=rb==null?99:rb;return ra-rb})}
-function tile(cls,l,at,major){var maj=major?' major':'',pb=privateBadge(l),body;if(major){body='<span class="major-top">'+workIcon(l.name,'work-mark')+'<span class="tbody"><span class="name">'+esc(l.name)+'</span><span class="desc">'+esc(desc(l))+'</span></span></span>'+pb}else if(cls.indexOf('secondary')>-1){body=workIcon(l.name,'sec-mark')+'<span class="tbody"><span class="name-row"><span class="name">'+esc(l.name)+'</span>'+pb+'</span><span class="sec-desc">'+esc(desc(l))+'</span></span>'}else{body=shortcutMark(l)+'<span class="tbody"><span class="name-row"><span class="name">'+esc(l.name)+'</span>'+pb+'</span></span>'}return'<button class="'+cls+maj+'" '+at+shortcutStyle(l)+'>'+body+icon()+'</button>'}
+function tile(cls,l,at,major){var maj=major?' major':'',pb=privateBadge(l),body;if(major){body='<span class="major-top">'+workIcon(l.name,'work-mark')+'<span class="tbody"><span class="name">'+esc(l.name)+'</span><span class="desc">'+esc(desc(l))+'</span></span></span>'+pb}else if(cls.indexOf('secondary')>-1){body=workIcon(l.name,'sec-mark')+'<span class="tbody"><span class="name-row"><span class="name">'+esc(l.name)+'</span>'+pb+'</span><span class="sec-desc">'+esc(desc(l))+'</span></span>'}else{body='<span class="tbody"><span class="name-row"><span class="name">'+esc(l.name)+'</span>'+pb+'</span></span>'}return'<button class="'+cls+maj+'" '+at+'>'+body+icon()+'</button>'}
 function editBtns(type,idv,cid){
   var cat=cid?' data-cat="'+esc(cid)+'"':'';
   return'<div class="edit-controls">'+
