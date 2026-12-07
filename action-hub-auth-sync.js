@@ -53,11 +53,16 @@
     }
   }
 
-  function writeLocalOnly(creds) {
+  function writeLocalOnly(creds, options = {}) {
+    const allowClear = Boolean(options.allowClear);
     try {
       if (creds.gasUrl) localStorage.setItem(KEY_GAS_URL, creds.gasUrl);
-      if (typeof creds.syncToken === 'string') localStorage.setItem(KEY_SYNC_TOKEN, creds.syncToken);
-      if (typeof creds.geminiKey === 'string') localStorage.setItem(KEY_GEMINI, creds.geminiKey);
+      if (typeof creds.syncToken === 'string' && (creds.syncToken || allowClear)) {
+        localStorage.setItem(KEY_SYNC_TOKEN, creds.syncToken);
+      }
+      if (typeof creds.geminiKey === 'string' && (creds.geminiKey || allowClear)) {
+        localStorage.setItem(KEY_GEMINI, creds.geminiKey);
+      }
     } catch {}
   }
 
@@ -229,16 +234,14 @@
       const state = await getCloudState(defaultGasUrl);
       if (!state.signedIn) return false;
       const existing = state.creds || normalizeCreds({}, defaultGasUrl);
-      const force = Boolean(options.force);
+      const allowClear = Boolean(options.allowClear);
+      const nextToken = (creds.syncToken || '').trim();
+      const nextGemini = (creds.geminiKey || '').trim();
 
       const next = {
         gasUrl: (creds.gasUrl && isValidGasUrl(creds.gasUrl)) ? creds.gasUrl.trim() : existing.gasUrl,
-        syncToken: force
-          ? (creds.syncToken || '').trim()
-          : ((creds.syncToken || '').trim() || existing.syncToken),
-        geminiKey: force
-          ? (creds.geminiKey || '').trim()
-          : ((creds.geminiKey || '').trim() || existing.geminiKey),
+        syncToken: nextToken || (allowClear ? '' : existing.syncToken),
+        geminiKey: nextGemini || (allowClear ? '' : existing.geminiKey),
         updatedAt: Date.now()
       };
 
@@ -289,6 +292,8 @@
     }
 
     const cloud = await getCloudState(defaultGasUrl);
+    let cloudHasToken = Boolean(cloud.creds && cloud.creds.syncToken);
+    let cloudHasGemini = Boolean(cloud.creds && cloud.creds.geminiKey);
     if (cloud.signedIn) {
       if (cloud.creds) {
         let changed = false;
@@ -306,12 +311,16 @@
       }
 
       const needsCloudBackfill =
-        (current.syncToken && (!cloud.creds || !cloud.creds.syncToken)) ||
-        (current.geminiKey && (!cloud.creds || !cloud.creds.geminiKey)) ||
+        (current.syncToken && !cloudHasToken) ||
+        (current.geminiKey && !cloudHasGemini) ||
         hashResult.applied;
 
       if (needsCloudBackfill) {
-        pushToCloud(current, defaultGasUrl, { force: hashResult.applied }).catch(() => {});
+        const pushed = await pushToCloud(current, defaultGasUrl).catch(() => false);
+        if (pushed) {
+          if (current.syncToken) cloudHasToken = true;
+          if (current.geminiKey) cloudHasGemini = true;
+        }
       }
     } else if (current.syncToken || current.geminiKey) {
       writeIdb(current).catch(() => {});
@@ -321,6 +330,8 @@
       ...current,
       signedIn: cloud.signedIn,
       email: cloud.email,
+      cloudHasToken,
+      cloudHasGemini,
       fromHash: hashResult.applied,
       fromIdb,
       fromCloud

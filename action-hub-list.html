@@ -13,7 +13,7 @@
   <link rel="icon" href="./hitop-logo.png?v=20261201" type="image/png">
   <link rel="apple-touch-icon" href="./hitop-logo.png?v=20261201">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="./action-hub-auth-sync.js?v=20261206-sync1"></script>
+  <script src="./action-hub-auth-sync.js?v=20261207-sync2"></script>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
 
   <style>
@@ -639,6 +639,7 @@
     let lastVisibleIds = [];
     let cloudSignedIn = false;
     let cloudEmail = '';
+    let cloudHasToken = false;
 
     const $ = id => document.getElementById(id);
 
@@ -1524,9 +1525,13 @@
         const link = $('cloudLoginLink');
         if (!box || !txt) return;
         if (link && window.HitopHubSync) link.href = window.HitopHubSync.loginUrlForCurrentPage();
-        if (cloudSignedIn) {
+        if (cloudSignedIn && (cloudHasToken || syncToken)) {
           box.classList.add('ok');
-          txt.textContent = `☁️ 업무센터 계정(${cloudEmail || '로그인됨'})에 연결키·API키가 자동 저장됩니다`;
+          txt.textContent = `☁️ 업무센터 계정(${cloudEmail || '로그인됨'})에 연결키·API키가 동기화되어 있습니다`;
+          if (link) link.hidden = true;
+        } else if (cloudSignedIn) {
+          box.classList.remove('ok');
+          txt.textContent = `☁️ ${cloudEmail || '업무센터 계정'} 로그인됨 · 아직 클라우드에 저장된 연결키가 없습니다 (키를 1회 입력해 저장하거나, 키가 있는 기존 브라우저에서 열어 주세요)`;
           if (link) link.hidden = true;
         } else {
           box.classList.remove('ok');
@@ -1562,21 +1567,23 @@
         showToast('다른 기기용 연결 링크 복사 완료 · 새 브라우저나 폰에서 한 번만 열어 주세요');
       });
       $('saveSettingsBtn').addEventListener('click', async () => {
-        const nextUrl = $('cfgGasUrl').value.trim();
-        const nextToken = $('cfgSyncToken').value.trim();
-        const nextGem = $('cfgGeminiKey').value.trim();
+        const nextUrl = $('cfgGasUrl').value.trim() || gasUrl;
+        const nextToken = $('cfgSyncToken').value.trim() || syncToken;
+        const nextGem = $('cfgGeminiKey').value.trim() || geminiKey;
         try {
-          localStorage.setItem(KEY_GAS_URL, nextUrl);
-          localStorage.setItem(KEY_SYNC_TOKEN, nextToken);
-          localStorage.setItem(KEY_GEMINI, nextGem);
+          if (nextUrl) localStorage.setItem(KEY_GAS_URL, nextUrl);
+          if (nextToken) localStorage.setItem(KEY_SYNC_TOKEN, nextToken);
+          if (nextGem) localStorage.setItem(KEY_GEMINI, nextGem);
         } catch {}
         gasUrl = nextUrl; syncToken = nextToken; geminiKey = nextGem;
         closeSettings();
         let cloudSaved = false;
         if (window.HitopHubSync) {
           try {
-            const res = await window.HitopHubSync.persistAll({ gasUrl, syncToken, geminiKey }, DEFAULT_GAS_URL, { force: true });
+            const res = await window.HitopHubSync.persistAll({ gasUrl, syncToken, geminiKey }, DEFAULT_GAS_URL);
             cloudSaved = Boolean(res.cloudSaved);
+            if (cloudSaved && syncToken) cloudHasToken = true;
+            updateCloudSyncUi();
           } catch {}
         }
         if (nextGem) {
@@ -1595,6 +1602,7 @@
             if (state.geminiKey) geminiKey = state.geminiKey;
             cloudSignedIn = Boolean(state.signedIn);
             cloudEmail = state.email || '';
+            cloudHasToken = Boolean(state.cloudHasToken);
             updateCloudSyncUi();
             if (state.fromHash) showToast('연결 설정이 자동 적용되었습니다');
             else if (state.fromCloud && state.syncToken) showToast('업무센터 계정에서 연결 설정을 불러왔습니다');
