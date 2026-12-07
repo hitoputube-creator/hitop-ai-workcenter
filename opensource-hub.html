@@ -39,39 +39,102 @@ a{color:inherit;text-decoration:none}
 .nav-link{height:32px;padding:0 11px;border-radius:8px;font-size:12.5px;font-weight:600;color:#DCE4F7;display:inline-flex;align-items:center;border:1px solid transparent;transition:.15s;white-space:nowrap}
 .nav-link:hover{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.16)}
 
-.shell{max-width:1180px;margin:0 auto;padding:18px 18px 40px;display:flex;flex-direction:column;gap:16px}
+.shell{max-width:1180px;margin:0 auto;padding:16px 18px 44px;display:flex;flex-direction:column;gap:12px}
 
 .hero{
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);
-  padding:18px 20px;box-shadow:var(--shadow-sm);
-  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  padding:15px 18px;box-shadow:var(--shadow-sm);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
 }
-.hero h1{margin:0;font-size:19px;font-weight:900;color:var(--navy-deep)}
-.hero p{margin:4px 0 0;font-size:13px;color:var(--mist)}
-.hero-meta{font-size:12px;font-weight:700;color:var(--navy);background:var(--navy-soft);padding:6px 12px;border-radius:999px;font-variant-numeric:tabular-nums}
+.hero h1{margin:0;font-size:18px;font-weight:900;color:var(--navy-deep)}
+.hero p{margin:3px 0 0;font-size:12.5px;color:var(--mist)}
+.hero-meta{font-size:12px;font-weight:700;color:var(--navy);background:var(--navy-soft);padding:5px 12px;border-radius:999px;font-variant-numeric:tabular-nums;white-space:nowrap}
 
+/* ── 검색 & 필터 툴바 ── */
 .toolbar{
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);
-  padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:12px 14px;display:flex;flex-direction:column;gap:10px;
+  box-shadow:var(--shadow-sm);
 }
-.pills{display:flex;gap:6px;flex-wrap:wrap}
-.pill{
-  height:32px;padding:0 13px;border-radius:999px;border:1px solid var(--line);
-  background:var(--surface);color:var(--mist);font-size:12.5px;font-weight:700;cursor:pointer;transition:.12s;
-}
-.pill:hover{border-color:var(--line-strong);color:var(--ink)}
-.pill.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.toolbar-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .search-input{
-  height:34px;width:240px;max-width:100%;border:1px solid var(--line-strong);border-radius:9px;
-  padding:0 12px;font-size:13px;outline:none;background:#fff;
+  height:36px;flex:1;min-width:220px;border:1px solid var(--line-strong);border-radius:10px;
+  padding:0 13px;font-size:13px;outline:none;background:#fff;
 }
 .search-input:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(10,31,92,.08)}
+.toolbar-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.seg-group{
+  display:inline-flex;padding:3px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);gap:2px;
+}
+.seg-btn{
+  height:28px;padding:0 10px;border:0;border-radius:7px;background:transparent;
+  color:var(--mist);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;transition:.12s;
+}
+.seg-btn:hover{color:var(--ink)}
+.seg-btn.active{background:var(--navy);color:#fff;box-shadow:0 1px 3px rgba(10,31,92,.2)}
+.btn-add{
+  height:34px;padding:0 13px;border-radius:10px;border:1px solid var(--navy);
+  background:var(--navy);color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;transition:.12s;
+}
+.btn-add:hover{background:var(--navy-deep)}
 
-.day-section{display:flex;flex-direction:column;gap:12px}
-.day-head{display:flex;align-items:center;gap:8px;margin-top:4px}
-.day-head h2{margin:0;font-size:16px;font-weight:900;color:var(--navy-deep);font-variant-numeric:tabular-nums}
-.day-badge{font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:999px;background:var(--gold-tint);color:var(--gold-deep);border:1px solid rgba(201,168,76,.35)}
+.cat-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pill{
+  height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface-2);color:var(--ink-2);font-size:12px;font-weight:700;cursor:pointer;
+  display:inline-flex;align-items:center;gap:5px;transition:.12s;white-space:nowrap;
+}
+.pill:hover{border-color:var(--line-strong);background:#fff;color:var(--navy)}
+.pill.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.pill .cnt{font-size:11px;opacity:.75;font-variant-numeric:tabular-nums}
+.pill.active .cnt{opacity:.9;color:#FDE68A}
 
+/* ── 목차형 리스트 (자료실 목록 스타일) ── */
+.day-section{display:flex;flex-direction:column;gap:8px}
+.day-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;padding:0 2px}
+.day-head-left{display:flex;align-items:center;gap:8px}
+.day-head h2{margin:0;font-size:14.5px;font-weight:900;color:var(--navy-deep);font-variant-numeric:tabular-nums}
+.day-badge{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--gold-tint);color:var(--gold-deep);border:1px solid rgba(201,168,76,.35)}
+
+.toc-list{display:flex;flex-direction:column;gap:5px}
+.toc-row{
+  display:flex;align-items:center;gap:9px;width:100%;
+  background:#fff;border:1px solid var(--line);border-radius:11px;
+  padding:10px 13px;cursor:pointer;text-align:left;
+  transition:border-color .12s,background .12s,transform .08s,box-shadow .12s;
+}
+.toc-row:hover{background:#F8FAFC;border-color:#B6C6E3;box-shadow:0 2px 8px rgba(10,31,92,.05)}
+.toc-row:active{transform:scale(.997);border-color:var(--navy);background:#EEF2FF}
+.toc-cat{
+  flex:none;font-size:11px;font-weight:700;color:var(--navy);
+  background:#EEF2FF;border:1px solid #D9E2FA;border-radius:6px;
+  padding:2px 7px;white-space:nowrap;
+}
+.toc-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.toc-title-line{display:flex;align-items:center;gap:6px;min-width:0}
+.toc-title{
+  font-size:13.5px;font-weight:800;color:var(--ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.toc-sub{
+  font-size:11.5px;color:var(--mist);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.toc-star{
+  flex:none;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;
+  white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.toc-star.github{background:var(--gh-bg);color:var(--gh-ink);border:1px solid #E2E8F0}
+.toc-star.huggingface{background:var(--hf-bg);color:var(--hf-ink);border:1px solid #FDE68A}
+.toc-star.gemini{background:#EEF2FF;color:#4338CA;border:1px solid #C7D2FE}
+.toc-date{
+  flex:none;font-size:11.5px;font-weight:600;color:var(--mist-2);white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.toc-chev{flex:none;color:var(--mist-2);font-size:14px;font-weight:700;line-height:1}
+
+/* ── 카드 보기 ── */
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .card{
   background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--gold);
@@ -83,33 +146,38 @@ a{color:inherit;text-decoration:none}
 .src-badge{font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:7px;font-variant-numeric:tabular-nums}
 .src-badge.github{background:var(--gh-bg);color:var(--gh-ink)}
 .src-badge.huggingface{background:var(--hf-bg);color:var(--hf-ink)}
+.src-badge.gemini{background:#EEF2FF;color:#4338CA}
 .cat-tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:7px;background:var(--navy-soft);color:var(--navy)}
 .repo-name{font-size:12px;font-weight:700;color:var(--mist);word-break:break-all}
 .card h3{margin:0;font-size:15.5px;font-weight:800;color:var(--ink);line-height:1.4}
+.highlight-line{
+  font-size:12px;font-weight:700;color:#1E40AF;
+  background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;
+  padding:5px 9px;line-height:1.45;
+}
 .summary{margin:0;font-size:13px;color:var(--ink-2);line-height:1.6}
-
 .feat-box{background:var(--surface-2);border-radius:10px;padding:10px 12px}
 .feat-title{font-size:11.5px;font-weight:800;color:var(--navy);margin-bottom:5px}
 .feat-list{margin:0;padding-left:16px;font-size:12.5px;color:var(--ink-2);line-height:1.55}
 .feat-list li{margin:3px 0}
-
 .howto-box{
   background:#FFFBEB;border:1px solid #FDE68A;border-left:3.5px solid #D97706;
   border-radius:10px;padding:10px 12px;font-size:12.5px;color:#78350F;line-height:1.6;
 }
 .howto-box b{display:block;font-size:11.5px;color:#92400E;margin-bottom:3px}
-
 .card-foot{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .diff-tag{font-size:11px;font-weight:700;color:var(--mist)}
-.card-btns{display:flex;gap:6px}
+.card-btns{display:flex;gap:6px;flex-wrap:wrap}
 .btn-sm{
-  height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line-strong);
+  height:32px;padding:0 11px;border-radius:8px;border:1px solid var(--line-strong);
   background:#fff;color:var(--navy);font-size:12px;font-weight:700;cursor:pointer;
   display:inline-flex;align-items:center;gap:4px;transition:.12s;
 }
 .btn-sm:hover{background:var(--navy-soft);border-color:var(--navy)}
 .btn-sm.primary{background:var(--navy);border-color:var(--navy);color:#fff}
 .btn-sm.primary:hover{background:var(--navy-deep)}
+.btn-sm.danger{color:#B91C1C;border-color:#FECACA}
+.btn-sm.danger:hover{background:#FEF2F2;border-color:#EF4444}
 .btn-sm:disabled{opacity:.55;cursor:wait}
 
 .dr-result{
@@ -149,21 +217,8 @@ a{color:inherit;text-decoration:none}
 .md-hr{border:none;border-top:1px dashed #CBD5E1;margin:10px 0}
 .dr-result a{color:#1D4ED8;font-weight:700;text-decoration:underline;text-underline-offset:2px;word-break:break-all}
 .empty{padding:48px 16px;text-align:center;background:#fff;border:1px dashed var(--line-strong);border-radius:var(--r-l);color:var(--mist);font-size:13.5px}
-.src-badge.gemini{background:#EEF2FF;color:#4338CA}
-.highlight-line{
-  font-size:12px;font-weight:700;color:#1E40AF;
-  background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;
-  padding:5px 9px;line-height:1.45;
-}
-.toolbar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.btn-add{
-  height:34px;padding:0 13px;border-radius:9px;border:1px solid var(--navy);
-  background:var(--navy);color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;
-  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;transition:.12s;
-}
-.btn-add:hover{background:var(--navy-deep)}
-.btn-sm.danger{color:#B91C1C;border-color:#FECACA}
-.btn-sm.danger:hover{background:#FEF2F2;border-color:#EF4444}
+
+/* ── 모달 공용 (상세 보기 + 제미나이 등록) ── */
 .modal-bg{
   display:none;position:fixed;inset:0;z-index:60;
   background:rgba(8,24,64,.52);backdrop-filter:blur(6px);
@@ -171,14 +226,15 @@ a{color:inherit;text-decoration:none}
 }
 .modal-bg.open{display:flex}
 .modal-box{
-  width:min(640px,100%);max-height:90vh;overflow:auto;
+  width:min(680px,100%);max-height:90vh;overflow:auto;
   background:#fff;border:1px solid var(--line);border-radius:18px;
   padding:22px;box-shadow:0 24px 60px rgba(8,24,64,.28);
   display:flex;flex-direction:column;gap:12px;
 }
 .modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .modal-head h3{margin:0;font-size:17px;font-weight:800;color:var(--navy-deep)}
-.modal-close{border:0;background:transparent;font-size:20px;line-height:1;cursor:pointer;color:var(--mist);padding:4px 8px}
+.modal-close{border:0;background:transparent;font-size:22px;line-height:1;cursor:pointer;color:var(--mist);padding:4px 8px;border-radius:8px}
+.modal-close:hover{background:var(--surface-2);color:var(--ink)}
 .modal-desc{margin:0;font-size:12.5px;color:var(--mist);line-height:1.55}
 .modal-box textarea{
   width:100%;min-height:220px;padding:12px;border:1px solid var(--line-strong);border-radius:11px;
@@ -190,16 +246,22 @@ a{color:inherit;text-decoration:none}
 .modal-row input[type="date"]{
   height:34px;padding:0 10px;border:1px solid var(--line-strong);border-radius:9px;font-size:13px;
 }
-.modal-foot{display:flex;justify-content:flex-end;gap:8px;padding-top:6px;border-top:1px solid var(--line)}
+.modal-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:10px;border-top:1px solid var(--line);flex-wrap:wrap}
+.modal-foot.end{justify-content:flex-end}
 .modal-status{font-size:12.5px;color:var(--navy);font-weight:700;min-height:18px}
+.detail-title{margin:2px 0 0;font-size:18px;font-weight:900;color:var(--navy-deep);line-height:1.4}
+.detail-meta-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.detail-nav{display:flex;gap:6px}
 
 @media(max-width:980px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:660px){
   .topbar-inner{height:auto;padding:10px 14px;flex-wrap:wrap}
   .brand-badge{display:none}
   .cards{grid-template-columns:1fr}
-  .toolbar-right{width:100%}
-  .search-input{width:100%;flex:1}
+  .search-input{width:100%;min-width:0}
+  .toc-row{padding:9px 10px;gap:7px}
+  .toc-sub{display:none}
+  .toc-date{display:none}
 }
 </style>
 </head>
@@ -224,35 +286,76 @@ a{color:inherit;text-decoration:none}
 <main class="shell">
   <section class="hero">
     <div>
-      <h1>GitHub · Hugging Face 인기 오픈소스 매일 5선</h1>
-      <p>매일 오전 6시(KST) 급상승·고스타 오픈소스 5개를 자동 선별해 핵심 설명과 하이탑 실무 활용법을 정리해 드립니다.</p>
+      <h1>오픈소스 자료실 · 매일 5선 목차</h1>
+      <p>항목을 누르면 핵심 기능·하이탑 실무 활용법·원본 링크가 바로 열립니다. (매일 오전 6시 자동 수집)</p>
     </div>
     <div class="hero-meta" id="updatedMeta">불러오는 중...</div>
   </section>
 
   <section class="toolbar">
-    <div class="pills" id="sourcePills">
-      <button type="button" class="pill active" data-src="all">전체 보기</button>
-      <button type="button" class="pill" data-src="github">GitHub 인기</button>
-      <button type="button" class="pill" data-src="huggingface">Hugging Face</button>
-      <button type="button" class="pill" data-src="gemini">직접 등록</button>
+    <div class="toolbar-top">
+      <input type="search" class="search-input" id="searchInput" placeholder="프로젝트명, 분야, 기능, 활용법 검색...">
+      <div class="toolbar-controls">
+        <div class="seg-group" id="sortGroup" role="group" aria-label="정렬">
+          <button type="button" class="seg-btn active" data-sort="date">최신순</button>
+          <button type="button" class="seg-btn" data-sort="stars">★ 인기순</button>
+        </div>
+        <div class="seg-group" id="viewGroup" role="group" aria-label="보기 방식">
+          <button type="button" class="seg-btn active" data-view="list">목차 보기</button>
+          <button type="button" class="seg-btn" data-view="cards">카드 보기</button>
+        </div>
+        <button type="button" class="btn-add" id="openImportBtn">+ 제미나이 글 등록</button>
+      </div>
     </div>
-    <div class="toolbar-right">
-      <input type="search" class="search-input" id="searchInput" placeholder="프로젝트명, 기능, 활용법 검색...">
-      <button type="button" class="btn-add" id="openImportBtn">+ 제미나이 글 등록</button>
-    </div>
+    <div class="cat-bar" id="catBar"></div>
   </section>
 
   <div id="feed"></div>
 </main>
 
+<!-- 상세 보기 모달 -->
+<div class="modal-bg" id="detailModal" aria-hidden="true">
+  <div class="modal-box" id="detailModalBox">
+    <div class="modal-head">
+      <div class="detail-meta-row" id="detailMetaRow"></div>
+      <button type="button" class="modal-close" id="closeDetailBtn" aria-label="닫기">×</button>
+    </div>
+    <div class="repo-name" id="detailRepo"></div>
+    <h3 class="detail-title" id="detailTitle"></h3>
+    <div id="detailHighlight" class="highlight-line" hidden></div>
+    <p class="summary" id="detailSummary"></p>
+    <div class="feat-box" id="detailFeatBox">
+      <div class="feat-title">핵심 기능</div>
+      <ul class="feat-list" id="detailFeatList"></ul>
+    </div>
+    <div class="howto-box">
+      <b>하이탑 실무 활용법</b>
+      <div id="detailHowTo"></div>
+    </div>
+    <div class="dr-result" id="detailDrResult" hidden></div>
+    <div class="modal-foot">
+      <div class="detail-nav">
+        <button type="button" class="btn-sm" id="detailPrevBtn">← 이전</button>
+        <button type="button" class="btn-sm" id="detailNextBtn">다음 →</button>
+        <span class="diff-tag" id="detailDiff" style="align-self:center;margin-left:4px"></span>
+      </div>
+      <div class="card-btns">
+        <button type="button" class="btn-sm danger" id="detailDelBtn" hidden>삭제</button>
+        <button type="button" class="btn-sm" id="detailDrBtn">AI 상세 활용법</button>
+        <a class="btn-sm primary" id="detailOpenLink" href="#" target="_blank" rel="noopener noreferrer">원본 열기 ↗</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 제미나이 글 붙여넣기 등록 모달 -->
 <div class="modal-bg" id="importModal" aria-hidden="true">
   <div class="modal-box">
     <div class="modal-head">
       <h3>제미나이 오픈소스 보고서 붙여넣기 등록</h3>
       <button type="button" class="modal-close" id="closeImportBtn" aria-label="닫기">×</button>
     </div>
-    <p class="modal-desc">다른 제미나이에서 받은 <strong>인기 오픈소스 5선 보고서</strong>나 추천 글을 통째로 복사해 붙여넣으세요. 번호별 프로젝트·핵심 기능·실무 활용법을 자동으로 카드로 정리해 등록합니다.</p>
+    <p class="modal-desc">다른 제미나이에서 받은 <strong>인기 오픈소스 5선 보고서</strong>나 추천 글을 통째로 복사해 붙여넣으세요. 번호별 프로젝트·핵심 기능·실무 활용법을 자동으로 목차와 상세 카드로 등록합니다.</p>
     <div class="modal-row">
       <label for="importDate">보고서 날짜</label>
       <input type="date" id="importDate">
@@ -260,7 +363,7 @@ a{color:inherit;text-decoration:none}
     </div>
     <textarea id="importText" placeholder="예: 2026년 12월 7일 인기 오픈소스 5선 보고서 내용을 그대로 붙여넣으세요..."></textarea>
     <div class="modal-status" id="importStatus"></div>
-    <div class="modal-foot">
+    <div class="modal-foot end">
       <button type="button" class="btn-sm" id="cancelImportBtn">취소</button>
       <button type="button" class="btn-add" id="submitImportBtn">자동 정리해서 등록</button>
     </div>
@@ -272,10 +375,15 @@ a{color:inherit;text-decoration:none}
   'use strict';
   const $ = id => document.getElementById(id);
   const CUSTOM_KEY = 'hitop_opensource_custom_v1';
+  const VIEW_KEY = 'hitop_opensource_view_v1';
   let db = { updatedAt: '', days: [] };
   let customItems = [];
-  let srcFilter = 'all';
+  let catFilter = 'all';
+  let sortMode = 'date'; // 'date' | 'stars'
+  let viewMode = localStorage.getItem(VIEW_KEY) === 'cards' ? 'cards' : 'list';
   let query = '';
+  let lastFiltered = [];
+  let activeDetailId = null;
 
   function kstToday(){
     return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
@@ -290,30 +398,29 @@ a{color:inherit;text-decoration:none}
   function saveCustom(){
     try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(customItems)); } catch {}
   }
-  function mergedDays(){
-    const byDate = new Map();
-    for (const d of db.days || []) {
-      if (!d || !d.date) continue;
-      byDate.set(d.date, [...(d.items || [])]);
-    }
+  function allItems(){
+    const list = [];
+    const seen = new Set();
     for (const it of customItems) {
-      if (!it || !it.date) continue;
-      const list = byDate.get(it.date) || [];
-      if (!list.some(x => x.id === it.id)) list.unshift(it);
-      byDate.set(it.date, list);
+      if (!it || !it.id || seen.has(it.id)) continue;
+      seen.add(it.id);
+      list.push(it);
     }
-    return Array.from(byDate.entries())
-      .sort((a, b) => b[0].localeCompare(a[0]))
-      .map(([date, items]) => ({ date, items }));
+    for (const d of db.days || []) {
+      for (const it of d.items || []) {
+        if (!it || !it.id || seen.has(it.id)) continue;
+        seen.add(it.id);
+        list.push({ ...it, date: it.date || d.date });
+      }
+    }
+    return list;
   }
   function findItemById(itemId){
-    for (const d of mergedDays()) {
-      const f = (d.items || []).find(x => x.id === itemId);
-      if (f) return f;
-    }
-    return null;
+    return allItems().find(x => x.id === itemId) || null;
   }
-
+  function shortDate(d){
+    return String(d || '').replace(/^20\d{2}-/, '').replace('-', '.');
+  }
   function esc(s){
     return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
@@ -364,83 +471,213 @@ a{color:inherit;text-decoration:none}
     return html;
   }
 
-  function render(){
-    const q = query.trim().toLowerCase();
-    const sections = [];
-    let totalCount = 0;
+  function renderCategoryBar(items){
+    const counts = new Map();
+    let customCnt = 0;
+    for (const it of items) {
+      const c = it.category || '오픈소스';
+      counts.set(c, (counts.get(c) || 0) + 1);
+      if (it.custom) customCnt++;
+    }
+    const cats = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+    const pills = [
+      `<button type="button" class="pill ${catFilter === 'all' ? 'active' : ''}" data-cat="all">전체 <span class="cnt">${items.length}</span></button>`
+    ];
+    for (const [c, cnt] of cats) {
+      pills.push(`<button type="button" class="pill ${catFilter === c ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)} <span class="cnt">${cnt}</span></button>`);
+    }
+    if (customCnt > 0) {
+      pills.push(`<button type="button" class="pill ${catFilter === '__custom__' ? 'active' : ''}" data-cat="__custom__">직접 등록 <span class="cnt">${customCnt}</span></button>`);
+    }
+    $('catBar').innerHTML = pills.join('');
+  }
 
-    for (const day of mergedDays()) {
-      const items = (day.items || []).filter(it => {
-        if (srcFilter === 'gemini') {
-          if (!it.custom && it.source !== 'gemini') return false;
-        } else if (srcFilter !== 'all' && it.source !== srcFilter) {
-          return false;
-        }
-        if (!q) return true;
-        const hay = [it.koTitle, it.name, it.highlight, it.summary, it.howToUse, it.category, ...(it.features || []), ...(it.topics || [])].join(' ').toLowerCase();
-        return hay.includes(q);
-      });
-      if (!items.length) continue;
-      totalCount += items.length;
-      sections.push(`
+  function badgeMeta(it){
+    const isGh = it.source === 'github';
+    const isHf = it.source === 'huggingface';
+    const cls = it.custom ? 'gemini' : (isGh ? 'github' : (isHf ? 'huggingface' : 'gemini'));
+    const txt = it.custom
+      ? (it.stars ? `★ ${fmtStars(it.stars)}` : '직접 등록')
+      : (isGh ? `★ ${fmtStars(it.stars)}` : `♥ ${fmtStars(it.stars)}`);
+    const fullTxt = it.custom
+      ? (it.stars ? `제미나이 등록 · ★ ${fmtStars(it.stars)}` : '제미나이 등록')
+      : (isGh ? `GitHub ★ ${fmtStars(it.stars)}` : `Hugging Face ♥ ${fmtStars(it.stars)}`);
+    return { cls, txt, fullTxt };
+  }
+
+  function renderTocRow(it){
+    const b = badgeMeta(it);
+    const sub = it.highlight || it.summary || '';
+    return `
+      <button type="button" class="toc-row" data-open="${esc(it.id)}">
+        <span class="toc-cat">${esc(it.category || '오픈소스')}</span>
+        <span class="toc-main">
+          <span class="toc-title-line"><span class="toc-title">${esc(it.koTitle || it.name)}</span></span>
+          ${sub ? `<span class="toc-sub">${esc(sub)}</span>` : ''}
+        </span>
+        <span class="toc-star ${b.cls}">${b.txt}</span>
+        <span class="toc-date">${esc(shortDate(it.date))}</span>
+        <span class="toc-chev" aria-hidden="true">›</span>
+      </button>
+    `;
+  }
+
+  function renderCard(it){
+    const b = badgeMeta(it);
+    const featHtml = (it.features && it.features.length)
+      ? `<div class="feat-box"><div class="feat-title">핵심 기능</div><ul class="feat-list">${it.features.map(f => `<li>${formatInline(f)}</li>`).join('')}</ul></div>`
+      : '';
+    const hlHtml = it.highlight
+      ? `<div class="highlight-line">⚡ ${formatInline(it.highlight)}</div>`
+      : '';
+    const delBtn = it.custom
+      ? `<button type="button" class="btn-sm danger" data-del="${esc(it.id)}">삭제</button>`
+      : '';
+    return `
+      <article class="card" id="card_${esc(it.id)}">
+        <div class="card-top">
+          <span class="src-badge ${b.cls}">${b.fullTxt}</span>
+          <span class="cat-tag">${esc(it.category || '오픈소스')}</span>
+        </div>
+        <div class="repo-name">${esc(it.name)}</div>
+        <h3>${esc(it.koTitle)}</h3>
+        ${hlHtml}
+        <p class="summary">${formatInline(it.summary)}</p>
+        ${featHtml}
+        <div class="howto-box">
+          <b>하이탑 실무 활용법</b>
+          ${formatInline(it.howToUse)}
+        </div>
+        <div class="dr-result" id="dr_${esc(it.id)}" hidden></div>
+        <div class="card-foot">
+          <span class="diff-tag">난이도: ${esc(it.difficulty || '보통')}</span>
+          <div class="card-btns">
+            ${delBtn}
+            <button type="button" class="btn-sm" data-dr="${esc(it.id)}">AI 상세 활용법</button>
+            <a class="btn-sm primary" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">원본 열기 ↗</a>
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
+  function render(){
+    const itemsAll = allItems();
+    renderCategoryBar(itemsAll);
+
+    const q = query.trim().toLowerCase();
+    let filtered = itemsAll.filter(it => {
+      if (catFilter === '__custom__') {
+        if (!it.custom) return false;
+      } else if (catFilter !== 'all' && (it.category || '오픈소스') !== catFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const hay = [it.koTitle, it.name, it.highlight, it.summary, it.howToUse, it.category, it.date, ...(it.features || []), ...(it.topics || [])].join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+
+    if (sortMode === 'stars') {
+      filtered.sort((a, b) => (b.stars || 0) - (a.stars || 0) || String(b.date || '').localeCompare(String(a.date || '')));
+    } else {
+      filtered.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    }
+    lastFiltered = filtered;
+
+    document.querySelectorAll('#viewGroup .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.view === viewMode));
+    document.querySelectorAll('#sortGroup .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.sort === sortMode));
+
+    if (!filtered.length) {
+      $('feed').innerHTML = '<div class="empty">표시할 오픈소스 자료가 없습니다. 분야 탭이나 검색어를 확인해 주세요.</div>';
+    } else if (sortMode === 'stars') {
+      const inner = viewMode === 'list'
+        ? `<div class="toc-list">${filtered.map(renderTocRow).join('')}</div>`
+        : `<div class="cards">${filtered.map(renderCard).join('')}</div>`;
+      $('feed').innerHTML = `
         <section class="day-section">
           <div class="day-head">
-            <h2>${esc(day.date)}</h2>
-            <span class="day-badge">추천 ${items.length}선</span>
+            <div class="day-head-left">
+              <h2>인기(★) 높은 순 전체 목차</h2>
+              <span class="day-badge">${filtered.length}개</span>
+            </div>
           </div>
-          <div class="cards">
-            ${items.map(it => {
-              const isGh = it.source === 'github';
-              const isHf = it.source === 'huggingface';
-              const badgeCls = it.custom ? 'gemini' : (isGh ? 'github' : (isHf ? 'huggingface' : 'gemini'));
-              const badgeTxt = it.custom
-                ? (it.stars ? `제미나이 등록 · ★ ${fmtStars(it.stars)}` : '제미나이 등록')
-                : (isGh ? `GitHub ★ ${fmtStars(it.stars)}` : `Hugging Face ♥ ${fmtStars(it.stars)}`);
-              const featHtml = (it.features && it.features.length)
-                ? `<div class="feat-box"><div class="feat-title">핵심 기능</div><ul class="feat-list">${it.features.map(f => `<li>${formatInline(f)}</li>`).join('')}</ul></div>`
-                : '';
-              const hlHtml = it.highlight
-                ? `<div class="highlight-line">⚡ ${formatInline(it.highlight)}</div>`
-                : '';
-              const delBtn = it.custom
-                ? `<button type="button" class="btn-sm danger" data-del="${esc(it.id)}">삭제</button>`
-                : '';
-              return `
-                <article class="card" id="card_${esc(it.id)}">
-                  <div class="card-top">
-                    <span class="src-badge ${badgeCls}">${badgeTxt}</span>
-                    <span class="cat-tag">${esc(it.category || '오픈소스')}</span>
-                  </div>
-                  <div class="repo-name">${esc(it.name)}</div>
-                  <h3>${esc(it.koTitle)}</h3>
-                  ${hlHtml}
-                  <p class="summary">${formatInline(it.summary)}</p>
-                  ${featHtml}
-                  <div class="howto-box">
-                    <b>하이탑 실무 활용법</b>
-                    ${formatInline(it.howToUse)}
-                  </div>
-                  <div class="dr-result" id="dr_${esc(it.id)}" hidden></div>
-                  <div class="card-foot">
-                    <span class="diff-tag">난이도: ${esc(it.difficulty || '보통')}</span>
-                    <div class="card-btns">
-                      ${delBtn}
-                      <button type="button" class="btn-sm" data-dr="${esc(it.id)}">AI 상세 활용법</button>
-                      <a class="btn-sm primary" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">원본 열기 ↗</a>
-                    </div>
-                  </div>
-                </article>
-              `;
-            }).join('')}
-          </div>
+          ${inner}
         </section>
-      `);
+      `;
+    } else {
+      const groups = new Map();
+      for (const it of filtered) {
+        const d = it.date || '기타';
+        if (!groups.has(d)) groups.set(d, []);
+        groups.get(d).push(it);
+      }
+      const sections = [];
+      for (const [date, list] of groups.entries()) {
+        const inner = viewMode === 'list'
+          ? `<div class="toc-list">${list.map(renderTocRow).join('')}</div>`
+          : `<div class="cards">${list.map(renderCard).join('')}</div>`;
+        sections.push(`
+          <section class="day-section">
+            <div class="day-head">
+              <div class="day-head-left">
+                <h2>${esc(date)}</h2>
+                <span class="day-badge">${list.length}개</span>
+              </div>
+            </div>
+            ${inner}
+          </section>
+        `);
+      }
+      $('feed').innerHTML = sections.join('');
     }
 
-    $('feed').innerHTML = sections.length
-      ? sections.join('')
-      : '<div class="empty">표시할 오픈소스 자료가 없습니다. 필터나 검색어를 확인해 주세요.</div>';
-    $('updatedMeta').textContent = `누적 ${totalCount}개 · 최근 업데이트 ${db.updatedAt ? new Date(new Date(db.updatedAt).getTime() + 9*3600000).toISOString().slice(0,16).replace('T',' ') : '-'}`;
+    $('updatedMeta').textContent = `표시 ${filtered.length} / 누적 ${itemsAll.length}개 · 최근 ${db.updatedAt ? new Date(new Date(db.updatedAt).getTime() + 9*3600000).toISOString().slice(5,16).replace('T',' ') : '-'}`;
+  }
+
+  function openDetail(itemId){
+    const it = findItemById(itemId);
+    if (!it) return;
+    activeDetailId = itemId;
+    const b = badgeMeta(it);
+    $('detailMetaRow').innerHTML = `
+      <span class="src-badge ${b.cls}">${b.fullTxt}</span>
+      <span class="cat-tag">${esc(it.category || '오픈소스')}</span>
+      <span class="day-badge">${esc(it.date || '')}</span>
+    `;
+    $('detailRepo').textContent = it.name || '';
+    $('detailTitle').textContent = it.koTitle || it.name || '';
+    if (it.highlight) {
+      $('detailHighlight').innerHTML = '⚡ ' + formatInline(it.highlight);
+      $('detailHighlight').hidden = false;
+    } else {
+      $('detailHighlight').hidden = true;
+    }
+    $('detailSummary').innerHTML = formatInline(it.summary || '');
+    if (it.features && it.features.length) {
+      $('detailFeatList').innerHTML = it.features.map(f => `<li>${formatInline(f)}</li>`).join('');
+      $('detailFeatBox').hidden = false;
+    } else {
+      $('detailFeatBox').hidden = true;
+    }
+    $('detailHowTo').innerHTML = formatInline(it.howToUse || '');
+    $('detailDiff').textContent = '난이도: ' + (it.difficulty || '보통');
+    $('detailOpenLink').href = it.url || '#';
+    $('detailDelBtn').hidden = !it.custom;
+    $('detailDrResult').hidden = true;
+    $('detailDrResult').innerHTML = '';
+    $('detailDrBtn').textContent = 'AI 상세 활용법';
+    $('detailDrBtn').disabled = false;
+
+    const idx = lastFiltered.findIndex(x => x.id === itemId);
+    $('detailPrevBtn').disabled = idx <= 0;
+    $('detailNextBtn').disabled = idx < 0 || idx >= lastFiltered.length - 1;
+
+    $('detailModal').classList.add('open');
+    $('detailModalBox').scrollTop = 0;
+  }
+  function closeDetail(){
+    $('detailModal').classList.remove('open');
+    activeDetailId = null;
   }
 
   function guessRepoUrl(name, text){
@@ -472,7 +709,6 @@ a{color:inherit;text-decoration:none}
         tableMeta[key] = { category: cols[2], highlight: cols[3] };
       }
     }
-
     const blocks = [];
     let cur = null;
     for (const raw of lines) {
@@ -594,7 +830,7 @@ a{color:inherit;text-decoration:none}
       saveCustom();
       render();
       closeImportModal();
-      alert(`${items.length}개 오픈소스 카드가 등록되었습니다.`);
+      alert(`${items.length}개 오픈소스 항목이 목차에 등록되었습니다.`);
     } catch (err) {
       $('importStatus').textContent = '정리 실패: ' + (err.message || err);
     } finally {
@@ -602,7 +838,7 @@ a{color:inherit;text-decoration:none}
     }
   }
 
-  async function runQuickGuide(itemId, btn){
+  async function runQuickGuide(itemId, btn, targetBox){
     const key = (localStorage.getItem('hitop_gemini_key') || '').trim();
     if (!key) { alert('내 자료실(⚙️ 설정)에 Gemini API 키를 먼저 저장해 주세요.'); return; }
     const target = findItemById(itemId);
@@ -610,7 +846,7 @@ a{color:inherit;text-decoration:none}
 
     btn.disabled = true;
     btn.textContent = '분석 중...';
-    const box = $('dr_' + itemId);
+    const box = targetBox || $('dr_' + itemId);
     try {
       const prompt = `오픈소스 "${target.name}" (${target.url})를 부동산 중개법인 대표(유튜브/쇼츠/블로그/업무자동화)가 실제로 바로 써먹을 수 있도록 아래 3가지로 짧고 명확하게 한국어 가이드를 작성해 주세요.\n1) 비개발자도 시작하는 3단계 방법\n2) 하이탑부동산 실무 적용 예시 2가지\n3) 비용·주의사항`;
       const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
@@ -632,18 +868,33 @@ a{color:inherit;text-decoration:none}
     }
   }
 
-  $('sourcePills').addEventListener('click', e => {
-    const b = e.target.closest('[data-src]');
+  $('catBar').addEventListener('click', e => {
+    const b = e.target.closest('[data-cat]');
     if (!b) return;
-    srcFilter = b.dataset.src;
-    document.querySelectorAll('#sourcePills .pill').forEach(x => x.classList.toggle('active', x === b));
+    catFilter = b.dataset.cat;
+    render();
+  });
+  $('sortGroup').addEventListener('click', e => {
+    const b = e.target.closest('[data-sort]');
+    if (!b) return;
+    sortMode = b.dataset.sort;
+    render();
+  });
+  $('viewGroup').addEventListener('click', e => {
+    const b = e.target.closest('[data-view]');
+    if (!b) return;
+    viewMode = b.dataset.view;
+    try { localStorage.setItem(VIEW_KEY, viewMode); } catch {}
     render();
   });
   $('searchInput').addEventListener('input', e => { query = e.target.value; render(); });
+
   $('feed').addEventListener('click', e => {
+    const row = e.target.closest('[data-open]');
+    if (row) { openDetail(row.dataset.open); return; }
     const del = e.target.closest('[data-del]');
     if (del) {
-      if (!confirm('직접 등록한 이 카드를 삭제하시겠습니까?')) return;
+      if (!confirm('직접 등록한 이 항목을 삭제하시겠습니까?')) return;
       customItems = customItems.filter(x => x.id !== del.dataset.del);
       saveCustom();
       render();
@@ -653,11 +904,36 @@ a{color:inherit;text-decoration:none}
     if (btn) runQuickGuide(btn.dataset.dr, btn);
   });
 
+  $('closeDetailBtn').addEventListener('click', closeDetail);
+  $('detailModal').addEventListener('click', e => { if (e.target === $('detailModal')) closeDetail(); });
+  $('detailPrevBtn').addEventListener('click', () => {
+    const idx = lastFiltered.findIndex(x => x.id === activeDetailId);
+    if (idx > 0) openDetail(lastFiltered[idx - 1].id);
+  });
+  $('detailNextBtn').addEventListener('click', () => {
+    const idx = lastFiltered.findIndex(x => x.id === activeDetailId);
+    if (idx >= 0 && idx < lastFiltered.length - 1) openDetail(lastFiltered[idx + 1].id);
+  });
+  $('detailDrBtn').addEventListener('click', () => {
+    if (activeDetailId) runQuickGuide(activeDetailId, $('detailDrBtn'), $('detailDrResult'));
+  });
+  $('detailDelBtn').addEventListener('click', () => {
+    if (!activeDetailId) return;
+    if (!confirm('직접 등록한 이 항목을 삭제하시겠습니까?')) return;
+    customItems = customItems.filter(x => x.id !== activeDetailId);
+    saveCustom();
+    closeDetail();
+    render();
+  });
+
   $('openImportBtn').addEventListener('click', openImportModal);
   $('closeImportBtn').addEventListener('click', closeImportModal);
   $('cancelImportBtn').addEventListener('click', closeImportModal);
   $('importModal').addEventListener('click', e => { if (e.target === $('importModal')) closeImportModal(); });
   $('submitImportBtn').addEventListener('click', handleImport);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeDetail(); closeImportModal(); }
+  });
 
   customItems = loadCustom();
   fetch('./data/opensource-daily.json?v=' + Date.now())
