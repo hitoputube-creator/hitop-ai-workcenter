@@ -432,6 +432,38 @@ h2.hero-label:before{
 
 /* 하이탑 로고 이미지 */
 .logo{background:transparent!important;overflow:hidden;padding:0}.logo img{width:100%;height:100%;display:block;object-fit:cover}
+
+/* ── 비공개 스티커 배지 ── */
+.private-badge{
+  display:inline-flex;align-items:center;gap:3px;flex:none;
+  padding:2px 7px;border-radius:999px;
+  font-size:10.5px;font-weight:800;line-height:1.3;letter-spacing:-.01em;white-space:nowrap;
+  color:#B91C1C;background:linear-gradient(180deg,#FFF5F5 0%,#FEE2E2 100%);
+  border:1px solid rgba(220,38,38,.28);
+  box-shadow:0 1px 2px rgba(185,28,28,.1);
+}
+.private-badge svg{width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tile.major .private-badge{
+  position:absolute;top:16px;right:46px;z-index:2;
+  padding:3px 8px;font-size:11px;
+}
+.name-row{display:flex;align-items:center;gap:5px;min-width:0}
+.name-row .name{min-width:0}
+.ai-portal-title-row{display:flex;align-items:center;gap:6px;min-width:0}
+.ai-portal-title-row .ai-portal-title{min-width:0}
+.quick-nav .nav-private-tag{
+  display:inline-flex;align-items:center;gap:3px;flex:none;
+  height:26px;padding:0 8px;margin:0 2px 0 4px;border-radius:999px;
+  font-size:10.5px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;
+  color:#B91C1C;background:linear-gradient(180deg,#FFF5F5 0%,#FEE2E2 100%);
+  border:1px solid rgba(220,38,38,.28);
+}
+.quick-nav .nav-private-tag svg{width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.storage-btn .private-badge{padding:1px 6px;font-size:10px}
+.small .private-badge,.pub .private-badge{padding:1px 6px;font-size:10px}
+.sr .private-badge{margin-left:6px;vertical-align:middle}
+.note-legend{display:inline-flex;align-items:center;gap:5px;margin-left:8px;vertical-align:middle}
+@media(max-width:720px){.tile.major .private-badge{top:13px;right:42px;padding:2px 6px;font-size:10px}}
 </style>
 </head>
 <body>
@@ -461,6 +493,7 @@ h2.hero-label:before{
       <div class="results" id="results"></div>
     </div>
     <nav class="quick-nav" id="quickNav" aria-label="매물관리 바로가기">
+      <span class="nav-private-tag" title="관리자 로그인 필요한 비공개 메뉴"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>비공개</span>
       <a href="https://hitoputube-creator.github.io/haitop-realty-system/customers.html?office=hitop" target="_blank" rel="noopener">고객관리</a>
       <a href="https://hitoputube-creator.github.io/haitop-realty-system/contracts.html?office=hitop" target="_blank" rel="noopener">계약관리</a>
       <a href="https://hitoputube-creator.github.io/haitop-realty-system/lh-land-sales.html?office=hitop" target="_blank" rel="noopener">LH 분양기록</a>
@@ -481,9 +514,10 @@ h2.hero-label:before{
       a.addEventListener('click',function(){a.href=target()});
     })();
     </script>
-    <button class="storage-btn" id="storageBtn" title="저장공간 관리" aria-label="저장공간 관리">
+    <button class="storage-btn" id="storageBtn" title="저장공간 관리 (비공개 · 로그인 필요)" aria-label="저장공간 관리 (비공개)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.1 3.6-2 8-2s8 .9 8 2-3.6 2-8 2-8-.9-8-2Z"/><path d="M4 6v6c0 1.1 3.6 2 8 2s8-.9 8-2V6"/><path d="M4 12v6c0 1.1 3.6 2 8 2s8-.9 8-2v-6"/></svg>
       <span class="label">저장공간</span>
+      <span class="private-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>비공개</span>
     </button>
   </section>
 
@@ -493,7 +527,7 @@ h2.hero-label:before{
         <div class="head">
           <div>
             <h2 class="hero-label">핵심 업무</h2>
-            <div class="note">자주 쓰는 부동산 업무 도구</div>
+            <div class="note">자주 쓰는 부동산 업무 도구 <span class="note-legend"><span class="private-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>비공개</span> 로그인 필요</span></div>
           </div>
           <div class="actions">
             <button class="mini" id="bizAdd">추가</button>
@@ -524,34 +558,34 @@ h2.hero-label:before{
             </span>
             <span class="ext" aria-hidden="true"></span>
           </a>
-          <a class="ai-portal-tile" id="aiDreamTile" href="./ai-dreamteam.html" style="display:none" title="승인 대기 · 진행 단계 · AI 보고 상태">
+          <a class="ai-portal-tile" id="aiDreamTile" href="./ai-dreamteam.html" style="display:none" title="승인 대기 · 진행 단계 · AI 보고 상태 (비공개 · 관리자 전용)">
             <span class="ai-portal-mark" aria-hidden="true">팀</span>
             <span class="ai-portal-info">
-              <span class="ai-portal-title">AI 드림팀</span>
+              <span class="ai-portal-title-row"><span class="ai-portal-title">AI 드림팀</span><span class="private-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>비공개</span></span>
               <span class="ai-portal-desc">승인 대기 · 진행 단계 · AI 보고 상태</span>
             </span>
             <span class="ext" aria-hidden="true"></span>
           </a>
-          <a class="ai-portal-tile" id="actionHubTile" href="./action-hub.html" title="실행 자료 수집·정리·AI 분석">
+          <a class="ai-portal-tile" id="actionHubTile" href="./action-hub.html" title="실행 자료 수집·정리·AI 분석 (비공개 · 로그인/연결키 동기화)">
             <span class="ai-portal-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 7h6l2-2h9v15h-17z"></path><path d="M8 12h8M8 16h5"></path></svg></span>
             <span class="ai-portal-info">
-              <span class="ai-portal-title">실행 자료실</span>
+              <span class="ai-portal-title-row"><span class="ai-portal-title">실행 자료실</span><span class="private-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>비공개</span></span>
               <span class="ai-portal-desc">실행 자료 수집·정리·AI 분석</span>
             </span>
             <span class="ext" aria-hidden="true"></span>
           </a>
-          <a class="ai-portal-tile" id="contentStudioTile" href="https://hitoputube-creator.github.io/hitop-content-studio/?office=hitop" target="_blank" rel="noopener" title="블로그·쇼츠·유튜브 콘텐츠 제작">
+          <a class="ai-portal-tile" id="contentStudioTile" href="https://hitoputube-creator.github.io/hitop-content-studio/?office=hitop" target="_blank" rel="noopener" title="블로그·쇼츠·유튜브 콘텐츠 제작 (비공개 · 로그인 필요)">
             <span class="ai-portal-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"></rect><path d="M10 9.5 15 12l-5 2.5z"></path></svg></span>
             <span class="ai-portal-info">
-              <span class="ai-portal-title">컨텐츠 제작실</span>
+              <span class="ai-portal-title-row"><span class="ai-portal-title">컨텐츠 제작실</span><span class="private-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>비공개</span></span>
               <span class="ai-portal-desc">블로그·쇼츠·유튜브 콘텐츠 제작</span>
             </span>
             <span class="ext" aria-hidden="true"></span>
           </a>
-          <a class="ai-portal-tile" id="imageStudioTile" href="https://hitop-image-studio.bluezebra32.chatgpt.site" target="_blank" rel="noopener" title="화질 보정·도면 벡터화·블로그 이미지">
+          <a class="ai-portal-tile" id="imageStudioTile" href="https://hitop-image-studio.bluezebra32.chatgpt.site" target="_blank" rel="noopener" title="화질 보정·도면 벡터화·블로그 이미지 (비공개 · 로그인 필요)">
             <span class="ai-portal-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"></rect><circle cx="9" cy="9" r="1.5"></circle><path d="m4 17 5-5 4 4 3-3 4 4"></path></svg></span>
             <span class="ai-portal-info">
-              <span class="ai-portal-title">이미지 작업실</span>
+              <span class="ai-portal-title-row"><span class="ai-portal-title">이미지 작업실</span><span class="private-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>비공개</span></span>
               <span class="ai-portal-desc">화질 보정·도면 벡터화·블로그 이미지</span>
             </span>
             <span class="ext" aria-hidden="true"></span>
@@ -652,6 +686,7 @@ h2.hero-label:before{
     <label class="lab" for="ld">간단 설명</label>
     <input class="inp" id="ld">
     <label class="row"><input type="checkbox" id="lt"> 새 탭에서 열기</label>
+    <label class="row"><input type="checkbox" id="lp"> 비공개 스티커 표시 (로그인 필요)</label>
     <div class="foot">
       <button class="btn" data-close="linkModal">취소</button>
       <button class="btn primary" id="linkSave">저장</button>
@@ -666,7 +701,7 @@ function sideAll(){return window.innerWidth>1180}
 
 (function(){
 'use strict';
-var KB='hitop_biz_sc',KB_SYNC_AT='hitop_biz_synced_at',KB_LOCAL_BACKUP='hitop_biz_sc_local_backup',KC='hitop_content_sc',KU='hitop_user_cats_v1',KO='hitop_other_sites_v1',KV='hitop_data_ver',MIG_OTHER='hitop_other_sites_migrated_at',MIG_CATS='hitop_user_cats_migrated_at',VER='2026-12-07-biz-cloud-sync-v6';
+var KB='hitop_biz_sc',KB_SYNC_AT='hitop_biz_synced_at',KB_LOCAL_BACKUP='hitop_biz_sc_local_backup',KC='hitop_content_sc',KU='hitop_user_cats_v1',KO='hitop_other_sites_v1',KPRIV='hitop_private_badges_v1',KV='hitop_data_ver',MIG_OTHER='hitop_other_sites_migrated_at',MIG_CATS='hitop_user_cats_migrated_at',VER='2026-12-07-biz-cloud-sync-v7';
 var DIARY_URL = 'https://haitop-realestate-diary.vercel.app/';
 var PROPERTY_MAIN_URL = 'https://hitoputube-creator.github.io/haitop-realty-system/property-main.html';
 var SB_URL='https://xaxbkdnrzsghsabkdvzj.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhheGJrZG5yenNnaHNhYmtkdnpqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQwNjc5NTIsImV4cCI6MjA4OTY0Mzk1Mn0.l27ZYQHLt48p7EQrZ8gbAOmJHvCfIur84CtgoWlA8Wg',SL='user_links';
@@ -727,7 +762,12 @@ function sbFetch(path,method,body,extra){
 }
 function url(u){u=String(u||'').trim();if(!u)return'';return/^(https?:|\.\/|\.\.\/|\/)/i.test(u)?u:'https://'+u}
 function ext(u){return/^https?:/i.test(u||'')}
-function clean(l){l=l||{};return{id:String(l.id||id()),name:String(l.name||'이름 없음').replace('매물관리-관리용','매물관리').replace('매물광고-홈페이지','매물광고').replace(/_/g,' ').trim(),url:url(l.url),desc:l.desc||'',newTab:l.newTab!==false,icon:l.icon||''}}
+function clean(l){l=l||{};var o={id:String(l.id||id()),name:String(l.name||'이름 없음').replace('매물관리-관리용','매물관리').replace('매물광고-홈페이지','매물광고').replace(/_/g,' ').trim(),url:url(l.url),desc:l.desc||'',newTab:l.newTab!==false,icon:l.icon||''};if(typeof l.isPrivate==='boolean')o.isPrivate=l.isPrivate;return o}
+function privateOverrides(){var m=js(KPRIV,null);return m&&typeof m==='object'?m:{}}
+function setPrivateOverride(idv,val){if(!idv)return;var m=privateOverrides();if(typeof val==='boolean')m[idv]=val;else delete m[idv];sv(KPRIV,m)}
+function autoPrivateUrl(u){return/haitop-realty-system|haitop-realestate-diary\.vercel\.app|scheduler\.html|script\.google\.com\/macros|calendar\.google\.com|rfine\.kr\/manage|hitop-content-studio|hitop-image-studio\.bluezebra32\.chatgpt\.site|ai-dreamteam\.html|action-hub\.html|hitop-control-center\.vercel\.app/i.test(String(u||''))}
+function isPrivateLink(l){if(!l)return false;if(typeof l.isPrivate==='boolean')return l.isPrivate;var ov=privateOverrides();if(l.id&&typeof ov[l.id]==='boolean')return ov[l.id];if(l.sourceId&&typeof ov[l.sourceId]==='boolean')return ov[l.sourceId];return autoPrivateUrl(l.url)}
+function privateBadge(l){return isPrivateLink(l)?'<span class="private-badge" title="로그인 필요한 비공개 페이지"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>비공개</span>':''}
 function isGov(c){return c&&(c.id==='default-gov-sites'||/공공|정부|등기|토지|세움터|국토/i.test(c.name||''))}
 function govIds(){return gov.map(function(l){return l.id})}
 function sourceId(l){return String(l.sourceId||l.source_id||l.id||id())}
@@ -862,20 +902,24 @@ function packBizItem(l){
   var o={i:l.id,n:l.name,u:l.url};
   if(l.desc)o.d=l.desc;
   if(l.newTab===false)o.t=0;
+  if(typeof l.isPrivate==='boolean')o.p=l.isPrivate?1:0;
   return o;
 }
 function unpackBizItem(o){
   if(!o||typeof o!=='object')return null;
   var name=o.n!=null?o.n:o.name,u=o.u!=null?o.u:o.url;
   if(!name&&!u)return null;
-  return clean({
+  var item={
     id:o.i||o.id,
     name:name,
     url:u,
     desc:o.d!=null?o.d:(o.desc||''),
     newTab:o.t!=null?o.t!==0:(o.newTab!==false),
     icon:o.icon||''
-  });
+  };
+  if(o.p===0||o.p===1)item.isPrivate=o.p===1;
+  else if(typeof o.isPrivate==='boolean')item.isPrivate=o.isPrivate;
+  return clean(item);
 }
 function isDefaultBizList(list){
   var seed=bizSeed().map(clean);
@@ -1008,7 +1052,7 @@ function workIcon(n,markCls){
 function desc(l){if(l&&l.desc)return l.desc;var m={'하이탑 스케줄러':'부동산·콘텐츠 일정 관리','매물관리':'매물 등록과 현장 운영 관리','업무일지':'상담과 처리 내역 기록','홈페이지':'하이탑 매물 홈페이지','계약문자':'계약 안내 문자 작성','매물광고':'홈페이지 광고 매물 관리','구글캘린더':'일정과 예약 확인','상가견적서':'수익률·상가 견적 계산','중개보수':'법정 중개보수 계산','부동산포스':'외부 매물 광고 관리','서식모음':'계약서·필수 부동산 서식','하이탑 계산기':'수익률·취득세·대출 계산'};return m[l.name]||'업무 링크 바로가기'}
 function isMajor(l){return ['매물관리','업무일지','홈페이지','하이탑 스케줄러'].indexOf(l.name)>-1}
 function coreList(){var rank={'매물관리':0,'업무일지':1,'홈페이지':2,'하이탑 스케줄러':3,'계약문자':4};return st.biz.slice().sort(function(a,b){var ra=rank[a.name],rb=rank[b.name];ra=ra==null?99:ra;rb=rb==null?99:rb;return ra-rb})}
-function tile(cls,l,at,major){var maj=major?' major':'';var body;if(major){body='<span class="major-top">'+workIcon(l.name,'work-mark')+'<span class="tbody"><span class="name">'+esc(l.name)+'</span><span class="desc">'+esc(desc(l))+'</span></span></span>'}else if(cls.indexOf('secondary')>-1){body=workIcon(l.name,'sec-mark')+'<span class="tbody"><span class="name">'+esc(l.name)+'</span><span class="sec-desc">'+esc(desc(l))+'</span></span>'}else{body='<span class="tbody"><span class="name">'+esc(l.name)+'</span></span>'}return'<button class="'+cls+maj+'" '+at+'>'+body+icon()+'</button>'}
+function tile(cls,l,at,major){var maj=major?' major':'',pb=privateBadge(l),body;if(major){body='<span class="major-top">'+workIcon(l.name,'work-mark')+'<span class="tbody"><span class="name">'+esc(l.name)+'</span><span class="desc">'+esc(desc(l))+'</span></span></span>'+pb}else if(cls.indexOf('secondary')>-1){body=workIcon(l.name,'sec-mark')+'<span class="tbody"><span class="name-row"><span class="name">'+esc(l.name)+'</span>'+pb+'</span><span class="sec-desc">'+esc(desc(l))+'</span></span>'}else{body='<span class="tbody"><span class="name-row"><span class="name">'+esc(l.name)+'</span>'+pb+'</span></span>'}return'<button class="'+cls+maj+'" '+at+'>'+body+icon()+'</button>'}
 function editBtns(type,idv,cid){
   var cat=cid?' data-cat="'+esc(cid)+'"':'';
   return'<div class="edit-controls">'+
@@ -1131,6 +1175,7 @@ function openLinkModal(ctx){
   lu.value=l?l.url:'';
   ld.value=l?l.desc||'':'';
   lt.checked=l?!!l.newTab:true;
+  lp.checked=l?isPrivateLink(l):false;
   catField.style.display=ctx.store==='cat'?'block':'none';
   if(ctx.store==='cat')catOptions(ctx.cid);
   show('linkModal');setTimeout(function(){ln.focus()},50);
@@ -1139,7 +1184,9 @@ function saveLinkModal(){
   var ctx=st.linkCtx;if(!ctx)return;
   var name=ln.value.trim(),u=url(lu.value);
   if(!name||!u){alert('이름과 URL을 입력해주세요.');return}
-  var data={id:ctx.id||id(),name:name,url:u,desc:ld.value.trim(),newTab:lt.checked,icon:''};
+  var linkId=ctx.id||id(),priv=!!lp.checked;
+  var data={id:linkId,name:name,url:u,desc:ld.value.trim(),newTab:lt.checked,icon:'',isPrivate:priv};
+  setPrivateOverride(linkId,priv);
   if(ctx.store==='biz'){
     bizMutationSeq++;
     if(ctx.mode==='add')st.biz.push(data);else st.biz[st.biz.findIndex(function(x){return x.id===ctx.id})]=data;
@@ -1189,7 +1236,7 @@ function search(qv){
   st.cats.forEach(function(c){(c.links||[]).forEach(function(l){a.push({l:l,m:c.name})})});
   var h=a.filter(function(x){return(x.l.name+' '+x.m+' '+(x.l.desc||'')).toLowerCase().indexOf(qv)>-1}).slice(0,14);
   var re=new RegExp('('+qv.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');
-  results.innerHTML=h.length?h.map(function(x){return'<button class="sr" data-url="'+esc(x.l.url)+'" data-new="'+(x.l.newTab?'1':'0')+'"><span><b>'+esc(x.l.name).replace(re,'<span class="hl">$1</span>')+'</b><small>'+esc(x.m)+'</small></span>'+icon()+'</button>'}).join(''):'<div class="empty">검색 결과가 없습니다.</div>';
+  results.innerHTML=h.length?h.map(function(x){return'<button class="sr" data-url="'+esc(x.l.url)+'" data-new="'+(x.l.newTab?'1':'0')+'"><span><b>'+esc(x.l.name).replace(re,'<span class="hl">$1</span>')+'</b>'+privateBadge(x.l)+'<small>'+esc(x.m)+'</small></span>'+icon()+'</button>'}).join(''):'<div class="empty">검색 결과가 없습니다.</div>';
   results.classList.add('show');
 }
 function backup(){
