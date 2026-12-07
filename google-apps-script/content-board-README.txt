@@ -169,23 +169,55 @@
      제목후보 3개·본문·태그·확인포인트·이미지프롬프트·참고출처가 채워집니다.
 
 
+[8단계] 4단계 정보함 + 외부 AI(피클·하크) 직접 보고 설정
+--------------------------------------------------------------------
+1. 최신 content-board.gs 붙여넣기 & 새 버전 배포:
+   - Apps Script 편집기(Code.gs)에서 전체 선택(Ctrl+A) → 붙여넣기(Ctrl+V) → 저장(Ctrl+S)
+   - [배포] → [배포 관리] → 연필 아이콘 → 버전: [새 버전] → [배포]
+     (기존 웹 앱 주소가 그대로 유지되며, '정보함' 시트와 카드 뒤쪽 4열이 자동 추가됩니다.)
+
+2. 외부 AI 전용 키 발급 (피클 · 하크):
+   - Apps Script 편집기 상단 함수 선택 칸에서:
+     ① [createPickleKey] 선택 → [▶ 실행] → 실행 로그에 1회 표시되는 64자 키 복사
+     ② [createHarkKey]   선택 → [▶ 실행] → 실행 로그에 1회 표시되는 64자 키 복사
+   - 추후 다른 AI를 추가할 때는 코드 안에서 createAgentKey('새AI이름')을 실행하면 됩니다.
+   - 키를 끊고 싶을 때는 revokePickleKey() / revokeHarkKey() 또는 revokeAgentKey('이름') 실행.
+   - ※ 전용 키는 오직 submitInfo(정보함 제출)만 가능하며, 카드 조회·수정·삭제는 모두 차단됩니다.
+   - ※ 관리자 BOARD_TOKEN은 외부 AI에게 절대 전달하지 마세요.
+
+3. 피클·하크에게 안내문 전달:
+   - agent-guide-피클.txt 를 열어 [여기에 웹앱 URL] 과 [여기에 전용 키] 2군데만 채워 피클에게 전달
+   - agent-guide-하크.txt 를 열어 [여기에 웹앱 URL] 과 [여기에 전용 키] 2군데만 채워 하크에게 전달
+
+4. 콘텐츠 보드 [📦 정보함] 탭 사용:
+   - 보드 상단에서 [📦 정보함] 탭을 누르면 자동뉴스 + 피클·하크 보고 + [📥 붙여넣기] 자료가 모입니다.
+   - 항목을 열어 [카드로 만들기] 또는 [기존 카드에 리서치로 첨부]로 바로 글 작업을 시작하세요.
+
+
 ====================================================================
 [참고] JSON API 규격 (POST 전용 — doGet 차단)
 ====================================================================
 엔드포인트: 배포된 웹 앱 URL (POST)
-요청 헤더:  Content-Type: application/json (브라우저는 text/plain;charset=utf-8)
-모든 요청 본문에 "token": "<BOARD_TOKEN>" 포함
+요청 헤더:  Content-Type: text/plain (브라우저/외부AI 모두 호환)
 
-지원 action:
-- ping           : 연결 확인
-- list           : 카드 목록 조회
-- listNewsIds    : 카드목록+휴지통의 newsId·제목 목록 조회 (중복 추천 방지용)
-- get            : 카드 1건 조회
-- create         : 카드 생성 (newsId 중복 시 duplicate:true 반환)
-- update         : 카드 수정
-- move           : 칸 이동 (+ 한줄코멘트 / requestDraft:true / 발행URL·발행일)
-- requestRedraft : [AI 다시 쓰기] — 기존 초안을 '이전초안'에 백업 후 초안상태='대기'
-- uploadImage    : 드라이브 카드별 폴더에 이미지 저장
-- getImage       : 비공개 드라이브 이미지 미리보기
-- deleteImage    : 이미지 삭제(드라이브 휴지통)
-- delete         : 카드 삭제(휴지통 시트 + 드라이브 휴지통)
+[외부 AI 전용 — AGENT_KEYS 전용 키만 허용]
+- submitInfo      : 외부 AI 보고 제출 (key, requestId, date, type, title, items, body, questions)
+
+[관리자 전용 — BOARD_TOKEN만 허용 (외부 AI 키 전부 거부)]
+- ping            : 연결 확인
+- list            : 카드 목록 조회
+- listNewsIds     : 카드목록+휴지통의 newsId·제목 목록 조회 (중복 추천 방지용)
+- get             : 카드 1건 조회
+- create          : 카드 생성 (newsId 중복 시 duplicate:true 반환)
+- update          : 카드 수정
+- move            : 칸 이동 (+ 한줄코멘트 / requestDraft:true / 발행URL·발행일)
+- requestRedraft  : [AI 다시 쓰기] — 기존 초안을 '이전초안'에 백업 후 초안상태='대기'
+- uploadImage     : 드라이브 카드별 폴더에 이미지 저장
+- getImage        : 비공개 드라이브 이미지 미리보기
+- deleteImage     : 이미지 삭제(드라이브 휴지통)
+- delete          : 카드 삭제(휴지통 시트 + 드라이브 휴지통)
+- listInfo        : 정보함 목록 조회
+- createInfo      : 붙여넣기 자료 정보함 저장
+- parsePastedInfo : 붙여넣기 텍스트 Gemini 구조화(미리보기)
+- updateInfoStatus: 정보함 보관/숨김/카드 연결 기록
+- attachResearch  : 정보함 리서치를 기존 카드의 리서치자료·FAQ질문·확인포인트에 첨부

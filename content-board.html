@@ -259,6 +259,10 @@ a{color:inherit;text-decoration:none}
   background:linear-gradient(135deg,#4F46E5,#6366F1);color:#fff;
   box-shadow:0 1px 3px rgba(79,70,229,.25);
 }
+.agent-badge{
+  font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;white-space:nowrap;
+  background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;
+}
 .k-ai-reason{
   margin:0;font-size:12px;font-weight:600;color:#312E81;line-height:1.5;
   background:#F5F3FF;border:1px solid #DDD6FE;border-radius:8px;padding:7px 9px;
@@ -341,6 +345,7 @@ a{color:inherit;text-decoration:none}
   font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;white-space:nowrap;
 }
 .ch-블로그{background:#ECFDF5;color:#047857;border:1px solid #A7F3D0}
+.ch-네이버카페{background:#F0FDF4;color:#15803D;border:1px solid #86EFAC}
 .ch-스레드{background:#F1F5F9;color:#0F172A;border:1px solid #CBD5E1}
 .ch-인스타{background:#FDF2F8;color:#BE185D;border:1px solid #FBCFE8}
 .ch-페이스북{background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE}
@@ -460,6 +465,8 @@ a{color:inherit;text-decoration:none}
 .btn-sm.copy-btn:hover{background:var(--navy);color:#fff}
 .btn-sm.naver{background:#03C75A;border-color:#03C75A;color:#fff;font-weight:800}
 .btn-sm.naver:hover{background:#02B351}
+.btn-sm.cafe{background:#15803D;border-color:#15803D;color:#fff;font-weight:800}
+.btn-sm.cafe:hover{background:#166534}
 .btn-sm.publish{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:800}
 .btn-sm.publish:hover{background:#047857}
 .btn-sm.danger{background:var(--danger-bg);border-color:var(--danger-line);color:var(--danger)}
@@ -567,6 +574,103 @@ a{color:inherit;text-decoration:none}
 }
 #toast.show{display:block}
 
+/* ── 4단계: 상단 모드 탭 & 정보함 UI ── */
+.mode-tabs{
+  display:inline-flex;align-items:center;gap:6px;padding:5px;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  box-shadow:var(--shadow-sm);align-self:flex-start;
+}
+.mode-tab{
+  height:38px;padding:0 16px;border-radius:10px;border:1px solid transparent;
+  background:transparent;color:var(--mist);font-size:13.5px;font-weight:800;cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px;transition:.14s;white-space:nowrap;
+}
+.mode-tab:hover{color:var(--navy);background:var(--surface-2)}
+.mode-tab.active{background:var(--navy);color:#fff;box-shadow:0 2px 8px rgba(10,31,92,.2)}
+.mode-tab-cnt{
+  font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;
+  background:var(--surface-2);color:var(--navy);font-variant-numeric:tabular-nums;
+}
+.mode-tab.active .mode-tab-cnt{background:var(--gold);color:var(--navy-deep)}
+
+.info-list{display:flex;flex-direction:column;gap:8px}
+.info-row{
+  width:100%;text-align:left;cursor:pointer;
+  background:var(--surface);border:1px solid var(--line);border-radius:13px;
+  padding:12px 15px;display:flex;flex-direction:column;gap:6px;
+  box-shadow:var(--shadow-sm);transition:border-color .13s,box-shadow .13s,transform .08s;
+}
+.info-row:hover{border-color:#B6C6E3;box-shadow:0 4px 14px rgba(8,24,64,.07);transform:translateY(-1px)}
+.info-row.is-carded{background:#FAFCFF;border-color:#D8E4F8}
+.info-row.is-dim{opacity:.72}
+.info-row-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.info-row-badges{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.info-date{font-size:11.5px;font-weight:700;color:var(--mist);font-variant-numeric:tabular-nums}
+.info-src{
+  font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;white-space:nowrap;
+  background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;
+}
+.info-src.s-auto{background:#F1F5F9;color:#334155;border-color:#CBD5E1}
+.info-src.s-manual{background:var(--gold-tint);color:var(--gold-deep);border-color:rgba(201,168,76,.4)}
+.info-src.s-agent{background:#EEF2FF;color:#4338CA;border-color:#C7D2FE}
+.info-type{
+  font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;white-space:nowrap;
+  background:var(--surface-2);color:var(--ink-2);border:1px solid var(--line);
+}
+.info-type.t-리서치{background:#F0FDFA;color:#0F766E;border-color:#99F6E4}
+.info-type.t-원고{background:#FDF2F8;color:#9D174D;border-color:#FBCFE8}
+.info-carded-badge{
+  font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;
+  background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok-line);
+}
+.info-dup-badge{
+  font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;
+  background:#FFFBEB;color:#92400E;border:1px solid #FDE68A;
+}
+.info-title{margin:0;font-size:14.5px;font-weight:800;color:var(--navy-deep);line-height:1.45;word-break:keep-all}
+.info-summary{
+  margin:0;font-size:12.5px;color:var(--mist);line-height:1.55;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.info-empty{
+  padding:42px 16px;text-align:center;background:#fff;
+  border:1.5px dashed var(--line-strong);border-radius:16px;
+  color:var(--mist);font-size:13.5px;font-weight:600;
+}
+
+.info-sub-list{display:flex;flex-direction:column;gap:8px}
+.info-sub-item{
+  background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 13px;
+  display:flex;gap:10px;align-items:flex-start;
+}
+.info-sub-item.checked{border-color:var(--navy);background:#F8FAFF}
+.info-sub-chk{width:18px;height:18px;margin-top:2px;accent-color:var(--navy);cursor:pointer;flex:none}
+.info-sub-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.info-sub-title{font-size:13.5px;font-weight:800;color:var(--ink);line-height:1.45}
+.info-sub-summary{font-size:12.5px;color:var(--ink-2);line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.info-sub-url{font-size:12px;font-weight:700;color:#1D4ED8;text-decoration:underline;word-break:break-all}
+.info-unv-pill{
+  font-size:11.5px;font-weight:700;padding:6px 9px;border-radius:8px;
+  background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;line-height:1.5;
+}
+.info-body-pre{
+  margin:0;padding:12px 13px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line);
+  white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.7;color:var(--ink);
+  font-family:inherit;max-height:340px;overflow:auto;
+}
+.info-q-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink-2);line-height:1.55}
+.attach-card-list{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow-y:auto}
+.attach-card-item{
+  width:100%;text-align:left;cursor:pointer;padding:10px 12px;border-radius:10px;
+  border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.attach-card-item:hover{border-color:var(--navy);background:var(--navy-soft)}
+.attach-card-item.selected{border:2px solid var(--navy);background:#EEF2FF}
+.paste-preview-box{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:12px;
+  padding:13px;display:flex;flex-direction:column;gap:10px;
+}
+
 /* ── Responsive ── */
 @media(max-width:1120px){
   .kanban{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -631,6 +735,18 @@ a{color:inherit;text-decoration:none}
     </div>
   </div>
 
+  <!-- 메인 모드 탭: 콘텐츠 보드 / 비공개 정보함 -->
+  <div id="mainModeTabs" class="mode-tabs" role="tablist" aria-label="작업 화면 전환">
+    <button id="tabBoardBtn" type="button" role="tab" aria-selected="true" class="mode-tab active" data-mode="board">
+      📋 콘텐츠 보드 <span id="tabBoardCount" class="mode-tab-cnt">0</span>
+    </button>
+    <button id="tabInfoBtn" type="button" role="tab" aria-selected="false" class="mode-tab" data-mode="info">
+      📦 정보함 <span id="tabInfoCount" class="mode-tab-cnt">0</span>
+    </button>
+  </div>
+
+  <!-- ==================== 1. 콘텐츠 보드 화면 ==================== -->
+  <div id="boardView" style="display:flex;flex-direction:column;gap:12px">
   <!-- Hero -->
   <section class="hero">
     <div class="hero-left">
@@ -669,6 +785,50 @@ a{color:inherit;text-decoration:none}
   <!-- 칸반 보드 4칸 -->
   <div id="boardLoading" class="loading-bar" hidden>구글 시트에서 콘텐츠 보드를 불러오는 중...</div>
   <section id="kanbanBoard" class="kanban" aria-label="콘텐츠 칸반 보드"></section>
+  </div>
+
+  <!-- ==================== 2. 비공개 정보함 화면 ==================== -->
+  <div id="infoView" style="display:flex;flex-direction:column;gap:12px" hidden>
+    <section class="hero">
+      <div class="hero-left">
+        <h1>📦 비공개 정보함</h1>
+        <p>자동 수집 뉴스 · 외부 AI(피클·하크) 직접 보고 · 직접 붙여넣기 자료를 한곳에서 골라 카드로 만듭니다.</p>
+      </div>
+      <div class="hero-right">
+        <span id="infoSummaryMeta" class="hero-meta">표시 0건</span>
+        <button id="refreshInfoBtn" type="button" class="drive-link-btn">🔄 정보함 새로고침</button>
+        <button id="openPasteModalBtn" type="button" class="btn-primary">📥 붙여넣기</button>
+      </div>
+    </section>
+
+    <section class="toolbar" aria-label="정보함 필터 및 검색">
+      <div class="toolbar-top">
+        <input id="infoSearchInput" type="search" class="search-input" placeholder="보고 제목, 요약, 본문, 출처 검색..." aria-label="정보함 검색">
+        <button id="resetInfoFilterBtn" type="button" class="btn-sm" hidden>필터 초기화</button>
+      </div>
+      <div class="filter-rows">
+        <div class="filter-row">
+          <span class="filter-label">출처</span>
+          <div id="infoSourceFilterBar" class="chip-group" role="group" aria-label="출처별 필터"></div>
+        </div>
+        <div class="filter-row">
+          <span class="filter-label">종류</span>
+          <div id="infoTypeFilterBar" class="chip-group" role="group" aria-label="종류별 필터"></div>
+        </div>
+        <div class="filter-row">
+          <span class="filter-label">날짜</span>
+          <div id="infoDateFilterBar" class="chip-group" role="group" aria-label="날짜별 필터"></div>
+        </div>
+        <div class="filter-row">
+          <span class="filter-label">보기</span>
+          <div id="infoStatusFilterBar" class="chip-group" role="group" aria-label="보관 상태 필터"></div>
+        </div>
+      </div>
+    </section>
+
+    <div id="infoLoading" class="loading-bar" hidden>정보함 자료를 불러오는 중...</div>
+    <section id="infoList" class="info-list" aria-label="정보함 목록"></section>
+  </div>
 </main>
 
 <!-- 1. [+ 소재 추가] 모달 -->
@@ -701,6 +861,7 @@ a{color:inherit;text-decoration:none}
           <label for="addChannel">기본 채널</label>
           <select id="addChannel" class="select">
             <option value="블로그">블로그</option>
+            <option value="네이버카페">네이버카페</option>
             <option value="스레드">스레드</option>
             <option value="인스타">인스타</option>
             <option value="페이스북">페이스북</option>
@@ -886,6 +1047,33 @@ a{color:inherit;text-decoration:none}
         <ul id="dRefLinksList" class="ref-links-list" hidden></ul>
       </div>
 
+      <!-- 리서치 자료 (4단계: 1순위 초안 근거) -->
+      <div class="field">
+        <div class="field-head">
+          <label for="dResearchData">📚 리서치 자료 (초안 작성 시 1순위 근거)</label>
+          <button type="button" class="btn-sm copy-btn" data-copy-target="dResearchData">📋 복사</button>
+        </div>
+        <textarea id="dResearchData" class="textarea" rows="4" maxlength="45000" placeholder="정보함에서 리서치를 첨부하거나 근거 자료를 직접 적어둘 수 있습니다"></textarea>
+      </div>
+
+      <!-- FAQ 질문 (4단계: 자주 묻는 질문 3~5개 생성용) -->
+      <div class="field">
+        <div class="field-head">
+          <label for="dFaqQuestions">❓ FAQ 질문 (상담 안내 앞 '자주 묻는 질문' 반영)</label>
+          <button type="button" class="btn-sm copy-btn" data-copy-target="dFaqQuestions">📋 복사</button>
+        </div>
+        <textarea id="dFaqQuestions" class="textarea" rows="3" maxlength="8000" placeholder="사람들이 자주 물을 질문을 한 줄씩 적어두세요"></textarea>
+      </div>
+
+      <!-- 제보 원문 (정보함에서 가져온 경우) -->
+      <details id="detailSourceOrigBox" class="prev-draft-box" hidden>
+        <summary><span>📨 제보 원문 보기</span></summary>
+        <div style="margin-top:8px;display:flex;justify-content:flex-end">
+          <button id="copySourceOrigBtn" type="button" class="btn-sm copy-btn">📋 제보 원문 복사</button>
+        </div>
+        <pre id="dSourceOrigText" class="prev-draft-pre"></pre>
+      </details>
+
       <!-- 이전 초안 백업 (AI 다시 쓰기 시 저장됨) -->
       <details id="detailPrevDraftBox" class="prev-draft-box" hidden>
         <summary>
@@ -919,6 +1107,7 @@ a{color:inherit;text-decoration:none}
       </div>
       <div class="foot-group">
         <a id="openNaverBlogBtn" class="btn-sm btn-md naver" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener noreferrer">네이버 블로그 글쓰기 열기 ↗</a>
+        <a id="openNaverCafeBtn" class="btn-sm btn-md cafe" href="https://cafe.naver.com" target="_blank" rel="noopener noreferrer" hidden>네이버 카페 열기 ↗</a>
         <button id="markPublishedBtn" type="button" class="btn-sm btn-md publish">✓ 발행 완료</button>
         <button id="saveDetailBtn" type="button" class="btn-primary">저장</button>
       </div>
@@ -1022,6 +1211,114 @@ a{color:inherit;text-decoration:none}
   </div>
 </div>
 
+<!-- 5. 정보함 항목 상세 모달 -->
+<div id="infoDetailModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="infoDetailTitle">
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <div>
+        <h3 id="infoDetailTitle">정보함 상세</h3>
+        <div id="infoDetailSub" class="modal-head-sub"></div>
+      </div>
+      <button type="button" class="modal-close" data-close="infoDetailModal" aria-label="닫기">×</button>
+    </div>
+    <div id="infoDetailBody" class="modal-body"></div>
+    <div class="modal-foot">
+      <div class="foot-group" id="infoDetailLeftBtns">
+        <button id="infoArchiveBtn" type="button" class="btn-sm btn-md">보관</button>
+        <button id="infoHideBtn" type="button" class="btn-sm btn-md danger">숨김</button>
+        <button id="infoRestoreBtn" type="button" class="btn-sm btn-md" hidden>활성으로 복원</button>
+      </div>
+      <div class="foot-group">
+        <button id="infoAttachBtn" type="button" class="btn-sm btn-md copy-btn">📎 기존 카드에 리서치로 첨부</button>
+        <button id="infoMakeCardsBtn" type="button" class="btn-primary">+ 카드로 만들기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 6. [📥 붙여넣기] 모달 -->
+<div id="pasteInfoModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="pasteInfoTitle">
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <h3 id="pasteInfoTitle">📥 정보함에 글 붙여넣기</h3>
+      <button type="button" class="modal-close" data-close="pasteInfoModal" aria-label="닫기">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="pasteRawInput">원문 붙여넣기</label>
+        <textarea id="pasteRawInput" class="textarea tall" maxlength="50000" placeholder="다른 AI 보고, 기사 요약, 조사 메모 등을 그대로 붙여넣으세요. 제미나이가 원문 내용만 그대로 항목별로 나누어 미리보기를 만들어 드립니다."></textarea>
+      </div>
+      <div class="test-row">
+        <button id="parsePasteBtn" type="button" class="btn-primary">✨ 나눠보기 (미리보기)</button>
+        <span id="pasteParseStatus" class="test-msg"></span>
+      </div>
+
+      <div id="pastePreviewArea" class="paste-preview-box" hidden>
+        <div style="font-size:13px;font-weight:800;color:var(--navy-deep)">미리보기 (수정 후 저장 가능)</div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="pDate">날짜</label>
+            <input id="pDate" class="input" type="date">
+          </div>
+          <div class="field">
+            <label for="pType">종류</label>
+            <select id="pType" class="select">
+              <option value="브리핑">브리핑</option>
+              <option value="리서치">리서치</option>
+              <option value="원고">원고</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="pTitle">제목 *</label>
+          <input id="pTitle" class="input" type="text" maxlength="300">
+        </div>
+        <div class="field">
+          <label for="pSourceUrl">대표 출처 링크 (https://, 선택)</label>
+          <input id="pSourceUrl" class="input" type="url" maxlength="2048" placeholder="https://...">
+        </div>
+        <div id="pItemsPreviewWrap" class="field" hidden>
+          <label>분리된 항목 (<span id="pItemsCount">0</span>건)</label>
+          <div id="pItemsPreview" class="info-sub-list"></div>
+        </div>
+        <div class="field">
+          <label for="pBody">본문 (리서치·원고형)</label>
+          <textarea id="pBody" class="textarea" rows="5" maxlength="45000"></textarea>
+        </div>
+        <div class="field">
+          <label for="pQuestions">예상 질문 (한 줄에 1개, 선택)</label>
+          <textarea id="pQuestions" class="textarea" rows="3" maxlength="4000"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot end">
+      <button type="button" class="btn-sm btn-md" data-close="pasteInfoModal">취소</button>
+      <button id="savePasteInfoBtn" type="button" class="btn-primary" disabled>정보함에 저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 7. 기존 카드에 리서치 첨부 모달 -->
+<div id="attachResearchModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="attachResearchTitle">
+  <div class="modal-box" style="max-width:520px">
+    <div class="modal-head">
+      <h3 id="attachResearchTitle">📎 기존 카드에 리서치 첨부</h3>
+      <button type="button" class="modal-close" data-close="attachResearchModal" aria-label="닫기">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin:0;font-size:12.5px;color:var(--mist);line-height:1.5">
+        선택한 카드의 <strong>리서치자료</strong>·<strong>FAQ질문</strong>·<strong>확인포인트(미확인 항목)</strong>에 이 보고가 첨부됩니다.
+      </p>
+      <input id="attachCardSearch" class="input" type="search" placeholder="카드 제목 검색...">
+      <div id="attachCardList" class="attach-card-list"></div>
+    </div>
+    <div class="modal-foot end">
+      <button type="button" class="btn-sm btn-md" data-close="attachResearchModal">취소</button>
+      <button id="confirmAttachResearchBtn" type="button" class="btn-primary" disabled>선택 카드에 첨부</button>
+    </div>
+  </div>
+</div>
+
 <!-- 이미지 확대 보기 모달 -->
 <div id="lightboxModal" class="modal-bg" role="dialog" aria-modal="true" aria-label="이미지 미리보기">
   <div class="modal-box wide" style="background:#0F172A;border-color:#334155">
@@ -1051,30 +1348,35 @@ a{color:inherit;text-decoration:none}
    *   및 브라우저 연결 설정에 동기화하여 PC·폰 어디서든 바로 같은 보드를 엽니다.
    * ========================================================================== */
   const STATUSES = ['소재 대기', '작업중', '발행 대기', '발행 완료'];
-  const CHANNELS = ['블로그', '스레드', '인스타', '페이스북', '유튜브'];
+  const CHANNELS = ['블로그', '네이버카페', '스레드', '인스타', '페이스북', '유튜브'];
   const FORMATS = ['글', '인포그래픽', '카드뉴스', '모션그래픽'];
   const CATEGORY_PRESETS = ['파주·운정 호재', '매물소개', '부동산 세법·법령', '시장동향', '실무·팁', '현장소식', '기타'];
+  const AUTO_NEWS_URL = 'https://hitoputube-creator.github.io/hitop-content-studio/data/property-news.json';
 
   const CHANNEL_NOTES = {
     '블로그': {
       cls: 'blog',
-      text: '📝 블로그 탭 (1단계 주력) — 제목 후보·본문·태그를 확인하고 확인 포인트를 점검한 뒤, [네이버 블로그 글쓰기 열기]로 바로 발행할 수 있습니다.'
+      text: '📝 블로그 탭 — 제목 후보·본문·태그·리서치자료·FAQ를 확인하고 [네이버 블로그 글쓰기 열기]로 바로 발행할 수 있습니다.'
+    },
+    '네이버카페': {
+      cls: 'blog',
+      text: '☕ 네이버카페 탭 — 지역·투자 카페 공유용 요약 글과 질문 유도 문구를 작성하고 [네이버 카페 열기]로 바로 이동할 수 있습니다.'
     },
     '스레드': {
       cls: '',
-      text: '🧵 스레드 탭 — 짧은 핵심 요약·질문형 본문으로 편집·복사·저장할 수 있습니다. (2단계에서 블로그 글 자동 변환 연동 예정)'
+      text: '🧵 스레드 탭 — 짧은 핵심 요약·질문형 본문으로 편집·복사·저장할 수 있습니다.'
     },
     '인스타': {
       cls: '',
-      text: '📷 인스타 탭 — 카드뉴스 문구·캡션·해시태그와 첨부 이미지를 관리할 수 있습니다. (2단계에서 자동 변환 연동 예정)'
+      text: '📷 인스타 탭 — 카드뉴스 문구·캡션·해시태그와 첨부 이미지를 관리할 수 있습니다.'
     },
     '페이스북': {
       cls: '',
-      text: '📘 페이스북 탭 — 지역 소식·매물 안내 문구와 출처 링크를 관리할 수 있습니다. (2단계에서 자동 변환 연동 예정)'
+      text: '📘 페이스북 탭 — 지역 소식·매물 안내 문구와 출처 링크를 관리할 수 있습니다.'
     },
     '유튜브': {
       cls: '',
-      text: '▶️ 유튜브 탭 — 쇼츠·롱폼 제목 후보·대본·설명란 태그를 정리할 수 있습니다. (2단계에서 자동 변환 연동 예정)'
+      text: '▶️ 유튜브 탭 — 쇼츠·롱폼 제목 후보·대본·설명란 태그를 정리할 수 있습니다.'
     }
   };
 
@@ -1090,8 +1392,21 @@ a{color:inherit;text-decoration:none}
   let cloudEmail = '';
   let cloudSynced = false;
 
-  // 메모리 전용 보드 상태 (localStorage 저장 안 함)
+  // 메모리 전용 보드 & 정보함 상태 (localStorage 저장 안 함)
+  let currentMode = 'board'; // 'board' | 'info'
   let cards = [];
+  let infoItems = [];       // 정보함 시트 항목 (피클·하크·직접 등)
+  let autoNewsItems = [];   // property-news.json 읽기 전용 (시트 저장 안 함)
+  let infoLoadedOnce = false;
+  let infoFilterSource = 'ALL';
+  let infoFilterType = 'ALL';
+  let infoFilterDate = 'ALL';
+  let infoFilterStatus = '활성';
+  let infoSearchQuery = '';
+  let activeInfoItem = null;
+  let parsedPasteDraft = null;
+  let attachSelectedCardId = null;
+
   let driveFolderUrl = '';
   let sheetUrl = '';
   let filterChannel = 'ALL';
@@ -1361,6 +1676,9 @@ a{color:inherit;text-decoration:none}
     IMAGE_TOO_LARGE: '이미지 용량이 8MB를 초과합니다.',
     INVALID_IMAGE_TYPE: '지원하지 않는 이미지 형식입니다 (JPG, PNG, WEBP, GIF 가능).',
     PAYLOAD_TOO_LARGE: '전송 용량이 너무 큽니다. 이미지 크기를 줄여 주세요.',
+    CONTENT_TOO_LARGE: '보고 내용이 50,000자를 초과합니다.',
+    INVALID_SOURCE_URL: '출처 링크는 https:// 로 시작하는 주소만 허용됩니다.',
+    TOO_MANY_ITEMS: '항목은 최대 20개까지 가능합니다.',
     BUSY: '다른 작업이 저장 중입니다. 잠시 후 다시 시도해 주세요.'
   };
 
@@ -1443,7 +1761,8 @@ a{color:inherit;text-decoration:none}
       const hay = [
         c['소재제목'], c['분류'], c['한줄코멘트'], c['제목후보'],
         c['본문'], c['태그'], c['확인포인트'], c['출처링크'], c['발행URL'],
-        c['추천이유'], c['키워드후보'], c['참고출처'], c['등록자'] === 'AI' ? 'ai 추천' : ''
+        c['추천이유'], c['키워드후보'], c['참고출처'],
+        c['제보AI'], c['리서치자료'], c['FAQ질문'], c['등록자'] === 'AI' ? 'ai 추천' : ''
       ].join(' ').toLowerCase();
       return hay.includes(q);
     });
@@ -1503,6 +1822,7 @@ a{color:inherit;text-decoration:none}
     const hasCheck = Boolean((c['확인포인트'] || '').trim());
     const hasPubUrl = Boolean((c['발행URL'] || '').trim());
     const isAi = c['등록자'] === 'AI';
+    const sourceAgent = (c['제보AI'] || '').trim();
     const reason = (c['추천이유'] || '').trim();
     const myComment = (c['한줄코멘트'] || '').trim();
     const keywords = parseKeywordList(c['키워드후보']).slice(0, 3);
@@ -1516,6 +1836,7 @@ a{color:inherit;text-decoration:none}
       <article class="k-card${isAi ? ' is-ai' : ''}" draggable="true" data-card-id="${esc(c.id)}">
         <div class="k-card-top">
           ${isAi ? '<span class="ai-badge">✨ AI 추천</span>' : ''}
+          ${sourceAgent ? `<span class="agent-badge">📨 ${esc(sourceAgent)} 보고</span>` : ''}
           ${draftBadge}
           <span class="ch-badge ch-${esc(c['채널'] || '블로그')}">${esc(c['채널'] || '블로그')}</span>
           <span class="fmt-badge">${esc(c['형식'] || '글')}</span>
@@ -1557,6 +1878,7 @@ a{color:inherit;text-decoration:none}
       grouped[st].push(c);
     }
 
+    $('tabBoardCount').textContent = cards.length;
     $('boardSummaryMeta').textContent = filtered.length === cards.length
       ? `전체 ${cards.length}건 · 발행 완료 ${grouped['발행 완료'].length}건`
       : `필터 ${filtered.length} / 전체 ${cards.length}건`;
@@ -1816,8 +2138,9 @@ a{color:inherit;text-decoration:none}
     $('dRecommendReason').value = card['추천이유'] || '';
     $('dKeywordCandidates').value = card['키워드후보'] || '';
 
+    const agentPrefix = card['제보AI'] ? `📨 ${card['제보AI']} 보고 · ` : '';
     $('detailModalTitle').textContent = card['소재제목'] || '카드 상세';
-    $('detailModalSub').textContent = `${isAi ? 'AI 추천 · ' : ''}생성 ${shortDate(card['생성일']) || '-'} · 수정 ${shortDate(card['수정일']) || '-'}`;
+    $('detailModalSub').textContent = `${agentPrefix}${isAi ? 'AI 추천 · ' : ''}생성 ${shortDate(card['생성일']) || '-'} · 수정 ${shortDate(card['수정일']) || '-'}`;
 
     $('dTitle').value = card['소재제목'] || '';
     $('dStatus').value = STATUSES.includes(card['상태']) ? card['상태'] : '소재 대기';
@@ -1830,6 +2153,13 @@ a{color:inherit;text-decoration:none}
     $('dCheckPoints').value = card['확인포인트'] || '';
     $('dImagePrompts').value = card['이미지프롬프트'] || '';
     $('dReferences').value = card['참고출처'] || '';
+    $('dResearchData').value = card['리서치자료'] || '';
+    $('dFaqQuestions').value = card['FAQ질문'] || '';
+
+    const srcOrig = String(card['제보원문'] || '').trim();
+    $('detailSourceOrigBox').hidden = !srcOrig;
+    $('detailSourceOrigBox').open = false;
+    $('dSourceOrigText').textContent = srcOrig;
 
     renderDetailDraftBar(card);
     renderReferenceLinks($('dReferences').value);
@@ -1998,6 +2328,7 @@ a{color:inherit;text-decoration:none}
     const noteEl = $('detailChannelNote');
     noteEl.className = 'ch-note' + (note.cls ? ' ' + note.cls : '');
     noteEl.textContent = note.text;
+    $('openNaverCafeBtn').hidden = detailChannel !== '네이버카페';
   }
 
   function renderDetailFormatRow() {
@@ -2022,7 +2353,9 @@ a{color:inherit;text-decoration:none}
       '추천이유': $('dRecommendReason').value.trim(),
       '키워드후보': $('dKeywordCandidates').value.trim(),
       '이미지프롬프트': $('dImagePrompts').value,
-      '참고출처': $('dReferences').value
+      '참고출처': $('dReferences').value,
+      '리서치자료': $('dResearchData').value,
+      'FAQ질문': $('dFaqQuestions').value
     };
   }
 
@@ -2414,14 +2747,748 @@ a{color:inherit;text-decoration:none}
   }
 
   /* ==========================================================================
+   * 4단계: 비공개 [📦 정보함] (자동뉴스 + 외부 AI 보고 + 붙여넣기)
+   * ========================================================================== */
+  function safeHttpsUrl(raw) {
+    const s = String(raw || '').trim();
+    if (!s || s.length > 2048 || /[\u0000-\u001f\u007f]/.test(s)) return '';
+    return /^https:\/\/[^\s\/]+(?:\/[^\s]*)?$/i.test(s) ? s : '';
+  }
+
+  function getExistingCardUrlSet() {
+    const set = new Set();
+    for (const c of cards) {
+      const u = String(c['출처링크'] || '').trim();
+      if (u) set.add(u);
+    }
+    return set;
+  }
+
+  function getExistingCardNewsIdSet() {
+    const set = new Set();
+    for (const c of cards) {
+      const nid = String(c['newsId'] || '').trim();
+      if (nid) set.add(nid);
+    }
+    return set;
+  }
+
+  function switchMainMode(mode) {
+    currentMode = mode === 'info' ? 'info' : 'board';
+    $('boardView').hidden = currentMode !== 'board';
+    $('infoView').hidden = currentMode !== 'info';
+    $('tabBoardBtn').classList.toggle('active', currentMode === 'board');
+    $('tabBoardBtn').setAttribute('aria-selected', String(currentMode === 'board'));
+    $('tabInfoBtn').classList.toggle('active', currentMode === 'info');
+    $('tabInfoBtn').setAttribute('aria-selected', String(currentMode === 'info'));
+    if (currentMode === 'info' && !infoLoadedOnce) {
+      loadInfoInbox(false);
+    } else if (currentMode === 'info') {
+      renderInfoAll();
+    }
+  }
+
+  async function loadAutoNewsReadOnly() {
+    try {
+      const res = await fetchWithTimeout(AUTO_NEWS_URL, { cache: 'no-store' }, 20000);
+      if (!res.ok) return [];
+      const data = await res.json();
+      if (!data || !Array.isArray(data.items)) return [];
+      return data.items.map(n => {
+        const dStr = n.date ? new Date(Date.parse(n.date) + 9 * 3600000).toISOString().slice(0, 10) : kstToday();
+        const url = safeHttpsUrl(n.url);
+        return {
+          id: 'autonews-' + String(n.id || ''),
+          newsId: String(n.id || ''),
+          isAutoNews: true,
+          date: /^\d{4}-\d{2}-\d{2}$/.test(dStr) ? dStr : kstToday(),
+          source: '자동뉴스',
+          type: '뉴스',
+          category: String(n.category || '부동산'),
+          title: String(n.title || ''),
+          summary: `${n.category || ''} · ${n.source || '뉴스'}${n.score ? ' · 점수 ' + n.score : ''}`,
+          items: [{
+            title: String(n.title || ''),
+            summary: `${n.category || ''} · 출처: ${n.source || '뉴스'}${n.score ? ' (점수 ' + n.score + ')' : ''}`,
+            date: /^\d{4}-\d{2}-\d{2}$/.test(dStr) ? dStr : '',
+            sourceUrl: url,
+            unverified: ''
+          }],
+          body: '',
+          questions: [],
+          status: '활성',
+          linkedCardIds: [],
+          createdAt: String(n.date || '')
+        };
+      });
+    } catch {
+      return [];
+    }
+  }
+
+  async function loadInfoInbox(notify = false) {
+    $('infoLoading').hidden = false;
+    try {
+      const tasks = [loadAutoNewsReadOnly()];
+      const canCallGas = isValidGasUrl(gasUrl) && Boolean(syncToken);
+      if (canCallGas) {
+        tasks.push(apiCall('listInfo').catch(() => ({ items: [] })));
+      }
+      const results = await Promise.all(tasks);
+      autoNewsItems = Array.isArray(results[0]) ? results[0] : [];
+      if (canCallGas && results[1] && Array.isArray(results[1].items)) {
+        infoItems = results[1].items.map(it => ({ ...it, isAutoNews: false }));
+      }
+      infoLoadedOnce = true;
+      renderInfoAll();
+      if (notify) showToast(`정보함 새로고침 완료 (보고 ${infoItems.length}건 · 자동뉴스 ${autoNewsItems.length}건)`);
+    } catch (err) {
+      if (notify) showToast(err.message || '정보함 불러오기 실패');
+    } finally {
+      $('infoLoading').hidden = true;
+    }
+  }
+
+  function getAllCombinedInfo() {
+    const combined = [...infoItems, ...autoNewsItems];
+    combined.sort((a, b) => {
+      const da = String(a.date || '');
+      const db = String(b.date || '');
+      if (db !== da) return db.localeCompare(da);
+      return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+    });
+    return combined;
+  }
+
+  function isInfoItemCarded(item, cardUrls, cardNewsIds) {
+    if (Array.isArray(item.linkedCardIds) && item.linkedCardIds.length > 0) return true;
+    if (item.isAutoNews && item.newsId && cardNewsIds.has(item.newsId)) return true;
+    const sub = Array.isArray(item.items) ? item.items : [];
+    if (sub.length === 1 && sub[0].sourceUrl && cardUrls.has(sub[0].sourceUrl)) return true;
+    return false;
+  }
+
+  function hasDuplicateUrlWithCards(item, cardUrls) {
+    const sub = Array.isArray(item.items) ? item.items : [];
+    return sub.some(s => s && s.sourceUrl && cardUrls.has(s.sourceUrl));
+  }
+
+  function infoDatePass(dateStr, filterMode) {
+    if (filterMode === 'ALL') return true;
+    const today = kstToday();
+    if (filterMode === 'TODAY') return dateStr === today;
+    const days = filterMode === '3D' ? 3 : 7;
+    const targetMs = Date.parse(dateStr + 'T00:00:00+09:00');
+    const todayMs = Date.parse(today + 'T00:00:00+09:00');
+    if (isNaN(targetMs) || isNaN(todayMs)) return false;
+    return (todayMs - targetMs) <= (days - 1) * 86400000;
+  }
+
+  function renderInfoAll() {
+    const all = getAllCombinedInfo();
+    const cardUrls = getExistingCardUrlSet();
+    const cardNewsIds = getExistingCardNewsIdSet();
+
+    // 활성 보고 개수(시트 활성 보고 + 최근 자동뉴스)
+    const activeReportCount = infoItems.filter(it => (it.status || '활성') === '활성').length;
+    $('tabInfoCount').textContent = activeReportCount > 0 ? activeReportCount : all.length;
+
+    // 동적 출처 목록 (자동뉴스, 피클, 하크, 직접 + 추가 발급된 어떤 AI 이름이라도 자동 표시)
+    const dynamicSources = new Set(['자동뉴스', '피클', '하크', '직접']);
+    for (const it of infoItems) {
+      if (it.source) dynamicSources.add(it.source);
+    }
+    const sourceList = Array.from(dynamicSources);
+
+    // 상태 필터 먼저 적용해 카운트 계산
+    const byStatus = all.filter(it => {
+      const st = it.status || '활성';
+      if (infoFilterStatus === '활성') return st === '활성';
+      if (infoFilterStatus === '보관') return st === '보관';
+      return true; // 숨김 포함
+    });
+
+    const srcCounts = {};
+    const typeCounts = {};
+    for (const it of byStatus) {
+      srcCounts[it.source] = (srcCounts[it.source] || 0) + 1;
+      typeCounts[it.type] = (typeCounts[it.type] || 0) + 1;
+    }
+
+    $('infoSourceFilterBar').innerHTML = [
+      `<button type="button" class="pill${infoFilterSource === 'ALL' ? ' active' : ''}" data-if-src="ALL">전체 <span class="cnt">${byStatus.length}</span></button>`,
+      ...sourceList.map(src =>
+        `<button type="button" class="pill${infoFilterSource === src ? ' active' : ''}" data-if-src="${esc(src)}">${esc(src)} <span class="cnt">${srcCounts[src] || 0}</span></button>`
+      )
+    ].join('');
+
+    const infoTypes = ['브리핑', '리서치', '원고', '뉴스'];
+    $('infoTypeFilterBar').innerHTML = [
+      `<button type="button" class="pill${infoFilterType === 'ALL' ? ' active' : ''}" data-if-type="ALL">전체</button>`,
+      ...infoTypes.map(tp =>
+        `<button type="button" class="pill${infoFilterType === tp ? ' active' : ''}" data-if-type="${esc(tp)}">${esc(tp)} <span class="cnt">${typeCounts[tp] || 0}</span></button>`
+      )
+    ].join('');
+
+    const dateModes = [
+      { id: 'ALL', label: '전체' },
+      { id: 'TODAY', label: '오늘' },
+      { id: '3D', label: '최근 3일' },
+      { id: '7D', label: '최근 7일' }
+    ];
+    $('infoDateFilterBar').innerHTML = dateModes.map(d =>
+      `<button type="button" class="pill${infoFilterDate === d.id ? ' active' : ''}" data-if-date="${d.id}">${d.label}</button>`
+    ).join('');
+
+    const statusModes = [
+      { id: '활성', label: '활성' },
+      { id: '보관', label: '보관함' },
+      { id: 'ALL', label: '숨김 포함' }
+    ];
+    $('infoStatusFilterBar').innerHTML = statusModes.map(s =>
+      `<button type="button" class="pill${infoFilterStatus === s.id ? ' active' : ''}" data-if-status="${s.id}">${s.label}</button>`
+    ).join('');
+
+    const q = infoSearchQuery.trim().toLowerCase();
+    const filtered = byStatus.filter(it => {
+      if (infoFilterSource !== 'ALL' && it.source !== infoFilterSource) return false;
+      if (infoFilterType !== 'ALL' && it.type !== infoFilterType) return false;
+      if (!infoDatePass(it.date, infoFilterDate)) return false;
+      if (!q) return true;
+      const itemTexts = (it.items || []).map(x => `${x.title || ''} ${x.summary || ''}`).join(' ');
+      const hay = [it.title, it.summary, it.source, it.type, it.body, itemTexts].join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+
+    const hasFilter = infoFilterSource !== 'ALL' || infoFilterType !== 'ALL' || infoFilterDate !== 'ALL' || infoFilterStatus !== '활성' || q !== '';
+    $('resetInfoFilterBtn').hidden = !hasFilter;
+    $('infoSummaryMeta').textContent = `표시 ${filtered.length}건 · AI·직접 보고 ${infoItems.length}건 · 자동뉴스 ${autoNewsItems.length}건`;
+
+    if (!filtered.length) {
+      $('infoList').innerHTML = '<div class="info-empty">표시할 정보함 항목이 없습니다. 필터를 조정하거나 [📥 붙여넣기]로 새 자료를 추가해 보세요.</div>';
+      return;
+    }
+
+    $('infoList').innerHTML = filtered.slice(0, 150).map(it => {
+      const carded = isInfoItemCarded(it, cardUrls, cardNewsIds);
+      const dupUrl = !carded && hasDuplicateUrlWithCards(it, cardUrls);
+      const srcCls = it.source === '자동뉴스' ? 's-auto' : (it.source === '직접' ? 's-manual' : 's-agent');
+      const st = it.status || '활성';
+      const dimCls = st !== '활성' ? ' is-dim' : '';
+      return `
+        <button type="button" class="info-row${carded ? ' is-carded' : ''}${dimCls}" data-open-info="${esc(it.id)}">
+          <div class="info-row-top">
+            <div class="info-row-badges">
+              <span class="info-date">${esc(it.date || '')}</span>
+              <span class="info-src ${srcCls}">${esc(it.source || '기타')}</span>
+              <span class="info-type t-${esc(it.type || '')}">${esc(it.type || '브리핑')}</span>
+              ${carded ? '<span class="info-carded-badge">✅ 카드됨</span>' : ''}
+              ${dupUrl ? '<span class="info-dup-badge">⚠️ 같은 출처 카드 있음</span>' : ''}
+              ${st !== '활성' ? `<span class="info-type">${esc(st)}</span>` : ''}
+            </div>
+          </div>
+          <h3 class="info-title">${esc(it.title || '제목 없음')}</h3>
+          ${it.summary ? `<p class="info-summary">${esc(it.summary)}</p>` : ''}
+        </button>
+      `;
+    }).join('');
+  }
+
+  function openInfoDetailModal(infoId) {
+    const all = getAllCombinedInfo();
+    const item = all.find(x => x.id === infoId);
+    if (!item) return;
+    activeInfoItem = item;
+
+    const cardUrls = getExistingCardUrlSet();
+    const linkedIndices = new Set(
+      (Array.isArray(item.linkedCardIds) ? item.linkedCardIds : [])
+        .map(x => (typeof x === 'object' && x !== null && typeof x.itemIndex === 'number') ? x.itemIndex : -1)
+    );
+    const wholeCarded = Array.isArray(item.linkedCardIds) && item.linkedCardIds.some(x => x && x.itemIndex === -1 && x.mode === 'card');
+
+    $('infoDetailTitle').textContent = item.title || '정보함 상세';
+    $('infoDetailSub').textContent = `${item.date || '-'} · 출처: ${item.source || '-'} · 종류: ${item.type || '-'}${item.isAutoNews ? ' (읽기 전용)' : ''}`;
+
+    const blocks = [];
+    const subItems = Array.isArray(item.items) ? item.items : [];
+
+    if (subItems.length) {
+      blocks.push(`
+        <div class="field">
+          <label>포함된 항목 (${subItems.length}건) — 카드로 만들 항목을 체크하세요</label>
+          <div class="info-sub-list">
+            ${subItems.map((sub, idx) => {
+              const safeUrl = safeHttpsUrl(sub.sourceUrl);
+              const isDup = Boolean(safeUrl && cardUrls.has(safeUrl));
+              const isSubCarded = wholeCarded || linkedIndices.has(idx);
+              const checked = !isSubCarded ? ' checked' : '';
+              return `
+                <label class="info-sub-item${checked ? ' checked' : ''}">
+                  <input type="checkbox" class="info-sub-chk" data-info-item-idx="${idx}"${checked}>
+                  <div class="info-sub-main">
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                      <span class="info-sub-title">${esc(sub.title || item.title || '항목 ' + (idx + 1))}</span>
+                      ${sub.date ? `<span class="info-date">${esc(sub.date)}</span>` : ''}
+                      ${isSubCarded ? '<span class="info-carded-badge">✅ 카드됨</span>' : ''}
+                      ${isDup ? '<span class="info-dup-badge">⚠️ 같은 출처 링크 카드 있음</span>' : ''}
+                    </div>
+                    ${sub.summary ? `<div class="info-sub-summary">${esc(sub.summary)}</div>` : ''}
+                    ${safeUrl ? `<a class="info-sub-url" href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">${esc(safeUrl)} ↗</a>` : ''}
+                    ${sub.unverified ? `<div class="info-unv-pill">⚠️ 제보 AI 미확인: ${esc(sub.unverified)}</div>` : ''}
+                  </div>
+                </label>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `);
+    }
+
+    if (item.body) {
+      blocks.push(`
+        <div class="field">
+          <label>전체 본문 (${esc(item.type || '리서치')})</label>
+          <pre class="info-body-pre">${esc(item.body)}</pre>
+        </div>
+      `);
+    }
+
+    if (Array.isArray(item.questions) && item.questions.length) {
+      blocks.push(`
+        <div class="field">
+          <label>예상 FAQ 질문 (${item.questions.length}개)</label>
+          <ul class="info-q-list">${item.questions.map(q => `<li>${esc(q)}</li>`).join('')}</ul>
+        </div>
+      `);
+    }
+
+    if (!blocks.length) {
+      blocks.push('<div class="info-empty">표시할 상세 내용이 없습니다.</div>');
+    }
+
+    $('infoDetailBody').innerHTML = blocks.join('');
+
+    // 보관·숨김 버튼은 시트에 저장된 보고 항목에만 표시 (자동뉴스는 읽기 전용)
+    const isSheetItem = !item.isAutoNews;
+    const st = item.status || '활성';
+    $('infoArchiveBtn').hidden = !isSheetItem || st === '보관';
+    $('infoHideBtn').hidden = !isSheetItem || st === '숨김';
+    $('infoRestoreBtn').hidden = !isSheetItem || st === '활성';
+
+    $('infoDetailModal').classList.add('open');
+  }
+
+  async function handleUpdateActiveInfoStatus(nextStatus) {
+    if (!activeInfoItem || activeInfoItem.isAutoNews) return;
+    setSyncDot('syncing');
+    try {
+      const res = await apiCall('updateInfoStatus', { id: activeInfoItem.id, status: nextStatus });
+      const idx = infoItems.findIndex(x => x.id === activeInfoItem.id);
+      if (idx >= 0) infoItems[idx] = { ...res.item, isAutoNews: false };
+      closeModal('infoDetailModal');
+      setSyncDot('connected');
+      renderInfoAll();
+      showToast(`'${nextStatus}' 상태로 변경했습니다`);
+    } catch (err) {
+      setSyncDot('error');
+      showToast(err.message || '상태 변경 실패');
+    }
+  }
+
+  async function handleMakeCardsFromInfo() {
+    if (!activeInfoItem) return;
+    if (!isValidGasUrl(gasUrl) || !syncToken) {
+      showToast('먼저 설정(⚙️)에서 구글 시트를 연결해 주세요');
+      return;
+    }
+
+    const item = activeInfoItem;
+    const subItems = Array.isArray(item.items) ? item.items : [];
+    const cardUrls = getExistingCardUrlSet();
+    const isExternalAgent = item.source && item.source !== '자동뉴스' && item.source !== '직접';
+    const agentName = isExternalAgent ? item.source : '';
+    const isResearch = item.type === '리서치';
+    const faqText = Array.isArray(item.questions) ? item.questions.join('\n') : '';
+
+    // 생성 대상 목록 결정
+    const targets = [];
+    if (subItems.length) {
+      const checkedBoxes = Array.from($('infoDetailBody').querySelectorAll('input[data-info-item-idx]:checked'));
+      if (!checkedBoxes.length) {
+        showToast('카드로 만들 항목을 1개 이상 선택해 주세요');
+        return;
+      }
+      for (const cb of checkedBoxes) {
+        const idx = Number(cb.dataset.infoItemIdx);
+        const sub = subItems[idx];
+        if (!sub) continue;
+        targets.push({ idx, sub });
+      }
+    } else {
+      targets.push({ idx: -1, sub: null });
+    }
+
+    // 중복 출처 URL 경고
+    const dupTitles = targets
+      .filter(t => t.sub && t.sub.sourceUrl && cardUrls.has(t.sub.sourceUrl))
+      .map(t => t.sub.title || t.sub.sourceUrl);
+    if (dupTitles.length) {
+      const ok = confirm(`이미 같은 출처 링크를 가진 카드가 있습니다:\n- ${dupTitles.slice(0, 3).join('\n- ')}\n\n그래도 새 카드를 만들까요?`);
+      if (!ok) return;
+    }
+
+    const btn = $('infoMakeCardsBtn');
+    btn.disabled = true;
+    btn.textContent = '카드 생성 중...';
+    setSyncDot('syncing');
+
+    let createdCount = 0;
+    try {
+      for (const t of targets) {
+        const sub = t.sub;
+        const title = (sub && sub.title) ? sub.title : item.title;
+        const sourceUrl = (sub && sub.sourceUrl) ? safeHttpsUrl(sub.sourceUrl) : '';
+        const unv = (sub && sub.unverified) ? sub.unverified.trim() : '';
+        const checkPoint = unv ? `- ⚠️ 제보 AI 미확인: ${unv}` : '';
+        const origParts = [];
+        if (sub && sub.summary) origParts.push(sub.summary);
+        if (item.body && (!sub || targets.length === 1)) origParts.push(item.body);
+
+        const payload = {
+          '소재제목': title,
+          '출처링크': sourceUrl,
+          '분류': item.category || item.type || '',
+          '한줄코멘트': '',
+          '채널': '블로그',
+          '형식': '글',
+          '상태': '소재 대기',
+          '확인포인트': checkPoint,
+          '등록자': '나',
+          '제보AI': agentName,
+          '제보원문': origParts.join('\n\n'),
+          '리서치자료': (isResearch || (item.body && targets.length === 1)) ? (item.body || '') : '',
+          'FAQ질문': faqText
+        };
+        if (item.isAutoNews && item.newsId) {
+          payload.newsId = item.newsId;
+        }
+
+        const res = await apiCall('create', payload);
+        if (res.card) {
+          replaceCardInMemory(res.card);
+          createdCount++;
+          if (!item.isAutoNews) {
+            const up = await apiCall('updateInfoStatus', {
+              id: item.id,
+              addLinkedCard: { cardId: res.card.id, itemIndex: t.idx, mode: 'card' }
+            });
+            const infoIdx = infoItems.findIndex(x => x.id === item.id);
+            if (infoIdx >= 0) infoItems[infoIdx] = { ...up.item, isAutoNews: false };
+          }
+        }
+      }
+
+      setSyncDot('connected');
+      renderAll();
+      renderInfoAll();
+      closeModal('infoDetailModal');
+      showToast(`${createdCount}건의 카드를 '소재 대기' 칸에 만들었습니다`);
+    } catch (err) {
+      setSyncDot('error');
+      showToast(err.message || '카드 생성에 실패했습니다');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '+ 카드로 만들기';
+    }
+  }
+
+  function openAttachResearchModal() {
+    if (!activeInfoItem) return;
+    attachSelectedCardId = null;
+    $('attachCardSearch').value = '';
+    $('confirmAttachResearchBtn').disabled = true;
+    renderAttachCardList('');
+    $('attachResearchModal').classList.add('open');
+  }
+
+  function renderAttachCardList(q) {
+    const query = String(q || '').trim().toLowerCase();
+    const list = cards.filter(c => {
+      if (!query) return true;
+      return `${c['소재제목'] || ''} ${c['분류'] || ''} ${c['상태'] || ''}`.toLowerCase().includes(query);
+    });
+    if (!list.length) {
+      $('attachCardList').innerHTML = '<div class="info-empty" style="padding:24px">첨부할 카드가 없습니다.</div>';
+      return;
+    }
+    $('attachCardList').innerHTML = list.map(c => `
+      <button type="button" class="attach-card-item${attachSelectedCardId === c.id ? ' selected' : ''}" data-attach-card="${esc(c.id)}">
+        <span style="font-size:13px;font-weight:800;color:var(--ink);text-align:left">${esc(c['소재제목'] || '제목 없음')}</span>
+        <span class="fmt-badge">${esc(c['상태'] || '')}</span>
+      </button>
+    `).join('');
+  }
+
+  async function handleConfirmAttachResearch() {
+    if (!activeInfoItem || !attachSelectedCardId) return;
+    const item = activeInfoItem;
+    const subItems = Array.isArray(item.items) ? item.items : [];
+    const textParts = [];
+    if (item.body) textParts.push(item.body);
+    if (subItems.length) {
+      textParts.push(subItems.map((s, i) => `${i + 1}. ${s.title || ''}\n${s.summary || ''}${s.sourceUrl ? '\n출처: ' + s.sourceUrl : ''}`).join('\n\n'));
+    }
+    const unverifiedList = subItems.map(s => (s && s.unverified ? s.unverified.trim() : '')).filter(Boolean);
+
+    const btn = $('confirmAttachResearchBtn');
+    btn.disabled = true;
+    btn.textContent = '첨부 중...';
+    setSyncDot('syncing');
+
+    try {
+      const res = await apiCall('attachResearch', {
+        cardId: attachSelectedCardId,
+        infoId: item.isAutoNews ? '' : item.id,
+        infoTitle: item.title || '',
+        sourceAgent: item.source || '',
+        researchText: textParts.join('\n\n'),
+        questions: Array.isArray(item.questions) ? item.questions : [],
+        unverified: unverifiedList
+      });
+      if (res.card) replaceCardInMemory(res.card);
+      if (res.info) {
+        const idx = infoItems.findIndex(x => x.id === res.info.id);
+        if (idx >= 0) infoItems[idx] = { ...res.info, isAutoNews: false };
+      }
+      closeModal('attachResearchModal');
+      closeModal('infoDetailModal');
+      setSyncDot('connected');
+      renderAll();
+      renderInfoAll();
+      showToast('선택한 카드의 리서치자료에 첨부했습니다');
+    } catch (err) {
+      setSyncDot('error');
+      showToast(err.message || '리서치 첨부 실패');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '선택 카드에 첨부';
+    }
+  }
+
+  /* ── [📥 붙여넣기] 모달 ── */
+  function openPasteInfoModal() {
+    if (!isValidGasUrl(gasUrl) || !syncToken) {
+      showToast('먼저 설정(⚙️)에서 구글 시트를 연결해 주세요');
+      openSettingsModal();
+      return;
+    }
+    parsedPasteDraft = null;
+    $('pasteRawInput').value = '';
+    $('pasteParseStatus').textContent = '';
+    $('pasteParseStatus').className = 'test-msg';
+    $('pastePreviewArea').hidden = true;
+    $('savePasteInfoBtn').disabled = true;
+    $('pasteInfoModal').classList.add('open');
+    setTimeout(() => $('pasteRawInput').focus(), 60);
+  }
+
+  async function handleParsePasted() {
+    const rawText = $('pasteRawInput').value.trim();
+    if (!rawText) {
+      showToast('붙여넣을 글을 먼저 입력해 주세요');
+      $('pasteRawInput').focus();
+      return;
+    }
+
+    const btn = $('parsePasteBtn');
+    const st = $('pasteParseStatus');
+    btn.disabled = true;
+    btn.textContent = '나누는 중...';
+    st.className = 'test-msg';
+    st.textContent = '원문 내용을 그대로 항목별로 정리하는 중...';
+
+    try {
+      const res = await apiCall('parsePastedInfo', { rawText });
+      const p = res.parsed || {};
+      parsedPasteDraft = {
+        date: p.date || kstToday(),
+        type: p.type || '브리핑',
+        title: p.title || rawText.split('\n')[0].slice(0, 120),
+        items: Array.isArray(p.items) ? p.items : [],
+        body: p.body || '',
+        questions: Array.isArray(p.questions) ? p.questions : []
+      };
+
+      $('pDate').value = parsedPasteDraft.date;
+      $('pType').value = ['브리핑', '리서치', '원고'].includes(parsedPasteDraft.type) ? parsedPasteDraft.type : '브리핑';
+      $('pTitle').value = parsedPasteDraft.title;
+      $('pSourceUrl').value = (parsedPasteDraft.items[0] && parsedPasteDraft.items[0].sourceUrl) ? parsedPasteDraft.items[0].sourceUrl : '';
+      $('pBody').value = parsedPasteDraft.body;
+      $('pQuestions').value = parsedPasteDraft.questions.join('\n');
+
+      if (parsedPasteDraft.items.length) {
+        $('pItemsCount').textContent = parsedPasteDraft.items.length;
+        $('pItemsPreview').innerHTML = parsedPasteDraft.items.map((it, idx) => `
+          <div class="info-sub-item">
+            <div class="info-sub-main">
+              <div class="info-sub-title">${idx + 1}. ${esc(it.title || '제목 없음')}</div>
+              ${it.summary ? `<div class="info-sub-summary">${esc(it.summary)}</div>` : ''}
+              ${it.sourceUrl ? `<div class="info-sub-url">${esc(it.sourceUrl)}</div>` : ''}
+              ${it.unverified ? `<div class="info-unv-pill">⚠️ 미확인: ${esc(it.unverified)}</div>` : ''}
+            </div>
+          </div>
+        `).join('');
+        $('pItemsPreviewWrap').hidden = false;
+      } else {
+        $('pItemsPreviewWrap').hidden = true;
+      }
+
+      $('pastePreviewArea').hidden = false;
+      $('savePasteInfoBtn').disabled = false;
+      st.className = 'test-msg ok';
+      st.textContent = res.usedAi
+        ? '제미나이 분류 완료 — 미리보기를 확인한 뒤 [정보함에 저장]을 누르세요'
+        : '단순 분리 완료 (첫 줄=제목, 링크=출처, 나머지=본문)';
+    } catch (err) {
+      st.className = 'test-msg err';
+      st.textContent = err.message || '분리에 실패했습니다';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '✨ 나눠보기 (미리보기)';
+    }
+  }
+
+  async function handleSavePastedInfo() {
+    const title = $('pTitle').value.trim();
+    if (!title) {
+      showToast('제목을 입력해 주세요');
+      $('pTitle').focus();
+      return;
+    }
+
+    const srcUrl = safeHttpsUrl($('pSourceUrl').value);
+    const items = parsedPasteDraft && Array.isArray(parsedPasteDraft.items) && parsedPasteDraft.items.length
+      ? parsedPasteDraft.items.map((it, idx) => idx === 0 && srcUrl ? { ...it, sourceUrl: srcUrl } : it)
+      : (srcUrl ? [{ title, summary: $('pBody').value.trim().slice(0, 300), date: $('pDate').value || kstToday(), sourceUrl: srcUrl, unverified: '' }] : []);
+    const questions = $('pQuestions').value.split('\n').map(s => s.trim()).filter(Boolean);
+
+    const btn = $('savePasteInfoBtn');
+    btn.disabled = true;
+    btn.textContent = '저장 중...';
+    setSyncDot('syncing');
+
+    try {
+      const res = await apiCall('createInfo', {
+        date: $('pDate').value || kstToday(),
+        type: $('pType').value,
+        title,
+        items,
+        body: $('pBody').value,
+        questions
+      });
+      if (res.item) {
+        infoItems.unshift({ ...res.item, isAutoNews: false });
+      }
+      closeModal('pasteInfoModal');
+      setSyncDot('connected');
+      renderInfoAll();
+      showToast('정보함에 저장되었습니다');
+    } catch (err) {
+      setSyncDot('error');
+      showToast(err.message || '정보함 저장 실패');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '정보함에 저장';
+    }
+  }
+
+  /* ==========================================================================
    * 이벤트 바인딩 & 초기화
    * ========================================================================== */
   function bindEvents() {
+    // 상단 모드 전환 탭 (콘텐츠 보드 / 정보함)
+    $('mainModeTabs').addEventListener('click', e => {
+      const tab = e.target.closest('[data-mode]');
+      if (!tab) return;
+      switchMainMode(tab.dataset.mode);
+    });
+
     // 상단 버튼
-    $('refreshBtn').addEventListener('click', () => loadBoard(true));
+    $('refreshBtn').addEventListener('click', () => {
+      if (currentMode === 'info') loadInfoInbox(true);
+      else loadBoard(true);
+    });
     $('openSettingsBtn').addEventListener('click', openSettingsModal);
     $('syncBannerBtn').addEventListener('click', openSettingsModal);
     $('openAddModalBtn').addEventListener('click', openAddModal);
+
+    // 정보함 버튼 & 필터
+    $('refreshInfoBtn').addEventListener('click', () => loadInfoInbox(true));
+    $('openPasteModalBtn').addEventListener('click', openPasteInfoModal);
+    $('infoSearchInput').addEventListener('input', e => {
+      infoSearchQuery = e.target.value;
+      renderInfoAll();
+    });
+    $('resetInfoFilterBtn').addEventListener('click', () => {
+      infoFilterSource = 'ALL';
+      infoFilterType = 'ALL';
+      infoFilterDate = 'ALL';
+      infoFilterStatus = '활성';
+      infoSearchQuery = '';
+      $('infoSearchInput').value = '';
+      renderInfoAll();
+    });
+    $('infoSourceFilterBar').addEventListener('click', e => {
+      const b = e.target.closest('[data-if-src]');
+      if (!b) return;
+      infoFilterSource = b.dataset.ifSrc;
+      renderInfoAll();
+    });
+    $('infoTypeFilterBar').addEventListener('click', e => {
+      const b = e.target.closest('[data-if-type]');
+      if (!b) return;
+      infoFilterType = b.dataset.ifType;
+      renderInfoAll();
+    });
+    $('infoDateFilterBar').addEventListener('click', e => {
+      const b = e.target.closest('[data-if-date]');
+      if (!b) return;
+      infoFilterDate = b.dataset.ifDate;
+      renderInfoAll();
+    });
+    $('infoStatusFilterBar').addEventListener('click', e => {
+      const b = e.target.closest('[data-if-status]');
+      if (!b) return;
+      infoFilterStatus = b.dataset.ifStatus;
+      renderInfoAll();
+    });
+    $('infoList').addEventListener('click', e => {
+      const row = e.target.closest('[data-open-info]');
+      if (row) openInfoDetailModal(row.dataset.openInfo);
+    });
+    $('infoDetailBody').addEventListener('change', e => {
+      if (e.target.matches('input[data-info-item-idx]')) {
+        const box = e.target.closest('.info-sub-item');
+        if (box) box.classList.toggle('checked', e.target.checked);
+      }
+    });
+    $('infoArchiveBtn').addEventListener('click', () => handleUpdateActiveInfoStatus('보관'));
+    $('infoHideBtn').addEventListener('click', () => handleUpdateActiveInfoStatus('숨김'));
+    $('infoRestoreBtn').addEventListener('click', () => handleUpdateActiveInfoStatus('활성'));
+    $('infoMakeCardsBtn').addEventListener('click', handleMakeCardsFromInfo);
+    $('infoAttachBtn').addEventListener('click', openAttachResearchModal);
+    $('attachCardSearch').addEventListener('input', e => renderAttachCardList(e.target.value));
+    $('attachCardList').addEventListener('click', e => {
+      const item = e.target.closest('[data-attach-card]');
+      if (!item) return;
+      attachSelectedCardId = item.dataset.attachCard;
+      $('confirmAttachResearchBtn').disabled = false;
+      renderAttachCardList($('attachCardSearch').value);
+    });
+    $('confirmAttachResearchBtn').addEventListener('click', handleConfirmAttachResearch);
+    $('parsePasteBtn').addEventListener('click', handleParsePasted);
+    $('savePasteInfoBtn').addEventListener('click', handleSavePastedInfo);
 
     // 검색 & 필터
     $('searchInput').addEventListener('input', e => {
@@ -2537,7 +3604,7 @@ a{color:inherit;text-decoration:none}
     document.querySelectorAll('[data-close]').forEach(btn => {
       btn.addEventListener('click', () => closeModal(btn.dataset.close));
     });
-    ['addModal', 'workStartModal', 'publishModal', 'settingsModal', 'lightboxModal'].forEach(id => {
+    ['addModal', 'workStartModal', 'publishModal', 'settingsModal', 'lightboxModal', 'infoDetailModal', 'pasteInfoModal', 'attachResearchModal'].forEach(id => {
       $(id).addEventListener('click', e => { if (e.target === $(id)) closeModal(id); });
     });
 
@@ -2562,6 +3629,7 @@ a{color:inherit;text-decoration:none}
     $('deleteCardBtn').addEventListener('click', handleDeleteCurrentCard);
     $('redraftBtn').addEventListener('click', handleRequestRedraft);
     $('copyPrevDraftBtn').addEventListener('click', () => copyText($('dPrevDraftText').textContent, '이전 초안'));
+    $('copySourceOrigBtn').addEventListener('click', () => copyText($('dSourceOrigText').textContent, '제보 원문'));
     $('detailAiPickBtn').addEventListener('click', async () => {
       if (!activeCardId) return;
       const targetId = activeCardId;
@@ -2582,7 +3650,7 @@ a{color:inherit;text-decoration:none}
     });
 
     // 상세 모달 입력 변경 추적
-    ['dTitle', 'dStatus', 'dCategory', 'dSourceUrl', 'dComment', 'dTitleCandidates', 'dBody', 'dTags', 'dCheckPoints', 'dRecommendReason', 'dKeywordCandidates', 'dImagePrompts', 'dReferences'].forEach(id => {
+    ['dTitle', 'dStatus', 'dCategory', 'dSourceUrl', 'dComment', 'dTitleCandidates', 'dBody', 'dTags', 'dCheckPoints', 'dRecommendReason', 'dKeywordCandidates', 'dImagePrompts', 'dReferences', 'dResearchData', 'dFaqQuestions'].forEach(id => {
       $(id).addEventListener('input', () => {
         detailDirty = true;
         if (id === 'dSourceUrl') updateSourceLinkButton();
@@ -2617,7 +3685,9 @@ a{color:inherit;text-decoration:none}
       dRecommendReason: '추천 이유',
       dKeywordCandidates: '키워드 후보',
       dImagePrompts: '이미지 프롬프트',
-      dReferences: '참고 출처'
+      dReferences: '참고 출처',
+      dResearchData: '리서치 자료',
+      dFaqQuestions: 'FAQ 질문'
     };
     $('detailModalBody').addEventListener('click', e => {
       const cp = e.target.closest('[data-copy-target]');
@@ -2702,6 +3772,9 @@ a{color:inherit;text-decoration:none}
     window.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
       if ($('lightboxModal').classList.contains('open')) closeModal('lightboxModal');
+      else if ($('attachResearchModal').classList.contains('open')) closeModal('attachResearchModal');
+      else if ($('pasteInfoModal').classList.contains('open')) closeModal('pasteInfoModal');
+      else if ($('infoDetailModal').classList.contains('open')) closeModal('infoDetailModal');
       else if ($('workStartModal').classList.contains('open')) closeModal('workStartModal');
       else if ($('publishModal').classList.contains('open')) closeModal('publishModal');
       else if ($('settingsModal').classList.contains('open')) closeModal('settingsModal');
@@ -2728,6 +3801,8 @@ a{color:inherit;text-decoration:none}
     else if (appliedFromCloud) showToast('업무센터 계정에서 콘텐츠 보드 연결 설정을 불러왔습니다');
 
     await loadBoard(false);
+    // 정보함 배지 카운트 갱신 (백그라운드)
+    loadInfoInbox(false);
   }
 
   window.addEventListener('DOMContentLoaded', init);
