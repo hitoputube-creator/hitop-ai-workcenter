@@ -28,8 +28,9 @@ async function fetchGithubCandidates(seenUrls) {
   const sinceRecent = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
   const sinceActive = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
   const queries = [
-    `(ai OR agent OR mcp OR local-llm OR voice OR shorts OR ui OR automation) created:>${sinceRecent} stars:>150`,
-    `(agent OR skills OR video OR voice OR design OR automation OR mcp OR crawl) stars:>1000 pushed:>${sinceActive}`,
+    `(ai OR agent OR mcp OR automation) created:>${sinceRecent} stars:>150`,
+    `(video OR voice OR design OR ui) created:>${sinceRecent} stars:>150`,
+    `(agent OR video OR design OR automation OR mcp) stars:>1000 pushed:>${sinceActive}`,
     `topic:ai stars:>2000 pushed:>${sinceActive}`
   ];
   const headers = GH_TOKEN ? { Authorization: `Bearer ${GH_TOKEN}` } : {};
