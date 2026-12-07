@@ -273,6 +273,8 @@ function revokeAgentKey(name) {
 // Apps Script 상단 드롭다운에서 인자 없이 바로 클릭해 실행할 수 있는 도우미 함수들
 function createPickleKey() { return createAgentKey('피클'); }
 function createHarkKey() { return createAgentKey('하크'); }
+function createClaudeKey() { return createAgentKey('Claude'); }
+function revokeClaudeKey() { return revokeAgentKey('Claude'); }
 function revokePickleKey() { return revokeAgentKey('피클'); }
 function revokeHarkKey() { return revokeAgentKey('하크'); }
 
@@ -308,7 +310,11 @@ function doPost(e) {
 
     // ★ 보안 경로 1: 외부 AI 직접 보고(submitInfo) — 오직 AGENT_KEYS 전용 키만 허용
     if (action === 'submitInfo') {
-      var verifiedAgentName = verifyAgentKey_(body.key);
+      // 본문 key 우선. 본문에 넣지 못하는 AI(예: Claude 예약 작업)는 URL ?key= 로도 허용
+      // (submitInfo 전용 키에만 적용 — 관리자 BOARD_TOKEN은 계속 본문으로만 받음)
+      var agentKey = body.key;
+      if (!agentKey && e.parameter && e.parameter.key) agentKey = e.parameter.key;
+      var verifiedAgentName = verifyAgentKey_(agentKey);
       var infoLock = LockService.getScriptLock();
       if (!infoLock.tryLock(20000)) throw new Error('BUSY');
       try {
