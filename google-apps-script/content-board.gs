@@ -345,6 +345,7 @@ function doPost(e) {
       if (action === 'deleteImage') return jsonOut_(handleDeleteImage_(body));
       if (action === 'delete') return jsonOut_(handleDelete_(body));
       if (action === 'createInfo') return jsonOut_(handleCreateInfo_(body));
+      if (action === 'saveHomepageNews') return jsonOut_(handleSaveHomepageNews_(body));
       if (action === 'updateInfoStatus') return jsonOut_(handleUpdateInfoStatus_(body));
       if (action === 'attachResearch') return jsonOut_(handleAttachResearch_(body));
       throw new Error('INVALID_ACTION');
@@ -445,6 +446,97 @@ function handleCreateInfo_(body) {
   return { ok: true, duplicate: false, item: infoItem };
 }
 
+/**
+ * 5단계: 홈페이지 부동산정보(info.html) 전용 단건 뉴스 담기 핸들러.
+ * - 관리자 BOARD_TOKEN 검증(보안 경로 2)과 LockService 안에서만 실행됩니다.
+ * - 외부 AI 전용 키(AGENT_KEYS)로는 절대 호출할 수 없습니다.
+ * - 이 액션은 뉴스 1건 저장(출처 링크 중복 차단 포함) 외 다른 동작을 수행하지 않습니다.
+ */
+function handleSaveHomepageNews_(body) {
+  var ctx = openContext_();
+  var sheets = ensureSheets_(ctx.ss);
+
+  var news = (body && body.news && typeof body.news === 'object' && !Array.isArray(body.news))
+    ? body.news
+    : body;
+  if (!news || typeof news !== 'object' || Array.isArray(news)) {
+    throw new Error('INVALID_REQUEST');
+  }
+
+  var title = limitStr_(strVal_(pick_(news, ['title', '제목'])), 300);
+  if (!title) throw new Error('MISSING_TITLE');
+
+  var sourceUrl = sanitizeHttpsUrl_(pick_(news, ['sourceUrl', 'url', '출처링크']));
+  if (!sourceUrl) throw new Error('INVALID_SOURCE_URL');
+
+  var normalizedUrl = normalizeComparableUrl_(sourceUrl);
+
+  // 출처 링크 기준 중복 저장 방지 (이미 정보함에 같은 링크가 있으면 새 행 추가 안 함)
+  var existing = findInfoBySourceUrl_(sheets.info, normalizedUrl);
+  if (existing) {
+    return {
+      ok: true,
+      duplicate: true,
+      id: existing.item.id,
+      source: existing.item.source,
+      sourceUrl: sourceUrl
+    };
+  }
+
+  var dateStr = normalizeHomepageNewsDate_(pick_(news, ['date', '날짜']));
+  var press = limitStr_(strVal_(pick_(news, ['press', 'publisher', 'media', 'source', '언론사'])), 80);
+  var category = limitStr_(strVal_(pick_(news, ['category', '분류'])), 80);
+  var rawSummary = limitStr_(strVal_(pick_(news, ['summary', '요약'])), 1500);
+
+  var metaParts = [];
+  if (category) metaParts.push(category);
+  if (press) metaParts.push(press);
+  var metaLine = metaParts.join(' · ');
+
+  var summaryText = rawSummary;
+  if (rawSummary && metaLine && rawSummary.indexOf(press) === -1 && press) {
+    summaryText = metaLine + ' — ' + rawSummary;
+  } else if (!rawSummary) {
+    summaryText = metaLine || '홈페이지 부동산정보에서 담은 뉴스';
+  }
+  summaryText = limitStr_(summaryText, 1500);
+
+  var now = kstNowString_();
+  var digestBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, normalizedUrl);
+  var urlHash = Utilities.base64EncodeWebSafe(digestBytes).replace(/=+$/, '').slice(0, 24);
+  var infoItem = {
+    id: generateInfoId_(),
+    requestId: 'homepage-' + urlHash,
+    date: dateStr,
+    source: '홈페이지 뉴스',
+    type: '뉴스',
+    title: title,
+    summary: summaryText,
+    items: [{
+      title: title,
+      summary: summaryText,
+      date: dateStr,
+      sourceUrl: sourceUrl,
+      unverified: ''
+    }],
+    body: '',
+    questions: [],
+    status: '활성',
+    linkedCardIds: [],
+    createdAt: now,
+    updatedAt: now
+  };
+
+  sheets.info.appendRow(infoToRow_(infoItem));
+  return {
+    ok: true,
+    duplicate: false,
+    id: infoItem.id,
+    source: infoItem.source,
+    sourceUrl: sourceUrl
+  };
+}
+
 function handleListInfo_() {
   var ctx = openContext_();
   var sheets = ensureSheets_(ctx.ss);
@@ -491,8 +583,18 @@ function handleUpdateInfoStatus_(body) {
       linkedAt: kstNowString_()
     };
     if (entry.cardId) {
-      list.push(entry);
-      item.linkedCardIds = list;
+      var existsLink = false;
+      for (var li = 0; li < list.length; li++) {
+        var cur = list[li];
+        if (cur && cur.cardId === entry.cardId && Number(cur.itemIndex) === entry.itemIndex && (cur.mode || 'card') === entry.mode) {
+          existsLink = true;
+          break;
+        }
+      }
+      if (!existsLink) {
+        list.push(entry);
+        item.linkedCardIds = list;
+      }
     }
   }
 
@@ -538,7 +640,7 @@ function handleAttachResearch_(body) {
       c['확인포인트'] = limitStr_(prevCp ? (prevCp + '\n' + formattedUnv) : formattedUnv, 8000);
     }
   }
-  if (sourceAgent && sourceAgent !== '직접' && sourceAgent !== '자동뉴스' && !strVal_(c['제보AI'])) {
+  if (sourceAgent && sourceAgent !== '직접' && sourceAgent !== '자동뉴스' && sourceAgent !== '홈페이지 뉴스' && !strVal_(c['제보AI'])) {
     c['제보AI'] = limitStr_(sourceAgent, 40);
   }
 
@@ -901,7 +1003,30 @@ function handleCreate_(body) {
 
   var newsId = limitStr_(strVal_(pick_(payload, ['newsId', 'news_id'])), 120);
   if (newsId && isNewsIdRecorded_(sheets.main, sheets.trash, newsId)) {
-    return { ok: true, duplicate: true, newsId: newsId };
+    return { ok: true, duplicate: true, reason: 'ALREADY_CARDED', newsId: newsId };
+  }
+
+  // 5단계: 정보함 항목에서 카드로 만들 때 중복 생성 서버 측 원자적 차단 (LockService 내부)
+  var infoId = strVal_(pick_(body, ['infoId']) !== undefined ? pick_(body, ['infoId']) : pick_(payload, ['infoId']));
+  var rawInfoItemIdx = pick_(body, ['infoItemIndex']) !== undefined ? pick_(body, ['infoItemIndex']) : pick_(payload, ['infoItemIndex']);
+  var infoItemIndex = (rawInfoItemIdx !== undefined && rawInfoItemIdx !== null && rawInfoItemIdx !== '') ? Number(rawInfoItemIdx) : -1;
+  if (isNaN(infoItemIndex)) infoItemIndex = -1;
+
+  var foundInfo = null;
+  if (infoId) {
+    foundInfo = findInfoRow_(sheets.info, infoId);
+    if (foundInfo) {
+      var existingCardLink = findLinkedCardEntry_(foundInfo.item.linkedCardIds, infoItemIndex);
+      if (existingCardLink) {
+        return {
+          ok: true,
+          duplicate: true,
+          reason: 'ALREADY_CARDED',
+          existingCardId: existingCardLink.cardId || '',
+          info: foundInfo.item
+        };
+      }
+    }
   }
 
   var now = kstNowString_();
@@ -960,7 +1085,24 @@ function handleCreate_(body) {
   };
 
   sheets.main.appendRow(cardToRow_(card));
-  return { ok: true, duplicate: false, card: card };
+
+  var updatedInfo = null;
+  if (foundInfo) {
+    var infoObj = foundInfo.item;
+    var linked = Array.isArray(infoObj.linkedCardIds) ? infoObj.linkedCardIds : [];
+    linked.push({
+      cardId: card.id,
+      itemIndex: infoItemIndex,
+      mode: 'card',
+      linkedAt: now
+    });
+    infoObj.linkedCardIds = linked;
+    infoObj.updatedAt = now;
+    sheets.info.getRange(foundInfo.rowIndex, 1, 1, CB_INFO_HEADERS.length).setValues([infoToRow_(infoObj)]);
+    updatedInfo = infoObj;
+  }
+
+  return { ok: true, duplicate: false, card: card, info: updatedInfo };
 }
 
 function handleUpdate_(body) {
@@ -1908,6 +2050,65 @@ function findInfoByRequestId_(infoSheet, requestId) {
     }
   }
   return null;
+}
+
+function normalizeComparableUrl_(url) {
+  var s = strVal_(url);
+  if (!s) return '';
+  var m = s.match(/^(https:\/\/)([^\/\?#]+)(.*)$/i);
+  if (!m) return s;
+  return 'https://' + m[2].toLowerCase() + (m[3] || '');
+}
+
+function findInfoBySourceUrl_(infoSheet, normalizedUrl) {
+  if (!normalizedUrl) return null;
+  var lastRow = infoSheet.getLastRow();
+  if (lastRow < 2) return null;
+  var values = infoSheet.getRange(2, 1, lastRow - 1, CB_INFO_HEADERS.length).getValues();
+  for (var i = 0; i < values.length; i++) {
+    if (!strVal_(values[i][0])) continue;
+    var item = rowToInfo_(values[i]);
+    var subItems = Array.isArray(item.items) ? item.items : [];
+    for (var j = 0; j < subItems.length; j++) {
+      var u = subItems[j] && subItems[j].sourceUrl ? normalizeComparableUrl_(subItems[j].sourceUrl) : '';
+      if (u && u === normalizedUrl) {
+        return { rowIndex: i + 2, item: item };
+      }
+    }
+  }
+  return null;
+}
+
+function findLinkedCardEntry_(linkedCardIds, itemIndex) {
+  if (!Array.isArray(linkedCardIds)) return null;
+  for (var i = 0; i < linkedCardIds.length; i++) {
+    var entry = linkedCardIds[i];
+    if (!entry || typeof entry !== 'object') continue;
+    var mode = strVal_(entry.mode) || 'card';
+    if (mode !== 'card') continue;
+    var eIdx = typeof entry.itemIndex === 'number' ? entry.itemIndex : Number(entry.itemIndex);
+    if (isNaN(eIdx)) eIdx = -1;
+    if (eIdx === -1 || itemIndex === -1 || eIdx === itemIndex) {
+      return entry;
+    }
+  }
+  return null;
+}
+
+function normalizeHomepageNewsDate_(raw) {
+  var s = strVal_(raw);
+  if (!s) return kstTodayDate_();
+  if (isValidDateStr_(s)) return s;
+  var ymdMatch = s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
+  if (ymdMatch && s.indexOf('T') === -1) {
+    var cand = ymdMatch[1] + '-' + ('0' + ymdMatch[2]).slice(-2) + '-' + ('0' + ymdMatch[3]).slice(-2);
+    if (isValidDateStr_(cand)) return cand;
+  }
+  var parsed = new Date(s);
+  if (!isNaN(parsed.getTime())) {
+    return Utilities.formatDate(parsed, 'Asia/Seoul', 'yyyy-MM-dd');
+  }
+  throw new Error('INVALID_DATE');
 }
 
 function rowToInfo_(row) {

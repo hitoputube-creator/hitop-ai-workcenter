@@ -611,8 +611,16 @@ a{color:inherit;text-decoration:none}
   background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;
 }
 .info-src.s-auto{background:#F1F5F9;color:#334155;border-color:#CBD5E1}
+.info-src.s-home{background:#ECFDF5;color:#047857;border-color:#A7F3D0}
 .info-src.s-manual{background:var(--gold-tint);color:var(--gold-deep);border-color:rgba(201,168,76,.4)}
 .info-src.s-agent{background:#EEF2FF;color:#4338CA;border-color:#C7D2FE}
+.pill.toggle-autonews{
+  margin-left:auto;border-style:dashed;color:var(--mist);background:var(--surface-2);
+}
+.pill.toggle-autonews.on{
+  border-style:solid;background:#E0F2FE;color:#0369A1;border-color:#7DD3FC;
+}
+.pill.toggle-autonews.on .cnt{background:#BAE6FD;color:#0369A1}
 .info-type{
   font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;white-space:nowrap;
   background:var(--surface-2);color:var(--ink-2);border:1px solid var(--line);
@@ -792,7 +800,7 @@ a{color:inherit;text-decoration:none}
     <section class="hero">
       <div class="hero-left">
         <h1>📦 비공개 정보함</h1>
-        <p>자동 수집 뉴스 · 외부 AI(피클·하크) 직접 보고 · 직접 붙여넣기 자료를 한곳에서 골라 카드로 만듭니다.</p>
+        <p>피클·하크 직접 보고 · 홈페이지에서 고른 뉴스 · 직접 붙여넣기 자료를 한곳에서 골라 카드로 만듭니다.</p>
       </div>
       <div class="hero-right">
         <span id="infoSummaryMeta" class="hero-meta">표시 0건</span>
@@ -1403,6 +1411,8 @@ a{color:inherit;text-decoration:none}
   let infoFilterDate = 'ALL';
   let infoFilterStatus = '활성';
   let infoSearchQuery = '';
+  let showAutoNews = false;
+  let isCreatingCardsFromInfo = false;
   let activeInfoItem = null;
   let parsedPasteDraft = null;
   let attachSelectedCardId = null;
@@ -2849,8 +2859,8 @@ a{color:inherit;text-decoration:none}
     }
   }
 
-  function getAllCombinedInfo() {
-    const combined = [...infoItems, ...autoNewsItems];
+  function getAllCombinedInfo(includeAuto = showAutoNews) {
+    const combined = includeAuto ? [...infoItems, ...autoNewsItems] : [...infoItems];
     combined.sort((a, b) => {
       const da = String(a.date || '');
       const db = String(b.date || '');
@@ -2861,7 +2871,9 @@ a{color:inherit;text-decoration:none}
   }
 
   function isInfoItemCarded(item, cardUrls, cardNewsIds) {
-    if (Array.isArray(item.linkedCardIds) && item.linkedCardIds.length > 0) return true;
+    const cardLinks = (Array.isArray(item.linkedCardIds) ? item.linkedCardIds : [])
+      .filter(x => x && (x.mode || 'card') === 'card');
+    if (cardLinks.length > 0) return true;
     if (item.isAutoNews && item.newsId && cardNewsIds.has(item.newsId)) return true;
     const sub = Array.isArray(item.items) ? item.items : [];
     if (sub.length === 1 && sub[0].sourceUrl && cardUrls.has(sub[0].sourceUrl)) return true;
@@ -2885,23 +2897,32 @@ a{color:inherit;text-decoration:none}
   }
 
   function renderInfoAll() {
-    const all = getAllCombinedInfo();
+    if (!showAutoNews && infoFilterSource === '자동뉴스') {
+      infoFilterSource = 'ALL';
+    }
+    const all = getAllCombinedInfo(showAutoNews);
     const cardUrls = getExistingCardUrlSet();
     const cardNewsIds = getExistingCardNewsIdSet();
 
-    // 활성 보고 개수(시트 활성 보고 + 최근 자동뉴스)
+    // 활성 보고 개수(기본 화면: 피클·하크·홈페이지 뉴스·직접 등 시트 활성 항목)
     const activeReportCount = infoItems.filter(it => (it.status || '활성') === '활성').length;
-    $('tabInfoCount').textContent = activeReportCount > 0 ? activeReportCount : all.length;
+    $('tabInfoCount').textContent = activeReportCount;
 
-    // 동적 출처 목록 (자동뉴스, 피클, 하크, 직접 + 추가 발급된 어떤 AI 이름이라도 자동 표시)
-    const dynamicSources = new Set(['자동뉴스', '피클', '하크', '직접']);
+    // 동적 출처 목록 (기본: 피클, 하크, 홈페이지 뉴스, 직접 + 추가 AI 이름; 토글 켜면 자동뉴스 포함)
+    const dynamicSources = new Set(['피클', '하크', '홈페이지 뉴스', '직접']);
     for (const it of infoItems) {
-      if (it.source) dynamicSources.add(it.source);
+      if (it.source && (showAutoNews || it.source !== '자동뉴스')) {
+        dynamicSources.add(it.source);
+      }
+    }
+    if (showAutoNews) {
+      dynamicSources.add('자동뉴스');
     }
     const sourceList = Array.from(dynamicSources);
 
     // 상태 필터 먼저 적용해 카운트 계산
     const byStatus = all.filter(it => {
+      if (!showAutoNews && (it.isAutoNews || it.source === '자동뉴스')) return false;
       const st = it.status || '활성';
       if (infoFilterStatus === '활성') return st === '활성';
       if (infoFilterStatus === '보관') return st === '보관';
@@ -2919,7 +2940,8 @@ a{color:inherit;text-decoration:none}
       `<button type="button" class="pill${infoFilterSource === 'ALL' ? ' active' : ''}" data-if-src="ALL">전체 <span class="cnt">${byStatus.length}</span></button>`,
       ...sourceList.map(src =>
         `<button type="button" class="pill${infoFilterSource === src ? ' active' : ''}" data-if-src="${esc(src)}">${esc(src)} <span class="cnt">${srcCounts[src] || 0}</span></button>`
-      )
+      ),
+      `<button type="button" id="toggleAutoNewsBtn" class="pill toggle-autonews${showAutoNews ? ' on' : ''}" data-toggle-autonews="1" aria-pressed="${showAutoNews ? 'true' : 'false'}">${showAutoNews ? '☑' : '☐'} 자동뉴스 보기 <span class="cnt">${autoNewsItems.length}</span></button>`
     ].join('');
 
     const infoTypes = ['브리핑', '리서치', '원고', '뉴스'];
@@ -2960,19 +2982,23 @@ a{color:inherit;text-decoration:none}
       return hay.includes(q);
     });
 
-    const hasFilter = infoFilterSource !== 'ALL' || infoFilterType !== 'ALL' || infoFilterDate !== 'ALL' || infoFilterStatus !== '활성' || q !== '';
+    const hasFilter = infoFilterSource !== 'ALL' || infoFilterType !== 'ALL' || infoFilterDate !== 'ALL' || infoFilterStatus !== '활성' || showAutoNews || q !== '';
     $('resetInfoFilterBtn').hidden = !hasFilter;
-    $('infoSummaryMeta').textContent = `표시 ${filtered.length}건 · AI·직접 보고 ${infoItems.length}건 · 자동뉴스 ${autoNewsItems.length}건`;
+    $('infoSummaryMeta').textContent = showAutoNews
+      ? `표시 ${filtered.length}건 · 내 정보함 ${infoItems.length}건 · 자동뉴스 ${autoNewsItems.length}건`
+      : `표시 ${filtered.length}건 · 내 정보함 ${infoItems.length}건 (자동뉴스 ${autoNewsItems.length}건 숨김)`;
 
     if (!filtered.length) {
-      $('infoList').innerHTML = '<div class="info-empty">표시할 정보함 항목이 없습니다. 필터를 조정하거나 [📥 붙여넣기]로 새 자료를 추가해 보세요.</div>';
+      $('infoList').innerHTML = '<div class="info-empty">표시할 정보함 항목이 없습니다. 홈페이지 부동산정보에서 뉴스를 담거나 [📥 붙여넣기]로 자료를 추가해 보세요.</div>';
       return;
     }
 
     $('infoList').innerHTML = filtered.slice(0, 150).map(it => {
       const carded = isInfoItemCarded(it, cardUrls, cardNewsIds);
       const dupUrl = !carded && hasDuplicateUrlWithCards(it, cardUrls);
-      const srcCls = it.source === '자동뉴스' ? 's-auto' : (it.source === '직접' ? 's-manual' : 's-agent');
+      const srcCls = it.source === '자동뉴스' ? 's-auto'
+        : (it.source === '홈페이지 뉴스' ? 's-home'
+        : (it.source === '직접' ? 's-manual' : 's-agent'));
       const st = it.status || '활성';
       const dimCls = st !== '활성' ? ' is-dim' : '';
       return `
@@ -2995,17 +3021,20 @@ a{color:inherit;text-decoration:none}
   }
 
   function openInfoDetailModal(infoId) {
-    const all = getAllCombinedInfo();
+    const all = getAllCombinedInfo(true);
     const item = all.find(x => x.id === infoId);
     if (!item) return;
     activeInfoItem = item;
 
     const cardUrls = getExistingCardUrlSet();
+    const cardNewsIds = getExistingCardNewsIdSet();
+    const cardLinks = (Array.isArray(item.linkedCardIds) ? item.linkedCardIds : [])
+      .filter(x => x && (x.mode || 'card') === 'card');
     const linkedIndices = new Set(
-      (Array.isArray(item.linkedCardIds) ? item.linkedCardIds : [])
-        .map(x => (typeof x === 'object' && x !== null && typeof x.itemIndex === 'number') ? x.itemIndex : -1)
+      cardLinks.map(x => (typeof x.itemIndex === 'number' ? x.itemIndex : Number(x.itemIndex)))
     );
-    const wholeCarded = Array.isArray(item.linkedCardIds) && item.linkedCardIds.some(x => x && x.itemIndex === -1 && x.mode === 'card');
+    const wholeCarded = cardLinks.some(x => Number(x.itemIndex) === -1)
+      || Boolean(item.isAutoNews && item.newsId && cardNewsIds.has(item.newsId));
 
     $('infoDetailTitle').textContent = item.title || '정보함 상세';
     $('infoDetailSub').textContent = `${item.date || '-'} · 출처: ${item.source || '-'} · 종류: ${item.type || '-'}${item.isAutoNews ? ' (읽기 전용)' : ''}`;
@@ -3069,6 +3098,10 @@ a{color:inherit;text-decoration:none}
 
     $('infoDetailBody').innerHTML = blocks.join('');
 
+    const allAlreadyCarded = wholeCarded || (subItems.length > 0 && subItems.every((_, idx) => linkedIndices.has(idx)));
+    $('infoMakeCardsBtn').disabled = false;
+    $('infoMakeCardsBtn').textContent = allAlreadyCarded ? '✅ 이미 카드됨' : '+ 카드로 만들기';
+
     // 보관·숨김 버튼은 시트에 저장된 보고 항목에만 표시 (자동뉴스는 읽기 전용)
     const isSheetItem = !item.isAutoNews;
     const st = item.status || '활성';
@@ -3097,33 +3130,63 @@ a{color:inherit;text-decoration:none}
   }
 
   async function handleMakeCardsFromInfo() {
-    if (!activeInfoItem) return;
+    if (isCreatingCardsFromInfo || !activeInfoItem) return;
     if (!isValidGasUrl(gasUrl) || !syncToken) {
       showToast('먼저 설정(⚙️)에서 구글 시트를 연결해 주세요');
       return;
     }
 
-    const item = activeInfoItem;
+    const latestFromMem = !activeInfoItem.isAutoNews
+      ? infoItems.find(x => x.id === activeInfoItem.id)
+      : null;
+    const item = latestFromMem || activeInfoItem;
+    activeInfoItem = item;
+
     const subItems = Array.isArray(item.items) ? item.items : [];
     const cardUrls = getExistingCardUrlSet();
-    const isExternalAgent = item.source && item.source !== '자동뉴스' && item.source !== '직접';
+    const cardNewsIds = getExistingCardNewsIdSet();
+    const cardLinks = (Array.isArray(item.linkedCardIds) ? item.linkedCardIds : [])
+      .filter(x => x && (x.mode || 'card') === 'card');
+    const linkedIndices = new Set(
+      cardLinks.map(x => (typeof x.itemIndex === 'number' ? x.itemIndex : Number(x.itemIndex)))
+    );
+    const wholeCarded = cardLinks.some(x => Number(x.itemIndex) === -1)
+      || Boolean(item.isAutoNews && item.newsId && cardNewsIds.has(item.newsId));
+
+    const isExternalAgent = item.source && !['자동뉴스', '직접', '홈페이지 뉴스'].includes(item.source);
     const agentName = isExternalAgent ? item.source : '';
     const isResearch = item.type === '리서치';
     const faqText = Array.isArray(item.questions) ? item.questions.join('\n') : '';
 
+    // 이미 카드로 만든 항목 중복 생성 차단
+    if (wholeCarded) {
+      showToast('이미 카드로 만들어졌습니다');
+      return;
+    }
+
     // 생성 대상 목록 결정
     const targets = [];
+    let skippedAlreadyCarded = 0;
     if (subItems.length) {
       const checkedBoxes = Array.from($('infoDetailBody').querySelectorAll('input[data-info-item-idx]:checked'));
       if (!checkedBoxes.length) {
-        showToast('카드로 만들 항목을 1개 이상 선택해 주세요');
+        const allSubCarded = subItems.every((_, idx) => linkedIndices.has(idx));
+        showToast(allSubCarded ? '이미 카드로 만들어졌습니다' : '카드로 만들 항목을 1개 이상 선택해 주세요');
         return;
       }
       for (const cb of checkedBoxes) {
         const idx = Number(cb.dataset.infoItemIdx);
         const sub = subItems[idx];
         if (!sub) continue;
+        if (linkedIndices.has(idx)) {
+          skippedAlreadyCarded++;
+          continue;
+        }
         targets.push({ idx, sub });
+      }
+      if (!targets.length) {
+        showToast('이미 카드로 만들어졌습니다');
+        return;
       }
     } else {
       targets.push({ idx: -1, sub: null });
@@ -3139,6 +3202,7 @@ a{color:inherit;text-decoration:none}
     }
 
     const btn = $('infoMakeCardsBtn');
+    isCreatingCardsFromInfo = true;
     btn.disabled = true;
     btn.textContent = '카드 생성 중...';
     setSyncDot('syncing');
@@ -3173,18 +3237,36 @@ a{color:inherit;text-decoration:none}
         if (item.isAutoNews && item.newsId) {
           payload.newsId = item.newsId;
         }
+        if (!item.isAutoNews && item.id) {
+          payload.infoId = item.id;
+          payload.infoItemIndex = t.idx;
+        }
 
         const res = await apiCall('create', payload);
+        if (res.info && !item.isAutoNews) {
+          const infoIdx = infoItems.findIndex(x => x.id === item.id);
+          if (infoIdx >= 0) {
+            infoItems[infoIdx] = { ...res.info, isAutoNews: false };
+            activeInfoItem = infoItems[infoIdx];
+          }
+        }
+        if (res.duplicate || res.reason === 'ALREADY_CARDED') {
+          skippedAlreadyCarded++;
+          continue;
+        }
         if (res.card) {
           replaceCardInMemory(res.card);
           createdCount++;
-          if (!item.isAutoNews) {
+          if (!item.isAutoNews && !res.info) {
             const up = await apiCall('updateInfoStatus', {
               id: item.id,
               addLinkedCard: { cardId: res.card.id, itemIndex: t.idx, mode: 'card' }
             });
             const infoIdx = infoItems.findIndex(x => x.id === item.id);
-            if (infoIdx >= 0) infoItems[infoIdx] = { ...up.item, isAutoNews: false };
+            if (infoIdx >= 0) {
+              infoItems[infoIdx] = { ...up.item, isAutoNews: false };
+              activeInfoItem = infoItems[infoIdx];
+            }
           }
         }
       }
@@ -3192,12 +3274,21 @@ a{color:inherit;text-decoration:none}
       setSyncDot('connected');
       renderAll();
       renderInfoAll();
-      closeModal('infoDetailModal');
-      showToast(`${createdCount}건의 카드를 '소재 대기' 칸에 만들었습니다`);
+      if (createdCount === 0 && skippedAlreadyCarded > 0) {
+        showToast('이미 카드로 만들어졌습니다');
+      } else {
+        closeModal('infoDetailModal');
+        showToast(
+          skippedAlreadyCarded > 0
+            ? `${createdCount}건의 카드를 만들었습니다 (이미 카드된 ${skippedAlreadyCarded}건 제외)`
+            : `${createdCount}건의 카드를 '소재 대기' 칸에 만들었습니다`
+        );
+      }
     } catch (err) {
       setSyncDot('error');
       showToast(err.message || '카드 생성에 실패했습니다');
     } finally {
+      isCreatingCardsFromInfo = false;
       btn.disabled = false;
       btn.textContent = '+ 카드로 만들기';
     }
@@ -3435,11 +3526,20 @@ a{color:inherit;text-decoration:none}
       infoFilterType = 'ALL';
       infoFilterDate = 'ALL';
       infoFilterStatus = '활성';
+      showAutoNews = false;
       infoSearchQuery = '';
       $('infoSearchInput').value = '';
       renderInfoAll();
     });
     $('infoSourceFilterBar').addEventListener('click', e => {
+      if (e.target.closest('[data-toggle-autonews]')) {
+        showAutoNews = !showAutoNews;
+        if (!showAutoNews && infoFilterSource === '자동뉴스') {
+          infoFilterSource = 'ALL';
+        }
+        renderInfoAll();
+        return;
+      }
       const b = e.target.closest('[data-if-src]');
       if (!b) return;
       infoFilterSource = b.dataset.ifSrc;
