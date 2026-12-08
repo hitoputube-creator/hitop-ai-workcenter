@@ -3866,6 +3866,8 @@ a{color:inherit;text-decoration:none}
     $('detailChannelTabs').addEventListener('click', e => {
       const tab = e.target.closest('[data-d-ch]');
       if (!tab) return;
+      if (tab.dataset.dCh === detailChannel) return;
+      if (!confirm('이 카드의 채널을 ' + tab.dataset.dCh + '로 바꿀까요?')) return;
       detailChannel = tab.dataset.dCh;
       detailDirty = true;
       renderDetailChannelTabs();
@@ -3873,6 +3875,8 @@ a{color:inherit;text-decoration:none}
     $('detailFormatRow').addEventListener('click', e => {
       const btn = e.target.closest('[data-d-fmt]');
       if (!btn) return;
+      if (btn.dataset.dFmt === detailFormat) return;
+      if (!confirm('이 카드의 형식을 ' + btn.dataset.dFmt + '로 바꿀까요?')) return;
       detailFormat = btn.dataset.dFmt;
       detailDirty = true;
       renderDetailFormatRow();
@@ -4035,6 +4039,6 @@ a{color:inherit;text-decoration:none}
   window.addEventListener('DOMContentLoaded', init);
 })();
 </script>
-<script src="./content-board-studio.js?v=20261208-ig2"></script>
+<script src="./content-board-studio.js?v=20261208-ig3"></script>
 </body>
 </html>

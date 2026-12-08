@@ -98,12 +98,26 @@ function igCopy(card){
   var brand = (project.brand && project.brand.name) || '하이탑부동산';
   var phone = (project.brand && project.brand.phone) || '031-949-8969';
   var warnings = [];
-  var lines = [flat(cover.subtitle)].concat(cores.map(function (s) { return flat(s.subtitle || s.title); })).filter(Boolean).slice(0, 4);
-  var cautionLine;
-  if (caution) cautionLine = '※ ' + flat(caution.title);
-  else { cautionLine = '※ 세부 내용은 공식 발표를 확인하세요.'; warnings.push('주의 문구 카드 없음(기본 문구 사용)'); }
-  var caption = [flat(cover.title), ''].concat(lines.map(function (l) { return '✔ ' + l; }), ['', cautionLine, '', '📌 저장해 두고 다시 확인하세요', '📞 ' + brand + ' ' + phone]).join('\n');
   var sourceText = slides.map(function (s) { return flat(s.title) + ' ' + flat(s.subtitle); }).join(' ') + ' ' + brand + ' ' + phone;
+  var hookText = flat(cover.title);
+  var emoji = /지하철|철도|3호선|GTX|KTX/.test(sourceText) ? '🚇' : '🏠';
+  var hook = hookText + (/[?？!！]$/.test(hookText) ? '' : '?');
+  var coverSub = flat(cover.subtitle).split('. ')[0].replace(/\.$/, '');
+  var lines = [coverSub].concat(cores.map(function (s) { return flat(s.subtitle || s.title); })).filter(Boolean).slice(0, 3);
+  if (lines.length < 3) warnings.push('요약 줄이 3줄보다 적습니다');
+  var cautionLine;
+  if (/착공/.test(sourceText) && /미정|미확정|확정되지|정해지지/.test(sourceText)) {
+    cautionLine = '※ 계획 반영은 최종 확정이 아니며, 착공 시기는 아직 정해지지 않았습니다';
+  } else if (caution) {
+    cautionLine = '※ ' + flat(caution.title);
+  } else {
+    cautionLine = '※ 세부 내용은 공식 발표를 확인하세요.';
+    warnings.push('주의 문구 카드 없음(기본 문구 사용)');
+  }
+  var targets = [['고시', '확정 고시'], ['심의', '심의 결과 발표'], ['공청회', '공청회 결과 발표'], ['발표', '공식 발표']];
+  var hit = targets.find(function (t) { return sourceText.indexOf(t[0]) >= 0; });
+  var footer = hit ? '📌 저장해 두고 ' + hit[1] + ' 때 다시 확인하세요' : '📌 저장해 두세요';
+  var caption = [hook + ' ' + emoji, '', lines.map(function (l) { return '✔ ' + l; }).join('\n'), '', cautionLine, '', footer, '📞 ' + brand + ' ' + phone].join('\n');
   var regions = [];
   if (/파주/.test(sourceText)) regions.push('#파주부동산');
   if (/운정/.test(sourceText)) regions.push('#운정신도시');
@@ -111,7 +125,12 @@ function igCopy(card){
   if (/3호선/.test(sourceText) && /연장/.test(sourceText)) topics.push('#3호선연장');
   if (/국가철도망/.test(sourceText)) topics.push('#국가철도망');
   var hashtags = ['#' + brand].concat(regions.slice(0, 2), topics.slice(0, 2)).slice(0, 5);
-  var altText = flat(cover.title) + ' 내용을 카드뉴스로 정리했습니다.';
+  var subj = hookText.split(/[,?？]/)[0].trim();
+  var clause = coverSub.replace(/습니다$/, '다');
+  var josa = subj ? ((((subj.charCodeAt(subj.length - 1) - 0xAC00) % 28) !== 0) ? '이' : '가') : '';
+  var altText = (subj && /다$/.test(clause))
+    ? subj + josa + ' ' + clause + '는 소식을 정리한 카드뉴스 표지'
+    : hookText + ' 내용을 정리한 카드뉴스 표지';
   var tokens = (caption + ' ' + altText).match(/\d[\d.,~-]*\d|\d/g) || [];
   var missing = tokens.filter(function (t) { return sourceText.indexOf(t) < 0; });
   if (missing.length) warnings.push('카드에 없는 숫자: ' + missing.join(', '));
