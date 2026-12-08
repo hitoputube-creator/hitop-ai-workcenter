@@ -16,7 +16,7 @@ const PARTS = ['법률세금', '통계', '개발교통', '매물', 'AI·도구',
 const PLATFORMS = ['블로그', '홈페이지', '네이버카페', '유튜브', '인스타', '스레드', '페이스북', '네이버클립'];
 const C = { navy: '#102747', deep: '#081840', orange: '#ED7C36', ivory: '#FFFAF0', gold: '#F6C991', mist: '#5B6478' };
 
-let card = null, deck = null, mode = 'info', bgImg = null, bgName = '', playing = 0, lastVideo = null, lastPng = null, busy = false;
+let card = null, deck = null, mode = 'info', bgImg = null, bgName = '', playing = 0, lastVideo = null, lastPng = null, busy = false, savedVideoUrl = '';
 
 /* ───────────── 공통 ───────────── */
 function toast(msg, err) { const el = $('cmStatus'); if (el) { el.textContent = msg; el.classList.toggle('err', !!err); } }
@@ -167,11 +167,22 @@ const FPS = 30, W = 1080, H = 1920;
 const easeOut = t => 1 - Math.pow(1 - t, 3);
 const easeBack = t => { const s = 1.70158; t -= 1; return t * t * ((s + 1) * t + s) + 1; };
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const SPS = 6; // 한국어 내레이션 1초당 음절 수(차분하게 읽는 기준)
+const OUTRO_LINE = '자세한 상담은 하이탑부동산, 공삼일 구사구에 팔구육구로 연락 주세요.';
+const nlen = t => String(t || '').replace(/[^0-9A-Za-z가-힣]/g, '').length;
+const endP = t => { t = flat(t); return !t ? '' : /[.?!…]$/.test(t) ? t : t + '.'; };
+function narration(sc, d) {
+  if (sc.type === 'intro') return [endP(d.title), endP(d.subtitle)].filter(Boolean).join(' ');
+  if (sc.type === 'outro') return OUTRO_LINE;
+  return [endP(sc.p.head), endP(sc.p.body)].filter(Boolean).join(' ');
+}
 function timeline(d) {
   const pts = d.points.filter(p => p.head || p.body);
-  const scenes = [{ type: 'intro', dur: 3.2 }];
-  pts.forEach((p, i) => scenes.push({ type: 'point', p, i, n: pts.length, dur: 3.6 + Math.min(1.6, (p.body || '').length / 40) }));
-  scenes.push({ type: 'outro', dur: 3 });
+  // 장면 길이 = 내레이션을 다 읽을 수 있는 시간 (피클 TTS와 맞추기 위해)
+  const need = (t, min) => Math.max(min, Math.round((nlen(t) / SPS + 1.0) * 10) / 10);
+  const scenes = [{ type: 'intro', dur: need(narration({ type: 'intro' }, d), 3.2) }];
+  pts.forEach((p, i) => scenes.push({ type: 'point', p, i, n: pts.length, dur: need(narration({ type: 'point', p }, d), 3.6) }));
+  scenes.push({ type: 'outro', dur: need(OUTRO_LINE, 3) });
   let t = 0; scenes.forEach(s => { s.start = t; t += s.dur; });
   return { scenes, total: t };
 }
@@ -381,6 +392,42 @@ async function saveTopic() {
   $('ctSaved').textContent = '기록 저장됨 · ' + today();
 }
 
+/* ───────────── 피클 작업 지시서 (음악 + TTS) ───────────── */
+const tc = sec => { const m = Math.floor(sec / 60), x = sec - m * 60; return String(m).padStart(2, '0') + ':' + x.toFixed(1).padStart(4, '0'); };
+function pickleScript() {
+  const tl = timeline(deck), rows = [];
+  tl.scenes.forEach(sc => {
+    const screen = sc.type === 'intro' ? deck.title : sc.type === 'outro' ? BRAND.name + ' ' + BRAND.phone : sc.p.head;
+    rows.push(`${tc(sc.start)} ~ ${tc(sc.start + sc.dur)} | ${sc.type === 'intro' ? '표지' : sc.type === 'outro' ? '연락처' : String(sc.i + 1).padStart(2, '0')} | 화면: ${clip(screen, 30)}\n   내레이션: "${narration(sc, deck)}"`);
+  });
+  return [
+    '[피클 작업 요청] 하이탑부동산 모션 영상에 배경음악 + 내레이션(TTS) 입히기',
+    '',
+    '■ 영상',
+    `- 제목: ${deck.title}`,
+    `- 파일: ${savedVideoUrl || '(MP4를 첨부했어요 — 드라이브에 저장하면 링크가 여기에 들어갑니다)'}`,
+    `- 길이: ${tl.total.toFixed(1)}초 · 세로 1080×1920 · 30fps · 현재 소리 없음`,
+    '',
+    '■ 장면별 대본 (시간 안에 끝나게)',
+    ...rows,
+    '',
+    '■ 내레이션(TTS)',
+    '- 차분하고 신뢰감 있는 한국어 여성 목소리, 또렷한 발음',
+    '- 각 장면 시작 0.2초 뒤에 시작해서 장면이 끝나기 전에 마치기 (장면 길이는 바꾸지 말 것)',
+    '- 숫자·지명은 대본 그대로 읽기 (전화번호는 "공삼일 구사구에 팔구육구")',
+    '',
+    '■ 배경음악',
+    '- 잔잔하고 밝은 분위기 (정보 전달용), 저작권 무료·상업 이용 가능한 음원만',
+    '- 내레이션보다 확실히 작게 (내레이션이 잘 들리게), 마지막 1초 서서히 줄이기',
+    '',
+    '■ 결과물',
+    '- 소리를 입힌 MP4 (1080×1920 그대로, 화면은 수정하지 말 것)',
+    '- 파일 이름 끝에 "_소리" 붙여서 같은 폴더에 저장하고 링크 알려주기',
+    '- 사용한 음원 이름과 출처(라이선스)도 같이 알려주기',
+    '\n※ 장면 길이는 내레이션을 차분히 다 읽을 수 있게 맞춰 두었어요. 대본을 고치면 [대본표 만들기]를 다시 누르고 MP4도 다시 만들어 주세요.'
+  ].join('\n').trim();
+}
+
 /* ───────────── 화면 ───────────── */
 function deckEditorHtml() {
   return `<div class="cm-fields">
@@ -428,7 +475,7 @@ function setMode(m) {
 }
 function open(which) {
   card = B()?.getActiveCard?.(); if (!card) return;
-  deck = deckFromCard(card); bgImg = null; bgName = ''; lastPng = null; lastVideo = null;
+  deck = deckFromCard(card); bgImg = null; bgName = ''; lastPng = null; lastVideo = null; savedVideoUrl = ''; if ($('cmPickleText')) { $('cmPickleText').hidden = true; $('cmPickleBtns').hidden = true; }
   $('cmContext').textContent = card['소재제목'];
   $('contentMotion').hidden = false; document.body.classList.add('cs-lock');
   syncFields(); setMode(which); loadMedia();
@@ -477,6 +524,7 @@ function install() {
   .cm-prev canvas{width:auto;max-width:100%;max-height:72vh;height:auto;display:block;margin:0 auto;border-radius:8px;box-shadow:0 4px 20px #10274718;background:#ddd}
   .cm-foot{padding:11px 18px;background:#fff;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cm-foot .primary{background:var(--navy);color:#fff;border-color:var(--navy)}.cm-foot button:disabled{opacity:.45;cursor:not-allowed}
   #cmStatus{flex:1;min-width:200px;font-size:12.5px;line-height:1.5}#cmStatus.err{color:#b42318}
+  .cm-pickle{margin-top:14px;border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}#cmPickleText{border:1px solid var(--line-strong);border-radius:9px;padding:9px;width:100%;font:inherit;font-size:12.5px;line-height:1.6}
   .cm-steps{margin:0 0 12px;padding-left:18px;font-size:13px;line-height:1.8}.cm-steps b{color:var(--navy)}
   @media(max-width:760px){.cm-grid{grid-template-columns:1fr}.cm-prev{max-width:360px;margin:auto;width:100%}.ct-grid{grid-template-columns:1fr 1fr}.ct-grid label:nth-child(2){grid-column:1/-1}}`;
   document.head.appendChild(st);
@@ -504,7 +552,7 @@ function install() {
     <section class="cm-panel"><h3>내용 편집</h3>${deckEditorHtml()}</section>
     <section class="cm-panel cm-prev">
       <div id="cmInfoPane"><h3>인포그래픽 미리보기</h3><div class="cm-two" style="margin-bottom:10px"><label style="font-size:12px;font-weight:700;display:grid;gap:5px">모양<select id="cmStyle" class="cm-sel" style="border:1px solid var(--line-strong);border-radius:9px;padding:9px"><option value="steps">① 단계 흐름형</option><option value="check">② 체크리스트형</option><option value="grid">③ 번호 카드형</option></select></label><label style="font-size:12px;font-weight:700;display:grid;gap:5px">크기<select id="cmInfoSize"><option value="1920">세로 1080×1920 (쇼츠·블로그)</option><option value="1350">인스타 1080×1350</option></select></label></div><canvas id="cmInfoCanvas" width="1080" height="1920"></canvas></div>
-      <div id="cmMotionPane" hidden><h3>모션 미리보기 <small id="cmMotionTime" class="cm-hint"></small></h3><label style="font-size:12px;font-weight:700;display:grid;gap:5px;margin-bottom:10px">그림을 쓰는 방식<select id="cmLayout" style="border:1px solid var(--line-strong);border-radius:9px;padding:9px"><option value="overlay">그림 위에 큰 글자 (글자 없는 그림용)</option><option value="caption">그림을 훑고 아래 자막 (글자 있는 그림용)</option></select></label><canvas id="cmMotionCanvas" width="1080" height="1920"></canvas><video id="cmVideo" controls playsinline hidden style="width:100%;margin-top:10px;border-radius:8px"></video></div>
+      <div id="cmMotionPane" hidden><h3>모션 미리보기 <small id="cmMotionTime" class="cm-hint"></small></h3><label style="font-size:12px;font-weight:700;display:grid;gap:5px;margin-bottom:10px">그림을 쓰는 방식<select id="cmLayout" style="border:1px solid var(--line-strong);border-radius:9px;padding:9px"><option value="overlay">그림 위에 큰 글자 (글자 없는 그림용)</option><option value="caption">그림을 훑고 아래 자막 (글자 있는 그림용)</option></select></label><canvas id="cmMotionCanvas" width="1080" height="1920"></canvas><video id="cmVideo" controls playsinline hidden style="width:100%;margin-top:10px;border-radius:8px"></video><div class="cm-pickle"><div class="cm-row" style="justify-content:space-between"><b style="font-size:13px">🤖 피클에게 음악·TTS 맡기기</b><button type="button" id="cmPickleMake">대본표 만들기</button></div><textarea id="cmPickleText" rows="12" hidden placeholder="대본표"></textarea><div class="cm-row" id="cmPickleBtns" hidden><button type="button" id="cmPickleCopy">📋 지시서 복사</button><span class="cm-hint">MP4를 먼저 드라이브에 저장하면 영상 링크가 함께 들어가요. 대본은 고쳐서 복사해도 돼요.</span></div></div></div>
       <div id="cmNlmPane" hidden><h3>노트북LM 반자동</h3>
         <ol class="cm-steps"><li>스타일·글자 여부 고르고 <b>[프롬프트 복사]</b></li><li><b>[노트북LM 열기]</b> → 공식 자료를 소스로 넣고 → 스튜디오 <b>인포그래픽</b>에 붙여 넣기</li><li>완성 그림을 PNG로 내려받아 <b>[그림 올리기]</b></li><li><b>[이 그림으로 모션 만들기]</b></li></ol>
         <div class="cm-two" style="margin-bottom:10px"><label style="font-size:12px;font-weight:700;display:grid;gap:5px">노트북LM 스타일<select id="cmNlmStyle">${Object.keys(NLM_STYLES).map(s => `<option>${s}</option>`).join('')}</select></label><label style="font-size:12px;font-weight:700;display:flex;gap:6px;align-items:center;margin-top:20px"><input type="checkbox" id="cmNlmNoText"> 글자 없이 받기</label></div>
@@ -531,6 +579,8 @@ function install() {
   $('cmStyle').onchange = () => { deck.style = $('cmStyle').value; redraw(); };
   $('cmInfoSize').onchange = redraw;
   $('cmLayout').onchange = () => { deck.layout = $('cmLayout').value; redraw(); };
+  $('cmPickleMake').onclick = () => { $('cmPickleText').value = pickleScript(); $('cmPickleText').hidden = false; $('cmPickleBtns').hidden = false; toast('대본표를 만들었어요. 확인 후 [지시서 복사] → 피클에게 MP4와 함께 보내 주세요.'); };
+  $('cmPickleCopy').onclick = async () => { try { await navigator.clipboard.writeText($('cmPickleText').value); toast('피클 작업 지시서를 복사했어요.'); } catch (e) { $('cmPickleText').select(); toast('자동 복사가 막혀 있어요. 글을 길게 눌러 복사해 주세요.', true); } };
   $('cmPoints').addEventListener('input', e => { const el = e.target.closest('[data-pi]'); if (!el) return; deck.points[Number(el.dataset.pi)][el.dataset.k] = el.value; redraw(); });
   $('cmPoints').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; if (deck.points.length <= 2) return toast('항목은 2개 이상 있어야 해요.', true); deck.points.splice(Number(b.dataset.del), 1); renderPoints(); redraw(); });
   $('cmAddPoint').onclick = () => { if (deck.points.length >= 6) return toast('항목은 최대 6개까지예요.', true); deck.points.push({ head: '', body: '' }); renderPoints(); };
@@ -575,7 +625,9 @@ function install() {
       } else {
         if (!lastVideo) throw new Error('먼저 [MP4 만들기]를 눌러 주세요.');
         if (lastVideo.size > 20 * 1024 * 1024) throw new Error('영상이 20MB를 넘어 드라이브 저장이 안 돼요. 내려받은 파일을 써 주세요.');
-        await uploadToCard(lastVideo, stem() + '_모션.mp4', '모션');
+        const asset = await uploadToCard(lastVideo, stem() + '_모션.mp4', '모션');
+        savedVideoUrl = asset.driveUrl || '';
+        if (!$('cmPickleText').hidden) $('cmPickleText').value = pickleScript();
       }
       toast('카드 드라이브 폴더에 저장했어요.'); loadMedia();
     } catch (e) { toast('저장 실패: ' + (e.message || e), true); } finally { busy = false; updateSaveButtons(); }
@@ -596,7 +648,7 @@ function install() {
 
 window.HitopContentMotion = {
   onCardOpen(c) { card = c; if ($('ctPart')) loadTopic().catch(() => {}); if ($('cmMediaList')) { $('cmMediaList').innerHTML = ''; loadMedia().catch(() => {}); } },
-  test: { drawInfographic, drawFrame, timeline, deckFromCard, renderMp4, nlmPrompt: () => nlmPrompt(), setDeck: d => { deck = d; }, similar }
+  test: { pickleScript: () => pickleScript(), drawInfographic, drawFrame, timeline, deckFromCard, renderMp4, nlmPrompt: () => nlmPrompt(), setDeck: d => { deck = d; }, similar }
 };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
 })();
