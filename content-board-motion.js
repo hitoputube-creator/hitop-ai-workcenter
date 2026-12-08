@@ -16,7 +16,7 @@ const PARTS = ['법률세금', '통계', '개발교통', '매물', 'AI·도구',
 const PLATFORMS = ['블로그', '홈페이지', '네이버카페', '유튜브', '인스타', '스레드', '페이스북', '네이버클립'];
 const C = { navy: '#102747', deep: '#081840', orange: '#ED7C36', ivory: '#FFFAF0', gold: '#F6C991', mist: '#5B6478' };
 
-let card = null, deck = null, mode = 'info', bgImg = null, bgName = '', playing = 0, lastVideo = null, lastPng = null, busy = false, savedVideoUrl = '';
+let card = null, deck = null, mode = 'info', bgImg = null, bgName = '', playing = 0, lastVideo = null, lastPng = null, busy = false, savedVideoUrl = '', bgFileId = '', draftDirty = false;
 
 /* ───────────── 공통 ───────────── */
 function toast(msg, err) { const el = $('cmStatus'); if (el) { el.textContent = msg; el.classList.toggle('err', !!err); } }
@@ -450,6 +450,7 @@ function syncFields() {
 }
 let redrawTimer;
 function redraw() {
+  draftDirty = true;
   clearTimeout(redrawTimer);
   redrawTimer = setTimeout(async () => {
     lastPng = null; lastVideo = null; updateSaveButtons();
@@ -471,27 +472,69 @@ function setMode(m) {
   $('cmSave').textContent = m === 'info' ? '드라이브 + 카드에 저장' : 'MP4 드라이브 + 카드에 저장';
   if (m === 'nlm') $('cmNlmText').value = nlmPrompt();
   toast(m === 'info' ? '항목을 고치면 바로 미리보기에 반영돼요.' : m === 'motion' ? '미리보기는 반복 재생돼요. 마음에 들면 [MP4 만들기]를 누르세요.' : '프롬프트를 복사해 노트북LM에 붙여 넣고, 받은 그림을 올리면 모션으로 이어져요.');
-  redraw(); updateSaveButtons();
+  const wasDirty = draftDirty; redraw(); draftDirty = wasDirty; updateSaveButtons();
 }
-function open(which) {
+async function open(which) {
   card = B()?.getActiveCard?.(); if (!card) return;
-  deck = deckFromCard(card); bgImg = null; bgName = ''; lastPng = null; lastVideo = null; savedVideoUrl = ''; if ($('cmPickleText')) { $('cmPickleText').hidden = true; $('cmPickleBtns').hidden = true; }
+  deck = deckFromCard(card); bgImg = null; bgName = ''; bgFileId = ''; lastPng = null; lastVideo = null; savedVideoUrl = ''; draftDirty = false;
+  if ($('cmPickleText')) { $('cmPickleText').hidden = true; $('cmPickleBtns').hidden = true; $('cmPickleText').value = ''; }
   $('cmContext').textContent = card['소재제목'];
   $('contentMotion').hidden = false; document.body.classList.add('cs-lock');
-  syncFields(); setMode(which); loadMedia();
+  syncFields(); setMode(which); loadMedia(); draftDirty = false;
+  await restoreDraft().catch(e => toast('저장된 작업을 불러오지 못했어요: ' + e.message, true));
 }
-function close() { if (busy) return; cancelAnimationFrame(playing); $('contentMotion').hidden = true; document.body.classList.remove('cs-lock'); }
+async function restoreDraft() {
+  const sb = SB(); if (!sb) return;
+  const { data } = await sb.from('content_motion_drafts').select('*').eq('card_id', card.id).maybeSingle();
+  if (!data || !data.deck) return;
+  if (!confirm('이 카드에 저장된 인포그래픽·모션 작업이 있어요 (' + String(data.updated_at).slice(0, 16).replace('T', ' ') + ').\n이어서 불러올까요?\n[취소]를 누르면 카드 내용으로 새로 시작해요.')) return;
+  deck = Object.assign(deckFromCard(card), data.deck);
+  if (!Array.isArray(deck.points) || !deck.points.length) deck.points = deckFromCard(card).points;
+  if (data.info_size) $('cmInfoSize').value = String(data.info_size);
+  $('cmStyle').value = deck.style || 'steps'; $('cmLayout').value = deck.layout || 'overlay';
+  if (data.pickle_text) { $('cmPickleText').value = data.pickle_text; $('cmPickleText').hidden = false; $('cmPickleBtns').hidden = false; }
+  if (data.bg_file_id) {
+    toast('저장된 그림 불러오는 중…');
+    try {
+      const r = await B().api('getImage', { fileId: data.bg_file_id });
+      const img = new Image(); await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = r.dataUrl; });
+      bgImg = img; bgName = data.bg_name || r.name || '저장된 그림'; bgFileId = data.bg_file_id;
+    } catch (e) { toast('글자·설정은 불러왔지만 그림은 못 불러왔어요. 그림을 다시 올려 주세요.', true); }
+  }
+  syncFields(); redraw(); draftDirty = false;
+  toast('저장된 작업을 불러왔어요. 이어서 고치시면 돼요.');
+}
+async function saveDraft() {
+  const sb = SB(); if (!sb) throw new Error('로그인 정보를 찾지 못했어요. 업무센터에 다시 로그인해 주세요.');
+  const row = { card_id: card.id, deck: { ...deck }, bg_file_id: bgFileId || null, bg_name: bgName || null, info_size: Number($('cmInfoSize').value) || 1920, pickle_text: $('cmPickleText').value || null };
+  const { error } = await sb.from('content_motion_drafts').upsert(row);
+  if (error) throw new Error(error.message);
+  draftDirty = false;
+  toast('작업을 저장했어요. 다음에 열면 이어서 고칠 수 있어요.' + (bgImg && !bgFileId ? ' (그림은 카드에 보관되지 않아 다시 올려야 해요)' : ''));
+}
+function close() {
+  if (busy) return;
+  if (draftDirty && !confirm('저장하지 않은 수정이 있어요. [작업 저장] 없이 닫을까요?')) return;
+  cancelAnimationFrame(playing); $('contentMotion').hidden = true; document.body.classList.remove('cs-lock');
+}
 async function setImage(file) {
   if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error('PNG·JPG·WEBP 그림만 올릴 수 있어요.');
   if (file.size > 20 * 1024 * 1024) throw new Error('그림은 20MB 이하로 올려 주세요.');
   const url = URL.createObjectURL(file), img = new Image();
   await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('그림을 읽지 못했어요.')); img.src = url; });
-  bgImg = img; bgName = file.name;
-  // 노트북LM 그림을 카드 이미지에도 보관 (8MB 이하일 때)
-  if (file.size <= 8 * 1024 * 1024) {
+  bgImg = img; bgName = file.name; bgFileId = ''; draftDirty = true;
+  // 그림을 카드 이미지에도 보관 (큰 그림은 2400px로 줄여서) → [작업 저장] 후 다시 불러올 수 있게
+  let store = file;
+  if (file.size > 7.5 * 1024 * 1024 || Math.max(img.width, img.height) > 2400) {
+    const k = Math.min(1, 2400 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+    cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    store = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.92));
+  }
+  if (store && store.size <= 8 * 1024 * 1024) {
     try {
-      const r = await B().api('uploadImage', { id: card.id, fileName: file.name, mimeType: file.type, base64Data: await b64(file) });
+      const r = await B().api('uploadImage', { id: card.id, fileName: file.name.replace(/\.[^.]+$/, '') + (store === file ? file.name.match(/\.[^.]+$/)?.[0] || '.png' : '.jpg'), mimeType: store.type || file.type, base64Data: await b64(store) });
       B().applyResult?.(r);
+      bgFileId = (r.image && r.image.fileId) || '';
       const sb = SB(); if (sb) await sb.from('content_media').insert({ card_id: card.id, kind: '노트북LM', name: file.name, drive_url: (r.image && (r.image.url || r.image.driveUrl)) || null });
       loadMedia();
     } catch (e) { toast('그림은 적용했지만 카드에 보관하지 못했어요: ' + e.message, true); }
@@ -562,7 +605,7 @@ function install() {
       </div>
     </section>
   </div></div>
-  <footer class="cm-foot"><div id="cmStatus" role="status" aria-live="polite"></div><button type="button" id="cmMake" class="primary">⬇ PNG 다운로드</button><button type="button" id="cmSave">드라이브 + 카드에 저장</button></footer>`;
+  <footer class="cm-foot"><div id="cmStatus" role="status" aria-live="polite"></div><button type="button" id="cmDraftSave">💾 작업 저장</button><button type="button" id="cmMake" class="primary">⬇ PNG 다운로드</button><button type="button" id="cmSave">드라이브 + 카드에 저장</button></footer>`;
   document.body.appendChild(dlg);
 
   // 이벤트
@@ -570,6 +613,7 @@ function install() {
   topic.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) B().openCard(b.dataset.open); });
   $('ctSave').onclick = () => saveTopic().catch(e => { $('ctSaved').textContent = '저장 실패: ' + e.message; });
   $('cmClose').onclick = close;
+  $('cmDraftSave').onclick = async () => { if (busy) return; busy = true; updateSaveButtons(); try { await saveDraft(); } catch (e) { toast('저장 실패: ' + e.message, true); } finally { busy = false; updateSaveButtons(); } };
   dlg.querySelector('.cm-tabs').onclick = e => { const b = e.target.closest('[data-cm]'); if (b && !busy) setMode(b.dataset.cm); };
   $('cmTitle').oninput = () => { deck.title = $('cmTitle').value; redraw(); };
   $('cmSub').oninput = () => { deck.subtitle = $('cmSub').value; redraw(); };
@@ -580,13 +624,14 @@ function install() {
   $('cmInfoSize').onchange = redraw;
   $('cmLayout').onchange = () => { deck.layout = $('cmLayout').value; redraw(); };
   $('cmPickleMake').onclick = () => { $('cmPickleText').value = pickleScript(); $('cmPickleText').hidden = false; $('cmPickleBtns').hidden = false; toast('대본표를 만들었어요. 확인 후 [지시서 복사] → 피클에게 MP4와 함께 보내 주세요.'); };
+  $('cmPickleText').addEventListener('input', () => { draftDirty = true; });
   $('cmPickleCopy').onclick = async () => { try { await navigator.clipboard.writeText($('cmPickleText').value); toast('피클 작업 지시서를 복사했어요.'); } catch (e) { $('cmPickleText').select(); toast('자동 복사가 막혀 있어요. 글을 길게 눌러 복사해 주세요.', true); } };
   $('cmPoints').addEventListener('input', e => { const el = e.target.closest('[data-pi]'); if (!el) return; deck.points[Number(el.dataset.pi)][el.dataset.k] = el.value; redraw(); });
   $('cmPoints').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; if (deck.points.length <= 2) return toast('항목은 2개 이상 있어야 해요.', true); deck.points.splice(Number(b.dataset.del), 1); renderPoints(); redraw(); });
   $('cmAddPoint').onclick = () => { if (deck.points.length >= 6) return toast('항목은 최대 6개까지예요.', true); deck.points.push({ head: '', body: '' }); renderPoints(); };
   const pick = () => $('cmImgFile').click();
   $('cmPickImg').onclick = pick; $('cmNlmUpload').onclick = pick;
-  $('cmClearImg').onclick = () => { bgImg = null; bgName = ''; syncFields(); redraw(); };
+  $('cmClearImg').onclick = () => { bgImg = null; bgName = ''; bgFileId = ''; syncFields(); redraw(); };
   $('cmImgFile').onchange = async () => {
     const f = $('cmImgFile').files[0]; $('cmImgFile').value = ''; if (!f) return;
     busy = true; updateSaveButtons(); toast('그림 적용 중…');
