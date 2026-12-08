@@ -1146,6 +1146,9 @@ function handleUpdate_(body) {
   if (hasAny_(payload, ['상태', 'status'])) {
     c['상태'] = normalizeEnum_(pick_(payload, ['상태', 'status']), CB_ALLOWED_STATUSES, c['상태']);
   }
+  if (hasAny_(payload, ['대체텍스트'])) {
+    c['대체텍스트'] = limitStr_(strVal_(payload['대체텍스트']), 300);
+  }
   if (hasAny_(payload, ['제목후보', 'titleCandidates'])) {
     c['제목후보'] = limitStr_(strVal_(pick_(payload, ['제목후보', 'titleCandidates'])), 2000);
   }
@@ -2507,7 +2510,7 @@ function jsonError_(err) {
  * Studio v1. Cardnews only. All configuration/secrets use ScriptProperties.
  * Private Drive references only in persistent project data; never base64.
  * ============================================================================ */
-var CB_STUDIO_HEADERS = ['원본카드ID', '제작데이터', '파생콘텐츠'];
+var CB_STUDIO_HEADERS = ['원본카드ID', '제작데이터', '파생콘텐츠', '대체텍스트'];
 CB_HEADERS = CB_HEADERS.concat(CB_STUDIO_HEADERS);
 CB_TRASH_HEADERS = CB_TRASH_HEADERS.concat(CB_STUDIO_HEADERS);
 var CB_STUDIO_CHUNK = 524288;
