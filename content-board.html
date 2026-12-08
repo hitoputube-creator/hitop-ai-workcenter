@@ -2202,6 +2202,7 @@ a{color:inherit;text-decoration:none}
     renderDetailFormatRow();
     renderDetailImages(card);
     window.HitopContentStudio?.renderLinks(card);
+    window.HitopContentMotion?.onCardOpen(card);
 
     $('detailModal').classList.add('open');
     $('detailModalBody').scrollTop = 0;
@@ -4023,6 +4024,7 @@ a{color:inherit;text-decoration:none}
   window.HitopContentBoardStudioBridge = {
     api: apiCall,
     getActiveCard: () => cards.find(c => c.id === activeCardId),
+    getCards: () => cards.slice(),
     isDirty: () => detailDirty,
     saveDetail: () => saveDetailCard(true),
     openCard: id => openDetailModal(id),
@@ -4045,5 +4047,6 @@ a{color:inherit;text-decoration:none}
 })();
 </script>
 <script src="./content-board-studio.js?v=20261208-ig4"></script>
+<script src="./content-board-motion.js?v=20261208-m1"></script>
 </body>
 </html>
