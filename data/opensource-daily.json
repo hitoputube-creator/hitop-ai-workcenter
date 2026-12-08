@@ -1,6 +1,143 @@
 {
-  "updatedAt": "2026-12-07T02:50:00.000Z",
+  "updatedAt": "2026-12-08T07:00:16.003Z",
   "days": [
+    {
+      "date": "2026-12-08",
+      "items": [
+        {
+          "id": "2026-12-08_github_1",
+          "date": "2026-12-08",
+          "source": "github",
+          "name": "wrong-nebula/sculta",
+          "url": "https://github.com/wrong-nebula/sculta",
+          "stars": 13126,
+          "language": "Rust",
+          "topics": [
+            "3d",
+            "3mf",
+            "ai-agents",
+            "cad",
+            "gltf"
+          ],
+          "koTitle": "sculta — 이미지 · 디자인 인기 오픈소스",
+          "category": "이미지 · 디자인",
+          "highlight": "",
+          "summary": "A 1.2 MB pure-Rust rewrite of headless Blender built for AI agents — 3D B-rep modeling engine, CLI, and MCP server",
+          "features": [
+            "커뮤니티 검증: GitHub 별 13,126개 기록",
+            "주요 기술/태그: Rust, 3d, 3mf, ai-agents",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "매물 카드뉴스, 유튜브 썸네일, 블로그 인포그래픽 및 홈페이지 UI 시안을 빠르게 제작하는 데 활용할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-08_github_2",
+          "date": "2026-12-08",
+          "source": "github",
+          "name": "alesha-pro/llm.asm",
+          "url": "https://github.com/alesha-pro/llm.asm",
+          "stars": 6613,
+          "language": "Assembly",
+          "topics": [
+            "assembly",
+            "avx2",
+            "bare-metal",
+            "gpu",
+            "llm"
+          ],
+          "koTitle": "llm.asm — AI · 자동화 인기 오픈소스",
+          "category": "AI · 자동화",
+          "highlight": "",
+          "summary": "Beyond Linux, CUDA, and the OS: bare-metal UEFI Ring-0 self-evolving AI OS running Qwen4-35B-A3B on a single RTX 3090 in pure x86-64 NASM & SM86 SASS (150 tok/s, 64K ctx in 22 GB VRAM, Tiny C + hot-reload).",
+          "features": [
+            "커뮤니티 검증: GitHub 별 6,613개 기록",
+            "주요 기술/태그: Assembly, assembly, avx2, bare-metal",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "GitHub/Hugging Face 페이지를 열어 데모나 설치 가이드를 확인하고, 하이탑 업무센터의 반복 작업이나 콘텐츠 제작 파이프라인에 연결해 보세요.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-08_github_3",
+          "date": "2026-12-08",
+          "source": "github",
+          "name": "nexu-io/opengame",
+          "url": "https://github.com/nexu-io/opengame",
+          "stars": 6116,
+          "language": "TypeScript",
+          "topics": [
+            "agent-skills",
+            "ai-agents",
+            "ai-game-generator",
+            "claude-code",
+            "codex"
+          ],
+          "koTitle": "opengame — 에이전트 · 업무자동화 인기 오픈소스",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "",
+          "summary": "The Super Game Agent — ship your first $100K game with AI. Unity & Unreal for 20+ coding agents (Claude Code, Codex, DeepSeek) with 100+ viral games to remix. Publish 3D & mini-games to TapTap, WeChat, Douyin, Telegram & itch.io, and playable ads to 9 networks (AppLovin, Meta, TikTok & more).",
+          "features": [
+            "커뮤니티 검증: GitHub 별 6,116개 기록",
+            "주요 기술/태그: TypeScript, agent-skills, ai-agents, ai-game-generator",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "부동산 시장 자료 수집, 블로그 초안 작성, 일일 보고 자동화 등 AI 드림팀 워크플로우에 연동해 업무를 자동화할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-08_github_4",
+          "date": "2026-12-08",
+          "source": "github",
+          "name": "gary23w/f-ck_data_brokers",
+          "url": "https://github.com/gary23w/f-ck_data_brokers",
+          "stars": 4973,
+          "language": "Python",
+          "topics": [
+            "ccpa",
+            "cli",
+            "data-brokers",
+            "data-deletion",
+            "gdpr"
+          ],
+          "koTitle": "f-ck_data_brokers — AI · 자동화 인기 오픈소스",
+          "category": "AI · 자동화",
+          "highlight": "",
+          "summary": "f*ck_data_brokers.py is a free, open-source Python script that sends opt-out and deletion requests to data brokers on your behalf.",
+          "features": [
+            "커뮤니티 검증: GitHub 별 4,973개 기록",
+            "주요 기술/태그: Python, ccpa, cli, data-brokers",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "GitHub/Hugging Face 페이지를 열어 데모나 설치 가이드를 확인하고, 하이탑 업무센터의 반복 작업이나 콘텐츠 제작 파이프라인에 연결해 보세요.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-08_huggingface_5",
+          "date": "2026-12-08",
+          "source": "huggingface",
+          "name": "open-llm-leaderboard/open_llm_leaderboard",
+          "url": "https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard",
+          "stars": 14168,
+          "language": "docker",
+          "topics": [
+            "docker",
+            "leaderboard"
+          ],
+          "koTitle": "open_llm_leaderboard — AI · 자동화 인기 오픈소스",
+          "category": "AI · 자동화",
+          "highlight": "",
+          "summary": "open-llm-leaderboard/open_llm_leaderboard Hugging Face 인기 AI 스페이스",
+          "features": [
+            "커뮤니티 검증: Hugging Face 좋아요 14,168개 기록",
+            "주요 기술/태그: docker, docker, leaderboard",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "GitHub/Hugging Face 페이지를 열어 데모나 설치 가이드를 확인하고, 하이탑 업무센터의 반복 작업이나 콘텐츠 제작 파이프라인에 연결해 보세요.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        }
+      ]
+    },
     {
       "date": "2026-12-07",
       "items": [
@@ -12,7 +149,13 @@
           "url": "https://github.com/Boltdiaqueduct/VoiceStudio-Local",
           "stars": 405,
           "language": "Python",
-          "topics": ["voice-cloning", "tts", "whisper", "local-ai", "mcp"],
+          "topics": [
+            "voice-cloning",
+            "tts",
+            "whisper",
+            "local-ai",
+            "mcp"
+          ],
           "koTitle": "VoiceStudio — 구독료 없는 완전 로컬 AI 음성·더빙 스튜디오",
           "category": "음성 · 오디오",
           "highlight": "오늘 하루 +405 스타 · 구독료 없는 완전 로컬 ElevenLabs 대안",
@@ -33,7 +176,12 @@
           "url": "https://github.com/RinDig/icm-architect",
           "stars": 7426,
           "language": "Markdown",
-          "topics": ["agent-skills", "folder-architecture", "obsidian", "ai-workflow"],
+          "topics": [
+            "agent-skills",
+            "folder-architecture",
+            "obsidian",
+            "ai-workflow"
+          ],
           "koTitle": "icm-architect — 폴더 구조를 AI 에이전트 설계도로 바꾸는 스킬",
           "category": "에이전트 · 업무자동화",
           "highlight": "하루 만에 +2,810 스타 급등 · 지저분한 폴더를 AI 작업실로 자동 재구성",
@@ -54,7 +202,13 @@
           "url": "https://github.com/datasette/datasette-agent",
           "stars": 130,
           "language": "Python",
-          "topics": ["datasette", "sqlite", "data-analysis", "charts", "ai-agent"],
+          "topics": [
+            "datasette",
+            "sqlite",
+            "data-analysis",
+            "charts",
+            "ai-agent"
+          ],
           "koTitle": "datasette-agent — 말로 물어보면 SQL 분석과 차트까지 그리는 AI 비서",
           "category": "AI · 자동화",
           "highlight": "자연어로 DB 분석 + 설명 주석이 달린 차트까지 자동 생성",
@@ -75,7 +229,12 @@
           "url": "https://github.com/microsoft/FreeHand",
           "stars": 3671,
           "language": "Python",
-          "topics": ["microsoft-research", "agent-harness", "autonomous-agent", "local-ai"],
+          "topics": [
+            "microsoft-research",
+            "agent-harness",
+            "autonomous-agent",
+            "local-ai"
+          ],
           "koTitle": "FreeHand — 모델 자율성을 극대화한 MS 경량 로컬 AI 에이전트",
           "category": "에이전트 · 업무자동화",
           "highlight": "마이크로소프트 리서치 공개 · 모델이 스스로 판단·실행하는 경량 에이전트",
@@ -96,7 +255,12 @@
           "url": "https://github.com/bilalgursen/liquid-glass",
           "stars": 1805,
           "language": "TypeScript",
-          "topics": ["react", "webgl", "glassmorphism", "ui-components"],
+          "topics": [
+            "react",
+            "webgl",
+            "glassmorphism",
+            "ui-components"
+          ],
           "koTitle": "liquid-glass — 빛이 굴절되는 WebGL 유리 질감 리액트 UI 컴포넌트",
           "category": "이미지 · 디자인",
           "highlight": "빛이 굴절되는 WebGL 유리 질감 버튼·스위치 오픈소스 컴포넌트",
@@ -122,7 +286,12 @@
           "url": "https://github.com/Niko1221/Strata",
           "stars": 54177,
           "language": "C++",
-          "topics": ["local-llm", "inference", "windows", "one-click"],
+          "topics": [
+            "local-llm",
+            "inference",
+            "windows",
+            "one-click"
+          ],
           "koTitle": "Strata — 일반 PC에서 대형 AI를 돌리는 원클릭 추론 엔진",
           "category": "AI · 자동화",
           "highlight": "오늘 하루 +787 스타 · 윈도우 PC 원클릭 설치 지원",
@@ -143,7 +312,12 @@
           "url": "https://github.com/VoltAgent/awesome-design-md",
           "stars": 135905,
           "language": "Markdown",
-          "topics": ["design-system", "design-md", "ai-coding", "ui-ux"],
+          "topics": [
+            "design-system",
+            "design-md",
+            "ai-coding",
+            "ui-ux"
+          ],
           "koTitle": "awesome-design-md — AI 코딩 에이전트용 브랜드 디자인 가이드 모음",
           "category": "이미지 · 디자인",
           "highlight": "오늘 하루 +687 스타 · AI 코딩 시 브랜드급 UI 자동 구현",
@@ -164,7 +338,12 @@
           "url": "https://github.com/Alishahryar1/free-claude-code",
           "stars": 77819,
           "language": "TypeScript",
-          "topics": ["claude-code", "free-llm", "local-models", "ai-coding"],
+          "topics": [
+            "claude-code",
+            "free-llm",
+            "local-models",
+            "ai-coding"
+          ],
           "koTitle": "free-claude-code — 클로드 코드 무료·대체 모델 연동 도구",
           "category": "에이전트 · 업무자동화",
           "highlight": "오늘 하루 +388 스타 · 무료·로컬 모델로 클로드 코드 활용",
@@ -185,7 +364,13 @@
           "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
           "stars": 61387,
           "language": "TypeScript",
-          "topics": ["chrome", "devtools", "mcp", "debugging", "browser-automation"],
+          "topics": [
+            "chrome",
+            "devtools",
+            "mcp",
+            "debugging",
+            "browser-automation"
+          ],
           "koTitle": "chrome-devtools-mcp — AI가 크롬 화면을 직접 보고 고치는 공식 MCP",
           "category": "에이전트 · 업무자동화",
           "highlight": "오늘 하루 +346 스타 · AI가 브라우저 화면을 직접 보고 자동 디버깅",
@@ -206,7 +391,13 @@
           "url": "https://github.com/unslothai/unsloth",
           "stars": 81705,
           "language": "Python",
-          "topics": ["llm", "flux", "image-generation", "fine-tuning", "local-ai"],
+          "topics": [
+            "llm",
+            "flux",
+            "image-generation",
+            "fine-tuning",
+            "local-ai"
+          ],
           "koTitle": "unsloth — 최신 텍스트·이미지 AI(FLUX) 로컬 통합 실행 UI",
           "category": "이미지 · 디자인",
           "highlight": "오늘 하루 +175 스타 · 텍스트·이미지(FLUX) 모델 통합 실행",
@@ -227,7 +418,13 @@
           "url": "https://github.com/morluto/rea",
           "stars": 490936,
           "language": "TypeScript",
-          "topics": ["agent-skills", "ai", "android", "claude-code", "cli"],
+          "topics": [
+            "agent-skills",
+            "ai",
+            "android",
+            "claude-code",
+            "cli"
+          ],
           "koTitle": "Rea — 앱·웹 동작 역분석 및 AI 에이전트 스킬 도구",
           "category": "에이전트 · 업무자동화",
           "summary": "기존 앱이나 서비스의 구조·동작 방식을 빠르게 역분석하고, AI 에이전트 스킬(`claude-code`, CLI)로 재구성할 수 있게 도와주는 초인기 오픈소스 도구입니다.",
@@ -247,7 +444,12 @@
           "url": "https://github.com/openclaw/openclaw",
           "stars": 395726,
           "language": "TypeScript",
-          "topics": ["ai", "assistant", "openclaw", "automation"],
+          "topics": [
+            "ai",
+            "assistant",
+            "openclaw",
+            "automation"
+          ],
           "koTitle": "OpenClaw — PC·모바일 어디서나 실제로 일하는 AI 비서",
           "category": "AI · 자동화",
           "summary": "단순 대화형 챗봇을 넘어 OS와 플랫폼을 가리지 않고 실제 컴퓨터·웹 작업을 대신 실행해 주는 차세대 오픈소스 AI 어시스턴트입니다.",
@@ -267,7 +469,11 @@
           "url": "https://huggingface.co/spaces/enzostvs/deepsite",
           "stars": 16556,
           "language": "Web Space",
-          "topics": ["ai-web", "landing-page", "no-code"],
+          "topics": [
+            "ai-web",
+            "landing-page",
+            "no-code"
+          ],
           "koTitle": "DeepSite — 한 줄 프롬프트로 랜딩페이지·웹앱 즉시 제작",
           "category": "이미지 · 디자인",
           "summary": "Hugging Face에서 좋아요 1.6만+를 받은 무료 AI 웹사이트 생성 스페이스로, 설치 없이 브라우저에서 설명만 입력하면 완성도 높은 HTML 페이지를 즉시 만들어 줍니다.",
@@ -292,7 +498,11 @@
           "url": "https://github.com/mattpocock/skills",
           "stars": 341325,
           "language": "Markdown",
-          "topics": ["agent-skills", "claude-code", "ai-coding"],
+          "topics": [
+            "agent-skills",
+            "claude-code",
+            "ai-coding"
+          ],
           "koTitle": "mattpocock/skills — AI 코딩 에이전트용 실전 스킬 모음집",
           "category": "에이전트 · 업무자동화",
           "highlight": "오늘 하루 +743 스타 급상승 · AI 코딩 품질 향상",
@@ -313,7 +523,12 @@
           "url": "https://github.com/zhouxiaoka/autoclip",
           "stars": 22709,
           "language": "Python",
-          "topics": ["shorts", "video-editing", "opusclip-alternative", "mcp"],
+          "topics": [
+            "shorts",
+            "video-editing",
+            "opusclip-alternative",
+            "mcp"
+          ],
           "koTitle": "AutoClip — 구독료 없는 로컬 AI 쇼츠 자동 제작기",
           "category": "영상 · 쇼츠",
           "highlight": "무료·로컬 기반 OpusClip 대안 · 자막·썸네일 자동화",
@@ -334,7 +549,12 @@
           "url": "https://github.com/cathrynlavery/diagram-design",
           "stars": 79964,
           "language": "HTML",
-          "topics": ["infographics", "svg", "diagram", "agent-skills"],
+          "topics": [
+            "infographics",
+            "svg",
+            "diagram",
+            "agent-skills"
+          ],
           "koTitle": "diagram-design — 출판 퀄리티 52종 인포그래픽·도표 생성 스킬",
           "category": "이미지 · 디자인",
           "highlight": "52종 고품질 HTML/SVG 도표 생성 스킬",
@@ -355,7 +575,11 @@
           "url": "https://github.com/thesysdev/openui",
           "stars": 19427,
           "language": "TypeScript",
-          "topics": ["generative-ui", "react", "ai-ui"],
+          "topics": [
+            "generative-ui",
+            "react",
+            "ai-ui"
+          ],
           "koTitle": "OpenUI — AI가 표·차트·입력폼 화면을 즉석에서 그리는 생성형 UI",
           "category": "이미지 · 디자인",
           "highlight": "오늘 하루 +222 스타 · AI가 직접 인터랙티브 화면 생성",
@@ -376,7 +600,12 @@
           "url": "https://github.com/firecrawl/firecrawl",
           "stars": 217627,
           "language": "TypeScript",
-          "topics": ["web-scraping", "markdown", "ai-agent", "crawling"],
+          "topics": [
+            "web-scraping",
+            "markdown",
+            "ai-agent",
+            "crawling"
+          ],
           "koTitle": "Firecrawl — 웹사이트를 AI가 바로 읽는 데이터로 바꾸는 수집 엔진",
           "category": "에이전트 · 업무자동화",
           "highlight": "웹사이트를 AI가 바로 읽는 깔끔한 마크다운·데이터로 자동 변환",
