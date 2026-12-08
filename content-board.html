@@ -1100,11 +1100,13 @@ a{color:inherit;text-decoration:none}
             <strong style="font-size:13px;color:var(--navy)">🖼️ 첨부 이미지 (구글 드라이브 카드별 폴더 저장)</strong>
             <div id="imgUploadStatus" class="field-hint">이미지 파일 선택 또는 Ctrl+V 붙여넣기로 바로 업로드됩니다 (최대 8MB)</div>
           </div>
-          <div style="display:flex;gap:6px;align-items:center">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <button id="downloadAllImagesBtn" type="button" class="btn-sm" disabled>전체 ZIP 다운로드</button>
             <input id="cardImageInput" type="file" accept="image/*" multiple hidden>
             <button id="uploadImageBtn" type="button" class="btn-sm">+ 이미지 업로드</button>
           </div>
         </div>
+        <div id="imagesZipStatus" class="field-hint" role="status" aria-live="polite" hidden></div>
         <div id="detailImageGrid" class="img-grid"></div>
       </div>
     </div>
@@ -1114,8 +1116,7 @@ a{color:inherit;text-decoration:none}
         <button id="deleteCardBtn" type="button" class="btn-sm btn-md danger">휴지통 삭제</button>
       </div>
       <div class="foot-group">
-        <a id="openNaverBlogBtn" class="btn-sm btn-md naver" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener noreferrer">네이버 블로그 글쓰기 열기 ↗</a>
-        <a id="openNaverCafeBtn" class="btn-sm btn-md cafe" href="https://cafe.naver.com" target="_blank" rel="noopener noreferrer" hidden>네이버 카페 열기 ↗</a>
+        <a id="openChannelBtn" class="btn-sm btn-md" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener noreferrer">네이버 블로그 글쓰기 열기 ↗</a>
         <button id="markPublishedBtn" type="button" class="btn-sm btn-md publish">✓ 발행 완료</button>
         <button id="saveDetailBtn" type="button" class="btn-primary">저장</button>
       </div>
@@ -1358,6 +1359,14 @@ a{color:inherit;text-decoration:none}
   const STATUSES = ['소재 대기', '작업중', '발행 대기', '발행 완료'];
   const CHANNELS = ['블로그', '네이버카페', '스레드', '인스타', '페이스북', '유튜브'];
   const FORMATS = ['글', '인포그래픽', '카드뉴스', '모션그래픽'];
+  const CHANNEL_LINKS = Object.freeze({
+    '블로그': { label: '네이버 블로그 글쓰기 열기 ↗', url: 'https://blog.naver.com/GoBlogWrite.naver', tone: 'naver' },
+    '네이버카페': { label: '네이버 카페 열기 ↗', url: 'https://cafe.naver.com', tone: 'cafe' },
+    '스레드': { label: '스레드 열기 ↗', url: 'https://www.threads.com/', tone: '' },
+    '인스타': { label: '인스타그램 열기 ↗', url: 'https://www.instagram.com/', tone: '' },
+    '페이스북': { label: '페이스북 열기 ↗', url: 'https://www.facebook.com/', tone: '' },
+    '유튜브': { label: '유튜브 스튜디오 열기 ↗', url: 'https://studio.youtube.com/', tone: '' }
+  });
   const CATEGORY_PRESETS = ['파주·운정 호재', '매물소개', '부동산 세법·법령', '시장동향', '실무·팁', '현장소식', '기타'];
   const AUTO_NEWS_URL = 'https://hitoputube-creator.github.io/hitop-content-studio/data/property-news.json';
 
@@ -1431,6 +1440,8 @@ a{color:inherit;text-decoration:none}
   let detailDirty = false;
   let draggingCardId = null;
   let isUploadingImage = false;
+  let isDownloadingImagesZip = false;
+  let imagesZipCardId = '';
 
   // 비공개 드라이브 이미지 메모리 캐시 (fileId -> { dataUrl, name, mimeType })
   const imageCache = new Map();
@@ -2339,7 +2350,11 @@ a{color:inherit;text-decoration:none}
     const noteEl = $('detailChannelNote');
     noteEl.className = 'ch-note' + (note.cls ? ' ' + note.cls : '');
     noteEl.textContent = note.text;
-    $('openNaverCafeBtn').hidden = detailChannel !== '네이버카페';
+    const destination = CHANNEL_LINKS[detailChannel] || CHANNEL_LINKS['블로그'];
+    const channelButton = $('openChannelBtn');
+    channelButton.textContent = destination.label;
+    channelButton.href = destination.url;
+    channelButton.className = 'btn-sm btn-md' + (destination.tone ? ' ' + destination.tone : '');
   }
 
   function renderDetailFormatRow() {
@@ -2441,6 +2456,7 @@ a{color:inherit;text-decoration:none}
   function renderDetailImages(card) {
     const grid = $('detailImageGrid');
     const imgs = Array.isArray(card['이미지파일목록']) ? card['이미지파일목록'] : [];
+    syncImagesZipButton(card);
     if (!imgs.length) {
       grid.innerHTML = '<div style="grid-column:1/-1;font-size:12px;color:var(--mist-2);padding:8px 2px">첨부된 이미지가 없습니다.</div>';
       return;
@@ -2605,6 +2621,72 @@ a{color:inherit;text-decoration:none}
       window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
     } else {
       showToast('다운로드할 수 없습니다');
+    }
+  }
+
+  function syncImagesZipButton(card) {
+    const imgs = Array.isArray(card?.['이미지파일목록']) ? card['이미지파일목록'] : [];
+    const button = $('downloadAllImagesBtn');
+    button.disabled = isDownloadingImagesZip || !imgs.length;
+    button.title = imgs.length ? '첨부 이미지 ' + imgs.length + '장을 ZIP 한 파일로 다운로드' : '첨부 이미지가 없습니다';
+    $('imagesZipStatus').hidden = !isDownloadingImagesZip || imagesZipCardId !== card?.id;
+  }
+
+  function attachmentZipName(raw, fallback, used) {
+    let name = String(raw || fallback).normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/^\.+/, '').slice(0, 160) || fallback;
+    const dot = name.lastIndexOf('.'), stem = dot > 0 ? name.slice(0, dot) : name, extension = dot > 0 ? name.slice(dot) : '';
+    let candidate = name, serial = 2;
+    while (used.has(candidate.toLowerCase())) candidate = stem + ' (' + serial++ + ')' + extension;
+    used.add(candidate.toLowerCase());
+    return candidate;
+  }
+
+  async function downloadAllCardImages() {
+    if (isDownloadingImagesZip || !activeCardId) return;
+    const card = cards.find(c => c.id === activeCardId);
+    const imgs = Array.isArray(card?.['이미지파일목록']) ? card['이미지파일목록'].map(img => ({...img})) : [];
+    if (!imgs.length) return;
+    isDownloadingImagesZip = true;
+    imagesZipCardId = card.id;
+    syncImagesZipButton(card);
+    const report = message => { if (activeCardId === card.id) $('imagesZipStatus').textContent = message; };
+    try {
+      if (!window.HitopContentStudio?.createZip) throw new Error('ZIP 기능을 불러오지 못했습니다. 페이지를 새로고침해 주세요.');
+      const files = [], used = new Set();
+      let bytes = 0;
+      for (let i = 0; i < imgs.length; i++) {
+        const img = imgs[i];
+        report('이미지 준비 중... ' + (i + 1) + ' / ' + imgs.length);
+        let cached = img.fileId ? imageCache.get(img.fileId) : null;
+        if (!cached?.dataUrl) {
+          if (!img.fileId) throw new Error((i + 1) + '번째 이미지에 드라이브 파일 정보가 없습니다.');
+          const result = await apiCall('getImage', { fileId: img.fileId });
+          if (!result?.dataUrl || !/^image\//i.test(result.mimeType || '')) throw new Error((i + 1) + '번째 이미지를 불러오지 못했습니다.');
+          cached = { dataUrl: result.dataUrl, name: result.name || img.name, mimeType: result.mimeType };
+          imageCache.set(img.fileId, cached);
+        }
+        if (!/^data:image\//i.test(cached.dataUrl)) throw new Error((i + 1) + '번째 파일이 이미지가 아닙니다.');
+        const response = await fetch(cached.dataUrl);
+        const blob = await response.blob();
+        if (!blob.size) throw new Error((i + 1) + '번째 이미지가 비어 있습니다.');
+        bytes += blob.size;
+        if (bytes > 96 * 1024 * 1024) throw new Error('첨부 이미지가 96MB를 넘습니다. 한 장씩 다운로드해 주세요.');
+        files.push({name: attachmentZipName(img.name || cached.name, 'image_' + String(i + 1).padStart(2, '0') + '.png', used), blob});
+      }
+      report('ZIP 파일 만드는 중...');
+      const zip = await window.HitopContentStudio.createZip(files);
+      const zipName = attachmentZipName(card['소재제목'] || '첨부이미지', '첨부이미지', new Set()).slice(0, 65) + '_첨부이미지_' + files.length + '장.zip';
+      const url = URL.createObjectURL(zip), anchor = document.createElement('a');
+      anchor.href = url; anchor.download = zipName; anchor.rel = 'noopener';
+      document.body.appendChild(anchor); anchor.click(); anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      showToast('이미지 ' + files.length + '장 ZIP 다운로드를 시작했습니다.');
+    } catch (error) {
+      showToast(error.message || 'ZIP 다운로드에 실패했습니다. 다시 시도해 주세요.');
+    } finally {
+      isDownloadingImagesZip = false;
+      imagesZipCardId = '';
+      syncImagesZipButton(cards.find(c => c.id === activeCardId));
     }
   }
 
@@ -3838,6 +3920,8 @@ a{color:inherit;text-decoration:none}
       }
     });
 
+    $('downloadAllImagesBtn').addEventListener('click', downloadAllCardImages);
+
     $('lightboxDownloadBtn').addEventListener('click', () => {
       if (lightboxCurrent) {
         downloadCardImage(lightboxCurrent.fileId, '', lightboxCurrent.name);
@@ -3932,6 +4016,6 @@ a{color:inherit;text-decoration:none}
   window.addEventListener('DOMContentLoaded', init);
 })();
 </script>
-<script src="./content-board-studio.js?v=20261208-cardnews2"></script>
+<script src="./content-board-studio.js?v=20261208-attachments3"></script>
 </body>
 </html>
