@@ -5,7 +5,7 @@
   "description": "스레드·유튜브 링크를 공유받아 실행 자료로 정리하는 하이탑 자료실",
   "lang": "ko",
   "start_url": "./action-hub.html",
-  "scope": "./",
+  "scope": "./action-hub",
   "display": "standalone",
   "background_color": "#F8FAFC",
   "theme_color": "#0A1F5C",
