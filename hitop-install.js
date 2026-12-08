@@ -47,7 +47,19 @@
   var standalone = function () {
     return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   };
-  if (standalone()) return;
+  /* 앱으로 실행 중인 창: 지금 화면이 바로 그 앱이면 숨기고, 업무센터 앱 안에서 다른 페이지를 연 경우에는 버튼을 보여준다 */
+  var IN_APP_WINDOW = standalone();
+  var SELF_APP = false;
+  if (IN_APP_WINDOW) {
+    var LK = 'hitopLaunchApp';
+    var launched = null;
+    try { launched = sessionStorage.getItem(LK); } catch (_) {}
+    if (!launched && history.length <= 1 && !document.referrer) {
+      launched = APP; try { sessionStorage.setItem(LK, APP); } catch (_) {}
+    }
+    if (launched === APP) { if (d.catalog !== '1') return; SELF_APP = true; }
+  }
+  var isDesktop = !isIOS && !isAndroid;
 
   /* head 설정: manifest · 아이콘 · 테마색 */
   function headLink(rel, href, extra) {
@@ -141,16 +153,19 @@
     pill = document.createElement('button');
     pill.type = 'button'; pill.className = 'hti-pill';
     pill.style.setProperty('--hti-c', COLOR);
-    pill.innerHTML = ICO_DL + '앱 설치';
+    pill.innerHTML = ICO_DL + (SELF_APP ? '앱 모음' : '앱 설치');
     pill.setAttribute('aria-label', NAME + ' 앱 설치');
     pill.addEventListener('click', install);
     var slot = document.querySelector('[data-hitop-install-slot]') || document.querySelector('header nav:not(#mainNav)') || document.querySelector('header');
     if (slot) { slot.appendChild(pill); }
-    else { pill.classList.add('hti-float'); document.body.appendChild(pill); }
+    var r = slot ? pill.getBoundingClientRect() : null;
+    if (!slot || !r || r.width < 10 || r.height < 10 || r.right > innerWidth + 2 || r.bottom < 0) {
+      pill.classList.add('hti-float'); document.body.appendChild(pill);
+    }
   }
 
   function makeBanner() {
-    if (banner || (dismissedRecently() && params.get('install') !== '1')) return;
+    if (SELF_APP || banner || (dismissedRecently() && params.get('install') !== '1')) return;
     banner = document.createElement('div');
     banner.className = 'hti-banner'; banner.setAttribute('role', 'dialog'); banner.setAttribute('aria-label', NAME + ' 앱 설치 안내');
     banner.innerHTML = (ICON ? '<img src="' + esc(ICON) + '" alt="">' : '') +
@@ -190,7 +205,20 @@
     openSheet();
   }
 
+  function chromeIntent() {
+    var u = new URL(location.href); u.searchParams.set('install', '1');
+    return 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;package=com.android.chrome;end';
+  }
   function stepsHTML() {
+    if (IN_APP_WINDOW && isAndroid) return '<li><i>1</i><span>지금은 <b>업무센터 앱 안</b>에서 열린 화면이라 여기서는 바로 설치가 안 돼요.</span></li>' +
+      '<li><i>2</i><span>아래 <b>크롬에서 열기</b>를 누르면 크롬으로 이 화면이 열려요.</span></li>' +
+      '<li><i>3</i><span>크롬에서 <b>앱 설치</b> 버튼을 누르면 홈 화면에 따로 생겨요.</span></li>';
+    if (IN_APP_WINDOW && isIOS) return '<li><i>1</i><span>지금은 <b>앱 안</b>에서 열린 화면이라 여기서는 설치가 안 돼요.</span></li>' +
+      '<li><i>2</i><span>아래 <b>주소 복사</b>를 누른 뒤 <b>Safari</b>를 열어 주소창에 붙여 넣으세요.</span></li>' +
+      '<li><i>3</i><span>Safari 아래 ' + ICO_SHARE + ' <b>공유</b> → ' + ICO_PLUS + ' <b>홈 화면에 추가</b>를 누르면 끝!</span></li>';
+    if (isDesktop) return '<li><i>1</i><span>크롬 주소창 오른쪽 끝의 <b>설치 아이콘(모니터 모양)</b>을 누르세요.</span></li>' +
+      '<li><i>2</i><span>아이콘이 없으면 오른쪽 위 <b>⋮</b> → <b>전송, 저장 및 공유</b> → <b>페이지를 앱으로 설치</b>를 누르세요. (엣지는 <b>⋯</b> → <b>앱</b> → <b>이 사이트를 앱으로 설치</b>)</span></li>' +
+      '<li><i>3</i><span><b>설치</b>를 누르면 바탕화면·작업표시줄에서 바로 열려요.</span></li>';
     if (isIOS && inApp) return '<li><i>1</i><span>오른쪽 아래(또는 위) <b>···</b> 메뉴에서 <b>Safari로 열기</b>를 누르세요.</span></li>' +
       '<li><i>2</i><span>Safari 아래쪽 ' + ICO_SHARE + ' <b>공유</b> 버튼을 누르세요.</span></li>' +
       '<li><i>3</i><span>' + ICO_PLUS + ' <b>홈 화면에 추가</b> → <b>추가</b>를 누르면 끝!</span></li>';
@@ -217,8 +245,10 @@
     }
     bg.innerHTML = '<div class="hti-sheet" role="dialog" aria-modal="true" aria-label="' + esc(NAME) + ' 앱 설치 방법" style="--hti-c:' + esc(COLOR) + '">' +
       '<div class="hti-grab"></div>' +
-      '<div class="hti-head">' + (ICON ? '<img src="' + esc(ICON) + '" alt="">' : '') + '<div><b>' + esc(NAME) + ' 앱 설치</b><span>홈 화면에서 아이콘 한 번으로 바로 열려요</span></div></div>' +
-      (deferred ? '<button type="button" class="hti-btn" data-go>' + ICO_DL + '지금 설치하기</button>' : '<ol class="hti-steps">' + stepsHTML() + '</ol>') +
+      '<div class="hti-head">' + (ICON ? '<img src="' + esc(ICON) + '" alt="">' : '') + '<div><b>' + esc(SELF_APP ? '하이탑 앱 모음' : NAME + ' 앱 설치') + '</b><span>홈 화면에서 아이콘 한 번으로 바로 열려요</span></div></div>' +
+      (SELF_APP ? '' : deferred ? '<button type="button" class="hti-btn" data-go>' + ICO_DL + '지금 설치하기</button>' : '<ol class="hti-steps">' + stepsHTML() + '</ol>' +
+        (IN_APP_WINDOW && isAndroid ? '<a class="hti-btn" style="text-decoration:none" href="' + esc(chromeIntent()) + '">크롬에서 열기</a>' : '') +
+        (IN_APP_WINDOW && isIOS ? '<button type="button" class="hti-btn" data-copy>주소 복사</button>' : '')) +
       grid +
       '<button type="button" class="hti-btn ghost" data-close>닫기</button></div>';
     function close() { bg.classList.remove('on'); setTimeout(function () { bg.remove(); }, 260); document.removeEventListener('keydown', onKey); }
@@ -226,6 +256,12 @@
     bg.addEventListener('click', function (e) { if (e.target === bg || e.target.closest('[data-close]')) close(); });
     var go = bg.querySelector('[data-go]');
     if (go) go.addEventListener('click', function () { close(); install(); });
+    var cp = bg.querySelector('[data-copy]');
+    if (cp) cp.addEventListener('click', function () {
+      var u = new URL(location.href); u.searchParams.set('install', '1');
+      var done = function () { cp.textContent = '복사됐어요! Safari에 붙여 넣으세요'; };
+      if (navigator.clipboard) navigator.clipboard.writeText(u.href).then(done, done); else done();
+    });
     document.addEventListener('keydown', onKey);
     document.body.appendChild(bg);
     var sh = bg.querySelector('.hti-sheet'); sh.tabIndex = -1;
@@ -239,8 +275,8 @@
 
   function boot() {
     /* 설치 버튼 이벤트가 없는 환경(아이폰, 인앱 브라우저, 안드로이드 기타 브라우저)은 안내형으로 표시 */
-    if (isIOS) { ready(); return; }
-    if (isAndroid || params.get('install') === '1' || d.catalog === '1') setTimeout(function () { if (!deferred) ready(); }, 2500);
+    if (isIOS || IN_APP_WINDOW) { ready(); return; }
+    setTimeout(function () { if (!deferred) ready(); }, 1800);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();
 })();
