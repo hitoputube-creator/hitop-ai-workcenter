@@ -2,8 +2,12 @@ name: Content Board Nightly Suggest
 
 on:
   schedule:
-    # 매일 한국시간(KST) 21:00 = UTC 12:00
-    - cron: '0 12 * * *'
+    # 본 실행: 매일 한국시간(KST) 17:07 = UTC 08:07
+    #   (정각은 GitHub 예약이 몰려 크게 밀리므로 7분으로 비켜 둠)
+    - cron: '7 8 * * *'
+    # 예비 실행: 같은 날 KST 19:37 = UTC 10:37
+    #   본 실행이 밀리거나 빠졌을 때만 채움 (하루 5건 상한·중복 제외는 스크립트가 처리)
+    - cron: '37 10 * * *'
   workflow_dispatch:
     inputs:
       force_run:
