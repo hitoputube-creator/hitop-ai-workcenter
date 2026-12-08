@@ -22,15 +22,15 @@
   var params = new URLSearchParams(location.search);
 
   var CATALOG = [
-    ['workcenter', '업무센터', 'https://hitoputube-creator.github.io/hitop-ai-workcenter/index.html?install=1', 'https://hitoputube-creator.github.io/hitop-ai-workcenter/icons/app/workcenter-192.png'],
-    ['property', '매물관리', 'https://hitoputube-creator.github.io/haitop-realty-system/property-main.html?office=hitop&install=1', 'https://hitoputube-creator.github.io/haitop-realty-system/assets/app-icons/property-192.png'],
-    ['diary', '업무일지', 'https://haitop-realestate-diary.vercel.app/?install=1', 'https://haitop-realestate-diary.vercel.app/icons/diary-192.png'],
-    ['homepage', '홈페이지', 'https://hitoprealty.com/?install=1', 'https://hitoprealty.com/assets/app-icons/homepage-192.png'],
-    ['scheduler', '스케줄러', 'https://hitoputube-creator.github.io/hitop-ai-workcenter/scheduler.html?install=1', 'https://hitoputube-creator.github.io/hitop-ai-workcenter/icons/app/scheduler-192.png'],
-    ['customers', '고객관리', 'https://hitoputube-creator.github.io/haitop-realty-system/customers.html?office=hitop&install=1', 'https://hitoputube-creator.github.io/haitop-realty-system/assets/app-icons/customers-192.png'],
-    ['contracts', '계약관리', 'https://hitoputube-creator.github.io/haitop-realty-system/contracts.html?office=hitop&install=1', 'https://hitoputube-creator.github.io/haitop-realty-system/assets/app-icons/contracts-192.png'],
-    ['lh', 'LH분양기록', 'https://hitoputube-creator.github.io/haitop-realty-system/lh-land-sales.html?office=hitop&install=1', 'https://hitoputube-creator.github.io/haitop-realty-system/assets/app-icons/lh-192.png'],
-    ['ads', '광고관리', 'https://hitoputube-creator.github.io/haitop-realty-system/ad-manager.html?office=hitop&install=1', 'https://hitoputube-creator.github.io/haitop-realty-system/assets/app-icons/ads-192.png']
+    ['workcenter', '업무센터', 'https://hitoputube-creator.github.io/hitop-ai-workcenter/index.html?install=1', 'https://hitoputube-creator.github.io/hitop-ai-workcenter/icons/app/workcenter-192.png?v=2'],
+    ['property', '매물관리', 'https://hitoputube-creator.github.io/haitop-realty-system/property-main.html?office=hitop&install=1', 'https://hitoputube-creator.github.io/haitop-realty-system/assets/app-icons/property-192.png?v=2'],
+    ['diary', '업무일지', 'https://haitop-realestate-diary.vercel.app/?install=1', 'https://haitop-realestate-diary.vercel.app/icons/diary-192.png?v=2'],
+    ['homepage', '홈페이지', 'https://hitoprealty.com/?install=1', 'https://hitoprealty.com/assets/app-icons/homepage-192.png?v=2'],
+    ['scheduler', '스케줄러', 'https://hitoputube-creator.github.io/hitop-ai-workcenter/scheduler.html?install=1', 'https://hitoputube-creator.github.io/hitop-ai-workcenter/icons/app/scheduler-192.png?v=2'],
+    ['customers', '고객관리', 'https://hitoputube-creator.github.io/haitop-realty-system/customers.html?office=hitop&install=1', 'https://hitoputube-creator.github.io/haitop-realty-system/assets/app-icons/customers-192.png?v=2'],
+    ['contracts', '계약관리', 'https://hitoputube-creator.github.io/haitop-realty-system/contracts.html?office=hitop&install=1', 'https://hitoputube-creator.github.io/haitop-realty-system/assets/app-icons/contracts-192.png?v=2'],
+    ['lh', 'LH분양기록', 'https://hitoputube-creator.github.io/haitop-realty-system/lh-land-sales.html?office=hitop&install=1', 'https://hitoputube-creator.github.io/haitop-realty-system/assets/app-icons/lh-192.png?v=2'],
+    ['ads', '광고관리', 'https://hitoputube-creator.github.io/haitop-realty-system/ad-manager.html?office=hitop&install=1', 'https://hitoputube-creator.github.io/haitop-realty-system/assets/app-icons/ads-192.png?v=2']
   ];
 
   /* 케이탑으로 열린 화면에는 하이탑 아이콘을 설치하지 않는다 */
@@ -240,8 +240,9 @@
     var grid = '';
     if (d.catalog === '1') {
       grid = '<div class="hti-sec">다른 하이탑 앱도 설치하기</div><div class="hti-grid">' + CATALOG.map(function (c) {
-        return '<a href="' + esc(c[2]) + '"' + (c[0] === APP ? ' aria-current="page"' : '') + '><img src="' + esc(c[3]) + '" alt="" loading="lazy">' + esc(c[1]) + '</a>';
-      }).join('') + '</div><p class="hti-note">아이콘을 누르면 그 화면이 열리고, 거기서 다시 <b>앱 설치</b>를 누르면 각각 따로 설치돼요.</p>';
+        var href = c[2]; if (IN_APP_WINDOW && isAndroid) { var u = new URL(href); href = 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;package=com.android.chrome;end'; }
+        return '<a href="' + esc(href) + '"' + (c[0] === APP ? ' aria-current="page"' : '') + '><img src="' + esc(c[3]) + '" alt="" loading="lazy">' + esc(c[1]) + '</a>';
+      }).join('') + '</div><p class="hti-note">아이콘을 누르면 그 화면이 열리고, <b>크롬</b>에서 열리면 다시 <b>앱 설치</b>를 눌러 주세요. 각각 따로 설치돼요.</p>';
     }
     bg.innerHTML = '<div class="hti-sheet" role="dialog" aria-modal="true" aria-label="' + esc(NAME) + ' 앱 설치 방법" style="--hti-c:' + esc(COLOR) + '">' +
       '<div class="hti-grab"></div>' +
