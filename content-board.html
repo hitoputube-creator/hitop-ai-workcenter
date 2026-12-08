@@ -1703,7 +1703,7 @@ a{color:inherit;text-decoration:none}
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ ...payload, action, token })
-    }, action === 'uploadImage' ? 60000 : 30000);
+    }, action.startsWith('studio') ? 180000 : action === 'uploadImage' ? 60000 : 30000);
 
     if (!res.ok) {
       throw new Error(`서버 응답 오류 (HTTP ${res.status})`);
@@ -2180,6 +2180,7 @@ a{color:inherit;text-decoration:none}
     renderDetailChannelTabs();
     renderDetailFormatRow();
     renderDetailImages(card);
+    window.HitopContentStudio?.renderLinks(card);
 
     $('detailModal').classList.add('open');
     $('detailModalBody').scrollTop = 0;
@@ -3905,8 +3906,32 @@ a{color:inherit;text-decoration:none}
     loadInfoInbox(false);
   }
 
+
+  // Narrow Studio bridge: reuse existing auth/transport, never expose connection keys.
+  window.HitopContentBoardStudioBridge = {
+    api: apiCall,
+    getActiveCard: () => cards.find(c => c.id === activeCardId),
+    isDirty: () => detailDirty,
+    saveDetail: () => saveDetailCard(true),
+    openCard: id => openDetailModal(id),
+    applyResult: data => {
+      for (const card of [data.card, data.sourceCard, data.derivedCard]) {
+        if (!card) continue;
+        const index = cards.findIndex(c => c.id === card.id);
+        if (index < 0) cards.push(card); else cards[index] = card;
+      }
+      renderAll();
+      const current = cards.find(c => c.id === activeCardId);
+      if (current) {
+        renderDetailImages(current);
+        window.HitopContentStudio?.renderLinks(current);
+      }
+    }
+  };
+
   window.addEventListener('DOMContentLoaded', init);
 })();
 </script>
+<script src="./content-board-studio.js?v=20261208-cardnews1"></script>
 </body>
 </html>
