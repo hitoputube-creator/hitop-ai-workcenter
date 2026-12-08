@@ -16,7 +16,8 @@ const PARTS = ['법률세금', '통계', '개발교통', '매물', 'AI·도구',
 const PLATFORMS = ['블로그', '홈페이지', '네이버카페', '유튜브', '인스타', '스레드', '페이스북', '네이버클립'];
 const C = { navy: '#102747', deep: '#081840', orange: '#ED7C36', ivory: '#FFFAF0', gold: '#F6C991', mist: '#5B6478' };
 
-let card = null, deck = null, mode = 'info', bgImg = null, bgName = '', playing = 0, lastVideo = null, lastPng = null, busy = false, savedVideoUrl = '', bgFileId = '', draftDirty = false;
+let card = null, deck = null, mode = 'info', bgImg = null, bgName = '', playing = 0, lastVideo = null, lastPng = null, busy = false, savedVideoUrl = '', bgFileId = '', draftDirty = false, slideImgs = [];
+const slideMode = () => !!(deck && Array.isArray(deck.slides) && deck.slides.length && slideImgs.length === deck.slides.length);
 
 /* ───────────── 공통 ───────────── */
 function toast(msg, err) { const el = $('cmStatus'); if (el) { el.textContent = msg; el.classList.toggle('err', !!err); } }
@@ -174,14 +175,20 @@ const endP = t => { t = flat(t); return !t ? '' : /[.?!…]$/.test(t) ? t : t + 
 function narration(sc, d) {
   if (sc.type === 'intro') return [endP(d.title), endP(d.subtitle)].filter(Boolean).join(' ');
   if (sc.type === 'outro') return OUTRO_LINE;
+  if (sc.type === 'slide') return [endP(sc.s.head), endP(sc.s.body)].filter(Boolean).join(' ');
   return [endP(sc.p.head), endP(sc.p.body)].filter(Boolean).join(' ');
 }
 function timeline(d) {
   const pts = d.points.filter(p => p.head || p.body);
   // 장면 길이 = 내레이션을 다 읽을 수 있는 시간 (피클 TTS와 맞추기 위해)
   const need = (t, min) => Math.max(min, Math.round((nlen(t) / SPS + 1.0) * 10) / 10);
-  const scenes = [{ type: 'intro', dur: need(narration({ type: 'intro' }, d), 3.2) }];
-  pts.forEach((p, i) => scenes.push({ type: 'point', p, i, n: pts.length, dur: need(narration({ type: 'point', p }, d), 3.6) }));
+  let scenes;
+  if (slideMode()) {
+    scenes = d.slides.map((s, i) => ({ type: 'slide', s, i, n: d.slides.length, dur: need(narration({ type: 'slide', s }, d), 3.6) }));
+  } else {
+    scenes = [{ type: 'intro', dur: need(narration({ type: 'intro' }, d), 3.2) }];
+    pts.forEach((p, i) => scenes.push({ type: 'point', p, i, n: pts.length, dur: need(narration({ type: 'point', p }, d), 3.6) }));
+  }
   scenes.push({ type: 'outro', dur: need(OUTRO_LINE, 3) });
   let t = 0; scenes.forEach(s => { s.start = t; t += s.dur; });
   return { scenes, total: t };
@@ -228,10 +235,45 @@ function drawBackground(c, d, sc, tl, t) {
     for (let i = 0; i < 6; i++) { const r = 160 + i * 60, a = t * .25 + i; c.fillStyle = i % 2 ? 'rgba(237,124,54,.10)' : 'rgba(246,201,145,.07)'; c.beginPath(); c.arc(W / 2 + Math.cos(a) * 360, 700 + Math.sin(a * 1.3) * 420, r, 0, Math.PI * 2); c.fill(); }
   }
 }
+function drawSlideScene(c, d, tl, sc, t) {
+  const lt = t - sc.start, g = lt / sc.dur, img = slideImgs[sc.i];
+  // 배경: 같은 슬라이드를 크게 흐리게
+  c.save(); c.filter = 'blur(28px)'; cover(c, img, -60, -60, W + 120, H + 120, 1.1); c.restore();
+  c.fillStyle = 'rgba(8,24,64,.62)'; c.fillRect(0, 0, W, H);
+  c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(60, 80, W - 120, 8);
+  c.fillStyle = C.orange; c.fillRect(60, 80, (W - 120) * clamp(t / tl.total), 8);
+  c.font = '700 30px Paperlogy'; c.fillStyle = '#fff'; c.textBaseline = 'top'; c.fillText('HITOP · ' + (d.part || '정보'), 60, 106);
+  // 슬라이드: 들어올 때 살짝 떠오르고, 천천히 확대
+  const sw = W - 80, sh = Math.min(1060, sw * img.height / img.width), sx = 40, enter = easeOut(clamp(lt / .5));
+  // 자막 카드 높이를 글 길이에 맞추고, 슬라이드+자막 묶음을 화면 가운데로
+  const hasCap = !!(sc.s.head || sc.s.body);
+  c.font = '800 54px Paperlogy'; const headH = sc.s.head ? Math.min(2, wrap(c, sc.s.head, W - 160).length) * 54 * 1.22 : 0;
+  const bodyH = sc.s.body ? measureText(c, sc.s.body, W - 160, 200, 34, 500, 3) : 0;
+  const capH = hasCap ? 72 + headH + (bodyH ? 12 + bodyH : 0) + 30 : 0;
+  const group = sh + (hasCap ? 40 + capH : 0), top = 190 + Math.max(0, (H - 300 - 190 - group) / 2);
+  const sy = top + (1 - enter) * 50;
+  c.save(); c.globalAlpha = .35 + .65 * enter; c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 40; c.fillStyle = '#fff'; rr(c, sx, sy, sw, sh, 22); c.fill(); c.restore();
+  c.save(); c.globalAlpha = .35 + .65 * enter; rr(c, sx, sy, sw, sh, 22); c.clip();
+  const z = 1 + .07 * g, fx = sc.i % 2 ? .35 + .3 * g : .65 - .3 * g;
+  const s0 = Math.min(sw / img.width, sh / img.height) * z, iw = img.width * s0, ih = img.height * s0;
+  c.drawImage(img, sx + (sw - iw) * fx, sy + (sh - ih) / 2, iw, ih); c.restore();
+  // 자막 카드
+  const cy = top + sh + 40, ch = Math.min(H - 290 - cy, capH);
+  if (hasCap && ch > 100) {
+    c.fillStyle = 'rgba(255,255,255,.97)'; rr(c, 40, cy, W - 80, ch, 28); c.fill();
+    c.font = '800 30px Paperlogy'; c.fillStyle = C.orange; c.textBaseline = 'top'; c.fillText(String(sc.i + 1).padStart(2, '0') + ' / ' + String(sc.n).padStart(2, '0'), 80, cy + 26);
+    const k = sc.s.head ? kineticWords(c, sc.s.head, 80, cy + 72, W - 160, 54, 800, C.navy, lt, { maxLines: 2 }) : { height: 0 };
+    if (sc.s.body) { c.globalAlpha = clamp((lt - .6) / .4); fitText(c, sc.s.body, 80, cy + 84 + k.height, W - 160, Math.max(40, ch - 100 - k.height), 34, 500, C.mist, 3); c.globalAlpha = 1; }
+  }
+  if (d.source) fitText(c, '출처: ' + d.source + ' · ' + String(d.date).replace(/-/g, '.') + ' 기준', 60, H - 250, W - 120, 36, 24, 500, 'rgba(255,255,255,.75)', 1);
+  footer(c, W, H);
+}
 function drawFrame(c, d, tl, t) {
   const sc = tl.scenes.find(s => t >= s.start && t < s.start + s.dur) || tl.scenes[tl.scenes.length - 1];
-  const lt = t - sc.start, cap = d.layout === 'caption' && bgImg, dark = !cap;
-  drawBackground(c, d, sc, tl, t);
+  if (sc.type === 'slide') return drawSlideScene(c, d, tl, sc, t);
+  const lt = t - sc.start, cap = !slideMode() && d.layout === 'caption' && bgImg, dark = !cap;
+  if (slideMode() && sc.type === 'outro') { c.save(); c.filter = 'blur(28px)'; cover(c, slideImgs[0], -60, -60, W + 120, H + 120, 1.1); c.restore(); c.fillStyle = 'rgba(8,24,64,.78)'; c.fillRect(0, 0, W, H); }
+  else drawBackground(c, d, sc, tl, t);
   // 진행 막대
   c.fillStyle = dark ? 'rgba(255,255,255,.18)' : 'rgba(16,39,71,.12)'; c.fillRect(60, 80, W - 120, 8);
   c.fillStyle = C.orange; c.fillRect(60, 80, (W - 120) * clamp(t / tl.total), 8);
@@ -346,6 +388,18 @@ const NLM_STYLES = { '종이공예': 'Clay 또는 종이공예 느낌', '스케�
 function nlmPrompt() {
   const style = $('cmNlmStyle').value, noText = $('cmNlmNoText').checked, d = deck;
   const pts = d.points.filter(p => p.head).map((p, i) => `${i + 1}. ${p.head}${p.body ? ' — ' + p.body : ''}`).join('\n');
+  if ($('cmNlmKind').value === 'slides') {
+    const n = d.points.filter(p => p.head).length;
+    return [
+      `[슬라이드 요청] ${d.title}`,
+      `스타일: ${style} (${NLM_STYLES[style] || style}) / 차분하고 따뜻한 색감`,
+      `구성: 표지 1장 + 핵심 ${n}장, 총 ${n + 1}장. 한 장에 핵심 하나만 넣어 주세요.`,
+      '글자는 크게, 장마다 제목 한 줄과 설명 두 줄 이내로 짧게. 숫자는 출처에 있는 것만 쓰세요.',
+      '마무리·연락처 장은 만들지 마세요. (하이탑부동산 031-949-8969 연락처 장면은 따로 붙입니다)',
+      '', '표지 제목: ' + d.title + (d.subtitle ? ' / ' + d.subtitle : ''), '', '핵심 내용 (장 순서대로):', pts,
+      d.source ? `\n근거 자료: ${d.source} (노트북 소스로 넣은 공식 자료 기준으로만 작성)` : '\n근거 자료: 노트북에 넣은 공식 자료(법령·국세청·국토부·파주시 발표)만 사용'
+    ].join('\n');
+  }
   const partGuide = { '법률세금': '절차와 판단 순서가 한눈에 보이는 흐름도 구조로', '통계': '숫자는 그림 안에 쓰지 말고 비교 막대·화살표 같은 도형으로만 표현하고', '개발교통': '위치와 단계(계획→확정→착공→개통)가 보이는 구조로' }[d.part] || '핵심 3~5개가 한눈에 보이는 구조로';
   return [
     `[인포그래픽 요청] ${d.title}`,
@@ -397,8 +451,8 @@ const tc = sec => { const m = Math.floor(sec / 60), x = sec - m * 60; return Str
 function pickleScript() {
   const tl = timeline(deck), rows = [];
   tl.scenes.forEach(sc => {
-    const screen = sc.type === 'intro' ? deck.title : sc.type === 'outro' ? BRAND.name + ' ' + BRAND.phone : sc.p.head;
-    rows.push(`${tc(sc.start)} ~ ${tc(sc.start + sc.dur)} | ${sc.type === 'intro' ? '표지' : sc.type === 'outro' ? '연락처' : String(sc.i + 1).padStart(2, '0')} | 화면: ${clip(screen, 30)}\n   내레이션: "${narration(sc, deck)}"`);
+    const screen = sc.type === 'intro' ? deck.title : sc.type === 'outro' ? BRAND.name + ' ' + BRAND.phone : sc.type === 'slide' ? (sc.s.head || '슬라이드 ' + (sc.i + 1)) : sc.p.head;
+    rows.push(`${tc(sc.start)} ~ ${tc(sc.start + sc.dur)} | ${sc.type === 'intro' ? '표지' : sc.type === 'outro' ? '연락처' : sc.type === 'slide' ? '슬라이드 ' + String(sc.i + 1).padStart(2, '0') : String(sc.i + 1).padStart(2, '0')} | 화면: ${clip(screen, 30)}\n   내레이션: "${narration(sc, deck)}"`);
   });
   return [
     '[피클 작업 요청] 하이탑부동산 모션 영상에 배경음악 + 내레이션(TTS) 입히기',
@@ -437,7 +491,7 @@ function deckEditorHtml() {
     <div class="cm-row"><button type="button" id="cmAddPoint">+ 항목 추가</button><span class="cm-hint">항목 3~5개 · 제목 26자, 설명 70자 안쪽이 보기 좋아요</span></div>
     <div class="cm-two"><label>파트<select id="cmPart">${PARTS.map(p => `<option>${p}</option>`).join('')}</select></label><label>기준일<input type="date" id="cmDate"></label></div>
     <label>출처 (확인된 기관·언론사 이름)<input id="cmSource" maxlength="80" placeholder="예: 국세청, 국토교통부"></label>
-    <div class="cm-row"><button type="button" id="cmPickImg">🖼 그림 올리기 (노트북LM·내 사진)</button><button type="button" id="cmClearImg">그림 빼기</button><input type="file" id="cmImgFile" accept="image/png,image/jpeg,image/webp" hidden></div>
+    <div class="cm-row"><button type="button" id="cmPickImg">🖼 그림·슬라이드 올리기 (PNG·PDF)</button><button type="button" id="cmClearImg">그림 빼기</button><input type="file" id="cmImgFile" accept="image/png,image/jpeg,image/webp,application/pdf" multiple hidden></div>
     <small id="cmImgInfo" class="cm-hint"></small>
   </div>`;
 }
@@ -470,13 +524,14 @@ function setMode(m) {
   $('cmMake').hidden = m === 'nlm'; $('cmSave').hidden = m === 'nlm';
   $('cmMake').textContent = m === 'info' ? '⬇ PNG 다운로드' : '🎬 MP4 만들기';
   $('cmSave').textContent = m === 'info' ? '드라이브 + 카드에 저장' : 'MP4 드라이브 + 카드에 저장';
-  if (m === 'nlm') $('cmNlmText').value = nlmPrompt();
+  if (m === 'nlm') nlmUi();
+  if (m === 'motion') renderSlidesBox();
   toast(m === 'info' ? '항목을 고치면 바로 미리보기에 반영돼요.' : m === 'motion' ? '미리보기는 반복 재생돼요. 마음에 들면 [MP4 만들기]를 누르세요.' : '프롬프트를 복사해 노트북LM에 붙여 넣고, 받은 그림을 올리면 모션으로 이어져요.');
   const wasDirty = draftDirty; redraw(); draftDirty = wasDirty; updateSaveButtons();
 }
 async function open(which) {
   card = B()?.getActiveCard?.(); if (!card) return;
-  deck = deckFromCard(card); bgImg = null; bgName = ''; bgFileId = ''; lastPng = null; lastVideo = null; savedVideoUrl = ''; draftDirty = false;
+  deck = deckFromCard(card); slideImgs = []; deck.slides = []; bgImg = null; bgName = ''; bgFileId = ''; lastPng = null; lastVideo = null; savedVideoUrl = ''; draftDirty = false;
   if ($('cmPickleText')) { $('cmPickleText').hidden = true; $('cmPickleBtns').hidden = true; $('cmPickleText').value = ''; }
   $('cmContext').textContent = card['소재제목'];
   $('contentMotion').hidden = false; document.body.classList.add('cs-lock');
@@ -501,7 +556,16 @@ async function restoreDraft() {
       bgImg = img; bgName = data.bg_name || r.name || '저장된 그림'; bgFileId = data.bg_file_id;
     } catch (e) { toast('글자·설정은 불러왔지만 그림은 못 불러왔어요. 그림을 다시 올려 주세요.', true); }
   }
-  syncFields(); redraw(); draftDirty = false;
+  if (Array.isArray(deck.slides) && deck.slides.length) {
+    const imgs = [];
+    for (let i = 0; i < deck.slides.length; i++) {
+      toast('저장된 슬라이드 ' + (i + 1) + ' / ' + deck.slides.length + '장 불러오는 중…');
+      try { const r = await B().api('getImage', { fileId: deck.slides[i].fileId }); const img = new Image(); await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = r.dataUrl; }); imgs.push(img); }
+      catch (e) { imgs.length = 0; break; }
+    }
+    if (imgs.length === deck.slides.length) slideImgs = imgs; else { deck.slides = []; toast('슬라이드 그림을 불러오지 못했어요. PDF를 다시 올려 주세요.', true); }
+  }
+  syncFields(); renderSlidesBox(); redraw(); draftDirty = false;
   toast('저장된 작업을 불러왔어요. 이어서 고치시면 돼요.');
 }
 async function saveDraft() {
@@ -510,7 +574,7 @@ async function saveDraft() {
   const { error } = await sb.from('content_motion_drafts').upsert(row);
   if (error) throw new Error(error.message);
   draftDirty = false;
-  toast('작업을 저장했어요. 다음에 열면 이어서 고칠 수 있어요.' + (bgImg && !bgFileId ? ' (그림은 카드에 보관되지 않아 다시 올려야 해요)' : ''));
+  toast('작업을 저장했어요. 다음에 열면 이어서 고칠 수 있어요.' + (bgImg && !bgFileId ? ' (그림은 카드에 보관되지 않아 다시 올려야 해요)' : '') + (slideMode() && deck.slides.some(x => !x.fileId) ? ' (일부 슬라이드는 카드에 보관되지 않았어요)' : ''));
 }
 function close() {
   if (busy) return;
@@ -541,6 +605,77 @@ async function setImage(file) {
   }
 }
 
+/* ───────────── 슬라이드 (노트북LM PDF·여러 그림) ───────────── */
+async function loadPdfJs() {
+  if (window.pdfjsLib) return window.pdfjsLib;
+  await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; s.onload = res; s.onerror = () => rej(new Error('PDF 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')); document.head.appendChild(s); });
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  return window.pdfjsLib;
+}
+const MAX_SLIDES = 15;
+async function pdfToBlobs(file) {
+  const lib = await loadPdfJs();
+  const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const n = Math.min(pdf.numPages, MAX_SLIDES), out = [];
+  for (let i = 1; i <= n; i++) {
+    toast('PDF ' + i + ' / ' + n + '장 읽는 중…');
+    const page = await pdf.getPage(i), v0 = page.getViewport({ scale: 1 }), scale = 1600 / v0.width, v = page.getViewport({ scale });
+    const cv = document.createElement('canvas'); cv.width = Math.round(v.width); cv.height = Math.round(v.height);
+    await page.render({ canvasContext: cv.getContext('2d'), viewport: v }).promise;
+    out.push(await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9)));
+  }
+  if (pdf.numPages > MAX_SLIDES) toast('슬라이드는 ' + MAX_SLIDES + '장까지만 써요. 앞에서부터 ' + MAX_SLIDES + '장을 불러왔어요.', true);
+  return out;
+}
+async function blobImage(blob) { const img = new Image(); const u = URL.createObjectURL(blob); await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('그림을 읽지 못했어요.')); img.src = u; }); return img; }
+async function shrink(img, max = 1600) {
+  const k = Math.min(1, max / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+  cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+  return new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9));
+}
+function defaultCaptions(n) {
+  const pts = deck.points.filter(p => p.head || p.body), caps = [];
+  for (let i = 0; i < n; i++) caps.push(i === 0 ? { head: deck.title, body: deck.subtitle || '' } : pts[i - 1] ? { head: pts[i - 1].head, body: pts[i - 1].body } : { head: '', body: '' });
+  return caps;
+}
+async function setSlides(blobs, label) {
+  const imgs = [];
+  for (const b of blobs) imgs.push(await blobImage(b));
+  const caps = defaultCaptions(imgs.length);
+  deck.slides = imgs.map((_, i) => ({ fileId: '', head: caps[i].head, body: caps[i].body }));
+  slideImgs = imgs; draftDirty = true;
+  // 카드 이미지에 장별로 보관 (다시 불러오기용)
+  for (let i = 0; i < imgs.length; i++) {
+    toast('슬라이드 ' + (i + 1) + ' / ' + imgs.length + '장 카드에 보관 중…');
+    try {
+      const blob = await shrink(imgs[i]);
+      const r = await B().api('uploadImage', { id: card.id, fileName: stem() + '_슬라이드_' + String(i + 1).padStart(2, '0') + '.jpg', mimeType: 'image/jpeg', base64Data: await b64(blob) });
+      B().applyResult?.(r); deck.slides[i].fileId = (r.image && r.image.fileId) || '';
+    } catch (e) { toast('슬라이드 ' + (i + 1) + '장 보관 실패: ' + e.message, true); }
+  }
+  const sb = SB(); if (sb) await sb.from('content_media').insert({ card_id: card.id, kind: '노트북LM', name: label + ' (슬라이드 ' + imgs.length + '장)', drive_url: null });
+  loadMedia();
+}
+function clearSlides() { deck.slides = []; slideImgs = []; renderSlidesBox(); redraw(); }
+function renderSlidesBox() {
+  const box = $('cmSlidesBox'); if (!box) return;
+  const on = slideMode();
+  box.hidden = !on; $('cmLayoutWrap').style.display = on ? 'none' : 'grid';
+  if (!on) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="cm-row" style="justify-content:space-between;margin-bottom:6px"><b style="font-size:13px">📑 슬라이드 ${deck.slides.length}장 · 장면별 자막</b><button type="button" id="cmSlidesClear">슬라이드 빼기</button></div><div class="cm-slides">${deck.slides.map((s, i) => `<div class="cm-slide"><img src="${slideImgs[i].src}" alt="${i + 1}장"><div><input data-si="${i}" data-k="head" maxlength="40" placeholder="${i + 1}장 자막 제목 (비우면 자막 없음)" value="${esc(s.head)}"><textarea data-si="${i}" data-k="body" rows="2" maxlength="120" placeholder="설명 한두 줄 (선택)">${esc(s.body)}</textarea></div></div>`).join('')}</div>`;
+}
+function nlmUi() {
+  const slides = $('cmNlmKind').value === 'slides';
+  $('cmNlmNoTextWrap').hidden = slides;
+  $('cmNlmSteps').innerHTML = slides
+    ? '<li>스타일 고르고 <b>[프롬프트 복사]</b></li><li><b>[노트북LM 열기]</b> → 공식 자료를 소스로 넣고 → 스튜디오 <b>슬라이드</b>(연필 아이콘)에 붙여 넣기</li><li>완성되면 <b>PDF로 다운로드</b> → <b>[결과 올리기]</b></li><li>장면별 자막 확인 → <b>[모션 만들기]</b></li>'
+    : '<li>스타일 고르고 <b>[프롬프트 복사]</b></li><li><b>[노트북LM 열기]</b> → 공식 자료를 소스로 넣고 → 스튜디오 <b>인포그래픽</b>(연필 아이콘)에 붙여 넣기</li><li>완성 그림을 <b>PNG로 다운로드</b> → <b>[결과 올리기]</b></li><li><b>[모션 만들기]</b></li>';
+  $('cmNlmHint').textContent = slides
+    ? '슬라이드는 가로(16:9)라서 세로 영상 가운데에 크게 놓고, 뒤는 같은 슬라이드를 흐리게 깔아요. 장마다 아래 자막이 붙고 마지막에 하이탑 연락처 장면이 나와요. 슬라이드 속 숫자는 원문과 대조하세요.'
+    : '노트북LM이 정리한 글자를 그대로 살리고, 모션은 그림을 구역별로 확대·이동하며 훑으면서 핵심 문구만 아래 자막으로 강조해요. 그림 속 숫자는 원문과 대조하세요.';
+  $('cmNlmText').value = nlmPrompt();
+}
+
 function install() {
   if (!$('detailModalBody') || $('contentMotion')) return;
   const st = document.createElement('style');
@@ -567,6 +702,7 @@ function install() {
   .cm-prev canvas{width:auto;max-width:100%;max-height:72vh;height:auto;display:block;margin:0 auto;border-radius:8px;box-shadow:0 4px 20px #10274718;background:#ddd}
   .cm-foot{padding:11px 18px;background:#fff;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cm-foot .primary{background:var(--navy);color:#fff;border-color:var(--navy)}.cm-foot button:disabled{opacity:.45;cursor:not-allowed}
   #cmStatus{flex:1;min-width:200px;font-size:12.5px;line-height:1.5}#cmStatus.err{color:#b42318}
+  .cm-slides{display:grid;gap:8px;margin-bottom:12px}.cm-slide{display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff}.cm-slide img{width:96px;border-radius:6px;border:1px solid var(--line)}.cm-slide>div{display:grid;gap:5px}.cm-slide input,.cm-slide textarea{border:1px solid var(--line-strong);border-radius:8px;padding:7px;font:inherit;font-size:12.5px;width:100%}
   .cm-pickle{margin-top:14px;border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}#cmPickleText{border:1px solid var(--line-strong);border-radius:9px;padding:9px;width:100%;font:inherit;font-size:12.5px;line-height:1.6}
   .cm-steps{margin:0 0 12px;padding-left:18px;font-size:13px;line-height:1.8}.cm-steps b{color:var(--navy)}
   @media(max-width:760px){.cm-grid{grid-template-columns:1fr}.cm-prev{max-width:360px;margin:auto;width:100%}.ct-grid{grid-template-columns:1fr 1fr}.ct-grid label:nth-child(2){grid-column:1/-1}}`;
@@ -595,13 +731,13 @@ function install() {
     <section class="cm-panel"><h3>내용 편집</h3>${deckEditorHtml()}</section>
     <section class="cm-panel cm-prev">
       <div id="cmInfoPane"><h3>인포그래픽 미리보기</h3><div class="cm-two" style="margin-bottom:10px"><label style="font-size:12px;font-weight:700;display:grid;gap:5px">모양<select id="cmStyle" class="cm-sel" style="border:1px solid var(--line-strong);border-radius:9px;padding:9px"><option value="steps">① 단계 흐름형</option><option value="check">② 체크리스트형</option><option value="grid">③ 번호 카드형</option></select></label><label style="font-size:12px;font-weight:700;display:grid;gap:5px">크기<select id="cmInfoSize"><option value="1920">세로 1080×1920 (쇼츠·블로그)</option><option value="1350">인스타 1080×1350</option></select></label></div><canvas id="cmInfoCanvas" width="1080" height="1920"></canvas></div>
-      <div id="cmMotionPane" hidden><h3>모션 미리보기 <small id="cmMotionTime" class="cm-hint"></small></h3><label style="font-size:12px;font-weight:700;display:grid;gap:5px;margin-bottom:10px">그림을 쓰는 방식<select id="cmLayout" style="border:1px solid var(--line-strong);border-radius:9px;padding:9px"><option value="overlay">그림 위에 큰 글자 (글자 없는 그림용)</option><option value="caption">그림을 훑고 아래 자막 (글자 있는 그림용)</option></select></label><canvas id="cmMotionCanvas" width="1080" height="1920"></canvas><video id="cmVideo" controls playsinline hidden style="width:100%;margin-top:10px;border-radius:8px"></video><div class="cm-pickle"><div class="cm-row" style="justify-content:space-between"><b style="font-size:13px">🤖 피클에게 음악·TTS 맡기기</b><button type="button" id="cmPickleMake">대본표 만들기</button></div><textarea id="cmPickleText" rows="12" hidden placeholder="대본표"></textarea><div class="cm-row" id="cmPickleBtns" hidden><button type="button" id="cmPickleCopy">📋 지시서 복사</button><span class="cm-hint">MP4를 먼저 드라이브에 저장하면 영상 링크가 함께 들어가요. 대본은 고쳐서 복사해도 돼요.</span></div></div></div>
+      <div id="cmMotionPane" hidden><h3>모션 미리보기 <small id="cmMotionTime" class="cm-hint"></small></h3><div id="cmSlidesBox" hidden></div><label id="cmLayoutWrap" style="font-size:12px;font-weight:700;display:grid;gap:5px;margin-bottom:10px">그림을 쓰는 방식<select id="cmLayout" style="border:1px solid var(--line-strong);border-radius:9px;padding:9px"><option value="overlay">그림 위에 큰 글자 (글자 없는 그림용)</option><option value="caption">그림을 훑고 아래 자막 (글자 있는 그림용)</option></select></label><canvas id="cmMotionCanvas" width="1080" height="1920"></canvas><video id="cmVideo" controls playsinline hidden style="width:100%;margin-top:10px;border-radius:8px"></video><div class="cm-pickle"><div class="cm-row" style="justify-content:space-between"><b style="font-size:13px">🤖 피클에게 음악·TTS 맡기기</b><button type="button" id="cmPickleMake">대본표 만들기</button></div><textarea id="cmPickleText" rows="12" hidden placeholder="대본표"></textarea><div class="cm-row" id="cmPickleBtns" hidden><button type="button" id="cmPickleCopy">📋 지시서 복사</button><span class="cm-hint">MP4를 먼저 드라이브에 저장하면 영상 링크가 함께 들어가요. 대본은 고쳐서 복사해도 돼요.</span></div></div></div>
       <div id="cmNlmPane" hidden><h3>노트북LM 반자동</h3>
-        <ol class="cm-steps"><li>스타일·글자 여부 고르고 <b>[프롬프트 복사]</b></li><li><b>[노트북LM 열기]</b> → 공식 자료를 소스로 넣고 → 스튜디오 <b>인포그래픽</b>에 붙여 넣기</li><li>완성 그림을 PNG로 내려받아 <b>[그림 올리기]</b></li><li><b>[이 그림으로 모션 만들기]</b></li></ol>
-        <div class="cm-two" style="margin-bottom:10px"><label style="font-size:12px;font-weight:700;display:grid;gap:5px">노트북LM 스타일<select id="cmNlmStyle">${Object.keys(NLM_STYLES).map(s => `<option>${s}</option>`).join('')}</select></label><label style="font-size:12px;font-weight:700;display:flex;gap:6px;align-items:center;margin-top:20px"><input type="checkbox" id="cmNlmNoText"> 글자 없이 받기</label></div>
+        <ol class="cm-steps" id="cmNlmSteps"></ol><label style="font-size:12px;font-weight:700;display:grid;gap:5px;margin-bottom:10px">노트북LM에서 만들 것<select id="cmNlmKind"><option value="slides">📑 슬라이드 (여러 장 → 장면별 모션)</option><option value="info">🖼 인포그래픽 (한 장 → 훑는 모션)</option></select></label>
+        <div class="cm-two" style="margin-bottom:10px"><label style="font-size:12px;font-weight:700;display:grid;gap:5px">노트북LM 스타일<select id="cmNlmStyle">${Object.keys(NLM_STYLES).map(s => `<option>${s}</option>`).join('')}</select></label><label id="cmNlmNoTextWrap" style="font-size:12px;font-weight:700;display:flex;gap:6px;align-items:center;margin-top:20px"><input type="checkbox" id="cmNlmNoText"> 글자 없이 받기</label></div>
         <textarea id="cmNlmText" rows="14"></textarea>
-        <div class="cm-row" style="margin-top:10px"><button type="button" id="cmNlmCopy">📋 프롬프트 복사</button><button type="button" id="cmNlmOpen">🔗 노트북LM 열기</button><button type="button" id="cmNlmUpload">🖼 그림 올리기</button><button type="button" id="cmNlmToMotion">🎬 이 그림으로 모션 만들기</button></div>
-        <p class="cm-hint">기본은 노트북LM이 정리한 글자를 그대로 살리는 방식이에요. 모션은 그림을 구역별로 확대·이동하며 훑고, 핵심 문구만 아래 자막으로 강조해요. 그림 속 숫자는 반드시 원문과 대조하세요.</p>
+        <div class="cm-row" style="margin-top:10px"><button type="button" id="cmNlmCopy">📋 프롬프트 복사</button><button type="button" id="cmNlmOpen">🔗 노트북LM 열기</button><button type="button" id="cmNlmUpload">📥 결과 올리기 (PDF·PNG)</button><button type="button" id="cmNlmToMotion">🎬 모션 만들기</button></div>
+        <p class="cm-hint" id="cmNlmHint"></p>
       </div>
     </section>
   </div></div>
@@ -633,19 +769,38 @@ function install() {
   $('cmPickImg').onclick = pick; $('cmNlmUpload').onclick = pick;
   $('cmClearImg').onclick = () => { bgImg = null; bgName = ''; bgFileId = ''; syncFields(); redraw(); };
   $('cmImgFile').onchange = async () => {
-    const f = $('cmImgFile').files[0]; $('cmImgFile').value = ''; if (!f) return;
-    busy = true; updateSaveButtons(); toast('그림 적용 중…');
-    try { await setImage(f); syncFields(); toast('그림을 적용했어요.' + (mode === 'nlm' ? ' [이 그림으로 모션 만들기]를 눌러 주세요.' : '')); redraw(); }
+    const files = [...$('cmImgFile').files]; $('cmImgFile').value = ''; if (!files.length) return;
+    busy = true; updateSaveButtons(); toast('불러오는 중…');
+    try {
+      const pdf = files.find(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+      if (pdf) {
+        if (pdf.size > 60 * 1024 * 1024) throw new Error('PDF는 60MB 이하로 올려 주세요.');
+        await setSlides(await pdfToBlobs(pdf), pdf.name); $('cmNlmKind').value = 'slides';
+        toast('슬라이드 ' + deck.slides.length + '장을 불러왔어요.' + (mode === 'nlm' ? ' [모션 만들기]를 눌러 주세요.' : ''));
+      } else if (files.length > 1) {
+        const imgs = files.filter(f => /^image\/(png|jpeg|webp)$/.test(f.type)).sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true })).slice(0, MAX_SLIDES);
+        if (!imgs.length) throw new Error('PNG·JPG·WEBP 그림이나 PDF만 올릴 수 있어요.');
+        await setSlides(imgs, imgs[0].name); $('cmNlmKind').value = 'slides';
+        toast('그림 ' + imgs.length + '장을 슬라이드로 불러왔어요. (파일 이름 순서)');
+      } else {
+        await setImage(files[0]); toast('그림을 적용했어요.' + (mode === 'nlm' ? ' [모션 만들기]를 눌러 주세요.' : ''));
+      }
+      syncFields(); renderSlidesBox(); redraw();
+    }
     catch (e) { toast(e.message, true); } finally { busy = false; updateSaveButtons(); }
   };
   $('cmNlmStyle').onchange = () => { $('cmNlmText').value = nlmPrompt(); };
   $('cmNlmNoText').onchange = () => { $('cmNlmText').value = nlmPrompt(); };
-  $('cmNlmCopy').onclick = async () => { try { await navigator.clipboard.writeText($('cmNlmText').value); toast('프롬프트를 복사했어요. 노트북LM 스튜디오의 인포그래픽 맞춤 설정에 붙여 넣으세요.'); } catch (e) { $('cmNlmText').select(); toast('자동 복사가 막혀 있어요. 글을 길게 눌러 복사해 주세요.', true); } };
+  $('cmNlmCopy').onclick = async () => { try { await navigator.clipboard.writeText($('cmNlmText').value); toast('프롬프트를 복사했어요. 노트북LM 스튜디오에서 '+ ($('cmNlmKind').value === 'slides' ? '슬라이드' : '인포그래픽') + ' 맞춤 설정(연필)에 붙여 넣으세요.'); } catch (e) { $('cmNlmText').select(); toast('자동 복사가 막혀 있어요. 글을 길게 눌러 복사해 주세요.', true); } };
   $('cmNlmOpen').onclick = () => window.open('https://notebooklm.google.com/', '_blank', 'noopener');
   $('cmNlmToMotion').onclick = () => {
-    if (!bgImg) return toast('먼저 노트북LM 그림을 올려 주세요.', true);
+    if (slideMode()) return setMode('motion');
+    if (!bgImg) return toast('먼저 노트북LM 결과(PDF·PNG)를 올려 주세요.', true);
     deck.layout = $('cmNlmNoText').checked ? 'overlay' : 'caption'; $('cmLayout').value = deck.layout; setMode('motion');
   };
+  $('cmNlmKind').onchange = nlmUi;
+  $('cmSlidesBox').addEventListener('input', e => { const el = e.target.closest('[data-si]'); if (!el) return; deck.slides[Number(el.dataset.si)][el.dataset.k] = el.value; redraw(); });
+  $('cmSlidesBox').addEventListener('click', e => { if (e.target.id === 'cmSlidesClear' && confirm('슬라이드를 빼고 기본 모션으로 돌아갈까요?')) clearSlides(); });
   $('cmMake').onclick = async () => {
     if (busy) return; busy = true; updateSaveButtons();
     try {
@@ -693,7 +848,7 @@ function install() {
 
 window.HitopContentMotion = {
   onCardOpen(c) { card = c; if ($('ctPart')) loadTopic().catch(() => {}); if ($('cmMediaList')) { $('cmMediaList').innerHTML = ''; loadMedia().catch(() => {}); } },
-  test: { pickleScript: () => pickleScript(), drawInfographic, drawFrame, timeline, deckFromCard, renderMp4, nlmPrompt: () => nlmPrompt(), setDeck: d => { deck = d; }, similar }
+  test: { setSlidesFromBlobs: async b => { card = card || B().getActiveCard(); await setSlides(b, 't'); }, slideMode: () => slideMode(), pickleScript: () => pickleScript(), drawInfographic, drawFrame, timeline, deckFromCard, renderMp4, nlmPrompt: () => nlmPrompt(), setDeck: d => { deck = d; }, similar }
 };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
 })();
