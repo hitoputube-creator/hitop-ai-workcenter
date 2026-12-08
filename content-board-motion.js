@@ -507,10 +507,10 @@ function install() {
       <div id="cmMotionPane" hidden><h3>모션 미리보기 <small id="cmMotionTime" class="cm-hint"></small></h3><label style="font-size:12px;font-weight:700;display:grid;gap:5px;margin-bottom:10px">그림을 쓰는 방식<select id="cmLayout" style="border:1px solid var(--line-strong);border-radius:9px;padding:9px"><option value="overlay">그림 위에 큰 글자 (글자 없는 그림용)</option><option value="caption">그림을 훑고 아래 자막 (글자 있는 그림용)</option></select></label><canvas id="cmMotionCanvas" width="1080" height="1920"></canvas><video id="cmVideo" controls playsinline hidden style="width:100%;margin-top:10px;border-radius:8px"></video></div>
       <div id="cmNlmPane" hidden><h3>노트북LM 반자동</h3>
         <ol class="cm-steps"><li>스타일·글자 여부 고르고 <b>[프롬프트 복사]</b></li><li><b>[노트북LM 열기]</b> → 공식 자료를 소스로 넣고 → 스튜디오 <b>인포그래픽</b>에 붙여 넣기</li><li>완성 그림을 PNG로 내려받아 <b>[그림 올리기]</b></li><li><b>[이 그림으로 모션 만들기]</b></li></ol>
-        <div class="cm-two" style="margin-bottom:10px"><label style="font-size:12px;font-weight:700;display:grid;gap:5px">노트북LM 스타일<select id="cmNlmStyle">${Object.keys(NLM_STYLES).map(s => `<option>${s}</option>`).join('')}</select></label><label style="font-size:12px;font-weight:700;display:flex;gap:6px;align-items:center;margin-top:20px"><input type="checkbox" id="cmNlmNoText" checked> 글자 없이 받기 (추천)</label></div>
+        <div class="cm-two" style="margin-bottom:10px"><label style="font-size:12px;font-weight:700;display:grid;gap:5px">노트북LM 스타일<select id="cmNlmStyle">${Object.keys(NLM_STYLES).map(s => `<option>${s}</option>`).join('')}</select></label><label style="font-size:12px;font-weight:700;display:flex;gap:6px;align-items:center;margin-top:20px"><input type="checkbox" id="cmNlmNoText"> 글자 없이 받기</label></div>
         <textarea id="cmNlmText" rows="14"></textarea>
         <div class="cm-row" style="margin-top:10px"><button type="button" id="cmNlmCopy">📋 프롬프트 복사</button><button type="button" id="cmNlmOpen">🔗 노트북LM 열기</button><button type="button" id="cmNlmUpload">🖼 그림 올리기</button><button type="button" id="cmNlmToMotion">🎬 이 그림으로 모션 만들기</button></div>
-        <p class="cm-hint">글자 없이 받으면 한글 문구를 전부 코드로 또렷하게 얹을 수 있어요. 글자 있는 그림은 [그림을 훑고 아래 자막] 방식으로 만들어져요. 그림 속 숫자는 반드시 원문과 대조하세요.</p>
+        <p class="cm-hint">기본은 노트북LM이 정리한 글자를 그대로 살리는 방식이에요. 모션은 그림을 구역별로 확대·이동하며 훑고, 핵심 문구만 아래 자막으로 강조해요. 그림 속 숫자는 반드시 원문과 대조하세요.</p>
       </div>
     </section>
   </div></div>
