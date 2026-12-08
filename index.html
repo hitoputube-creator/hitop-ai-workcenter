@@ -465,6 +465,7 @@ h2.hero-label:before{
 .note-legend{display:inline-flex;align-items:center;gap:5px;margin-left:8px;vertical-align:middle}
 @media(max-width:720px){.tile.major .private-badge{top:13px;right:42px;padding:2px 6px;font-size:10px}}
 </style>
+<script src="hitop-install.js?v=20261208" data-app="workcenter" data-name="업무센터" data-manifest="workcenter.webmanifest" data-icon="icons/app/workcenter-192.png" data-apple-icon="icons/app/workcenter-apple-180.png" data-color="#C8871F" data-sw="action-hub-sw.js" data-catalog="1" defer></script>
 </head>
 <body>
 <div class="shell" id="app">
@@ -481,6 +482,7 @@ h2.hero-label:before{
         <button class="date" id="dateBtn"><b id="d1">--</b><span id="d2">--</span></button>
         <div class="today-summary"><a href="./scheduler.html" style="color:inherit;text-decoration:none">오늘 일정 · 콘텐츠 할 일 확인 →</a></div>
       </div>
+      <span data-hitop-install-slot style="display:contents"></span>
       <button class="btn" id="setBtn">설정</button>
       <button class="btn" id="logoutBtn">로그아웃</button>
     </div>

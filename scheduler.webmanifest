@@ -1,0 +1,19 @@
+{
+  "id": "./scheduler.html",
+  "name": "하이탑 스케줄러",
+  "short_name": "스케줄러",
+  "description": "부동산·콘텐츠 일정 관리",
+  "lang": "ko",
+  "start_url": "./scheduler.html",
+  "scope": "./scheduler.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F6FA",
+  "theme_color": "#534AB7",
+  "icons": [
+    { "src": "./icons/app/scheduler-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/app/scheduler-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/app/scheduler-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icons/app/scheduler-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
