@@ -114,9 +114,9 @@ function igCopy(card){
     cautionLine = '※ 세부 내용은 공식 발표를 확인하세요.';
     warnings.push('주의 문구 카드 없음(기본 문구 사용)');
   }
-  var targets = [['고시', '확정 고시'], ['심의', '심의 결과 발표'], ['공청회', '공청회 결과 발표'], ['발표', '공식 발표']];
-  var hit = targets.find(function (t) { return sourceText.indexOf(t[0]) >= 0; });
-  var footer = hit ? '📌 저장해 두고 ' + hit[1] + ' 때 다시 확인하세요' : '📌 저장해 두세요';
+  var specific = [['착공식', '착공식'], ['분양 공고', '분양 공고'], ['입주자 모집', '입주자 모집 공고']].find(function (t) { return sourceText.indexOf(t[0]) >= 0; });
+  var isPlan = /계획|공청회|추진|국가철도망|개발/.test(sourceText);
+  var footer = specific ? '📌 저장해 두고 ' + specific[1] + ' 때 다시 확인하세요' : (isPlan ? '📌 저장해 두고 확정 고시 때 다시 확인하세요' : '📌 저장해 두세요');
   var caption = [hook + ' ' + emoji, '', lines.map(function (l) { return '✔ ' + l; }).join('\n'), '', cautionLine, '', footer, '📞 ' + brand + ' ' + phone].join('\n');
   var regions = [];
   if (/파주/.test(sourceText)) regions.push('#파주부동산');
