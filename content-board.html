@@ -752,6 +752,9 @@ a{color:inherit;text-decoration:none}
     <button id="tabInfoBtn" type="button" role="tab" aria-selected="false" class="mode-tab" data-mode="info">
       📦 정보함 <span id="tabInfoCount" class="mode-tab-cnt">0</span>
     </button>
+    <a id="tabStudyLink" class="mode-tab" href="./claude-study.html" title="클로드가 매일 자료실을 공부하고 활용 방향을 보고하는 페이지">
+      🧠 클로드 공부
+    </a>
   </div>
 
   <!-- ==================== 1. 콘텐츠 보드 화면 ==================== -->
@@ -4009,6 +4012,8 @@ a{color:inherit;text-decoration:none}
     else if (appliedFromCloud) showToast('업무센터 계정에서 콘텐츠 보드 연결 설정을 불러왔습니다');
 
     await loadBoard(false);
+    // 클로드 공부 페이지에서 '정보함' 탭으로 넘어온 경우
+    if (/(^|[#&])mode=info(&|$)/.test(location.hash || '')) switchMainMode('info');
     // 정보함 배지 카운트 갱신 (백그라운드)
     loadInfoInbox(false);
   }
