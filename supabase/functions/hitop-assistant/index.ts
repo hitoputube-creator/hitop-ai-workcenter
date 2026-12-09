@@ -35,7 +35,7 @@ const CHANNEL_FROM_KO: Record<string, string> = {
   "인스타": "instagram", "인스타그램": "instagram", "instagram": "instagram",
   "스레드": "threads", "threads": "threads",
   "페이스북": "facebook", "페북": "facebook", "facebook": "facebook",
-  "네이버클립": "clip", "클립": "clip", "clip": "clip",
+  "네이버클립": "clip", "클립": "clip", "clip": "clip", "naver_clip":"clip", "naverclip":"clip", "shorts":"youtube", "쇼츠":"youtube",
 };
 
 const DOUBLE_CONFIRM_TYPES = new Set([
@@ -1525,9 +1525,10 @@ async function toolGetActivityLogs(sb: SupabaseClient, args: Record<string, unkn
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) return { error: error.message };
+  const cleanLogs=(data||[]).filter((l:any)=>!isTestRecord(l.user_message,l.summary));
   return {
-    date_from: dateFrom, date_to: dateTo, count: (data || []).length,
-    logs: (data || []).map((l: any) => ({
+    date_from: dateFrom, date_to: dateTo, count: cleanLogs.length,
+    logs: cleanLogs.map((l: any) => ({
       id: l.id,
       time_kst: new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(l.created_at)),
       user_message: l.user_message,
@@ -1712,8 +1713,14 @@ async function toolGetMorningBriefing(sb: SupabaseClient, collectedLinks: LinkIt
     lines.push("- 새로 매칭된 손님-매물 후보가 아직 없습니다.");
   }
 
+  let contentSchedules:any={available:false,tasks:[],reason:"콘텐츠 일정 연결 확인 불가"};
+  try { const r=await externalRead("scheduler","list",{from:today,to:today}); contentSchedules={available:true,tasks:bridgeRows(r,"scheduler").filter((t:any)=>t.date===today&&t.category==="content")}; } catch { /* unavailable is explicit below */ }
+  lines.push("","**6. 오늘 콘텐츠 일정**");
+  if(!contentSchedules.available) lines.push("- 조회 불가: 콘텐츠 스케줄러 연결을 확인해 주세요.");
+  else if(!contentSchedules.tasks.length) lines.push("- 오늘 콘텐츠 일정이 없습니다.");
+  else contentSchedules.tasks.forEach((t:any)=>lines.push("- "+(t.time?t.time+" ":"")+t.title+" ("+(t.channel||"other")+")"));
   return {
-    today, weekday, briefing_auto: rules.briefing_auto !== false, alert_count: alertCount,
+    today, weekday, content_schedules:contentSchedules, briefing_auto: rules.briefing_auto !== false, alert_count: alertCount,
     briefing_text: lines.join("\n"),
     sections: { todaySchedules, contractEvents, expiringAds, completedLiveAds, yesterdayUnfinished, matchCandidates },
   };
@@ -1828,7 +1835,14 @@ async function handleCron(req: Request, kind: string): Promise<Response> {
     let text = `[하이탑 AI 브리핑]\n` + stripMd(b.briefing_text);
     if (rem.all.length) text += "\n\n⏰ 미리 알림\n" + rem.all.join("\n");
     const r = await sendTelegram(sc, text);
-    return jsonResponse({ ok: r.ok, sent: r.ok, reason: r.reason, reminders: rem.all.length }, r.ok ? 200 : 502);
+    // Preserve the full existing briefing/reminders; weekly report is a separate message.
+    let weekly: { ok: boolean; reason?: string } | undefined;
+    if (r.ok && kstWeekday(kstToday()) === "월") {
+      try { const report=await toolWeeklyReport(sc); weekly=await sendTelegram(sc,"[하이탑 주간 보고]\n"+report.report_text); }
+      catch { weekly={ok:false,reason:"weekly_report_unavailable"}; }
+    }
+    const ok=r.ok && (!weekly || weekly.ok);
+    return jsonResponse({ ok, sent: r.ok, reason: r.reason || weekly?.reason, reminders: rem.all.length, ...(weekly ? {weekly_sent:weekly.ok}: {}) }, ok ? 200 : 502);
   }
   return jsonResponse({ error: "unknown kind" }, 400);
 }
@@ -1911,6 +1925,8 @@ async function executePendingAction(
   const logIds: string[] = [];
   const links: LinkItem[] = [];
   const followUps: string[] = [];
+  let contentOffer: {listing_id:string;title:string} | undefined;
+  let adOffer: {listing_id:string;channel:string;url:string;card_id:string} | undefined;
   let createdListingId: string | null = null;
   let createdCustomerId: string | null = null;
 
@@ -1918,7 +1934,29 @@ async function executePendingAction(
     const p = (op.payload || {}) as Record<string, unknown>;
     const type = op.action_type;
 
-    if (type === "diary_create") {
+    if (EXTERNAL_TYPES.has(type)) {
+      if (!p.bridge_signature || p.bridge_signature !== await signExternal(op,user.id)) throw new Error("확인 카드가 변경되었거나 만료되었습니다. 다시 요청해 주세요.");
+      const system:BridgeSystem=type==="scheduler_upsert"?"scheduler":"board";
+      const requestId=String(p.requestId);
+      if(type==="listing_content_create" && stableJSON(await publicListingCards(sb,String(p.listing_id),p.channels,p.testMode===true))!==stableJSON(p.cards)) throw new Error("매물 정보가 변경되었습니다. 새 확인 카드를 요청해 주세요.");
+      const writes:any[]=type==="listing_content_create"?(await publicListingCards(sb,String(p.listing_id),p.channels,p.testMode===true)).map((card:any,i:number)=>({card,requestId:requestId+":"+i,expectedUpdatedAt:null})):[p];
+      for (const write of writes) {
+        const table=system==="scheduler"?"external_scheduler":type==="content_info_upsert"?"external_content_info":"external_content_board";
+        const opName=type==="content_info_upsert"?"upsertInfo":"upsert";
+        const {bridge_signature:_sig,cards:_cards,channels:_channels,listing_id:_listing,...args}=write;
+        const response=await bridgeCall(system,opName,args);
+        const receipt=trustedReceipt(response,system,String(write.requestId));
+        const {data:previous,error:priorError}=await sb.from("ai_assistant_logs").select("id").eq("target_table",table).eq("target_id",receipt.id).contains("after_data",{bridge_receipt:{requestId:receipt.requestId}}).limit(1).maybeSingle();
+        if(priorError) throw new Error("외부 저장은 처리되었으나 기록 확인이 필요합니다. 같은 확인 카드로 다시 시도해 주세요.");
+        const logId=previous?.id || await insertLog(sb,user,userMessage,type,"외부 저장: "+(receipt.after?.title||receipt.after?.["소재제목"]||receipt.id),table,receipt.id,receipt.before,{record:receipt.after,bridge_receipt:receipt});
+        if(!logId) throw new Error("외부 저장은 처리되었으나 기록 저장이 필요합니다. 같은 확인 카드로 다시 시도해 주세요.");
+        logIds.push(logId); results.push("외부 저장 완료: "+receipt.id);
+        if(table==="external_content_board" && receipt.after?.["상태"]==="발행 완료") {
+          const card=receipt.after; const match=String(card.newsId||"").match(/^listing:(.+):([^:]+)$/); const memo=String(card["리서치자료"]||""); let sourceListingId=""; try { const u=new URL(String(card["출처링크"]||"")); const canonical=new URL(REALTY_BASE+"detail.html"); if(u.origin===canonical.origin && u.pathname===canonical.pathname) sourceListingId=u.searchParams.get("id")||""; } catch { /* not a linked canonical listing */ } const linkedId=match?.[1] || memo.match(/(?:^|\n)listing_id=([^\n]+)/)?.[1] || memo.match(/매물\s*ID\s*:\s*([^\s]+)/i)?.[1] || sourceListingId;
+          if(linkedId) { const {data:l}=await sb.from("listings").select("id,title").eq("id",linkedId).maybeSingle(); if(l&&!isTestRecord(l.id,l.title)) { const ch=canonicalChannel(match?.[2]||card["채널"]); adOffer={listing_id:l.id,channel:ch==="shorts"?"youtube":ch,url:String(card["발행URL"]||""),card_id:receipt.id}; } }
+        }
+      }
+    } else if (type === "diary_create") {
       const row = {
         date: String(p.date || today),
         schedule_date: p.schedule_date ? String(p.schedule_date) : null,
@@ -2034,6 +2072,7 @@ async function executePendingAction(
       const { data, error } = await sb.from("listings").insert(row).select("*").single();
       if (error) throw new Error("매물 등록 실패: " + error.message);
       createdListingId = data.id;
+      contentOffer = {listing_id:data.id,title:String(data.title||title)};
       const lid = await insertLog(sb, user, userMessage, type, `매물 신규 등록: ${title}`, "listings", data.id, null, data);
       if (lid) logIds.push(lid);
       results.push(`🏠 매물 등록 완료 (${title})`);
@@ -2109,6 +2148,7 @@ async function executePendingAction(
       const targetId = String(p.listing_id || createdListingId || "");
       const ch = CHANNEL_FROM_KO[String(p.channel || "").trim()] || String(p.channel || "").trim();
       if (!targetId) throw new Error("광고할 매물 ID가 필요해요.");
+      if(!Object.prototype.hasOwnProperty.call(CHANNEL_LABEL,ch)) throw new Error("이 콘텐츠 채널은 현재 광고관리에서 지원하지 않습니다. 지원하는 광고 채널을 선택해 주세요.");
       if (ch === "homepage") {
         const { data: before } = await sb.from("listings").select("id,title,is_public").eq("id", targetId).single();
         const { data: after, error } = await sb.from("listings").update({ is_public: true }).eq("id", targetId).select("id,title,is_public").single();
@@ -2348,7 +2388,18 @@ async function executePendingAction(
       let afterRestored: unknown = null;
       let msg = "";
 
-      if (orig.before_data && typeof orig.before_data === "object") {
+      if (EXTERNAL_TABLES[tbl]) {
+        // Preparation checks current state. Execution delegates the atomic guard and
+        // durable retry replay to the bridge, even if a prior response/log write was lost.
+        const system=EXTERNAL_TABLES[tbl];
+        const originalReceipt=trustedReceipt({receipt:orig.after_data?.bridge_receipt},system);
+        if(String(originalReceipt.id)!==tid) throw new Error("저장된 외부 영수증 대상이 다릅니다.");
+        const exactTest=String(originalReceipt.after?.title || originalReceipt.after?.["소재제목"] || "").startsWith("[테스트]");
+        const response=await bridgeCall(system,"revert",{receipt:originalReceipt,requestId:"revert:"+orig.id,...(exactTest?{testMode:true,id:originalReceipt.id}:{})});
+        const receipt=trustedReceipt(response,system,"revert:"+orig.id);
+        if(String(receipt.id)!==tid) throw new Error("외부 되돌리기 영수증 대상이 다릅니다. 동일한 확인 카드로 다시 시도해 주세요.");
+        beforeNow=receipt.before; afterRestored={record:receipt.after,bridge_receipt:receipt}; msg="외부 작업 되돌리기 완료: "+orig.summary;
+      } else if (orig.before_data && typeof orig.before_data === "object") {
         // UPDATE 되돌리기: 변경 전 스냅샷(before_data)으로 원복
         const { data: cur } = await sb.from(tbl).select("*").eq("id", tid).maybeSingle();
         beforeNow = cur || null;
@@ -2407,8 +2458,19 @@ async function executePendingAction(
         }
       }
 
-      const revLogId = await insertLog(sb, user, userMessage, "revert", `되돌리기: ${orig.summary}`, tbl, tid, beforeNow, afterRestored);
-      await sb.from("ai_assistant_logs").update({ reverted_at: new Date().toISOString(), reverted_by_log_id: revLogId }).eq("id", orig.id);
+      let revLogId: string | null;
+      if(EXTERNAL_TABLES[tbl]) {
+        // Reuse an already-persisted revert log when only the original log update failed.
+        const {data:previous,error:priorError}=await sb.from("ai_assistant_logs").select("id").eq("action_type","revert").eq("target_table",tbl).eq("target_id",tid).contains("after_data",{bridge_receipt:{requestId:"revert:"+orig.id}}).limit(1).maybeSingle();
+        if(priorError) throw new Error("외부 되돌리기 기록을 확인할 수 없습니다. 동일한 확인 카드로 다시 시도해 주세요.");
+        revLogId=previous?.id || await insertLog(sb,user,userMessage,"revert","되돌리기: "+orig.summary,tbl,tid,beforeNow,afterRestored);
+        if(!revLogId) throw new Error("외부 되돌리기는 처리되었으나 기록 저장이 필요합니다. 동일한 확인 카드로 다시 시도해 주세요.");
+        const {error:markError}=await sb.from("ai_assistant_logs").update({reverted_at:new Date().toISOString(),reverted_by_log_id:revLogId}).eq("id",orig.id);
+        if(markError) throw new Error("외부 되돌리기 기록 마무리가 필요합니다. 동일한 확인 카드로 다시 시도해 주세요.");
+      } else {
+        revLogId = await insertLog(sb, user, userMessage, "revert", `되돌리기: ${orig.summary}`, tbl, tid, beforeNow, afterRestored);
+        await sb.from("ai_assistant_logs").update({ reverted_at: new Date().toISOString(), reverted_by_log_id: revLogId }).eq("id", orig.id);
+      }
       if (revLogId) logIds.push(revLogId);
       results.push(msg);
     } else {
@@ -2416,11 +2478,236 @@ async function executePendingAction(
     }
   }
 
-  return { ok: true, results, log_ids: logIds, links, follow_ups: followUps };
+  return { ok: true, results, log_ids: logIds, links, follow_ups: followUps, ...(contentOffer ? {content_offer:contentOffer}:{}), ...(adOffer ? {ad_offer:adOffer}:{}) };
+}
+
+
+// ===== 14~17: Apps Script bridges. Never return raw transport errors or credentials. =====
+type BridgeSystem = "scheduler" | "board";
+type BridgeReceipt = { system: BridgeSystem; requestId: string; id: string; before: any; after: any };
+const BOARD_STATUSES = ["소재 대기", "작업중", "발행 대기", "발행 완료"];
+const EXTERNAL_TABLES: Record<string, BridgeSystem> = { external_scheduler: "scheduler", external_content_board: "board", external_content_info: "board" };
+const EXTERNAL_TYPES = new Set(["scheduler_upsert", "content_card_upsert", "content_info_upsert", "listing_content_create"]);
+function bridgeConfig(system: BridgeSystem) {
+  const prefix = system === "scheduler" ? "HITOP_SCHEDULER_BRIDGE" : "HITOP_BOARD_BRIDGE";
+  const url = Deno.env.get(prefix + "_URL") || "";
+  const token = Deno.env.get(prefix + "_TOKEN") || "";
+  // Only deployed Google Apps Script endpoints; no query credentials, fragments, ports or userinfo.
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url) || !token) throw new Error("외부 " + system + " 연결 설정을 확인해 주세요.");
+  return { url, token };
+}
+async function bridgeCall(system: BridgeSystem, op: string, args: Record<string, unknown> = {}): Promise<any> {
+  const cfg = bridgeConfig(system);
+  const allowed = system === "scheduler" ? ["list", "get", "upsert", "revert"] : ["list", "get", "upsert", "listInfo", "getInfo", "upsertInfo", "revert"];
+  if (!allowed.includes(op)) throw new Error("지원하지 않는 외부 작업입니다.");
+  try {
+    const res = await fetch(cfg.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestId: "read:"+crypto.randomUUID(), ...args, action: "assistantBridge", token: cfg.token, op }), redirect: "manual", signal: AbortSignal.timeout(60000) });
+    let final = res;
+    // Apps Script ContentService redirects to a token-free Google content URL. Never forward POST/token.
+    if ([301, 302, 303].includes(res.status)) {
+      const dest = res.headers.get("location") || "";
+      const u = new URL(dest);
+      if (u.protocol !== "https:" || u.hostname !== "script.googleusercontent.com" || u.port || u.username || u.password || u.pathname !== "/macros/echo") throw new Error();
+      final = await fetch(dest, { redirect: "error", signal: AbortSignal.timeout(20000) });
+    }
+    if (!final.ok) throw new Error();
+    const text = await final.text();
+    if (text.length > 2000000) throw new Error();
+    const data = JSON.parse(text);
+    if (data?.ok !== true) {
+      const code = typeof data.error === "string" ? data.error : data.error?.code || data.code || "";
+      if(code === "NOT_FOUND" && ["get","getInfo"].includes(op)) return {ok:true,task:null,card:null,item:null};
+      if (/CONFLICT|VERSION|STALE/i.test(String(code))) throw new Error("BRIDGE_CONFLICT");
+      throw new Error();
+    }
+    return data;
+  } catch (e) {
+    if (e instanceof Error && e.message === "BRIDGE_CONFLICT") throw new Error("다른 창에서 변경되었습니다. 다시 조회하고 확인해 주세요.");
+    if (["upsert","upsertInfo","revert"].includes(op)) throw new Error("외부 " + system + " 처리 결과를 확인할 수 없습니다. 이미 처리되었을 수 있으니 새 확인 카드를 만들지 말고 동일한 확인 카드로 다시 시도해 주세요.");
+    throw new Error("외부 " + system + " 연결을 확인할 수 없습니다. 잠시 후 다시 조회해 주세요.");
+  }
+}
+function cleanExternal(rows: any[]): any[] { return (rows || []).filter(r => !isTestRecord(JSON.stringify(r))); }
+async function externalRead(system: BridgeSystem, op: string, args: Record<string, unknown> = {}): Promise<any> {
+  if (!["list", "get", "listInfo", "getInfo"].includes(op)) throw new Error("조회 작업만 허용됩니다.");
+  const a: Record<string, unknown> = {};
+  for (const k of ["id", "from", "to", "query", "status"]) if (args[k] !== undefined) a[k] = String(args[k]).slice(0, 300);
+  const r = await bridgeCall(system, op, a);
+  for (const k of ["tasks", "cards", "items", "infos"]) if (Array.isArray(r[k])) r[k] = cleanExternal(r[k]);
+  for (const k of ["task", "card", "item", "info"]) if (r[k] && isTestRecord(JSON.stringify(r[k]))) r[k] = null;
+  delete r.receipt;
+  return r;
+}
+function bridgeRows(r: any, kind: string): any[] { return kind === "scheduler" ? r.tasks || [] : kind === "info" ? r.items || r.infos || r.info || [] : r.cards || r.items || []; }
+async function externalGet(system: BridgeSystem, id: string, info = false, exactTest = false): Promise<any> {
+  if(exactTest) {
+    if(!id) throw new Error("테스트 항목은 정확한 ID가 필요합니다.");
+    const result=await bridgeCall(system,info?"getInfo":"get",{id,testMode:true,includeTests:true});
+    const row=result.task || result.card || result.item || result.info || null;
+    if(row && !String(row.title || row["소재제목"] || "").startsWith("[테스트]")) throw new Error("테스트 모드는 제목이 [테스트]로 시작하는 항목만 허용됩니다.");
+    return row;
+  }
+  if (info) { const r=await externalRead("board","getInfo",{id}); return r.item || r.info || null; }
+  const r = await externalRead(system, "get", { id }); return r.task || r.card || r.item || null;
+}
+function stableJSON(x: any): string { if (x === null || typeof x !== "object") return JSON.stringify(x); if (Array.isArray(x)) return "[" + x.map(stableJSON).join(",") + "]"; return "{" + Object.keys(x).sort().map(k => JSON.stringify(k) + ":" + stableJSON(x[k])).join(",") + "}"; }
+async function signExternal(op: PendingOp, userId: string): Promise<string> {
+  const { bridge_signature: _signature, ...payload } = op.payload;
+  const system: BridgeSystem = op.action_type === "scheduler_upsert" ? "scheduler" : "board";
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(bridgeConfig(system).token), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(stableJSON({ userId, type: op.action_type, payload })));
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function canonicalChannel(raw: unknown): string {
+  const n = norm(raw);
+  const map: Record<string,string> = { blog:"blog", 블로그:"blog", 네이버블로그:"blog", shorts:"shorts", 쇼츠:"shorts", 유튜브쇼츠:"shorts", youtube:"youtube", 유튜브:"youtube", instagram:"instagram", 인스타:"instagram", 인스타그램:"instagram", threads:"threads", 스레드:"threads", cafe:"cafe", 카페:"cafe", 네이버카페:"cafe", facebook:"facebook", 페이스북:"facebook", naverclip:"clip", naver_clip:"clip", 네이버클립:"clip", clip:"clip", 클립:"clip" };
+  return map[n] || n;
+}
+function boardChannel(raw: unknown): string {
+  const c = canonicalChannel(raw); const m: Record<string,string> = { blog:"블로그", shorts:"유튜브", youtube:"유튜브", instagram:"인스타", threads:"스레드", cafe:"네이버카페", facebook:"페이스북", clip:"" };
+  if (!m[c]) throw new Error("지원하는 콘텐츠 채널을 지정해 주세요."); return m[c];
+}
+function sanitizeCard(raw: any): any {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("콘텐츠 카드가 필요합니다.");
+  const aliases: Record<string,string> = { title:"소재제목", sourceUrl:"출처링크", category:"분류", comment:"한줄코멘트", channel:"채널", format:"형식", status:"상태", titleCandidates:"제목후보", body:"본문", tags:"태그", checkPoints:"확인포인트", publishUrl:"발행URL", publishDate:"발행일", researchMemo:"리서치자료", researchData:"리서치자료" };
+  const allowed = ["소재제목","출처링크","분류","한줄코멘트","채널","형식","상태","제목후보","본문","태그","확인포인트","발행URL","발행일","newsId","추천이유","키워드후보","등록자","리서치자료","FAQ질문"];
+  const out: any = {};
+  for (const [k,v] of Object.entries(raw)) { const field = aliases[k] || k; if (allowed.includes(field)) out[field] = String(v ?? "").slice(0, field === "본문" || field === "리서치자료" ? 45000 : 8000); }
+  if (out["상태"] !== undefined && !BOARD_STATUSES.includes(out["상태"])) throw new Error("콘텐츠 상태는 소재 대기/작업중/발행 대기/발행 완료 중 하나입니다.");
+  if (out["채널"] !== undefined) out["채널"] = boardChannel(out["채널"]);
+  for (const k of ["출처링크","발행URL"]) if (out[k]) { try { const u = new URL(out[k]); if (!["http:","https:"].includes(u.protocol) || u.username || u.password) throw new Error(); } catch { throw new Error("올바른 공개 URL을 입력해 주세요."); } }
+  return out;
+}
+async function publicListingCards(sb: SupabaseClient, listingId: string, channels: unknown, exactTest = false): Promise<any[]> {
+  const { data: l, error } = await sb.from("listings").select("id,title,address,display_address,area_m2,area_py,sale_price,deposit,monthly_rent,resource_id,data").eq("id", listingId).single();
+  if (error || !l || (isTestRecord(JSON.stringify(l)) && !(exactTest && String(l.title||"").startsWith("[테스트]")))) throw new Error("콘텐츠로 만들 매물을 찾을 수 없습니다.");
+  if(exactTest && !String(l.title||"").startsWith("[테스트]")) throw new Error("테스트 콘텐츠는 정확한 테스트 매물 ID만 허용됩니다.");
+  const d: any = l.data && typeof l.data === "object" ? l.data : {};
+  let snap: any = d.import_unit_snapshot || {};
+  if (!Object.keys(snap).length && l.resource_id) {
+    const { data: resource } = await sb.from("drive_resources").select("name").eq("id", l.resource_id).maybeSingle();
+    if (resource?.name) { const { data: b } = await sb.from("buildings").select("units").eq("name", resource.name).maybeSingle(); snap = (b?.units || []).find((u: any) => u.listing_id === l.id) || {}; }
+  }
+  // Explicit public-field projection, never spread listing.data or any model-supplied copy.
+  const publicText=(v:unknown)=>String(v||"").replace(/(?:\+82[- .]?)?0?1[016789][- .]?\d{3,4}[- .]?\d{4}|0\d{1,2}[- .]\d{3,4}[- .]\d{4}|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,"[연락처 제외]");
+  const title = publicText(l.title || d.title || "매물 안내").slice(0,300);
+  const location = publicText(l.display_address || l.address || "");
+  const positiveArea=(...values:unknown[]):number|null=>{ for(const v of values) { const n=Number(v); if(Number.isFinite(n)&&n>0) return n; } return null; };
+  const sourcePy=positiveArea(l.area_py,d.exclusiveAreaPy,d.areaPy,snap["전용_평"]);
+  const sourceSqm=positiveArea(l.area_m2,d.exclusiveAreaM2,d.areaM2,snap["전용_m2"]);
+  const py=sourcePy ?? (sourceSqm ? Number((sourceSqm/3.3058).toFixed(2)) : null);
+  const sqm=sourceSqm ?? (sourcePy ? Number((sourcePy*3.3058).toFixed(2)) : null);
+  const url = REALTY_BASE + "detail.html?id=" + encodeURIComponent(l.id);
+  const lines = [title, location, [sqm ? sqm+"㎡" : "",py ? py+"평" : ""].filter(Boolean).join(" / ")];
+  for (const [label,value] of [["매매/분양",parseMoneyToMan(d.salePrice ?? l.sale_price ?? d.presalePrice,"won") ?? parseMoneyToMan(snap["현_매매가격"] ?? snap["분양금액"],"man")],["보증금",parseMoneyToMan(d.deposit ?? l.deposit,"won") ?? parseMoneyToMan(snap["현_보증금"] ?? snap["보증금"],"man")],["월세",parseMoneyToMan(d.monthlyRent ?? l.monthly_rent,"won") ?? parseMoneyToMan(snap["현_월세"] ?? snap["월차임"],"man")]] as [string,number|null][]) if (value !== null) lines.push(label+": "+fmtMan(value));
+  lines.push(url);
+  const requested = Array.isArray(channels) ? channels : ["blog","shorts","cafe"];
+  const normalized = [...new Set(requested.map(canonicalChannel))];
+  if (!normalized.length || normalized.length > 6) throw new Error("콘텐츠 채널은 1~6개를 지정해 주세요.");
+  return normalized.map(channel => ({ "소재제목": title, "출처링크":url, "채널":boardChannel(channel), "형식":channel === "shorts" ? "모션그래픽" : "글", "상태":"소재 대기", "본문":lines.filter(Boolean).join("\n"), "newsId":"listing:"+l.id+":"+channel, "리서치자료":"listing_id="+l.id+"\nchannel="+channel+"\n"+url, "등록자":"AI" }));
+}
+async function prepareExternalOps(sb: SupabaseClient, action: PendingAction, userId: string): Promise<PendingAction> {
+  for (let i=0;i<action.operations.length;i++) {
+    const op=action.operations[i]; if (!EXTERNAL_TYPES.has(op.action_type)) continue;
+    const raw=op.payload || {}; const p: any = { requestId: action.id+":"+i };
+    if (op.action_type === "listing_content_create") { p.listing_id=String(raw.listing_id || ""); p.channels=Array.isArray(raw.channels)?raw.channels:["blog","shorts","cafe"]; p.cards=await publicListingCards(sb,p.listing_id,p.channels,raw.testMode===true); if(raw.testMode===true) p.testMode=true; action.preview_lines.push(...p.cards.map((c:any)=>c["소재제목"]+" · "+c["채널"]+" · 소재 대기")); }
+    else if (op.action_type === "scheduler_upsert") {
+      const patch:any=raw.task && typeof raw.task === "object" && !Array.isArray(raw.task) ? raw.task : {};
+      const id=String(patch.id || "ai-"+action.id+"-"+i);
+      const exactTest=raw.testMode===true;
+      const before=patch.id?await externalGet("scheduler",id,false,exactTest):null;
+      const merged:any={...before,...patch}; const task:any={id};
+      // Only writable scheduler fields; version/calendar/audit metadata stays bridge-owned.
+      for(const key of ["title","date","time","endTime","kind","category","brand","channel","stage","publishDate","priority","status","repeat","notes","url"]) if(merged[key]!==undefined) task[key]=merged[key];
+      task.category ||= "content"; task.brand ||= "hitop";
+      if (task.category === "content") { const c=canonicalChannel(task.channel || "other"); task.channel=["blog","shorts","youtube","instagram","other"].includes(c)?c:"other"; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(task.date || "") || !String(task.title || "").trim()) throw new Error("일정 제목과 날짜가 필요합니다.");
+      if(exactTest) { if(!String(task.title||"").startsWith("[테스트]")) throw new Error("테스트 일정은 제목이 [테스트]로 시작해야 합니다."); p.testMode=true; p.includeTests=true; }
+      p.task=task; p.expectedVersion=before?.version || 0;
+      action.preview_lines.push(task.date+" · "+task.title+" · "+task.brand+" · "+(task.channel||task.category||""));
+    } else {
+      const info=op.action_type === "content_info_upsert"; p.id=String(raw.id || ""); const before=p.id?await externalGet("board",p.id,info):null;
+      if (p.id && !before) throw new Error("수정할 콘텐츠를 찾을 수 없습니다.");
+      if (info) { p.info={}; for(const k of ["title","date","type","summary","body","items","questions","status"]) if((raw.info as any)?.[k]!==undefined) p.info[k]=(raw.info as any)[k]; if(p.info.status && !["활성","보관","숨김"].includes(p.info.status)) throw new Error("정보함 상태를 확인해 주세요."); if(p.id && Object.keys(p.info).some(k=>k!=="status")) throw new Error("기존 정보함은 상태 변경만 지원합니다. 내용을 새로 등록해 주세요."); if(!p.id) { if(p.info.status && p.info.status!=="활성") throw new Error("새 정보는 활성 상태로 등록됩니다. 등록 후 상태를 변경해 주세요."); if(!p.info.body && p.info.summary) p.info.body=String(p.info.summary); delete p.info.summary; delete p.info.status; p.info.type ||= "리서치"; p.info.date ||= kstToday(); if(!p.info.title) throw new Error("정보함 제목이 필요합니다."); } }
+      else { p.card=sanitizeCard(raw.card); if(!p.id) { p.card["상태"] ||= "소재 대기"; p.card["채널"] ||= "블로그"; if(!p.card["소재제목"]) throw new Error("소재 제목이 필요합니다."); } }
+      p.expectedUpdatedAt=before?(info?before.updatedAt:before["수정일"]):null; if(before && !p.expectedUpdatedAt) throw new Error("콘텐츠 수정 시각을 확인할 수 없습니다.");
+      action.preview_lines.push(info?"정보함: "+(p.info.title||before?.title)+" · "+(p.info.status||before?.status||"활성"):"콘텐츠: "+(p.card["소재제목"]||before?.["소재제목"])+" · "+(p.card["상태"]||before?.["상태"]));
+    }
+    op.payload=p; p.bridge_signature=await signExternal(op,userId);
+  }
+  return action;
+}
+function trustedReceipt(r: any, system: BridgeSystem, requestId?: string): BridgeReceipt {
+  const v=r?.receipt;
+  if (!v || v.system!==system || !v.id || typeof v.requestId!=="string" || (requestId && v.requestId!==requestId) || !("before" in v) || !("after" in v)) throw new Error("외부 저장 확인 영수증이 올바르지 않습니다. 작업 기록을 확인해 주세요.");
+  return v;
+}
+async function externalRevertState(orig: any): Promise<{receipt:BridgeReceipt; current:any; system:BridgeSystem}> {
+  const system=EXTERNAL_TABLES[orig.target_table]; const receipt=trustedReceipt({receipt:orig.after_data?.bridge_receipt},system);
+  if (String(receipt.id)!==String(orig.target_id)) throw new Error("저장된 외부 영수증 대상이 다릅니다.");
+  const exactTest=String(receipt.after?.title || receipt.after?.["소재제목"] || "").startsWith("[테스트]");
+  const current=await externalGet(system,receipt.id,orig.target_table==="external_content_info",exactTest);
+  if (stableJSON(current)!==stableJSON(receipt.after)) throw new Error("저장 후 변경된 항목은 되돌릴 수 없습니다. 현재 내용을 다시 확인해 주세요.");
+  return {receipt,current,system};
+}
+
+
+// Last complete calendar week in KST. Historical transitions come only from audit records.
+async function toolWeeklyReport(sb: SupabaseClient) {
+  const today=kstToday(); const day=new Date(today+"T00:00:00Z").getUTCDay(); const to=addDays(today,-((day+6)%7)); const from=addDays(to,-7);
+  const start=from+"T00:00:00+09:00", end=to+"T00:00:00+09:00";
+  async function scan(table:string, range=false):Promise<any> {
+    let all:any[]=[];
+    try { for(let offset=0;offset<20000;offset+=1000) { let q=sb.from(table).select("*"); if(range) q=q.gte("created_at",start).lt("created_at",end); const r=await q.order("id").range(offset,offset+999); if(r.error) return {available:false,rows:[],reason:"조회 불가"}; all.push(...(r.data||[])); if((r.data||[]).length<1000) return {available:true,rows:cleanExternal(all),testIds:all.filter(r=>isTestRecord(JSON.stringify(r))).map(r=>r.id)}; } return {available:false,rows:cleanExternal(all),reason:"조회 한도 초과"}; } catch { return {available:false,rows:[],reason:"조회 불가"}; }
+  }
+  const [listings,contracts,ads,customers,links,logs]=await Promise.all([scan("listings"),scan("contracts"),scan("ad_posts"),scan("customers"),scan("customer_listing_links"),scan("ai_assistant_logs",true)]);
+  const inWeek=(x:any)=>{const n=Date.parse(x||"");return n>=Date.parse(start)&&n<Date.parse(end);};
+  const testListingIds=new Set(listings.testIds || []);
+  // cleanExternal already removed test rows; use only known clean entities for linked events.
+  const listingIds=new Set(listings.rows.map((x:any)=>x.id)); const customerIds=new Set(customers.rows.map((x:any)=>x.id));
+  const validLogs=logs.rows.filter((x:any)=>!isTestRecord(x.user_message,x.summary,JSON.stringify(x.before_data),JSON.stringify(x.after_data)) && (!x.target_id || !testListingIds.has(x.target_id)));
+  const metric=(source:any,count:number,note="")=>({count:source.available?count:null,coverage:source.available?(note||"원본 기록 집계"):"unavailable",note:source.available?note:source.reason});
+  const added=(src:any)=>src.rows.filter((r:any)=>inWeek(r.created_at)).length;
+  const transition=(table:string, predicate:(b:any,a:any)=>boolean)=>validLogs.filter((r:any)=>r.target_table===table && !r.reverted_at && predicate(r.before_data,r.after_data?.record || r.after_data)).length;
+  const completed=transition("listings",(b,a)=>!!a&&a.status==="거래완료"&&b?.status!=="거래완료");
+  // Publication dates are the sheet source of truth, not AI-only transitions.
+  let publishedMetric:any;
+  try {
+    // Bridge from/to filters 수정일, so fetch all completed cards then filter 발행일 locally.
+    const result=await externalRead("board","list",{status:"발행 완료"});
+    const cards=bridgeRows(result,"board");
+    if(!Array.isArray(cards)) throw new Error("INVALID_BOARD_LIST");
+    const count=cleanExternal(cards).filter((card:any)=>{ const date=String(card["발행일"]||"").slice(0,10); return card["상태"]==="발행 완료" && /^\d{4}-\d{2}-\d{2}$/.test(date) && date>=from && date<to; }).length;
+    publishedMetric={count,coverage:"sheet-publish-date/current-status",note:"시트 발행일·현재 발행 완료 상태 기준, 상태 변경 이력 전체 아님"};
+  } catch {
+    publishedMetric={count:null,coverage:"unavailable",note:"콘텐츠 보드 조회 불가: 발행 건수를 확인할 수 없음"};
+  }
+  const live=ads.rows.filter((a:any)=>a.status==="live"&&listings.rows.some((l:any)=>l.id===a.listing_id&&l.status==="거래완료")).length + listings.rows.filter((l:any)=>l.status==="거래완료"&&l.is_public).length;
+  const metrics={
+    new_listings:metric(listings,added(listings)), new_contracts:metric(contracts,contracts.rows.filter((r:any)=>inWeek(r.created_at)&&(!r.listing_id||!testListingIds.has(r.listing_id))).length),
+    balance_scheduled:metric(contracts,contracts.rows.filter((r:any)=>r.start_date>=from&&r.start_date<to&&!r.deleted_at&&(!r.listing_id||listingIds.has(r.listing_id))).length,"잔금/입주 예정일 기준, 실수령 완료 아님"),
+    balance_completed:{count:null,coverage:"unavailable",note:"실제 잔금 수령 완료 일시 이력이 없음"},
+    completed_listings:metric(logs,completed,"tracked-only: AI 감사로그의 거래완료 전환만 집계, updated_at 사용 안 함"),
+    ads_added:metric(logs,transition("ad_posts",(b,a)=>!b&&!!a)+transition("listings",(b,a)=>!!b&&!b.is_public&&a?.is_public),"tracked-only: AI 감사로그 신규 광고/홈페이지 공개 전환"),
+    ads_ended:metric(logs,transition("ad_posts",(b,a)=>b?.status!=="ended"&&a?.status==="ended")+transition("listings",(b,a)=>b?.is_public&&!a?.is_public),"tracked-only: AI 감사로그 종료/비공개 전환"),
+    completed_but_live:metric({available:ads.available&&listings.available},live,"현재 시점 점검, 지난주 말 상태 아님"),
+    customers_added:metric(customers,added(customers)),
+    customer_links:metric(links,links.rows.filter((r:any)=>inWeek(r.created_at)&&customerIds.has(r.customer_id)&&listingIds.has(r.listing_id)).length),
+    content_published:publishedMetric,
+    chatbot_processed:metric(logs,validLogs.length,"tracked-only: 저장/되돌리기 감사로그 건수, 읽기 대화는 기록되지 않음")
+  };
+  const labels:Record<string,string>={new_listings:"새 매물",new_contracts:"새 계약",balance_scheduled:"잔금·입주 예정",balance_completed:"잔금 수령 완료",completed_listings:"거래완료 매물",ads_added:"광고 추가",ads_ended:"광고 종료",completed_but_live:"거래완료 후 광고 게시중(현재)",customers_added:"새 고객",customer_links:"고객-매물 연결",content_published:"콘텐츠 발행",chatbot_processed:"챗봇 처리 기록"};
+  const text=["지난주 업무 보고 ("+from+" ~ "+addDays(to,-1)+", 한국시간)",...Object.entries(metrics).map(([k,v]:any)=>labels[k]+": "+(v.count===null?"확인 불가":v.count+"건")+(v.note?" ["+v.note+"]":""))].join("\n");
+  return {ok:true,from,to,start_inclusive:start,end_exclusive:end,timezone:"Asia/Seoul",metrics,report_text:text};
 }
 
 // ===== Gemini Function Declarations (1~12단계 전체 도구) =====
 const FUNCTION_DECLARATIONS = [
+  {name:"search_content_schedule",description:"Google Drive 콘텐츠 스케줄러 일정 조회. 콘텐츠 일정과 업무일지 일정은 다릅니다.",parameters:{type:"OBJECT",properties:{id:{type:"STRING"},from:{type:"STRING"},to:{type:"STRING"},query:{type:"STRING"}}}},
+  {name:"search_content_board",description:"콘텐츠 보드 카드 조회. 상태: 소재 대기/작업중/발행 대기/발행 완료.",parameters:{type:"OBJECT",properties:{id:{type:"STRING"},status:{type:"STRING",enum:BOARD_STATUSES},query:{type:"STRING"},from:{type:"STRING"},to:{type:"STRING"}}}},
+  {name:"search_content_info",description:"콘텐츠 정보함 조회. 상태 활성/보관/숨김. 생성/상태변경은 propose_action content_info_upsert 확인 필요.",parameters:{type:"OBJECT",properties:{status:{type:"STRING",enum:["활성","보관","숨김"]},query:{type:"STRING"}}}},
+  {name:"get_weekly_report",description:"지난 완료 주 월요일 00:00 KST부터 이번 월요일 00:00 KST까지의 업무 보고. 추적된 감사로그/조회 불가 범위를 명시.",parameters:{type:"OBJECT",properties:{}}},
+
   {
     name: "search_listings",
     description: "매물(listings)과 분양 호실(buildings.units)을 통합 검색하고 수익률을 계산합니다. 건물명·별칭·호실·층·업종·가져온 사람·금액대·면적·등록일 조건 검색 및 대출 포함 수익률 계산을 모두 지원합니다.",
@@ -2603,7 +2890,8 @@ const FUNCTION_DECLARATIONS = [
             properties: {
               action_type: {
                 type: "STRING",
-                description: "diary_create | schedule_create | memo_create | listing_create | listing_update | listing_complete | ad_upsert | ad_end | contract_create | contract_update | customer_create | customer_link_create | alias_upsert | alias_delete",
+                enum: ["diary_create","schedule_create","memo_create","listing_create","listing_update","listing_complete","ad_upsert","ad_end","contract_create","contract_update","customer_create","customer_link_create","alias_upsert","alias_delete","scheduler_upsert","content_card_upsert","content_info_upsert","listing_content_create"],
+                description: "scheduler_upsert:{task:{id?,title,date,category:content,channel:blog|shorts|youtube|instagram|other,brand:hitop},expectedVersion?}; content_card_upsert:{id?,card:{소재제목,채널,상태,본문,발행URL},expectedUpdatedAt?}; content_info_upsert:{id?,info:{title,type,date,body,items,status},expectedUpdatedAt?}; listing_content_create:{listing_id,channels:[blog,shorts,cafe]}. 모든 저장은 확인 후 execute만 가능.",
               },
               payload: {
                 type: "OBJECT",
@@ -2642,6 +2930,8 @@ async function buildRevertPendingAction(sb: SupabaseClient, logIds?: string[], r
   if (!rows.length) {
     throw new Error("되돌릴 수 있는 최근 작업 기록이 없어요. (이미 되돌렸거나 저장된 내역이 없습니다)");
   }
+  rows = rows.filter((r) => !isTestRecord(r.user_message,r.summary) || (Array.isArray(logIds) && logIds.includes(r.id)));
+  for (const r of rows) if(EXTERNAL_TABLES[r.target_table]) await externalRevertState(r);
   const preview = rows.map((r) => {
     const tm = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(r.created_at));
     const modeLabel = r.before_data ? "이전 값으로 복원" : "신규 등록 취소(상태변경/휴지통)";
@@ -2703,7 +2993,7 @@ Deno.serve(async (req: Request) => {
   const auth = await verifyAdmin(req);
   if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
 
-  let body: { settings?: Record<string, unknown>; aliases?: Record<string, unknown>; mode?: string; message?: string; history?: { role: string; text: string }[]; pending_action?: PendingAction; user_message?: string; log_ids?: string[] };
+  let body: { settings?: Record<string, unknown>; aliases?: Record<string, unknown>; mode?: string; message?: string; history?: { role: string; text: string }[]; pending_action?: PendingAction; user_message?: string; log_ids?: string[]; system?: BridgeSystem; op?: string; args?: Record<string,unknown>; action?: Record<string,unknown> };
   try {
     body = await req.json();
   } catch {
@@ -2711,9 +3001,29 @@ Deno.serve(async (req: Request) => {
   }
 
   if (body.mode === "ping") {
-    return jsonResponse({ ok: true, admin: true, email: auth.user.email, today: kstToday(), stage: 12 });
+    return jsonResponse({ ok: true, admin: true, email: auth.user.email, today: kstToday(), stage: 17 });
   }
 
+  // Authenticated read-only preparation: produces the normal signed confirmation card, never writes.
+  if(body.mode === "prepare_action") {
+    try {
+      const input=body.action;
+      if(!input || typeof input!=="object" || Array.isArray(input) || JSON.stringify(input).length>65000) throw new Error("확인할 작업 내용을 입력해 주세요.");
+      const operations=input.operations;
+      if(!Array.isArray(operations) || !operations.length || operations.length>6 || operations.some((op:any)=>!op || !EXTERNAL_TYPES.has(op.action_type) || !op.payload || typeof op.payload!=="object" || Array.isArray(op.payload))) throw new Error("외부 콘텐츠 작업 1~6개만 준비할 수 있습니다.");
+      const pending=await prepareExternalOps(auth.sb,await enrichProposedAction(auth.sb,input),auth.user.id);
+      return jsonResponse({ok:true,reply:"저장 전 아래 확인 카드를 확인해 주세요.",pending_action:pending});
+    } catch(e) { return jsonResponse({error:e instanceof Error?e.message:"확인 카드 준비 실패"},400); }
+  }
+
+  // Read-only diagnostics: never accepts write operations or arbitrary URLs.
+  if(body.mode === "bridge_diagnostics") {
+    try { const system=body.system; const op=String(body.op || "list"); if(!["scheduler","board"].includes(String(system)) || !["list","get","listInfo"].includes(op) || (system==="scheduler"&&op==="listInfo")) return jsonResponse({error:"조회 작업만 허용됩니다."},400); return jsonResponse(await externalRead(system as BridgeSystem,op,body.args||{})); }
+    catch(e) { return jsonResponse({error:e instanceof Error?e.message:"외부 조회 실패"},400); }
+  }
+  if(body.mode === "weekly_report" || (body.mode !== "execute" && /지난주\s*(?:업무\s*)?보고/.test(String(body.message||"")))) {
+    try { const r=await toolWeeklyReport(auth.sb); return jsonResponse({...r,reply:r.report_text,tools_used:["get_weekly_report"]}); } catch { return jsonResponse({error:"주간 보고를 조회할 수 없습니다."},500); }
+  }
   // ===== 8·11단계: 미리 알림 화면 / 알림·별칭 설정 =====
   if (body.mode === "alerts") {
     try {
@@ -2796,6 +3106,10 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+  const listingContentMatch=String(body.message||"").match(/매물\s*ID\s*([A-Za-z0-9_:-]+)\s+.*콘텐츠\s*카드.*(?:만들|생성)/i);
+  if(listingContentMatch) {
+    try { const text=String(body.message); const channels=[/블로그|blog/i.test(text)?"blog":"",/쇼츠|shorts/i.test(text)?"shorts":"",/카페|cafe/i.test(text)?"cafe":"",/인스타|instagram/i.test(text)?"instagram":"",/스레드|threads/i.test(text)?"threads":""].filter(Boolean); const pending=await prepareExternalOps(auth.sb,await enrichProposedAction(auth.sb,{title:"매물 콘텐츠 카드 생성 확인",target_program:"콘텐츠 보드",preview_lines:[],operations:[{action_type:"listing_content_create",payload:{listing_id:listingContentMatch[1],channels:channels.length?channels:["blog","shorts","cafe"]}}]}),auth.user.id); return jsonResponse({ok:true,reply:"공개 매물 정보만 사용합니다. 아래 카드를 확인해 주세요.",pending_action:pending,tools_used:["propose_action"]}); } catch(e) { return jsonResponse({error:e instanceof Error?e.message:"카드 준비 실패"},400); }
+  }
   if (!GEMINI_API_KEY) return jsonResponse({ error: "GEMINI_API_KEY 시크릿이 설정되지 않았어요." }, 500);
   const message = String(body.message || "").trim();
   if (!message) return jsonResponse({ error: "메시지를 입력해 주세요." }, 400);
@@ -2804,6 +3118,7 @@ Deno.serve(async (req: Request) => {
   const systemText = [
     "당신은 하이탑부동산(파주 운정신도시, 대표 공인중개사 주현희, 전화 031-949-8969) 대표님 전용 AI 비서입니다.",
     `오늘 날짜(한국시간): ${today} (${kstWeekday(today)}요일).`,
+    "14~17. 콘텐츠 일정은 search_content_schedule, 보드는 search_content_board, 정보함은 search_content_info. 생성/수정/상태변경은 propose_action의 scheduler_upsert/content_card_upsert/content_info_upsert로만 제안. 매물 콘텐츠 카드는 listing_content_create {listing_id,channels:[blog,shorts,cafe]}로 제안하며 임의 원고나 개인정보를 넣지 않는다. 발행 완료 후 광고 등록은 별도 ad_upsert 확인 카드로 다시 제안하고 블로그/카페처럼 기존 광고 채널과 호환 안 되는 채널은 임의 매핑하지 않는다. 지난주 보고 요청은 get_weekly_report를 호출하고 tracked-only/unavailable 표시를 생략하지 않는다.",
     "반드시 아래 규칙을 지키세요:",
     "1. 모든 조회 답변은 반드시 조회 도구를 호출해 실제 DB 결과만 근거로 답하세요. 절대 지어내지 마세요.",
     "2. 저장·수정·거래완료·광고등록/종료·계약등록·일정추가·고객등록/연결은 반드시 `propose_action` 도구로 확인 카드를 만들어야 합니다.",
@@ -2861,7 +3176,7 @@ Deno.serve(async (req: Request) => {
 
         let result: unknown;
         if (fnName === "propose_action") {
-          pendingAction = await enrichProposedAction(auth.sb, fnArgs);
+          pendingAction = await prepareExternalOps(auth.sb, await enrichProposedAction(auth.sb, fnArgs), auth.user.id);
           result = { status: "confirmation_card_ready", card_title: pendingAction.title, preview_lines: pendingAction.preview_lines, requires_double_confirm: pendingAction.requires_double_confirm };
         } else if (fnName === "propose_revert") {
           try {
@@ -2886,6 +3201,10 @@ Deno.serve(async (req: Request) => {
             result = r;
           }
         }
+        else if (fnName === "search_content_schedule") result = await externalRead("scheduler",fnArgs.id?"get":"list",fnArgs);
+        else if (fnName === "search_content_board") result = await externalRead("board",fnArgs.id?"get":"list",fnArgs);
+        else if (fnName === "search_content_info") result = await externalRead("board","listInfo",fnArgs);
+        else if (fnName === "get_weekly_report") result = await toolWeeklyReport(auth.sb);
         else if (fnName === "get_ad_status") result = await toolGetAdStatus(auth.sb, fnArgs, collectedLinks);
         else if (fnName === "search_contracts") result = await toolSearchContracts(auth.sb, fnArgs, collectedLinks);
         else if (fnName === "search_diary_and_schedule") result = await toolSearchDiaryAndSchedule(auth.sb, fnArgs);
@@ -2935,3 +3254,43 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: "AI 비서가 잠시 응답하지 못했어요. 다시 시도해 주세요.", detail: msg.slice(0, 600) }, 502);
   }
 });
+
+
+/* Integration notes (server only, no schema/cron migration):
+ * Env: HITOP_SCHEDULER_BRIDGE_URL/TOKEN, HITOP_BOARD_BRIDGE_URL/TOKEN.
+ * URL must be https://script.google.com/macros/s/<deployment-id>/exec.
+ * Bridges receive POST {action:'assistantBridge',token,op,...args}; receipt must
+ * contain {system,requestId,id,before,after}. after_data stores {record,bridge_receipt}.
+ * scheduler list {from,to,query}, get {id}, upsert {task,expectedVersion,requestId};
+ * board list {status,query,from,to}, get {id}, upsert {id?,card,expectedUpdatedAt,requestId};
+ * board listInfo {status,query}, upsertInfo {id?,info,expectedUpdatedAt,requestId}.
+ * revert {receipt,requestId}: bridge MUST atomically compare current to receipt.after
+ * under its storage lock, then restore (or hide/cancel created row). Server also
+ * compares before preview and execute, always using persisted log receipt, never UI receipt.
+ * Read-only authenticated preparation: {mode:"prepare_action",action:{title,target_program,preview_lines,operations}}
+ * accepts external operations only (max 6), produces normal signed pending_action without writes.
+ * Explicit testMode:true is signed only for exact-ID scheduler records/canonical listings whose
+ * title begins [테스트]. Exact test log IDs can be passed to prepare_revert; search/report remains filtered.
+ * Pending external payload is signed and user-bound. Keep operations, requestId,
+ * expectedVersion/expectedUpdatedAt, bridge_signature unchanged during confirmation.
+ * On edits request a NEW chat proposal. Normal mode:'execute',pending_action,user_message.
+ * listing_create success may include content_offer:{listing_id,title}.
+ * Next chat: '매물 ID <id> 블로그·쇼츠·카페 콘텐츠 카드로 만들어줘' generates confirmation only.
+ * listing_content_create payload {listing_id,channels:['blog','shorts','cafe']}.
+ * It rereads canonical public fields, checks confirmation drift, creates separate
+ * 소재 대기 cards. Link keys: newsId='listing:<id>:<channel>', 리서치자료 contains ID+URL.
+ * Board 발행 완료 success may include ad_offer:{listing_id,channel,url,card_id}.
+ * Widget offers ad registration, NEVER auto-executes it. A separate propose_action
+ * ad_upsert confirmation is required. Supported ad channels remain pos/homepage/
+ * youtube/instagram/threads/facebook/clip. blog/cafe are not falsely mapped.
+ * Read-only diagnostics: {mode:'bridge_diagnostics',system:'scheduler'|'board',
+ * op:'list'|'get'|'listInfo',args:{...}}. Unsupported/write ops rejected.
+ * Weekly: {mode:'weekly_report'} => from,to,start_inclusive,end_exclusive,timezone,
+ * metrics,report_text,reply; unavailable counts are null; transitions tracked-only.
+ * Morning briefing adds content_schedules:{available,tasks,reason?}; unavailable
+ * is not zero. Existing Monday morning cron appends weekly report and uses the
+ * existing telegram_enabled gate. No separate cron SQL or write test endpoints.
+ * External confirmations are replay-safe at bridge requestId level. Logs reused by
+ * receipt.requestId when retrying. Partial multi-card failure: retry identical card;
+ * bridge must retain idempotency receipts. No cross-service atomic transaction exists.
+ */
