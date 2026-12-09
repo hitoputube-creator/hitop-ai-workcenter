@@ -135,6 +135,21 @@ a{color:inherit;text-decoration:none}
 .btn:disabled{opacity:.5;cursor:default}
 .btn.on{outline:2px solid var(--gold);outline-offset:1px}
 
+/* 작업 방식 업데이트 (전 → 후 비교) */
+.style-title{font-size:15px;font-weight:900;color:var(--navy);line-height:1.45}
+.style-target{font-size:12.5px;font-weight:800;color:var(--violet)}
+.compare{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch}
+.cmp{border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.cmp h5{margin:0 0 4px;font-size:11.5px;font-weight:900;letter-spacing:.02em}
+.cmp.before{background:var(--surface-2);border:1px solid var(--line);color:var(--ink-2)}
+.cmp.before h5{color:var(--mist)}
+.cmp.after{background:var(--ok-bg);border:1px solid var(--ok-line);color:var(--ink)}
+.cmp.after h5{color:var(--ok)}
+.cmp-arrow{display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:var(--gold-deep)}
+.group-title{font-size:13.5px;font-weight:900;color:var(--navy);margin:4px 0 10px;display:flex;align-items:center;gap:8px}
+.group-title + .note{margin:-6px 0 10px}
+.group-gap{height:22px}
+
 /* Drawer */
 .overlay{position:fixed;inset:0;background:rgba(8,24,64,.42);z-index:60;display:flex;justify-content:flex-end}
 .drawer{width:min(560px,100%);height:100%;background:var(--bg);display:flex;flex-direction:column;box-shadow:-10px 0 30px rgba(8,24,64,.2);animation:slide .18s ease-out}
@@ -164,6 +179,8 @@ a{color:inherit;text-decoration:none}
   .hero,.panel{padding:14px}
   .prop dl{grid-template-columns:1fr}
   .prop dt{margin-top:4px}
+  .compare{grid-template-columns:1fr}
+  .cmp-arrow{transform:rotate(90deg);height:18px}
 }
 </style>
 </head>
@@ -198,7 +215,7 @@ a{color:inherit;text-decoration:none}
       <div>
         <h1>클로드 공부 보고</h1>
         <p>내 자료실 자료를 클로드가 매일 아침 공부하고, 사실 확인과 하이탑 활용 방향을 정리해 올립니다.<br>
-        소장님은 <b>[적용해] [나중에] [버려]</b>만 눌러 주시면 됩니다.</p>
+        소장님은 <b>[적용해] [나중에] [버려]</b>만 눌러 주시면 됩니다. 작업 방식이 바뀌는 제안은 <b>지금 → 바뀐 뒤</b>를 비교해 보여 드리고, <b>[승인]</b>하시면 다음 날 아침 반영해요.</p>
       </div>
       <span id="lastRun" class="hero-meta">불러오는 중…</span>
     </div>
@@ -216,7 +233,7 @@ a{color:inherit;text-decoration:none}
   <div class="sub-tabs" role="tablist">
     <button class="sub-tab active" data-tab="report" role="tab">📰 오늘 보고서</button>
     <button class="sub-tab" data-tab="items" role="tab">📚 자료 목록 <span id="cntItems" class="sub-cnt">0</span></button>
-    <button class="sub-tab" data-tab="skills" role="tab">🧩 스킬 업데이트 <span id="cntSkills" class="sub-cnt">0</span></button>
+    <button class="sub-tab" data-tab="skills" role="tab">🔧 업데이트 제안 <span id="cntSkills" class="sub-cnt">0</span></button>
     <button class="sub-tab" data-tab="applied" role="tab">🛠 반영 기록 <span id="cntApplied" class="sub-cnt">0</span></button>
   </div>
 
@@ -250,9 +267,15 @@ a{color:inherit;text-decoration:none}
   <!-- 스킬 제안 -->
   <section id="tab-skills" class="panel" hidden>
     <div class="panel-head">
-      <h2>스킬 업데이트 제안</h2>
-      <span class="note">매주 금요일에 모아서 올려요. [저장해]를 누르시면 클로드가 다음 보고 때 저장 카드를 띄웁니다.</span>
+      <h2>업데이트 제안</h2>
+      <span class="note">공부한 내용으로 작업 방식을 바꾸자는 제안이에요. 승인하신 것만 반영해요.</span>
     </div>
+    <div class="group-title">🔧 작업 방식 업데이트 (지금 → 바뀐 뒤)</div>
+    <div class="note">콘텐츠 보드 기능·스킬의 작업 방식이 어떻게 바뀌는지 비교해 드려요. [승인]하시면 다음 날 아침 클로드가 반영하고 '반영 기록'에 남깁니다.</div>
+    <div id="styleList"></div>
+    <div class="group-gap"></div>
+    <div class="group-title">🧩 스킬 저장 제안</div>
+    <div class="note">[저장해]를 누르시면 클로드가 다음 보고 때 저장 카드를 띄웁니다.</div>
     <div id="propList"></div>
   </section>
 
@@ -293,7 +316,9 @@ a{color:inherit;text-decoration:none}
   const DECISION = { '적용': '적용해', '나중에': '나중에', '버림': '버려' };
   const PAGE = 40;
 
-  let items = [], reports = [], proposals = [];
+  let items = [], reports = [], proposals = [], styles = [];
+  const STYLE_STATUS = { '제안': ['🙋 승인 기다림', 'b-new'], '승인': ['⏳ 승인됨 · 내일 아침 반영', 'b-need'], '반영완료': ['✅ 반영 완료', 'b-done'], '보류': ['보류', 'b-dup'] };
+  const TARGET_LABEL = { '콘텐츠보드': '📋 콘텐츠 보드', '스킬': '🧩 스킬', '둘다': '📋 콘텐츠 보드 + 🧩 스킬' };
   let filterStatus = '전체', shown = PAGE;
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -315,20 +340,22 @@ a{color:inherit;text-decoration:none}
   async function loadAll() {
     if (!(await waitSession())) return;
     const cols = 'id,title,source_url,category,summary,verdict,verify_note,use_plan,apply_target,status,decision,update_count,history,duplicate_of,applied_note,sent_to_board_at,studied_at,decided_at,rating,source_ideas,created_at,updated_at';
-    const [it, rp, pr] = await Promise.all([
+    const [it, rp, pr, stl] = await Promise.all([
       sb.from('claude_study_items').select(cols).limit(5000),
       sb.from('claude_study_reports').select('*').order('report_date', { ascending: false }).order('kind').limit(120),
-      sb.from('claude_skill_proposals').select('*').order('proposed_at', { ascending: false }).limit(200)
+      sb.from('claude_skill_proposals').select('*').order('proposed_at', { ascending: false }).limit(200),
+      sb.from('claude_style_updates').select('*').order('proposed_at', { ascending: false }).limit(200)
     ]);
     if (it.error || rp.error || pr.error) {
       $('reportView').innerHTML = `<div class="empty">불러오기에 실패했어요. 로그인 상태를 확인해 주세요.<br><small>${esc((it.error || rp.error || pr.error).message)}</small></div>`;
       return;
     }
     items = it.data || []; reports = rp.data || []; proposals = pr.data || [];
+    styles = stl.error ? [] : (stl.data || []);
     renderAll();
   }
 
-  function renderAll() { renderStats(); renderReportSelect(); renderReport(); renderCats(); renderChips(); renderItems(); renderProposals(); renderApplied(); }
+  function renderAll() { renderStats(); renderReportSelect(); renderReport(); renderCats(); renderChips(); renderItems(); renderStyles(); renderProposals(); renderApplied(); }
 
   function renderStats() {
     const c = k => items.filter(i => i.status === k).length;
@@ -342,7 +369,7 @@ a{color:inherit;text-decoration:none}
     const last = reports[0];
     $('lastRun').textContent = last ? `마지막 보고 ${fmtDate(last.report_date)}` : '아직 보고서 없음';
     $('cntItems').textContent = total;
-    const pend = proposals.filter(p => p.status === '제안').length;
+    const pend = proposals.filter(p => p.status === '제안').length + styles.filter(s => s.status === '제안').length;
     $('cntSkills').textContent = pend; $('cntSkills').classList.toggle('hot', pend > 0);
     $('cntApplied').textContent = appliedEntries().length;
   }
@@ -364,6 +391,7 @@ a{color:inherit;text-decoration:none}
       <div class="report-date">${esc(fmtDate(day))}${r.kind === 'weekly' ? '<span class="report-kind">주간 요약</span>' : ''}</div>
       <div class="report-headline">${esc(r.headline || '')}</div>
       <div class="report-body">${esc(r.body || '')}</div>
+      ${(() => { const sd = styles.filter(s => kstDate(s.proposed_at) === day); return sd.length ? `<div class="mini-title">🔧 이날 올린 작업 방식 업데이트 제안 ${sd.length}건</div>${sd.map(styleCard).join('')}` : ''; })()}
       ${studied.length ? `<div class="mini-title">이날 공부한 자료 ${studied.length}건</div><div class="list">${studied.map(rowHtml).join('')}</div>` : ''}`;
   }
 
@@ -426,6 +454,46 @@ a{color:inherit;text-decoration:none}
     $('moreBtn').textContent = `더 보기 (${list.length - shown}건 남음)`;
   }
 
+  function styleCard(s) {
+    const st = STYLE_STATUS[s.status] || [s.status, 'b-dup'];
+    return `<div class="prop">
+      <div class="row-top">
+        <span class="badge ${st[1]}">${esc(st[0])}</span>
+        <span class="style-target">${esc(TARGET_LABEL[s.target_type] || s.target_type)}${s.target_name ? ' · ' + esc(s.target_name) : ''}</span>
+        <span class="note">${esc(fmtDate(s.proposed_at))}</span>
+      </div>
+      <div class="style-title">${esc(s.title)}</div>
+      <div class="compare">
+        <div class="cmp before"><h5>지금 방식</h5>${esc(s.before_text || '')}</div>
+        <div class="cmp-arrow" aria-hidden="true">→</div>
+        <div class="cmp after"><h5>바뀐 뒤</h5>${esc(s.after_text || '')}</div>
+      </div>
+      <dl>
+        ${s.benefit ? `<dt>좋아지는 점</dt><dd>${esc(s.benefit)}</dd>` : ''}
+        ${s.evidence ? `<dt>근거 자료</dt><dd>${esc(s.evidence)}</dd>` : ''}
+        ${s.applied_note ? `<dt>반영 내용</dt><dd>${esc(s.applied_note)}</dd>` : ''}
+      </dl>
+      ${s.status === '제안' ? `<div class="prop-q">👉 이렇게 바꿀까요?</div>
+        <div class="btns"><button class="btn primary" data-style="${esc(s.id)}" data-act="승인">✅ 승인</button>
+        <button class="btn" data-style="${esc(s.id)}" data-act="보류">보류</button></div>` : ''}
+      ${s.status === '승인' ? `<div class="btns"><button class="btn" data-style="${esc(s.id)}" data-act="제안">승인 취소</button></div>` : ''}
+      ${s.status === '보류' ? `<div class="btns"><button class="btn" data-style="${esc(s.id)}" data-act="제안">다시 검토</button></div>` : ''}
+    </div>`;
+  }
+  function renderStyles() {
+    if (!styles.length) { $('styleList').innerHTML = '<div class="empty">아직 작업 방식 업데이트 제안이 없어요.<br>공부하다 콘텐츠 보드·스킬 작업 방식을 바꿀 만한 게 보이면 지금과 비교해서 올려 드려요.</div>'; return; }
+    const order = { '제안': 0, '승인': 1, '보류': 2, '반영완료': 3 };
+    $('styleList').innerHTML = [...styles].sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9)).map(styleCard).join('');
+  }
+  async function setStyle(id, status) {
+    const patch = { status, decided_at: status === '제안' ? null : new Date().toISOString() };
+    const { error } = await sb.from('claude_style_updates').update(patch).eq('id', id);
+    if (error) return toast('저장 실패: ' + error.message);
+    const s = styles.find(x => x.id === id); if (s) Object.assign(s, patch);
+    toast(status === '승인' ? '승인했어요! 내일 아침 클로드가 반영할게요' : status === '보류' ? '보류했어요' : '승인 대기로 되돌렸어요');
+    renderStats(); renderStyles(); renderReport();
+  }
+
   function renderProposals() {
     if (!proposals.length) { $('propList').innerHTML = '<div class="empty">아직 스킬 업데이트 제안이 없어요.<br>공부하다 스킬에 넣을 내용이 생기면 금요일에 모아서 올려 드려요.</div>'; return; }
     const order = { '제안': 0, '저장요청': 1, '보류': 2, '저장완료': 3 };
@@ -450,13 +518,14 @@ a{color:inherit;text-decoration:none}
   function appliedEntries() {
     const a = items.filter(i => i.applied_note).map(i => ({ date: i.updated_at, title: i.title, note: i.applied_note, id: i.id, kind: '자료' }));
     const b = proposals.filter(p => p.status === '저장완료').map(p => ({ date: p.saved_at || p.decided_at, title: `🧩 ${p.skill_name} 스킬 업데이트`, note: p.change_summary, kind: '스킬' }));
-    return a.concat(b).sort((x, y) => new Date(y.date) - new Date(x.date));
+    const c = styles.filter(s => s.status === '반영완료').map(s => ({ date: s.applied_at || s.decided_at, title: `🔧 ${s.title}`, note: s.applied_note || s.after_text, kind: '작업방식' }));
+    return a.concat(b, c).sort((x, y) => new Date(y.date) - new Date(x.date));
   }
   function renderApplied() {
     const list = appliedEntries();
     $('appliedList').innerHTML = list.length ? list.map(e => `
       <div class="row" ${e.id ? `data-item="${esc(e.id)}"` : ''} style="cursor:${e.id ? 'pointer' : 'default'}">
-        <div class="row-top"><span class="badge ${e.kind === '스킬' ? 'b-upd' : 'b-done'}">${e.kind === '스킬' ? '🧩 스킬' : '🛠 반영'}</span><span class="note">${esc(fmtDate(e.date))}</span></div>
+        <div class="row-top"><span class="badge ${e.kind === '스킬' ? 'b-upd' : e.kind === '작업방식' ? 'b-new' : 'b-done'}">${e.kind === '스킬' ? '🧩 스킬' : e.kind === '작업방식' ? '🔧 작업 방식' : '🛠 반영'}</span><span class="note">${esc(fmtDate(e.date))}</span></div>
         <div class="row-title">${esc(e.title)}</div><div class="row-sum">${esc(e.note)}</div>
       </div>`).join('') : '<div class="empty">아직 반영한 것이 없어요. [적용해]를 누른 자료를 클로드가 반영하면 여기에 쌓여요.</div>';
   }
@@ -595,6 +664,7 @@ a{color:inherit;text-decoration:none}
     const go = e.target.closest('[data-goto]'); if (go) return openItem(go.dataset.goto);
     const dec = e.target.closest('[data-dec]'); if (dec) return setDecision(dec.dataset.dec);
     const pr = e.target.closest('[data-prop]'); if (pr) return setProposal(pr.dataset.prop, pr.dataset.act);
+    const sty = e.target.closest('[data-style]'); if (sty) return setStyle(sty.dataset.style, sty.dataset.act);
     if (e.target.id === 'sendBoardBtn') return sendToBoard();
   });
   $('dClose').addEventListener('click', closeItem);
