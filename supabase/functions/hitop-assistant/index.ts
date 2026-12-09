@@ -1,4 +1,4 @@
-// hitop-assistant: 하이탑 대표님 전용 AI 비서 Edge Function (3단계: 조회 + 저장 전 확인 카드 + 작업 로그)
+// hitop-assistant: 하이탑 대표님 전용 AI 비서 Edge Function (4·6단계: 조회 + 확인 저장 + 작업 로그 + 되돌리기)
 // - 대표님 관리자 계정(public.is_admin() === true)만 접근 가능. 직원·외부 AI 계정·비로그인 모두 차단(401/403).
 // - GEMINI_API_KEY는 Supabase Edge Function 시크릿에서만 사용 (프론트 노출 금지).
 // - 모든 쓰기 작업은 chat 단계에서 바로 저장하지 않고 pending_action(확인 카드)으로 반환하며,
@@ -39,7 +39,7 @@ const CHANNEL_FROM_KO: Record<string, string> = {
 };
 
 const DOUBLE_CONFIRM_TYPES = new Set([
-  "ad_end", "listing_complete", "contract_update", "listing_soft_delete", "contract_soft_delete",
+  "ad_end", "listing_complete", "contract_update", "listing_soft_delete", "contract_soft_delete", "revert_log",
 ]);
 
 function jsonResponse(body: unknown, status = 200) {
@@ -1133,6 +1133,82 @@ async function executePendingAction(
       const lid = await insertLog(sb, user, userMessage, type, `고객-매물 연결(${statusVal}): ${row.customer_name_snapshot} ↔ ${row.listing_title_snapshot}`, "customer_listing_links", after.id, existing || null, after);
       if (lid) logIds.push(lid);
       results.push(`🔗 고객-매물 연결 완료 (${row.customer_name_snapshot} ↔ ${row.listing_title_snapshot} · ${statusVal})`);
+    } else if (type === "revert_log") {
+      const targetLogId = String(p.log_id || "");
+      const { data: orig, error: lErr } = await sb.from("ai_assistant_logs").select("*").eq("id", targetLogId).single();
+      if (lErr || !orig) throw new Error("되돌릴 작업 로그를 찾지 못했어요.");
+      if (orig.reverted_at) throw new Error("이미 되돌린 작업이에요: " + orig.summary);
+      if (orig.action_type === "revert") throw new Error("되돌리기 기록 자체는 다시 되돌릴 수 없어요.");
+
+      const tbl = String(orig.target_table || "");
+      const tid = String(orig.target_id || "");
+      let beforeNow: unknown = null;
+      let afterRestored: unknown = null;
+      let msg = "";
+
+      if (orig.before_data && typeof orig.before_data === "object") {
+        // UPDATE 되돌리기: 변경 전 스냅샷(before_data)으로 원복
+        const { data: cur } = await sb.from(tbl).select("*").eq("id", tid).maybeSingle();
+        beforeNow = cur || null;
+        const restorePayload: Record<string, unknown> = { ...(orig.before_data as Record<string, unknown>) };
+        delete restorePayload.id;
+        delete restorePayload.created_at;
+        const { data: restored, error: rErr } = await sb.from(tbl).update(restorePayload).eq("id", tid).select("*").single();
+        if (rErr) throw new Error("원복 실패(" + tbl + "): " + rErr.message);
+        afterRestored = restored;
+        msg = `↩️ 되돌리기 완료 (이전 값으로 복원): ${orig.summary}`;
+      } else {
+        // INSERT 되돌리기: 삭제 대신 상태 변경/휴지통 처리로 안전하게 원복
+        const { data: cur } = await sb.from(tbl).select("*").eq("id", tid).maybeSingle();
+        beforeNow = cur || null;
+        if (tbl === "contracts") {
+          const { data: r, error: rErr } = await sb.from("contracts").update({ deleted_at: new Date().toISOString(), status: "done" }).eq("id", tid).select("*").single();
+          if (rErr) throw new Error("계약 되돌리기 실패: " + rErr.message);
+          afterRestored = r;
+          msg = `↩️ 계약 등록 되돌리기 완료 (휴지통 이동): ${orig.summary}`;
+        } else if (tbl === "listings") {
+          const { data: r, error: rErr } = await sb.from("listings").update({ status: "보류", is_public: false }).eq("id", tid).select("*").single();
+          if (rErr) throw new Error("매물 되돌리기 실패: " + rErr.message);
+          afterRestored = r;
+          msg = `↩️ 매물 등록 되돌리기 완료 (상태: 보류 · 비공개): ${orig.summary}`;
+        } else if (tbl === "work_diary") {
+          const curTitle = cur?.title ? String(cur.title) : "";
+          const nextTitle = curTitle.startsWith("[되돌림]") ? curTitle : `[되돌림] ${curTitle || "취소된 기록"}`;
+          const { data: r, error: rErr } = await sb.from("work_diary").update({ status: "done", title: nextTitle, link_key: "" }).eq("id", tid).select("*").single();
+          if (rErr) throw new Error("업무일지/일정 되돌리기 실패: " + rErr.message);
+          afterRestored = r;
+          msg = `↩️ 업무일지·일정 되돌리기 완료 (취소/완료 처리): ${orig.summary}`;
+        } else if (tbl === "work_board_notes") {
+          const curTxt = String(cur?.content || "");
+          const { data: r, error: rErr } = await sb.from("work_board_notes").update({ checked: true, content: curTxt.startsWith("[되돌림]") ? curTxt : `[되돌림] ${curTxt}` }).eq("id", tid).select("*").single();
+          if (rErr) throw new Error("보드 메모 되돌리기 실패: " + rErr.message);
+          afterRestored = r;
+          msg = `↩️ 보드 메모 되돌리기 완료: ${orig.summary}`;
+        } else if (tbl === "ad_posts") {
+          const { data: r, error: rErr } = await sb.from("ad_posts").update({ status: "ended", updated_by: "AI비서(되돌림)" }).eq("id", tid).select("*").single();
+          if (rErr) throw new Error("광고 등록 되돌리기 실패: " + rErr.message);
+          afterRestored = r;
+          msg = `↩️ 광고 등록 되돌리기 완료 (종료 처리): ${orig.summary}`;
+        } else if (tbl === "customers") {
+          const curMemo = String(cur?.memo || "");
+          const { data: r, error: rErr } = await sb.from("customers").update({ status: "보류", memo: curMemo.includes("[되돌림]") ? curMemo : `[되돌림] ${curMemo}`.trim() }).eq("id", tid).select("*").single();
+          if (rErr) throw new Error("고객 등록 되돌리기 실패: " + rErr.message);
+          afterRestored = r;
+          msg = `↩️ 고객 등록 되돌리기 완료 (상태: 보류): ${orig.summary}`;
+        } else if (tbl === "customer_listing_links") {
+          const { data: r, error: rErr } = await sb.from("customer_listing_links").update({ status: "거절", memo: "[되돌림] 연결 취소" }).eq("id", tid).select("*").single();
+          if (rErr) throw new Error("고객-매물 연결 되돌리기 실패: " + rErr.message);
+          afterRestored = r;
+          msg = `↩️ 고객-매물 연결 되돌리기 완료: ${orig.summary}`;
+        } else {
+          throw new Error("지원하지 않는 되돌리기 대상 테이블: " + tbl);
+        }
+      }
+
+      const revLogId = await insertLog(sb, user, userMessage, "revert", `되돌리기: ${orig.summary}`, tbl, tid, beforeNow, afterRestored);
+      await sb.from("ai_assistant_logs").update({ reverted_at: new Date().toISOString(), reverted_by_log_id: revLogId }).eq("id", orig.id);
+      if (revLogId) logIds.push(revLogId);
+      results.push(msg);
     } else {
       throw new Error("지원하지 않는 저장 작업입니다: " + type);
     }
@@ -1273,7 +1349,46 @@ const FUNCTION_DECLARATIONS = [
       required: ["target_program", "title", "preview_lines", "operations"],
     },
   },
+  {
+    name: "propose_revert",
+    description: "대표님이 '방금 거 취소해줘', '오늘 10시에 한 거 되돌려줘' 등 이전 작업을 되돌리려 할 때 확인 카드를 생성합니다. 실행 전 반드시 이 도구로 되돌리기 확인 카드를 띄우세요.",
+    parameters: {
+      type: "OBJECT",
+      properties: {
+        log_ids: { type: "ARRAY", items: { type: "STRING" }, description: "되돌릴 ai_assistant_logs.id 목록 (비어 있으면 가장 최근 미되돌림 작업 1건 선택)" },
+        reason: { type: "STRING", description: "대표님 요청 요약" },
+      },
+    },
+  },
 ];
+
+async function buildRevertPendingAction(sb: SupabaseClient, logIds?: string[], reason?: string): Promise<PendingAction> {
+  let rows: any[] = [];
+  if (Array.isArray(logIds) && logIds.length) {
+    const { data } = await sb.from("ai_assistant_logs").select("*").in("id", logIds).is("reverted_at", null).neq("action_type", "revert").order("created_at", { ascending: false });
+    rows = data || [];
+  } else {
+    const { data } = await sb.from("ai_assistant_logs").select("*").is("reverted_at", null).neq("action_type", "revert").order("created_at", { ascending: false }).limit(1);
+    rows = data || [];
+  }
+  if (!rows.length) {
+    throw new Error("되돌릴 수 있는 최근 작업 기록이 없어요. (이미 되돌렸거나 저장된 내역이 없습니다)");
+  }
+  const preview = rows.map((r) => {
+    const tm = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(r.created_at));
+    const modeLabel = r.before_data ? "이전 값으로 복원" : "신규 등록 취소(상태변경/휴지통)";
+    return `[${tm}] ${r.summary} (${r.target_table} · ${modeLabel})`;
+  });
+  return {
+    id: crypto.randomUUID(),
+    target_program: "↩️ 되돌리기 확인",
+    title: reason ? `되돌리기 확인: ${reason}` : "아래 작업을 되돌릴까요?",
+    preview_lines: preview,
+    requires_double_confirm: true,
+    warning_note: "되돌린 내역도 작업 로그에 함께 남습니다.",
+    operations: rows.map((r) => ({ action_type: "revert_log", payload: { log_id: r.id } })),
+  };
+}
 
 async function callGemini(contents: unknown[], systemText: string) {
   const errs: string[] = [];
@@ -1310,7 +1425,7 @@ Deno.serve(async (req: Request) => {
   const auth = await verifyAdmin(req);
   if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
 
-  let body: { mode?: string; message?: string; history?: { role: string; text: string }[]; pending_action?: PendingAction; user_message?: string };
+  let body: { mode?: string; message?: string; history?: { role: string; text: string }[]; pending_action?: PendingAction; user_message?: string; log_ids?: string[] };
   try {
     body = await req.json();
   } catch {
@@ -1318,7 +1433,17 @@ Deno.serve(async (req: Request) => {
   }
 
   if (body.mode === "ping") {
-    return jsonResponse({ ok: true, admin: true, email: auth.user.email, today: kstToday(), stage: 3 });
+    return jsonResponse({ ok: true, admin: true, email: auth.user.email, today: kstToday(), stage: 6 });
+  }
+
+  // ===== [되돌리기] 버튼 클릭 시 확인 카드 생성 =====
+  if (body.mode === "prepare_revert") {
+    try {
+      const pending = await buildRevertPendingAction(auth.sb, body.log_ids, "방금 저장한 작업 되돌리기");
+      return jsonResponse({ ok: true, reply: "되돌리기 전에 아래 내용을 확인해 주세요.", pending_action: pending });
+    } catch (e) {
+      return jsonResponse({ error: e instanceof Error ? e.message : String(e) }, 400);
+    }
   }
 
   // ===== 승인된 확인 카드 실제 저장 실행 =====
@@ -1353,6 +1478,7 @@ Deno.serve(async (req: Request) => {
     "7. 손님용 정리본 요청 시 소유주·고객 개인정보와 내부 메모를 절대 빼고 연락처는 '하이탑부동산 031-949-8969'만 표기하세요.",
     "8. 사진·도면·견적서는 구글 드라이브 링크만 `drive_links`에 붙입니다.",
     "9. 수익률 검색 시 정보 부족 매물 건수(missing_price_count)가 있으면 '정보 부족 매물 N건'을 반드시 함께 알리세요.",
+    "10. 대표님이 '방금 거 취소해줘', '오늘 10시에 한 거 되돌려줘' 등 되돌리기를 요청하면 `get_activity_logs`로 대상 로그 ID를 확인한 뒤 반드시 `propose_revert`로 되돌리기 확인 카드를 만드세요.",
   ].join("\n");
 
   const contents: Array<{ role: string; parts: unknown[] }> = [];
@@ -1395,6 +1521,13 @@ Deno.serve(async (req: Request) => {
         if (fnName === "propose_action") {
           pendingAction = await enrichProposedAction(auth.sb, fnArgs);
           result = { status: "confirmation_card_ready", card_title: pendingAction.title, preview_lines: pendingAction.preview_lines, requires_double_confirm: pendingAction.requires_double_confirm };
+        } else if (fnName === "propose_revert") {
+          try {
+            pendingAction = await buildRevertPendingAction(auth.sb, Array.isArray(fnArgs.log_ids) ? fnArgs.log_ids.map(String) : undefined, fnArgs.reason ? String(fnArgs.reason) : undefined);
+            result = { status: "revert_confirmation_ready", card_title: pendingAction.title, preview_lines: pendingAction.preview_lines };
+          } catch (err) {
+            result = { error: err instanceof Error ? err.message : String(err) };
+          }
         } else if (fnName === "search_listings") result = await toolSearchListings(auth.sb, fnArgs, collectedLinks);
         else if (fnName === "get_ad_status") result = await toolGetAdStatus(auth.sb, fnArgs, collectedLinks);
         else if (fnName === "search_contracts") result = await toolSearchContracts(auth.sb, fnArgs, collectedLinks);

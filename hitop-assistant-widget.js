@@ -1,4 +1,4 @@
-/* 하이탑 대표님 전용 AI 비서 공통 위젯 (v3 — 3단계: 조회 + 저장 전 확인 카드 + 작업 로그)
+/* 하이탑 대표님 전용 AI 비서 공통 위젯 (v4 — 4·6단계: 음성 입력 ko-KR + 확인 저장 + 작업 로그 + 되돌리기)
  * - hitop-ai-workcenter, haitop-realty-system, haitop-realestate-diary 공용 단일 파일
  * - 대표님 관리자 계정(rpc/is_admin === true)만 표시·동작. 직원·외부 AI 계정·케이탑에는 전혀 노출되지 않음.
  * - API 키는 화면 코드에 절대 넣지 않고 Supabase Edge Function(hitop-assistant)만 호출.
@@ -103,6 +103,12 @@
       ".ha-foot textarea:focus{border-color:#0A1F5C;background:#fff}",
       ".ha-btn-mic,.ha-btn-send{height:42px;border-radius:11px;font:700 13px inherit;cursor:pointer;flex:none}",
       ".ha-btn-mic{width:42px;border:1.5px solid #CBD2E1;background:#fff;color:#0A1F5C;font-size:17px}",
+      ".ha-btn-mic.listening{background:#DC2626;color:#fff;border-color:#DC2626;animation:haPulse 1s infinite}",
+      "@keyframes haPulse{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.45)}50%{box-shadow:0 0 0 7px rgba(220,38,38,0)}}",
+      ".ha-revert-row{margin-top:8px;padding-top:8px;border-top:1px solid #EEF2FA;display:flex;align-items:center;gap:8px;flex-wrap:wrap}",
+      ".ha-revert-btn{border:1px solid #FCA5A5;background:#FEF2F2;color:#B91C1C;border-radius:8px;padding:5px 10px;font:700 12px inherit;cursor:pointer}",
+      ".ha-revert-btn:hover{background:#DC2626;color:#fff;border-color:#DC2626}",
+      ".ha-revert-btn:disabled{opacity:.45;cursor:not-allowed}",
       ".ha-btn-send{padding:0 15px;border:0;background:#0A1F5C;color:#fff}",
       ".ha-btn-send:disabled,.ha-btn-mic:disabled{opacity:.45;cursor:not-allowed}",
       "@media(max-width:760px){#hitopAiPanel{width:100vw;left:0;border-left:0}#hitopAiFab{right:14px;bottom:14px;height:44px;padding:0 14px;font-size:13px}}"
@@ -147,7 +153,7 @@
     panel.innerHTML = [
       '<header class="ha-head">',
       '  <div class="ha-head-title">',
-      '    <div><b>🤖 하이탑 AI 비서</b><small>대표님 전용 · 조회 · 확인 저장 · 작업 로그</small></div>',
+      '    <div><b>🤖 하이탑 AI 비서</b><small>대표님 전용 · 음성 · 확인 저장 · 되돌리기</small></div>',
       '  </div>',
       '  <div class="ha-head-btns">',
       '    <button type="button" id="haResetBtn">새 대화</button>',
@@ -163,7 +169,7 @@
       '</div>',
       '<div class="ha-msgs" id="haMsgs"></div>',
       '<form class="ha-foot" id="haForm">',
-      '  <button type="button" class="ha-btn-mic" id="haMicBtn" title="음성 입력 (4단계 활성화 예정)">🎤</button>',
+      '  <button type="button" class="ha-btn-mic" id="haMicBtn" title="음성으로 말하기 (한국어 자동 전송)">🎤</button>',
       '  <textarea id="haInput" rows="1" placeholder="예: 운정 공장 매물 나왔어 / 오늘 광고 몇 건 돌아가?"></textarea>',
       '  <button type="submit" class="ha-btn-send" id="haSendBtn">전송</button>',
       '</form>'
@@ -248,9 +254,11 @@
           if (res.follow_ups && res.follow_ups.length) {
             summaryText += "\n\n👉 " + res.follow_ups.join("\n👉 ");
           }
+          var isRevertAction = (action.operations || []).every(function (o) { return o.action_type === "revert_log"; });
           history.push({ role: "model", text: "[저장 완료] " + summaryText });
           appendMsg("bot", summaryText, {
             links: res.links || [],
+            revertLogIds: !isRevertAction && Array.isArray(res.log_ids) && res.log_ids.length ? res.log_ids : null,
             meta: res.log_ids && res.log_ids.length ? "작업 로그 " + res.log_ids.length + "건 기록됨" : ""
           });
         } catch (err) {
@@ -296,6 +304,32 @@
       div.innerHTML = role === "user" ? esc(text).replace(/\n/g, "<br>") : formatReply(text);
       if (opts.pendingAction) {
         renderPendingCard(div, opts.pendingAction, opts.userMessage || "");
+      }
+      if (Array.isArray(opts.revertLogIds) && opts.revertLogIds.length) {
+        var rRow = document.createElement("div");
+        rRow.className = "ha-revert-row";
+        var rBtn = document.createElement("button");
+        rBtn.type = "button";
+        rBtn.className = "ha-revert-btn";
+        rBtn.textContent = "↩️ 되돌리기";
+        rBtn.addEventListener("click", async function () {
+          rBtn.disabled = true;
+          var waitEl = appendMsg("bot", "되돌릴 내용을 확인하고 있어요…");
+          try {
+            var prep = await callEdge({ mode: "prepare_revert", log_ids: opts.revertLogIds });
+            waitEl.remove();
+            appendMsg("bot", prep.reply || "아래 작업을 되돌릴까요?", {
+              pendingAction: prep.pending_action,
+              userMessage: "되돌리기 버튼 클릭"
+            });
+          } catch (err) {
+            waitEl.remove();
+            rBtn.disabled = false;
+            appendMsg("bot", (err && err.message) || "되돌리기 준비 중 오류가 났어요.", { err: true });
+          }
+        });
+        rRow.appendChild(rBtn);
+        div.appendChild(rRow);
       }
       if (Array.isArray(opts.links) && opts.links.length) {
         var lb = document.createElement("div");
@@ -395,8 +429,66 @@
       inputEl.style.height = "42px";
       inputEl.style.height = Math.min(110, inputEl.scrollHeight) + "px";
     });
+    // ===== 4단계: 브라우저 음성인식 (ko-KR) → 글자 변환 후 바로 전송 =====
+    var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var recognizer = null;
+    var listening = false;
+    function stopListening() {
+      listening = false;
+      micBtn.classList.remove("listening");
+      micBtn.textContent = "🎤";
+      micBtn.title = "음성으로 말하기 (한국어 자동 전송)";
+      if (recognizer) { try { recognizer.stop(); } catch (_) {} }
+    }
     micBtn.addEventListener("click", function () {
-      appendMsg("bot", "🎤 음성 입력(ko-KR) 기능은 다음 4단계에서 바로 연결할게요!");
+      if (sending) return;
+      if (!SpeechRec) {
+        appendMsg("bot", "이 브라우저는 음성인식을 지원하지 않아요. PC 크롬·엣지나 모바일 크롬에서 사용해 주세요.", { err: true });
+        return;
+      }
+      if (listening) { stopListening(); return; }
+      try {
+        recognizer = new SpeechRec();
+        recognizer.lang = "ko-KR";
+        recognizer.interimResults = true;
+        recognizer.continuous = false;
+        var finalTranscript = "";
+        recognizer.onstart = function () {
+          listening = true;
+          micBtn.classList.add("listening");
+          micBtn.textContent = "⏹";
+          micBtn.title = "듣는 중… 누르면 중지";
+          inputEl.placeholder = "말씀해 주세요… (끝나면 자동으로 전송됩니다)";
+        };
+        recognizer.onresult = function (ev) {
+          var interim = "";
+          for (var i = ev.resultIndex; i < ev.results.length; i++) {
+            var tr = ev.results[i][0].transcript || "";
+            if (ev.results[i].isFinal) finalTranscript += tr;
+            else interim += tr;
+          }
+          inputEl.value = (finalTranscript + interim).trim();
+        };
+        recognizer.onerror = function (ev) {
+          stopListening();
+          inputEl.placeholder = "예: 운정 공장 매물 나왔어 / 오늘 광고 몇 건 돌아가?";
+          if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+            appendMsg("bot", "마이크 권한이 차단되어 있어요. 브라우저 주소창 왼쪽 자물쇠(권한)에서 마이크를 허용해 주세요.", { err: true });
+          } else if (ev.error !== "no-speech" && ev.error !== "aborted") {
+            appendMsg("bot", "음성인식 중 오류가 났어요 (" + ev.error + "). 다시 눌러 말씀해 주세요.", { err: true });
+          }
+        };
+        recognizer.onend = function () {
+          var spoken = (finalTranscript || inputEl.value || "").trim();
+          stopListening();
+          inputEl.placeholder = "예: 운정 공장 매물 나왔어 / 오늘 광고 몇 건 돌아가?";
+          if (spoken) sendMessage(spoken);
+        };
+        recognizer.start();
+      } catch (e) {
+        stopListening();
+        appendMsg("bot", "음성인식을 시작하지 못했어요: " + ((e && e.message) || e), { err: true });
+      }
     });
 
     window.HitopAssistant = {
