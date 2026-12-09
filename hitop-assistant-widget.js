@@ -1,4 +1,4 @@
-/* 하이탑 대표님 전용 AI 비서 공통 위젯 (v4 — 4·6단계: 음성 입력 ko-KR + 확인 저장 + 작업 로그 + 되돌리기)
+/* 하이탑 대표님 전용 AI 비서 공통 위젯 (v5 — 7단계: 아침 브리핑 자동 표시 + 음성 + 확인 저장 + 되돌리기)
  * - hitop-ai-workcenter, haitop-realty-system, haitop-realestate-diary 공용 단일 파일
  * - 대표님 관리자 계정(rpc/is_admin === true)만 표시·동작. 직원·외부 AI 계정·케이탑에는 전혀 노출되지 않음.
  * - API 키는 화면 코드에 절대 넣지 않고 Supabase Edge Function(hitop-assistant)만 호출.
@@ -56,6 +56,8 @@
       "#hitopAiFab{position:fixed;right:20px;bottom:20px;z-index:9998;display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 18px;border-radius:999px;border:1.5px solid #C9A84C;background:linear-gradient(135deg,#081840,#14306E);color:#fff;font:700 14px Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif;box-shadow:0 8px 24px rgba(8,24,64,.32);cursor:pointer;transition:transform .15s,box-shadow .15s}",
       "#hitopAiFab:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(8,24,64,.42)}",
       "#hitopAiFab .ha-dot{width:8px;height:8px;border-radius:50%;background:#34D399;box-shadow:0 0 0 3px rgba(52,211,153,.28)}",
+      "#hitopAiFab .ha-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#DC2626;color:#fff;font-size:11px;font-weight:800;margin-left:2px}",
+      ".ha-briefing{background:#FFFDF7!important;border:1.5px solid #C9A84C!important}",
       "#hitopAiPanel{position:fixed;top:0;right:0;bottom:0;width:430px;max-width:100vw;z-index:9999;display:flex;flex-direction:column;background:#F5F7FB;color:#141E3C;border-left:1px solid #CBD2E1;box-shadow:-12px 0 36px rgba(8,24,64,.22);font-family:Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif;transform:translateX(100%);transition:transform .22s ease}",
       "#hitopAiPanel.open{transform:translateX(0)}",
       "#hitopAiPanel.embed{position:fixed;inset:0;width:100%;max-width:none;border-left:0;box-shadow:none;transform:none}",
@@ -161,7 +163,7 @@
       '  </div>',
       '</header>',
       '<div class="ha-quick">',
-      '  <button type="button" data-q="오늘 일정이랑 요약 보고해줘">📋 오늘 요약</button>',
+      '  <button type="button" id="haBriefingBtn">☀️ 아침 브리핑</button>',
       '  <button type="button" data-q="오늘 광고 몇 건 돌아가? 플랫폼별로 알려줘">📢 광고 현황</button>',
       '  <button type="button" data-q="이번 주 새 매물 정리해줘">🏠 이번 주 새 매물</button>',
       '  <button type="button" data-q="분양 매물 중 수익률 7% 이상 정리해줘">📈 수익률 7%↑</button>',
@@ -300,7 +302,7 @@
     function appendMsg(role, text, opts) {
       opts = opts || {};
       var div = document.createElement("div");
-      div.className = "ha-msg " + role + (opts.err ? " err" : "");
+      div.className = "ha-msg " + role + (opts.err ? " err" : "") + (opts.briefing ? " ha-briefing" : "");
       div.innerHTML = role === "user" ? esc(text).replace(/\n/g, "<br>") : formatReply(text);
       if (opts.pendingAction) {
         renderPendingCard(div, opts.pendingAction, opts.userMessage || "");
@@ -359,7 +361,67 @@
       msgsEl.innerHTML = "";
       appendMsg("bot", "안녕하세요, 대표님! 하이탑 AI 비서입니다.\n조회·검색은 바로 답해 드리고, 등록·수정·거래완료·광고·계약·고객 저장은 먼저 확인 카드를 보여드린 뒤 대표님이 [저장]을 눌러야 반영됩니다.");
     }
+    function kstTodayStr() {
+      try {
+        return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      } catch (_) {
+        return new Date().toISOString().slice(0, 10);
+      }
+    }
+
+    function updateFabBadge(count) {
+      if (!fab) return;
+      var old = fab.querySelector(".ha-badge");
+      if (old) old.remove();
+      if (count > 0) {
+        var sp = document.createElement("span");
+        sp.className = "ha-badge";
+        sp.textContent = String(count);
+        fab.appendChild(sp);
+      }
+    }
+
+    async function loadMorningBriefing(manual) {
+      var waitNode = manual ? appendMsg("bot", "☀️ 오늘 아침 브리핑을 정리하고 있어요…") : null;
+      try {
+        var b = await callEdge({ mode: "briefing" });
+        if (waitNode) waitNode.remove();
+        updateFabBadge(b.alert_count || 0);
+        var todayKey = b.today || kstTodayStr();
+        var seenKey = "hitop_ai_briefing_seen";
+        var alreadySeen = false;
+        try { alreadySeen = localStorage.getItem(seenKey) === todayKey; } catch (_) {}
+
+        if (manual || (b.briefing_auto !== false && !alreadySeen)) {
+          try { localStorage.setItem(seenKey, todayKey); } catch (_) {}
+          appendMsg("bot", b.briefing_text || "오늘 브리핑 내용이 없습니다.", {
+            briefing: true,
+            links: b.links || [],
+            meta: b.alert_count > 0 ? "확인 필요 알림 " + b.alert_count + "건 · '브리핑 다시 보여줘'로 언제든 다시 볼 수 있어요" : "'브리핑 다시 보여줘'로 언제든 다시 볼 수 있어요"
+          });
+          if (!manual && (isEmbed || window.innerWidth > 760)) {
+            panel.classList.add("open");
+            if (fab) fab.style.display = "none";
+          }
+        }
+      } catch (err) {
+        if (waitNode) {
+          waitNode.remove();
+          appendMsg("bot", "아침 브리핑을 불러오지 못했어요: " + ((err && err.message) || err), { err: true });
+        }
+      }
+    }
+
     showWelcome();
+    loadMorningBriefing(false);
+
+    var briefBtn = panel.querySelector("#haBriefingBtn");
+    if (briefBtn) {
+      briefBtn.addEventListener("click", function () {
+        appendMsg("user", "브리핑 다시 보여줘");
+        loadMorningBriefing(true);
+      });
+    }
 
     async function sendMessage(text) {
       var q = String(text || "").trim();
@@ -409,7 +471,67 @@
     }
     panel.querySelector("#haResetBtn").addEventListener("click", function () {
       history = [];
-      showWelcome();
+      function kstTodayStr() {
+      try {
+        return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      } catch (_) {
+        return new Date().toISOString().slice(0, 10);
+      }
+    }
+
+    function updateFabBadge(count) {
+      if (!fab) return;
+      var old = fab.querySelector(".ha-badge");
+      if (old) old.remove();
+      if (count > 0) {
+        var sp = document.createElement("span");
+        sp.className = "ha-badge";
+        sp.textContent = String(count);
+        fab.appendChild(sp);
+      }
+    }
+
+    async function loadMorningBriefing(manual) {
+      var waitNode = manual ? appendMsg("bot", "☀️ 오늘 아침 브리핑을 정리하고 있어요…") : null;
+      try {
+        var b = await callEdge({ mode: "briefing" });
+        if (waitNode) waitNode.remove();
+        updateFabBadge(b.alert_count || 0);
+        var todayKey = b.today || kstTodayStr();
+        var seenKey = "hitop_ai_briefing_seen";
+        var alreadySeen = false;
+        try { alreadySeen = localStorage.getItem(seenKey) === todayKey; } catch (_) {}
+
+        if (manual || (b.briefing_auto !== false && !alreadySeen)) {
+          try { localStorage.setItem(seenKey, todayKey); } catch (_) {}
+          appendMsg("bot", b.briefing_text || "오늘 브리핑 내용이 없습니다.", {
+            briefing: true,
+            links: b.links || [],
+            meta: b.alert_count > 0 ? "확인 필요 알림 " + b.alert_count + "건 · '브리핑 다시 보여줘'로 언제든 다시 볼 수 있어요" : "'브리핑 다시 보여줘'로 언제든 다시 볼 수 있어요"
+          });
+          if (!manual && (isEmbed || window.innerWidth > 760)) {
+            panel.classList.add("open");
+            if (fab) fab.style.display = "none";
+          }
+        }
+      } catch (err) {
+        if (waitNode) {
+          waitNode.remove();
+          appendMsg("bot", "아침 브리핑을 불러오지 못했어요: " + ((err && err.message) || err), { err: true });
+        }
+      }
+    }
+
+    showWelcome();
+    loadMorningBriefing(false);
+
+    var briefBtn = panel.querySelector("#haBriefingBtn");
+    if (briefBtn) {
+      briefBtn.addEventListener("click", function () {
+        appendMsg("user", "브리핑 다시 보여줘");
+        loadMorningBriefing(true);
+      });
+    }
     });
     panel.querySelector(".ha-quick").addEventListener("click", function (e) {
       var b = e.target.closest("[data-q]");

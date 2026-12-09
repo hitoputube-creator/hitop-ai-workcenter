@@ -1,4 +1,4 @@
-// hitop-assistant: 하이탑 대표님 전용 AI 비서 Edge Function (4·6단계: 조회 + 확인 저장 + 작업 로그 + 되돌리기)
+// hitop-assistant: 하이탑 대표님 전용 AI 비서 Edge Function (7단계: 아침 브리핑 + [테스트] 전역 제외 + 조회/저장/되돌리기)
 // - 대표님 관리자 계정(public.is_admin() === true)만 접근 가능. 직원·외부 AI 계정·비로그인 모두 차단(401/403).
 // - GEMINI_API_KEY는 Supabase Edge Function 시크릿에서만 사용 (프론트 노출 금지).
 // - 모든 쓰기 작업은 chat 단계에서 바로 저장하지 않고 pending_action(확인 카드)으로 반환하며,
@@ -66,6 +66,16 @@ function kstWeekday(ymd: string): string {
 
 function norm(s: unknown): string {
   return String(s || "").toLowerCase().replace(/[\s\-·,()]/g, "");
+}
+
+function isTestRecord(...vals: unknown[]): boolean {
+  return vals.some((v) => String(v || "").includes("[테스트]"));
+}
+
+function daysDiff(fromYmd: string, toYmd: string): number {
+  const a = new Date(fromYmd + "T00:00:00Z").getTime();
+  const b = new Date(toYmd + "T00:00:00Z").getTime();
+  return Math.round((b - a) / 86400000);
 }
 
 function normPhone(s: unknown): string {
@@ -268,6 +278,7 @@ async function toolSearchListings(sb: SupabaseClient, args: Record<string, unkno
   const linkedListingIds = new Set<string>();
 
   for (const l of listings) {
+    if (isTestRecord(l.id, l.title, l.address)) continue;
     const d = (l.data && typeof l.data === "object" ? l.data : {}) as Record<string, unknown>;
     const presaleMan = parseMoneyToMan(d.presalePrice, "won");
     const saleMan = parseMoneyToMan(d.salePrice ?? l.sale_price, "won");
@@ -321,6 +332,7 @@ async function toolSearchListings(sb: SupabaseClient, args: Record<string, unkno
     for (const rawU of units) {
       if (!rawU || typeof rawU !== "object") continue;
       const u = rawU as Record<string, unknown>;
+      if (isTestRecord(b.name, u["호수"], u["비고"])) continue;
       const lid = String(u.listing_id || "").trim();
       if (lid && linkedListingIds.has(lid)) {
         const existing = unified.find((x) => x.source === "listings" && x.id === lid);
@@ -473,6 +485,7 @@ async function toolGetAdStatus(sb: SupabaseClient, args: Record<string, unknown>
   const deadline = addDays(today, expiringDays);
 
   for (const l of listings) {
+    if (isTestRecord(l.id, l.title, l.address)) continue;
     if (l.is_public) {
       liveCounts["홈페이지"]++;
       if (l.status === "거래완료") completedWithLiveAds.push({ listing_id: l.id, title: l.title, channel: "홈페이지(공개중)", status: "live" });
@@ -480,6 +493,7 @@ async function toolGetAdStatus(sb: SupabaseClient, args: Record<string, unknown>
   }
   for (const p of posts) {
     const l = listingMap.get(p.listing_id);
+    if (isTestRecord(p.listing_id, l?.title, l?.address)) continue;
     const chLabel = CHANNEL_LABEL[p.channel] || p.channel;
     if (p.status === "live") {
       liveCounts[chLabel] = (liveCounts[chLabel] || 0) + 1;
@@ -519,6 +533,7 @@ async function toolSearchContracts(sb: SupabaseClient, args: Record<string, unkn
 
   const endLimit = upcomingDays !== null ? addDays(today, upcomingDays) : null;
   const rows = (data || []).filter((r: any) => {
+    if (isTestRecord(r.location, r.memo, r.listing_id)) return false;
     if (statusFilter && r.status !== statusFilter) return false;
     if (query) {
       const blob = norm([r.location, r.doc_type, r.deal_type, r.amount, r.lessor_name, r.lessee_name, r.memo].join(" "));
@@ -562,6 +577,7 @@ async function toolSearchDiaryAndSchedule(sb: SupabaseClient, args: Record<strin
     .order("date", { ascending: false }).limit(400);
 
   const filtered = (diaries || []).filter((d: any) => {
+    if (isTestRecord(d.title, d.content, d.customer_name)) return false;
     const effDate = d.schedule_date || d.date || "";
     if (dateFrom && effDate < dateFrom) return false;
     if (dateTo && effDate > dateTo) return false;
@@ -577,7 +593,7 @@ async function toolSearchDiaryAndSchedule(sb: SupabaseClient, args: Record<strin
   let boardNotes: unknown[] = [];
   if (includeBoardNotes) {
     const { data: bn } = await sb.from("work_board_notes").select("id,content,category,checked,writer,diary_id,updated_at").order("updated_at", { ascending: false }).limit(50);
-    boardNotes = (bn || []).filter((n: any) => !query || norm(n.content).includes(query)).slice(0, 20);
+    boardNotes = (bn || []).filter((n: any) => !isTestRecord(n.content) && (!query || norm(n.content).includes(query))).slice(0, 20);
   }
   return { today, diary_count: filtered.length, diaries: filtered.slice(0, 30), board_notes: boardNotes };
 }
@@ -592,6 +608,7 @@ async function toolSearchCustomers(sb: SupabaseClient, args: Record<string, unkn
   if (error) return { error: error.message };
 
   const customers = (data || []).filter((c: any) => {
+    if (isTestRecord(c.name, c.memo, c.customer_code)) return false;
     if (statusFilter && c.status !== statusFilter) return false;
     if (category && !norm(c.property_category || "").includes(category)) return false;
     if (query) {
@@ -679,6 +696,158 @@ async function toolGetSummaryReport(sb: SupabaseClient, collectedLinks: LinkItem
       completed_with_live_ads: ads.completed_with_live_ads,
     },
     new_listings_last_7d: { count: newListings.total_matched, items: newListings.items.slice(0, 10) },
+  };
+}
+
+// ===== 7단계: 아침 브리핑 (5개 항목 종합, [테스트] 전역 제외) =====
+async function toolGetMorningBriefing(sb: SupabaseClient, collectedLinks: LinkItem[]) {
+  const today = kstToday();
+  const weekday = kstWeekday(today);
+  const yesterday = addDays(today, -1);
+  const weekEnd = addDays(today, 7);
+
+  let rules = { balance_days: [3, 1, 0], mid_payment_days: [3, 1, 0], ad_end_days: [3], warn_completed_live_ads: true, briefing_auto: true };
+  try {
+    const { data: cfg } = await sb.from("ai_assistant_settings").select("alert_rules").eq("key", "default").maybeSingle();
+    if (cfg?.alert_rules && typeof cfg.alert_rules === "object") rules = { ...rules, ...(cfg.alert_rules as Record<string, any>) };
+  } catch { /* fallback */ }
+
+  const maxAdEndDays = Math.max(3, ...(Array.isArray(rules.ad_end_days) ? rules.ad_end_days : [3]));
+
+  const [todayDiary, yestDiary, contractsRes, ads, customersRes, recentListingsRes, existingLinksRes] = await Promise.all([
+    toolSearchDiaryAndSchedule(sb, { date_from: today, date_to: today, include_board_notes: false }),
+    toolSearchDiaryAndSchedule(sb, { date_from: yesterday, date_to: yesterday, include_board_notes: false }),
+    toolSearchContracts(sb, { upcoming_days: 7, status: "ing" }, collectedLinks),
+    toolGetAdStatus(sb, { expiring_within_days: maxAdEndDays }, collectedLinks),
+    sb.from("customers").select("id,name,property_category,desired_region,desired_price,desired_area,status,customer_role,memo").not("status", "in", "(완료,보류)").order("updated_at", { ascending: false }).limit(80),
+    sb.from("listings").select("id,title,address,category1,category2,deal_type,sale_price,deposit,monthly_rent,status,created_at,data").neq("status", "거래완료").neq("status", "보류").order("created_at", { ascending: false }).limit(120),
+    sb.from("customer_listing_links").select("customer_id,listing_id").limit(500),
+  ]);
+
+  // 1) 오늘 일정·손님 약속
+  const todaySchedules = (todayDiary.diaries || []).map((d: any) => ({
+    id: d.id, title: d.title || d.content?.slice(0, 30) || "일정", sticker: d.sticker || "", customer_name: d.customer_name || "", status: d.status,
+  }));
+
+  // 2) 오늘/이번 주 계약·중도금·잔금
+  const contractEvents: { kind: string; date: string; dday: number; location: string; amount: string }[] = [];
+  for (const c of contractsRes.contracts || []) {
+    if (c.contract_date && c.contract_date >= today && c.contract_date <= weekEnd) {
+      contractEvents.push({ kind: "계약", date: c.contract_date, dday: daysDiff(today, c.contract_date), location: c.location, amount: c.amount || "" });
+    }
+    if (c.mid_payment_date && c.mid_payment_date >= today && c.mid_payment_date <= weekEnd) {
+      contractEvents.push({ kind: "중도금", date: c.mid_payment_date, dday: daysDiff(today, c.mid_payment_date), location: c.location, amount: c.mid_payment_amount || c.amount || "" });
+    }
+    if (c.balance_or_start_date && c.balance_or_start_date >= today && c.balance_or_start_date <= weekEnd) {
+      contractEvents.push({ kind: c.deal_type === "매매" ? "잔금" : "입주/잔금", date: c.balance_or_start_date, dday: daysDiff(today, c.balance_or_start_date), location: c.location, amount: c.amount || "" });
+    }
+  }
+  contractEvents.sort((a, b) => a.dday - b.dday);
+
+  // 3) 곧 끝나는 광고 + 거래완료인데 살아있는 광고
+  const expiringAds = (ads.expiring_soon || []) as any[];
+  const completedLiveAds = (ads.completed_with_live_ads || []) as any[];
+
+  // 4) 어제 미처리 메모
+  const yesterdayUnfinished = (yestDiary.diaries || []).filter((d: any) => d.status !== "done").map((d: any) => ({
+    id: d.id, title: d.title || d.content?.slice(0, 34) || "메모", customer_name: d.customer_name || "",
+  }));
+
+  // 5) 새 손님-매물 연결 후보 (이미 연결된 쌍 및 [테스트] 제외)
+  const linkedSet = new Set((existingLinksRes.data || []).map((x: any) => `${x.customer_id}:${x.listing_id}`));
+  const activeCustomers = (customersRes.data || []).filter((c: any) => !isTestRecord(c.name, c.memo));
+  const activeListings = (recentListingsRes.data || []).filter((l: any) => !isTestRecord(l.id, l.title, l.address));
+  const matchCandidates: { customer_id: string; customer_name: string; customer_need: string; listing_id: string; listing_title: string; detail_url: string; reason: string }[] = [];
+
+  for (const c of activeCustomers) {
+    if (matchCandidates.length >= 5) break;
+    const cCat = norm(c.property_category);
+    const cReg = norm(c.desired_region);
+    const cBudget = parseMoneyToMan(c.desired_price, "won");
+    for (const l of activeListings) {
+      if (linkedSet.has(`${c.id}:${l.id}`)) continue;
+      const d = (l.data && typeof l.data === "object" ? l.data : {}) as Record<string, unknown>;
+      const lCat = norm([l.category1, l.category2, d.category1, d.category2].join(" "));
+      const lLoc = norm([l.address, l.title, d.complexName].join(" "));
+      const lPrice = parseMoneyToMan(d.salePrice ?? l.sale_price ?? d.presalePrice, "won");
+      const reasons: string[] = [];
+      if (cCat && lCat.includes(cCat.slice(0, 2))) reasons.push("종류 일치");
+      if (cReg && cReg.length >= 2 && lLoc.includes(cReg.slice(0, 2))) reasons.push("지역 일치");
+      if (cBudget && lPrice && lPrice <= cBudget * 1.15) reasons.push("예산 범위");
+      if (reasons.length >= 2 || (reasons.length === 1 && !cReg && cCat)) {
+        matchCandidates.push({
+          customer_id: c.id,
+          customer_name: c.name,
+          customer_need: [c.property_category, c.desired_region, c.desired_price].filter(Boolean).join(" · "),
+          listing_id: l.id,
+          listing_title: l.title || l.id,
+          detail_url: REALTY_BASE + "detail.html?id=" + encodeURIComponent(l.id),
+          reason: reasons.join(" + "),
+        });
+        break;
+      }
+    }
+  }
+
+  // 알림 배지 건수 (긴급: 오늘/내일 잔금·중도금 + 종료임박 광고 + 거래완료 광고 경고)
+  const urgentContracts = contractEvents.filter((e) => e.dday <= 1).length;
+  const alertCount = urgentContracts + expiringAds.length + completedLiveAds.length;
+
+  // 대표님용 브리핑 텍스트 구성
+  const lines: string[] = [];
+  lines.push(`☀️ **${today} (${weekday}) 하이탑 아침 브리핑**`);
+  lines.push("");
+
+  lines.push(`**1. 오늘 일정 · 손님 약속 (${todaySchedules.length}건)**`);
+  if (todaySchedules.length) {
+    todaySchedules.slice(0, 8).forEach((s: any) => lines.push(`- ${s.sticker ? `[${s.sticker}] ` : ""}${s.title}${s.customer_name ? ` (${s.customer_name})` : ""}`));
+  } else {
+    lines.push("- 오늘 등록된 일정·약속이 없습니다.");
+  }
+
+  lines.push("");
+  lines.push(`**2. 오늘·이번 주 계약 · 중도금 · 잔금 (${contractEvents.length}건)**`);
+  if (contractEvents.length) {
+    contractEvents.slice(0, 8).forEach((e) => {
+      const dLabel = e.dday === 0 ? "오늘(D-Day)" : `D-${e.dday}`;
+      lines.push(`- [${dLabel} · ${e.kind}] ${e.location} (${e.date}${e.amount ? " · " + e.amount : ""})`);
+    });
+  } else {
+    lines.push("- 이번 주 예정된 계약·중도금·잔금 일정이 없습니다.");
+  }
+
+  lines.push("");
+  lines.push(`**3. 광고 점검 (게시중 총 ${ads.total_live_ads}건)**`);
+  if (completedLiveAds.length) {
+    lines.push(`- 🚨 **거래완료인데 광고 살아있는 매물 ${completedLiveAds.length}건**: ${completedLiveAds.slice(0, 5).map((x) => `${x.title}(${x.channel})`).join(", ")}`);
+  }
+  if (expiringAds.length) {
+    lines.push(`- ⏰ **${maxAdEndDays}일 내 종료 임박 광고 ${expiringAds.length}건**: ${expiringAds.slice(0, 5).map((x) => `${x.title}(${x.channel}, ~${x.ends_at})`).join(", ")}`);
+  }
+  if (!completedLiveAds.length && !expiringAds.length) {
+    lines.push("- 종료 임박하거나 거래완료 후 남아있는 광고가 없습니다.");
+  }
+
+  lines.push("");
+  lines.push(`**4. 어제(${yesterday}) 미처리 메모 (${yesterdayUnfinished.length}건)**`);
+  if (yesterdayUnfinished.length) {
+    yesterdayUnfinished.slice(0, 6).forEach((m: any) => lines.push(`- ${m.title}${m.customer_name ? ` (${m.customer_name})` : ""}`));
+  } else {
+    lines.push("- 어제 남은 미처리 메모가 없습니다.");
+  }
+
+  lines.push("");
+  lines.push(`**5. 새 손님-매물 연결 후보 (${matchCandidates.length}건)**`);
+  if (matchCandidates.length) {
+    matchCandidates.forEach((m) => lines.push(`- **${m.customer_name}** (${m.customer_need}) ↔ ${m.listing_title} [${m.reason}]`));
+  } else {
+    lines.push("- 새로 매칭된 손님-매물 후보가 아직 없습니다.");
+  }
+
+  return {
+    today, weekday, briefing_auto: rules.briefing_auto !== false, alert_count: alertCount,
+    briefing_text: lines.join("\n"),
+    sections: { todaySchedules, contractEvents, expiringAds, completedLiveAds, yesterdayUnfinished, matchCandidates },
   };
 }
 
@@ -1317,6 +1486,11 @@ const FUNCTION_DECLARATIONS = [
     parameters: { type: "OBJECT", properties: {} },
   },
   {
+    name: "get_morning_briefing",
+    description: "아침 브리핑('브리핑 다시 보여줘', '오늘 브리핑')을 조회합니다. 오늘 일정·손님 약속, 오늘/이번 주 계약·중도금·잔금, 곧 끝나는 광고 및 거래완료 광고 경고, 어제 미처리 메모, 새 손님-매물 연결 후보 5가지를 모두 가져옵니다.",
+    parameters: { type: "OBJECT", properties: {} },
+  },
+  {
     name: "propose_action",
     description: "DB에 저장·수정·거래완료·광고등록/종료·계약등록·일정추가·고객등록/연결을 수행하기 전에 대표님께 [저장/수정/취소] 확인 카드를 생성합니다. 절대로 바로 저장하지 말고 이 함수로 확인 카드를 만드세요.",
     parameters: {
@@ -1433,7 +1607,21 @@ Deno.serve(async (req: Request) => {
   }
 
   if (body.mode === "ping") {
-    return jsonResponse({ ok: true, admin: true, email: auth.user.email, today: kstToday(), stage: 6 });
+    return jsonResponse({ ok: true, admin: true, email: auth.user.email, today: kstToday(), stage: 7 });
+  }
+
+  // ===== 7단계: 아침 브리핑 즉시 조회 (첫 화면 자동 표시 / 버튼 클릭용) =====
+  if (body.mode === "briefing") {
+    try {
+      const bLinks: LinkItem[] = [];
+      const b = await toolGetMorningBriefing(auth.sb, bLinks);
+      const uniq: LinkItem[] = [];
+      const seen = new Set<string>();
+      for (const l of bLinks) { if (l.url && !seen.has(l.url)) { seen.add(l.url); uniq.push(l); } }
+      return jsonResponse({ ok: true, ...b, links: uniq.slice(0, 6) });
+    } catch (e) {
+      return jsonResponse({ error: e instanceof Error ? e.message : String(e) }, 500);
+    }
   }
 
   // ===== [되돌리기] 버튼 클릭 시 확인 카드 생성 =====
@@ -1535,6 +1723,7 @@ Deno.serve(async (req: Request) => {
         else if (fnName === "search_customers") result = await toolSearchCustomers(auth.sb, fnArgs, collectedLinks);
         else if (fnName === "get_activity_logs") result = await toolGetActivityLogs(auth.sb, fnArgs);
         else if (fnName === "get_summary_report") result = await toolGetSummaryReport(auth.sb, collectedLinks);
+        else if (fnName === "get_morning_briefing") result = await toolGetMorningBriefing(auth.sb, collectedLinks);
         else result = { error: "알 수 없는 도구: " + fnName };
 
         responseParts.push({ functionResponse: { name: fnName, response: { result } } });

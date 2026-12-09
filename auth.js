@@ -67,7 +67,7 @@ window.hitopWcSsoUrl = hitopWcSsoUrl;
   if (/(login|reset-password)\.html$/i.test(location.pathname)) return;
   var s = document.createElement("script");
   s.id = "hitop-assistant-loader";
-  s.src = "./hitop-assistant-widget.js?v=20261209-ai3";
+  s.src = "./hitop-assistant-widget.js?v=20261209-ai4";
   s.defer = true;
   (document.head || document.documentElement).appendChild(s);
 })();
