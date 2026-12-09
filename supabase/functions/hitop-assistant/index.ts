@@ -1,4 +1,4 @@
-// hitop-assistant: 하이탑 대표님 전용 AI 비서 Edge Function (7단계: 아침 브리핑 + [테스트] 전역 제외 + 조회/저장/되돌리기)
+// hitop-assistant: 하이탑 대표님 전용 AI 비서 Edge Function (1~12단계 전체 기능 통합)
 // - 대표님 관리자 계정(public.is_admin() === true)만 접근 가능. 직원·외부 AI 계정·비로그인 모두 차단(401/403).
 // - GEMINI_API_KEY는 Supabase Edge Function 시크릿에서만 사용 (프론트 노출 금지).
 // - 모든 쓰기 작업은 chat 단계에서 바로 저장하지 않고 pending_action(확인 카드)으로 반환하며,
@@ -120,23 +120,43 @@ function fmtMan(man: number | null): string {
   return `${rounded.toLocaleString("ko-KR")}만 원`;
 }
 
+const OFFICE_INFO = {
+  name: "하이탑부동산공인중개사사무소",
+  short_name: "하이탑부동산",
+  address: "경기도 파주시 책향기로 830, 1층",
+  ceo: "주현희",
+  reg_no: "41480-2016-00026",
+  phone: "031-949-8969",
+};
+
 function calcYield(priceMan: number | null, depositMan: number | null, rentMan: number | null, loanPct?: number, loanRate?: number) {
-  if (priceMan === null || rentMan === null || rentMan <= 0) return { baseYield: null, loanYield: null, cashMan: null };
+  if (priceMan === null || rentMan === null || rentMan <= 0) {
+    return { baseYield: null, loanYield: null, cashMan: null, loanMan: null, monthlyInterestMan: null, monthlyNetMan: null, annualNetMan: null };
+  }
   const dep = depositMan ?? 0;
   const denom = priceMan - dep;
-  const baseYield = denom > 0 ? Number(((rentMan * 12) / denom * 100).toFixed(2)) : null;
+  const annualRent = rentMan * 12;
+  const baseYield = denom > 0 ? Number((annualRent / denom * 100).toFixed(2)) : null;
   let loanYield: number | null = null;
-  let cashMan: number | null = denom > 0 ? denom : null;
+  let cashMan: number | null = denom > 0 ? Math.round(denom) : null;
+  let loanMan: number | null = null;
+  let monthlyInterestMan: number | null = null;
+  let monthlyNetMan: number | null = Number(rentMan.toFixed(2));
+  let annualNetMan: number | null = Number(annualRent.toFixed(2));
+
   if (loanPct && loanPct > 0 && loanRate !== undefined && loanRate >= 0) {
-    const loanMan = priceMan * (loanPct / 100);
+    loanMan = Math.round(priceMan * (loanPct / 100));
     const annualInterest = loanMan * (loanRate / 100);
+    monthlyInterestMan = Number((annualInterest / 12).toFixed(2));
+    monthlyNetMan = Number((rentMan - monthlyInterestMan).toFixed(2));
+    annualNetMan = Number((annualRent - annualInterest).toFixed(2));
     const equity = priceMan - loanMan - dep;
     cashMan = equity > 0 ? Math.round(equity) : null;
     if (equity > 0) {
-      loanYield = Number((((rentMan * 12) - annualInterest) / equity * 100).toFixed(2));
+      loanYield = Number((annualNetMan / equity * 100).toFixed(2));
     }
   }
-  return { baseYield, loanYield, cashMan };
+  return { baseYield, loanYield, cashMan, loanMan, monthlyInterestMan, monthlyNetMan, annualNetMan };
 }
 
 // ===== 관리자 인증 검증 (대표님 전용) =====
@@ -174,30 +194,184 @@ async function verifyAdmin(req: Request): Promise<{ ok: true; token: string; use
   }
 }
 
+function sanitizeAliases(input: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!input || typeof input !== "object" || Array.isArray(input)) return out;
+  let count = 0;
+  for (const [k, v] of Object.entries(input as Record<string, unknown>)) {
+    const key = String(k || "").trim().slice(0, 40);
+    const val = String(v || "").trim().slice(0, 80);
+    if (!key || !val || key === val) continue;
+    out[key] = val;
+    if (++count >= 100) break;
+  }
+  return out;
+}
+
 async function loadAliases(sb: SupabaseClient): Promise<Record<string, string>> {
   try {
     const { data } = await sb.from("ai_assistant_settings").select("aliases").eq("key", "default").maybeSingle();
     if (data?.aliases && typeof data.aliases === "object") {
-      return { ...DEFAULT_ALIASES, ...(data.aliases as Record<string, string>) };
+      const cleaned = sanitizeAliases(data.aliases);
+      return Object.keys(cleaned).length ? cleaned : { ...DEFAULT_ALIASES };
     }
   } catch { /* fallback */ }
-  return DEFAULT_ALIASES;
+  return { ...DEFAULT_ALIASES };
 }
 
 function expandQueryTerms(q: string, aliases: Record<string, string>): string[] {
   const raw = String(q || "").trim();
   if (!raw) return [];
-  const terms = [raw];
+  const terms = new Set<string>([raw]);
+  let combined = raw;
   for (const [shortName, fullName] of Object.entries(aliases)) {
+    if (!shortName || !fullName) continue;
     if (raw.includes(shortName) && !raw.includes(fullName)) {
-      terms.push(raw.replaceAll(shortName, fullName));
+      terms.add(raw.replaceAll(shortName, fullName));
+      combined = combined.replaceAll(shortName, fullName);
+    }
+    if (raw.includes(fullName) && !raw.includes(shortName)) {
+      terms.add(raw.replaceAll(fullName, shortName));
     }
   }
-  return [...new Set(terms)];
+  terms.add(combined);
+  return [...terms];
+}
+
+function inferFloorFromRoom(room: string): string {
+  const r = String(room || "").trim().toUpperCase().replace(/호$/, "");
+  if (!r) return "";
+  const bM = r.match(/^B(\d)/);
+  if (bM) return `지하${bM[1]}층`;
+  const dM = r.match(/^(\d{1,2})\d{2}$/);
+  if (dM) return `${Number(dM[1])}층`;
+  return "";
+}
+
+function tokenMatchesBlob(tok: string, blob: string): boolean {
+  if (blob.includes(tok)) return true;
+  if (tok.endsWith("호") && tok.length >= 2) {
+    const bare = tok.slice(0, -1);
+    if (blob.includes(bare)) return true;
+  }
+  if (/^\d{3,4}$/.test(tok) && blob.includes(tok + "호")) return true;
+  if (tok.endsWith("층") && tok.length >= 2) {
+    const fl = tok.slice(0, -1);
+    if (blob.includes(fl + "층") || blob.includes(fl + "f")) return true;
+  }
+  return false;
+}
+
+function bigramScore(a: string, b: string): number {
+  const s1 = norm(a);
+  const s2 = norm(b);
+  if (!s1 || !s2) return 0;
+  if (s2.includes(s1) || s1.includes(s2)) return 1;
+  if (s1.length < 2 || s2.length < 2) return 0;
+  const set1 = new Set<string>();
+  for (let i = 0; i < s1.length - 1; i++) set1.add(s1.slice(i, i + 2));
+  let hit = 0;
+  for (let i = 0; i < s2.length - 1; i++) {
+    if (set1.has(s2.slice(i, i + 2))) hit++;
+  }
+  return (2 * hit) / (s1.length - 1 + s2.length - 1);
 }
 
 // ===== 조회 도구 =====
 interface LinkItem { label: string; url: string; kind?: string }
+interface MatchedCard {
+  id: string;
+  source: "listings" | "buildings";
+  title: string;
+  subtitle: string;
+  has_both_prices: boolean;
+  detail_url: string;
+  drive_links: { name: string; url: string }[];
+}
+interface ClientBrief {
+  title: string;
+  text: string;
+  count: number;
+  loan_note?: string;
+}
+interface QuoteSheetCalc {
+  kind: "original" | "discount";
+  sheet_title: string;
+  price_label: string;
+  price_man: number;
+  vat_mode: string;
+  vat_rate: number;
+  vat_man: number;
+  total_price_man: number;
+  acq_tax_rate: number;
+  acq_tax_man: number;
+  total_cost_man: number;
+  deposit_man: number;
+  monthly_rent_man: number;
+  annual_rent_man: number;
+  loan_pct: number;
+  loan_rate: number;
+  loan_man: number;
+  monthly_interest_man: number;
+  monthly_net_man: number;
+  annual_net_man: number;
+  cash_required_man: number;
+  base_yield_pct: number | null;
+  loan_yield_pct: number | null;
+  discount_amount_man?: number;
+  discount_rate_pct?: number;
+}
+interface QuoteCompareSheet {
+  kind: "compare";
+  sheet_title: string;
+  original: QuoteSheetCalc;
+  discount: QuoteSheetCalc;
+  discount_amount_man: number;
+  discount_rate_pct: number;
+  acq_tax_saving_man: number;
+  loan_diff_man: number;
+  cash_saving_man: number;
+  monthly_interest_saving_man: number;
+  monthly_net_gain_man: number;
+  annual_net_gain_man: number;
+  base_yield_diff_pp: number | null;
+  loan_yield_diff_pp: number | null;
+}
+interface QuoteBundle {
+  property: {
+    id: string;
+    source: "listings" | "buildings";
+    title: string;
+    building_name: string;
+    room: string;
+    floor: string;
+    address: string;
+    category: string;
+    deal_type: string;
+    business_type: string;
+    area_m2: number | null;
+    area_py: number | null;
+    supply_area_m2: number | null;
+    supply_area_py: number | null;
+    occupancy: string;
+  };
+  assumptions: {
+    loan_pct: number;
+    loan_rate: number;
+    acq_tax_rate: number;
+    vat_mode: string;
+    vat_rate: number;
+    generated_date: string;
+  };
+  available_sheets: ("original" | "discount" | "compare")[];
+  selected_sheets: ("original" | "discount" | "compare")[];
+  sheets: {
+    original?: QuoteSheetCalc;
+    discount?: QuoteSheetCalc;
+    compare?: QuoteCompareSheet;
+  };
+  office: typeof OFFICE_INFO;
+}
 interface PendingOp { action_type: string; payload: Record<string, unknown> }
 interface PendingAction {
   id: string;
@@ -209,24 +383,47 @@ interface PendingAction {
   operations: PendingOp[];
 }
 
-async function toolSearchListings(sb: SupabaseClient, args: Record<string, unknown>, collectedLinks: LinkItem[]) {
-  const aliases = await loadAliases(sb);
-  const query = String(args.query || "").trim();
-  const broughtBy = String(args.brought_by || "").trim();
-  const category = String(args.category || "").trim();
-  const dealType = String(args.deal_type || "").trim();
-  const statusFilter = String(args.status || "").trim();
-  const presaleOnly = Boolean(args.presale_only);
-  const maxPriceMan = typeof args.max_price_man === "number" ? args.max_price_man : null;
-  const minPriceMan = typeof args.min_price_man === "number" ? args.min_price_man : null;
-  const minRentMan = typeof args.min_monthly_rent_man === "number" ? args.min_monthly_rent_man : null;
-  const minYieldPct = typeof args.min_yield_pct === "number" ? args.min_yield_pct : null;
-  const loanPct = typeof args.loan_pct === "number" ? args.loan_pct : undefined;
-  const loanRate = typeof args.loan_rate === "number" ? args.loan_rate : undefined;
-  const createdFrom = String(args.created_from || "").trim();
-  const createdTo = String(args.created_to || "").trim();
-  const limit = Math.min(30, Math.max(1, Number(args.limit || 20)));
+type UnifiedItem = {
+  source: "listings" | "buildings";
+  id: string;
+  building_resource_id: string | null;
+  title: string;
+  building_name: string;
+  room: string;
+  floor: string;
+  category: string;
+  deal_type: string;
+  status: string;
+  presale_status: string;
+  is_presale: boolean;
+  area_m2: number | null;
+  area_py: number | null;
+  supply_area_m2: number | null;
+  supply_area_py: number | null;
+  presale_price_man: number | null;
+  sale_price_man: number | null;
+  effective_price_man: number | null;
+  deposit_man: number | null;
+  monthly_rent_man: number | null;
+  base_yield_pct: number | null;
+  loan_yield_pct: number | null;
+  cash_man: number | null;
+  loan_man: number | null;
+  monthly_interest_man: number | null;
+  monthly_net_man: number | null;
+  annual_net_man: number | null;
+  business_type: string;
+  occupancy: string;
+  brought_by: string;
+  address: string;
+  created_at: string;
+  is_public: boolean;
+  detail_url: string;
+  drive_links: { name: string; url: string }[];
+  search_blob: string;
+};
 
+async function loadUnifiedListings(sb: SupabaseClient, loanPct?: number, loanRate?: number): Promise<UnifiedItem[]> {
   const [listingsRes, buildingsRes, resourcesRes] = await Promise.all([
     sb.from("listings").select("id,type,title,address,display_address,status,category1,category2,deal_type,sale_price,deposit,monthly_rent,area_m2,area_py,floor_info,is_public,resource_id,created_at,data,stickers").order("created_at", { ascending: false }).limit(800),
     sb.from("buildings").select("id,local_id,name,sales_agent_name,sales_agent_phone,units,updated_at").limit(300),
@@ -242,53 +439,23 @@ async function toolSearchListings(sb: SupabaseClient, args: Record<string, unkno
     if (r.name) resourceByName.set(r.name, r);
   }
 
-  type UnifiedItem = {
-    source: "listings" | "buildings";
-    id: string;
-    building_resource_id: string | null;
-    title: string;
-    building_name: string;
-    room: string;
-    floor: string;
-    category: string;
-    deal_type: string;
-    status: string;
-    is_presale: boolean;
-    area_m2: number | null;
-    area_py: number | null;
-    presale_price_man: number | null;
-    sale_price_man: number | null;
-    effective_price_man: number | null;
-    deposit_man: number | null;
-    monthly_rent_man: number | null;
-    base_yield_pct: number | null;
-    loan_yield_pct: number | null;
-    cash_man: number | null;
-    business_type: string;
-    brought_by: string;
-    address: string;
-    created_at: string;
-    is_public: boolean;
-    detail_url: string;
-    drive_links: { name: string; url: string }[];
-    search_blob: string;
-  };
-
   const unified: UnifiedItem[] = [];
   const linkedListingIds = new Set<string>();
 
   for (const l of listings) {
     if (isTestRecord(l.id, l.title, l.address)) continue;
     const d = (l.data && typeof l.data === "object" ? l.data : {}) as Record<string, unknown>;
-    const presaleMan = parseMoneyToMan(d.presalePrice, "won");
+    const snap = (d.import_unit_snapshot && typeof d.import_unit_snapshot === "object" ? d.import_unit_snapshot : {}) as Record<string, unknown>;
+    const presaleMan = parseMoneyToMan(d.presalePrice, "won") ?? parseMoneyToMan(snap["분양금액"], "man");
     const saleMan = parseMoneyToMan(d.salePrice ?? l.sale_price, "won");
-    const depositMan = parseMoneyToMan(d.deposit ?? l.deposit, "won");
-    const rentMan = parseMoneyToMan(d.monthlyRent ?? l.monthly_rent, "won");
-    const isPresale = presaleMan !== null || d.presaleStatus === "분양중" || d.shopKind === "분양상가" || Boolean(d.import_unit_snapshot);
+    const depositMan = parseMoneyToMan(d.deposit ?? l.deposit, "won") ?? parseMoneyToMan(snap["현_보증금"] ?? snap["보증금"], "man");
+    const rentMan = parseMoneyToMan(d.monthlyRent ?? l.monthly_rent, "won") ?? parseMoneyToMan(snap["현_월세"] ?? snap["월차임"], "man");
+    const presaleStatus = String(d.presaleStatus || (presaleMan !== null && saleMan === null ? "분양중" : saleMan !== null ? "분양완료" : "")).trim();
+    const isPresale = presaleMan !== null || presaleStatus === "분양중" || d.shopKind === "분양상가" || Boolean(d.import_unit_snapshot);
     const effectivePriceMan = saleMan ?? presaleMan;
     const y = calcYield(effectivePriceMan, depositMan, rentMan, loanPct, loanRate);
-    const snap = (d.import_unit_snapshot && typeof d.import_unit_snapshot === "object" ? d.import_unit_snapshot : {}) as Record<string, unknown>;
     const biz = String(d["현업종"] || snap["현업종"] || "").trim();
+    const occ = String(d.occupancy || snap["공실여부"] || (biz && !["-", "공실", "없음", "미확인"].includes(biz) ? "임차중" : "")).trim();
     const brought = String(d.broughtBy || d.sales_agent_name || "").trim();
     const driveLinks: { name: string; url: string }[] = Array.isArray(d.drive_links)
       ? d.drive_links.filter((x: any) => x && x.url).map((x: any) => ({ name: String(x.name || "자료 링크"), url: String(x.url) }))
@@ -297,30 +464,34 @@ async function toolSearchListings(sb: SupabaseClient, args: Record<string, unkno
     if (resObj?.url && !driveLinks.some((x) => x.url === resObj.url)) {
       driveLinks.push({ name: `${resObj.name} 자료폴더`, url: resObj.url });
     }
-    const areaPy = Number(l.area_py ?? d.exclusiveAreaPy ?? d.areaPy) || null;
-    const areaM2 = Number(l.area_m2 ?? d.exclusiveAreaM2 ?? d.areaM2) || (areaPy ? Number((areaPy * 3.3058).toFixed(1)) : null);
+    const areaPy = Number(l.area_py ?? d.exclusiveAreaPy ?? d.areaPy ?? snap["전용_평"]) || null;
+    const areaM2 = Number(l.area_m2 ?? d.exclusiveAreaM2 ?? d.areaM2 ?? snap["전용_m2"]) || (areaPy ? Number((areaPy * 3.3058).toFixed(1)) : null);
+    const supplyPy = Number(d.supplyAreaPy ?? d.areaSupplyPy ?? snap["분양_평"]) || null;
+    const supplyM2 = Number(d.supplyAreaM2 ?? d.areaSupplyM2 ?? snap["분양_m2"]) || (supplyPy ? Number((supplyPy * 3.3058).toFixed(1)) : null);
     const bName = String(d.complexName || "").trim();
     const room = String(d.ho || d.room || snap["호수"] || "").trim();
-    const floor = String(l.floor_info || d.floorInfo || snap["층"] || "").trim();
+    const floor = String(l.floor_info || d.floorInfo || snap["층"] || inferFloorFromRoom(room)).trim();
     const cat = [l.category1 || d.category1, l.category2 || d.category2].filter(Boolean).join("/") || String(l.type || "");
-    const addr = String(l.address || l.display_address || d.address || "").trim();
-    const title = String(l.title || d.title || [bName, room ? room + "호" : ""].filter(Boolean).join(" ") || l.id);
+    const addr = String(l.display_address || l.address || d.address || "").trim();
+    const title = String(l.title || d.title || [bName, room ? (room.endsWith("호") ? room : room + "호") : ""].filter(Boolean).join(" ") || l.id);
+    const roomVariants = room ? `${room} ${room.endsWith("호") ? room.slice(0, -1) : room + "호"}` : "";
 
     unified.push({
       source: "listings", id: l.id, building_resource_id: l.resource_id || null,
       title, building_name: bName, room, floor, category: cat,
       deal_type: String(l.deal_type || d.dealType || "").trim(),
-      status: String(l.status || "").trim(), is_presale: isPresale,
-      area_m2: areaM2, area_py: areaPy,
+      status: String(l.status || "").trim(), presale_status: presaleStatus, is_presale: isPresale,
+      area_m2: areaM2, area_py: areaPy, supply_area_m2: supplyM2, supply_area_py: supplyPy,
       presale_price_man: presaleMan, sale_price_man: saleMan, effective_price_man: effectivePriceMan,
       deposit_man: depositMan, monthly_rent_man: rentMan,
       base_yield_pct: y.baseYield, loan_yield_pct: y.loanYield, cash_man: y.cashMan,
-      business_type: biz, brought_by: brought, address: addr,
+      loan_man: y.loanMan, monthly_interest_man: y.monthlyInterestMan, monthly_net_man: y.monthlyNetMan, annual_net_man: y.annualNetMan,
+      business_type: biz, occupancy: occ, brought_by: brought, address: addr,
       created_at: String(l.created_at || "").slice(0, 10),
       is_public: Boolean(l.is_public),
       detail_url: REALTY_BASE + "detail.html?id=" + encodeURIComponent(l.id),
       drive_links: driveLinks,
-      search_blob: norm([title, bName, room, floor, addr, cat, biz, brought, d.description, d.remarks, (l.stickers || []).join(" ")].join(" ")),
+      search_blob: norm([title, bName, roomVariants, floor, addr, l.address, cat, biz, brought, d.description, d.remarks, (l.stickers || []).join(" ")].join(" ")),
     });
     linkedListingIds.add(l.id);
   }
@@ -339,75 +510,171 @@ async function toolSearchListings(sb: SupabaseClient, args: Record<string, unkno
         if (existing) {
           if (!existing.brought_by && agent) { existing.brought_by = agent; existing.search_blob += " " + norm(agent); }
           if (!existing.business_type && u["현업종"]) { existing.business_type = String(u["현업종"]); existing.search_blob += " " + norm(u["현업종"]); }
+          if (existing.presale_price_man === null && u["분양금액"]) existing.presale_price_man = parseMoneyToMan(u["분양금액"], "man");
+          if (existing.sale_price_man === null && (u["현_매매가격"] ?? u["매매가격"])) existing.sale_price_man = parseMoneyToMan(u["현_매매가격"] ?? u["매매가격"], "man");
+          if (existing.supply_area_py === null && u["분양_평"]) {
+            existing.supply_area_py = Number(u["분양_평"]) || null;
+            if (existing.supply_area_py && !existing.supply_area_m2) existing.supply_area_m2 = Number((existing.supply_area_py * 3.3058).toFixed(1));
+          }
+          if (resObj?.url && !existing.drive_links.some((x) => x.url === resObj.url)) {
+            existing.drive_links.push({ name: `${b.name} 자료폴더`, url: resObj.url });
+          }
         }
         continue;
       }
+      // CommercialPriceCore.js 와 동일한 분양상태·가격·임대조건 규칙 적용
       const presaleMan = parseMoneyToMan(u["분양금액"], "man");
       const saleMan = parseMoneyToMan(u["현_매매가격"] ?? u["매매가격"], "man");
-      const depositMan = parseMoneyToMan(u["현_보증금"] ?? u["보증금"], "man");
-      const rentMan = parseMoneyToMan(u["현_월세"] ?? u["월차임"], "man");
+      const explicitPhase = String(u["분양상태"] || "").trim();
+      const phase = (explicitPhase === "분양중" || explicitPhase === "분양완료")
+        ? explicitPhase
+        : (saleMan !== null ? "분양완료" : presaleMan !== null ? "분양중" : "분양완료");
+      const depositMan = phase === "분양중"
+        ? (parseMoneyToMan(u["보증금"], "man") ?? parseMoneyToMan(u["현_보증금"], "man"))
+        : (parseMoneyToMan(u["현_보증금"], "man") ?? parseMoneyToMan(u["보증금"], "man"));
+      const rentMan = phase === "분양중"
+        ? (parseMoneyToMan(u["월차임"], "man") ?? parseMoneyToMan(u["현_월세"], "man"))
+        : (parseMoneyToMan(u["현_월세"], "man") ?? parseMoneyToMan(u["월차임"], "man"));
       const effectivePriceMan = saleMan ?? presaleMan;
       const y = calcYield(effectivePriceMan, depositMan, rentMan, loanPct, loanRate);
       const room = String(u["호수"] || "").trim();
-      const floor = String(u["층"] || "").trim();
+      const floor = String(u["층"] || inferFloorFromRoom(room)).trim();
       const biz = String(u["현업종"] || "").trim();
+      const occ = String((biz && !["-", "공실", "없음", "미확인"].includes(biz)) ? "임차중" : (u["공실여부"] || "")).trim();
       const areaPy = Number(u["전용_평"]) || null;
       const areaM2 = Number(u["전용_m2"]) || (areaPy ? Number((areaPy * 3.3058).toFixed(1)) : null);
+      const supplyPy = Number(u["분양_평"]) || null;
+      const supplyM2 = Number(u["분양_m2"]) || (supplyPy ? Number((supplyPy * 3.3058).toFixed(1)) : null);
       const driveLinks: { name: string; url: string }[] = [];
       if (resObj?.url) driveLinks.push({ name: `${b.name} 자료폴더`, url: resObj.url });
+      const roomVariants = room ? `${room} ${room.endsWith("호") ? room.slice(0, -1) : room + "호"}` : "";
 
       unified.push({
         source: "buildings", id: `${b.id}:${room}`, building_resource_id: resObj?.id || null,
         title: `${b.name} ${room}${room && !room.endsWith("호") ? "호" : ""}`.trim(),
         building_name: b.name, room, floor, category: "상가사무실/상가(분양호실)", deal_type: "분양/매매",
-        status: String(u["분양상태"] || u["공실여부"] || "분양중"), is_presale: true,
-        area_m2: areaM2, area_py: areaPy,
+        status: phase, presale_status: phase, is_presale: true,
+        area_m2: areaM2, area_py: areaPy, supply_area_m2: supplyM2, supply_area_py: supplyPy,
         presale_price_man: presaleMan, sale_price_man: saleMan, effective_price_man: effectivePriceMan,
         deposit_man: depositMan, monthly_rent_man: rentMan,
         base_yield_pct: y.baseYield, loan_yield_pct: y.loanYield, cash_man: y.cashMan,
-        business_type: biz, brought_by: agent, address: b.name,
-        created_at: String(u["접수일자"] || b.updated_at || "").slice(0, 10),
+        loan_man: y.loanMan, monthly_interest_man: y.monthlyInterestMan, monthly_net_man: y.monthlyNetMan, annual_net_man: y.annualNetMan,
+        business_type: biz, occupancy: occ, brought_by: agent, address: b.name,
+        created_at: String(u["접수일자"] || u["updated_at"] || b.updated_at || "").slice(0, 10),
         is_public: false,
         detail_url: resObj?.id ? REALTY_BASE + "building-detail.html?id=" + encodeURIComponent(resObj.id) : REALTY_BASE + "buildings.html",
         drive_links: driveLinks,
-        search_blob: norm([b.name, room, floor, biz, agent, u["비고"], u["타입"]].join(" ")),
+        search_blob: norm([b.name, roomVariants, floor, biz, agent, u["비고"], u["타입"], u["구분"]].join(" ")),
       });
     }
   }
+  return unified;
+}
 
-  const queryVariants = expandQueryTerms(query, aliases);
+function suggestSimilarNames(query: string, unified: UnifiedItem[], aliases: Record<string, string>): string[] {
+  const qTokens = query.split(/\s+/).map((t) => norm(t)).filter((t) => t.length >= 2);
+  if (!qTokens.length) return [];
+  const scoreMap = new Map<string, number>();
+  const addCandidate = (label: string, score: number) => {
+    if (!label || score <= 0.25) return;
+    const prev = scoreMap.get(label) || 0;
+    if (score > prev) scoreMap.set(label, score);
+  };
+  for (const [k, v] of Object.entries(aliases)) {
+    const s = Math.max(bigramScore(query, k), bigramScore(query, v));
+    if (s > 0.35) addCandidate(`${v} (별칭: ${k})`, s + 0.1);
+  }
+  for (const item of unified) {
+    const baseLabel = item.building_name || item.title;
+    let best = Math.max(bigramScore(query, baseLabel), bigramScore(query, item.title));
+    for (const tok of qTokens) {
+      best = Math.max(best, bigramScore(tok, baseLabel), bigramScore(tok, item.business_type));
+      if (item.search_blob.includes(tok.slice(0, 2))) best = Math.max(best, 0.45);
+    }
+    addCandidate(baseLabel, best);
+  }
+  return [...scoreMap.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map((x) => x[0]);
+}
+
+async function toolSearchListings(
+  sb: SupabaseClient,
+  args: Record<string, unknown>,
+  collectedLinks: LinkItem[],
+  matchedCardsOut?: MatchedCard[],
+) {
+  const aliases = await loadAliases(sb);
+  const query = String(args.query || "").trim();
+  const location = String(args.location || "").trim();
+  const broughtBy = String(args.brought_by || "").trim();
+  const category = String(args.category || "").trim();
+  const dealType = String(args.deal_type || "").trim();
+  const statusFilter = String(args.status || "").trim();
+  const floorFilter = String(args.floor || "").trim();
+  const businessFilter = String(args.business_type || "").trim();
+  const presaleOnly = Boolean(args.presale_only);
+  const maxPriceMan = typeof args.max_price_man === "number" ? args.max_price_man : null;
+  const minPriceMan = typeof args.min_price_man === "number" ? args.min_price_man : null;
+  const minRentMan = typeof args.min_monthly_rent_man === "number" ? args.min_monthly_rent_man : null;
+  const maxRentMan = typeof args.max_monthly_rent_man === "number" ? args.max_monthly_rent_man : null;
+  const minAreaPy = typeof args.min_area_py === "number" ? args.min_area_py : null;
+  const maxAreaPy = typeof args.max_area_py === "number" ? args.max_area_py : null;
+  const minYieldPct = typeof args.min_yield_pct === "number" ? args.min_yield_pct : null;
+  const loanPct = typeof args.loan_pct === "number" ? args.loan_pct : undefined;
+  const loanRate = typeof args.loan_rate === "number" ? args.loan_rate : undefined;
+  const createdFrom = String(args.created_from || "").trim();
+  const createdTo = String(args.created_to || "").trim();
+  const limit = Math.min(30, Math.max(1, Number(args.limit || 20)));
+
+  const unified = await loadUnifiedListings(sb, loanPct, loanRate);
+
+  const combinedQuery = [query, location].filter(Boolean).join(" ").trim();
+  const queryVariants = expandQueryTerms(combinedQuery, aliases);
   const queryTokensList = queryVariants.map((qv) => qv.split(/\s+/).map((t) => norm(t)).filter(Boolean));
   const broughtNorm = norm(broughtBy);
   const catNorm = norm(category);
   const dealNorm = norm(dealType);
   const statusNorm = norm(statusFilter);
+  const floorNorm = norm(floorFilter);
+  const bizNorm = norm(businessFilter);
+  const isYieldQuery = minYieldPct !== null || args.sort_by === "yield" || loanPct !== undefined;
 
   let matched = unified.filter((item) => {
+    if (!statusNorm && isYieldQuery && (item.status === "거래완료" || item.status === "보류")) return false;
     if (queryTokensList.length > 0) {
-      const hit = queryTokensList.some((tokens) => tokens.every((tok) => item.search_blob.includes(tok)));
+      const hit = queryTokensList.some((tokens) => tokens.every((tok) => tokenMatchesBlob(tok, item.search_blob)));
       if (!hit) return false;
     }
     if (broughtNorm && !norm(item.brought_by).includes(broughtNorm)) return false;
     if (catNorm && !norm(item.category + " " + item.title).includes(catNorm)) return false;
     if (dealNorm && !norm(item.deal_type).includes(dealNorm)) return false;
     if (statusNorm && !norm(item.status).includes(statusNorm)) return false;
+    if (floorNorm && !tokenMatchesBlob(floorNorm, norm(item.floor + " " + item.room))) return false;
+    if (bizNorm && !norm(item.business_type + " " + item.search_blob).includes(bizNorm)) return false;
     if (presaleOnly && !item.is_presale) return false;
+    if (minAreaPy !== null && (item.area_py === null || item.area_py < minAreaPy)) return false;
+    if (maxAreaPy !== null && (item.area_py === null || item.area_py > maxAreaPy)) return false;
     if (createdFrom && item.created_at && item.created_at < createdFrom) return false;
     if (createdTo && item.created_at && item.created_at > createdTo) return false;
     return true;
   });
 
   let missingPriceCount = 0;
-  const hasFinancialFilter = maxPriceMan !== null || minPriceMan !== null || minRentMan !== null || minYieldPct !== null;
+  const hasFinancialFilter = maxPriceMan !== null || minPriceMan !== null || minRentMan !== null || maxRentMan !== null || minYieldPct !== null || args.sort_by === "yield";
   if (hasFinancialFilter) {
     const filtered: UnifiedItem[] = [];
     for (const item of matched) {
-      const missingPrice = (maxPriceMan !== null || minPriceMan !== null || minYieldPct !== null) && item.effective_price_man === null;
-      const missingRent = (minRentMan !== null || minYieldPct !== null) && item.monthly_rent_man === null;
+      const needPrice = maxPriceMan !== null || minPriceMan !== null || minYieldPct !== null || args.sort_by === "yield";
+      const needRent = minRentMan !== null || maxRentMan !== null || minYieldPct !== null || args.sort_by === "yield";
+      const missingPrice = needPrice && item.effective_price_man === null;
+      const missingRent = needRent && item.monthly_rent_man === null;
       if (missingPrice || missingRent) { missingPriceCount++; continue; }
       if (maxPriceMan !== null && item.effective_price_man! > maxPriceMan) continue;
       if (minPriceMan !== null && item.effective_price_man! < minPriceMan) continue;
       if (minRentMan !== null && item.monthly_rent_man! < minRentMan) continue;
+      if (maxRentMan !== null && item.monthly_rent_man! > maxRentMan) continue;
       if (minYieldPct !== null) {
         const yVal = loanPct ? item.loan_yield_pct : item.base_yield_pct;
         if (yVal === null || yVal < minYieldPct) continue;
@@ -424,41 +691,621 @@ async function toolSearchListings(sb: SupabaseClient, args: Record<string, unkno
   }
 
   let suggestions: string[] = [];
-  if (matched.length === 0 && query) {
-    const tokens = query.split(/\s+/).map((t) => norm(t)).filter((t) => t.length >= 2);
-    if (tokens.length > 0) {
-      const cand = new Set<string>();
-      for (const item of unified) {
-        if (tokens.some((tok) => item.search_blob.includes(tok.slice(0, 2)))) {
-          cand.add(item.building_name || item.title);
-          if (cand.size >= 5) break;
-        }
-      }
-      suggestions = [...cand];
-    }
+  if (matched.length === 0 && combinedQuery) {
+    suggestions = suggestSimilarNames(combinedQuery, unified, aliases);
   }
 
   const top = matched.slice(0, limit);
+  if (isYieldQuery) {
+    collectedLinks.push({ label: "수익성상가 추천매물 보기", url: REALTY_BASE + "profit-recommendations.html", kind: "page" });
+  }
   for (const item of top.slice(0, 5)) {
     collectedLinks.push({ label: `매물 열기: ${item.title.slice(0, 22)}`, url: item.detail_url, kind: "listing" });
     for (const dl of item.drive_links.slice(0, 2)) {
       collectedLinks.push({ label: `자료/견적서: ${dl.name.slice(0, 20)}`, url: dl.url, kind: "drive" });
     }
   }
+  if (matchedCardsOut && top.length > 0 && top.length <= 5) {
+    for (const item of top.slice(0, 3)) {
+      if (matchedCardsOut.some((c) => c.id === item.id)) continue;
+      const parts = [
+        item.floor,
+        item.area_py ? `${item.area_py}평` : "",
+        item.effective_price_man ? fmtMan(item.effective_price_man) : "",
+        item.monthly_rent_man ? `월 ${fmtMan(item.monthly_rent_man)}` : "",
+        item.base_yield_pct !== null ? `수익률 ${item.base_yield_pct}%` : "",
+        item.business_type,
+      ].filter(Boolean);
+      matchedCardsOut.push({
+        id: item.id,
+        source: item.source,
+        title: item.title,
+        subtitle: parts.join(" · "),
+        has_both_prices: item.presale_price_man !== null && item.sale_price_man !== null && item.presale_price_man !== item.sale_price_man,
+        detail_url: item.detail_url,
+        drive_links: item.drive_links.slice(0, 2),
+      });
+    }
+  }
 
   return {
-    total_matched: matched.length, missing_price_count: missingPriceCount, suggestions,
+    total_matched: matched.length,
+    missing_price_count: missingPriceCount,
+    suggestions,
+    aliases_applied: queryVariants.length > 1 ? queryVariants : undefined,
     loan_assumption: loanPct ? { loan_pct: loanPct, loan_rate: loanRate ?? 0 } : null,
     items: top.map((x) => ({
       source: x.source, id: x.id, title: x.title, building_name: x.building_name, room: x.room, floor: x.floor,
       category: x.category, deal_type: x.deal_type, status: x.status, is_presale: x.is_presale,
       area_m2: x.area_m2, area_py: x.area_py,
       presale_price: fmtMan(x.presale_price_man), sale_or_discount_price: fmtMan(x.sale_price_man),
+      has_both_prices: x.presale_price_man !== null && x.sale_price_man !== null && x.presale_price_man !== x.sale_price_man,
       deposit: fmtMan(x.deposit_man), monthly_rent: fmtMan(x.monthly_rent_man),
-      base_yield_pct: x.base_yield_pct, loan_yield_pct: x.loan_yield_pct, cash_required: fmtMan(x.cash_man),
+      base_yield_pct: x.base_yield_pct, loan_yield_pct: x.loan_yield_pct,
+      cash_required: fmtMan(x.cash_man), monthly_interest: fmtMan(x.monthly_interest_man), monthly_net: fmtMan(x.monthly_net_man),
       business_type: x.business_type || "미입력", brought_by: x.brought_by || "",
       created_at: x.created_at, is_public: x.is_public, detail_url: x.detail_url, drive_links: x.drive_links,
     })),
+  };
+}
+
+// ===== 9단계: 손님-매물 정밀 매칭 엔진 =====
+function parseBudgetRangeMan(raw: unknown): { min: number | null; max: number | null; rentMax: number | null } {
+  const s = String(raw || "").trim();
+  if (!s) return { min: null, max: null, rentMax: null };
+  const rentM = s.match(/월세?\s*(\d+(?:\.\d+)?)\s*만?/);
+  const rentMax = rentM ? Number(rentM[1]) : null;
+  const parts = s.split(/[~–\-]/);
+  if (parts.length >= 2) {
+    const a = parseMoneyToMan(parts[0], "won");
+    const b = parseMoneyToMan(parts[1], "won");
+    return { min: a, max: b ?? a, rentMax };
+  }
+  const single = parseMoneyToMan(s, "won");
+  if (s.includes("이상")) return { min: single, max: null, rentMax };
+  return { min: null, max: single, rentMax };
+}
+
+function parseAreaRangePy(raw: unknown): { min: number | null; max: number | null } {
+  const s = String(raw || "").replace(/,/g, "").trim();
+  if (!s) return { min: null, max: null };
+  const rangeM = s.match(/(\d+(?:\.\d+)?)\s*[~–\-]\s*(\d+(?:\.\d+)?)\s*평?/);
+  if (rangeM) return { min: Number(rangeM[1]), max: Number(rangeM[2]) };
+  const singleM = s.match(/(\d+(?:\.\d+)?)\s*(평|㎡|m2)/i);
+  if (!singleM) return { min: null, max: null };
+  const val = singleM[2].toLowerCase() === "평" ? Number(singleM[1]) : Number(singleM[1]) / 3.3058;
+  if (s.includes("이상")) return { min: val * 0.85, max: null };
+  if (s.includes("이하")) return { min: null, max: val * 1.15 };
+  return { min: val * 0.7, max: val * 1.35 };
+}
+
+function categoryFamily(raw: unknown): string {
+  const s = norm(raw);
+  if (!s) return "";
+  if (/공장|창고|지식산업|물류|제조/.test(s)) return "공장창고";
+  if (/상가|사무실|근린|분양|호실|점포/.test(s)) return "상가사무실";
+  if (/토지|임야|대지|전|답|필지|택지/.test(s)) return "토지";
+  if (/아파트|오피스텔|빌라|주택|주거|원룸|투룸/.test(s)) return "주거용";
+  return "";
+}
+
+function scoreCustomerListingMatch(c: any, item: UnifiedItem): { score: number; reasons: string[] } {
+  if (item.status === "거래완료" || item.status === "보류") return { score: 0, reasons: [] };
+  let score = 0;
+  const reasons: string[] = [];
+
+  const cFam = categoryFamily(c.property_category || c.memo);
+  const lFam = categoryFamily(item.category + " " + item.title);
+  if (cFam && lFam && cFam === lFam) {
+    score += 35;
+    reasons.push("종류 일치");
+  } else if (cFam && lFam && cFam !== lFam) {
+    return { score: 0, reasons: [] };
+  }
+
+  const regRaw = String(c.desired_region || "").trim();
+  if (regRaw) {
+    const regTokens = regRaw.split(/[\s,·/]+/).map((t) => norm(t)).filter((t) => t.length >= 2);
+    const locBlob = norm([item.address, item.title, item.building_name, item.search_blob].join(" "));
+    if (regTokens.some((t) => locBlob.includes(t) || locBlob.includes(t.slice(0, 2)))) {
+      score += 30;
+      reasons.push("지역 일치");
+    }
+  }
+
+  const budget = parseBudgetRangeMan(c.desired_price);
+  if (budget.max !== null && item.effective_price_man !== null) {
+    if (item.effective_price_man <= budget.max * 1.15 && (budget.min === null || item.effective_price_man >= budget.min * 0.75)) {
+      score += 25;
+      reasons.push("예산 범위");
+    }
+  } else if (budget.rentMax !== null && item.monthly_rent_man !== null) {
+    if (item.monthly_rent_man <= budget.rentMax * 1.15) {
+      score += 25;
+      reasons.push("월세 예산 범위");
+    }
+  }
+
+  const area = parseAreaRangePy(c.desired_area);
+  if ((area.min !== null || area.max !== null) && item.area_py !== null) {
+    const okMin = area.min === null || item.area_py >= area.min;
+    const okMax = area.max === null || item.area_py <= area.max;
+    if (okMin && okMax) {
+      score += 15;
+      reasons.push("면적 적합");
+    }
+  }
+
+  const memoKeywords = String(c.memo || "").split(/[\s,·/]+/).map((t) => norm(t)).filter((t) => t.length >= 2 && !/손님|고객|찾음|희망|문의|상담|연락/.test(t));
+  if (memoKeywords.some((kw) => item.search_blob.includes(kw))) {
+    score += 15;
+    reasons.push("용도·키워드 일치");
+  }
+
+  return { score, reasons };
+}
+
+async function findMatchingCustomersForListing(sb: SupabaseClient, listingRow: any) {
+  const { data: customers } = await sb.from("customers")
+    .select("id,name,phone,customer_role,property_category,desired_region,desired_price,desired_area,status,memo")
+    .not("status", "in", "(완료,보류)")
+    .order("updated_at", { ascending: false })
+    .limit(150);
+  const d = (listingRow.data && typeof listingRow.data === "object" ? listingRow.data : {}) as Record<string, unknown>;
+  const fakeItem: UnifiedItem = {
+    source: "listings", id: listingRow.id, building_resource_id: null,
+    title: String(listingRow.title || ""), building_name: String(d.complexName || ""),
+    room: String(d.ho || ""), floor: String(listingRow.floor_info || ""),
+    category: [listingRow.category1, listingRow.category2].filter(Boolean).join("/"),
+    deal_type: String(listingRow.deal_type || ""), status: String(listingRow.status || "진행중"),
+    presale_status: "", is_presale: false,
+    area_m2: listingRow.area_m2 || null, area_py: listingRow.area_py || null,
+    supply_area_m2: null, supply_area_py: null,
+    presale_price_man: parseMoneyToMan(d.presalePrice, "won"),
+    sale_price_man: parseMoneyToMan(d.salePrice ?? listingRow.sale_price, "won"),
+    effective_price_man: parseMoneyToMan(d.salePrice ?? listingRow.sale_price ?? d.presalePrice, "won"),
+    deposit_man: parseMoneyToMan(d.deposit ?? listingRow.deposit, "won"),
+    monthly_rent_man: parseMoneyToMan(d.monthlyRent ?? listingRow.monthly_rent, "won"),
+    base_yield_pct: null, loan_yield_pct: null, cash_man: null,
+    loan_man: null, monthly_interest_man: null, monthly_net_man: null, annual_net_man: null,
+    business_type: String(d["현업종"] || ""), occupancy: "", brought_by: String(d.broughtBy || ""),
+    address: String(listingRow.address || ""), created_at: "", is_public: false, detail_url: "", drive_links: [],
+    search_blob: norm([listingRow.title, listingRow.address, listingRow.category1, listingRow.category2, d.complexName, d["현업종"], d.remarks].join(" ")),
+  };
+  const scored: { customer: any; score: number; reasons: string[] }[] = [];
+  for (const c of customers || []) {
+    if (isTestRecord(c.name, c.memo)) continue;
+    const m = scoreCustomerListingMatch(c, fakeItem);
+    if (m.score >= 35) scored.push({ customer: c, score: m.score, reasons: m.reasons });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, 5);
+}
+
+async function toolMatchCustomerAndListings(sb: SupabaseClient, args: Record<string, unknown>, collectedLinks: LinkItem[]) {
+  const customerId = String(args.customer_id || "").trim();
+  const customerQuery = String(args.customer_query || "").trim();
+  const listingId = String(args.listing_id || "").trim();
+  const listingQuery = String(args.listing_query || "").trim();
+  const limit = Math.min(15, Math.max(1, Number(args.limit || 8)));
+
+  let custQueryBuilder = sb.from("customers").select("*").order("updated_at", { ascending: false });
+  if (customerId) {
+    custQueryBuilder = custQueryBuilder.eq("id", customerId).limit(1);
+  } else if (customerQuery) {
+    const safeQ = customerQuery.replace(/[,%*()]/g, " ").trim().split(/\s+/)[0] || "";
+    if (safeQ) {
+      custQueryBuilder = custQueryBuilder.or(
+        `name.ilike.%${safeQ}%,phone.ilike.%${safeQ}%,customer_code.ilike.%${safeQ}%,desired_region.ilike.%${safeQ}%,property_category.ilike.%${safeQ}%,memo.ilike.%${safeQ}%`
+      ).limit(200);
+    } else {
+      custQueryBuilder = custQueryBuilder.limit(500);
+    }
+  } else {
+    custQueryBuilder = custQueryBuilder.not("status", "in", "(완료,보류)").limit(1000);
+  }
+
+  const [customersRes, linksRes, unified] = await Promise.all([
+    custQueryBuilder,
+    sb.from("customer_listing_links").select("id,customer_id,listing_id,status,memo,created_at").limit(500),
+    loadUnifiedListings(sb),
+  ]);
+  const allCustomers = (customersRes.data || []).filter((c: any) => !isTestRecord(c.name, c.memo, c.customer_code));
+  const linkMap = new Map<string, any>();
+  for (const lk of linksRes.data || []) linkMap.set(`${lk.customer_id}:${lk.listing_id}`, lk);
+
+  // 모드 A: 특정 손님에게 맞는 매물 찾기
+  if (customerId || customerQuery) {
+    const qn = norm(customerQuery);
+    const target = customerId
+      ? allCustomers.find((c: any) => c.id === customerId)
+      : allCustomers.find((c: any) => norm([c.name, c.phone, c.customer_code, c.desired_region, c.property_category, c.memo].join(" ")).includes(qn));
+    if (!target) return { error: `조건에 맞는 손님('${customerQuery || customerId}')을 찾지 못했어요.` };
+
+    const scored: { item: UnifiedItem; score: number; reasons: string[]; existing_status: string | null }[] = [];
+    for (const item of unified) {
+      const m = scoreCustomerListingMatch(target, item);
+      if (m.score >= 35) {
+        const ex = linkMap.get(`${target.id}:${item.id}`);
+        scored.push({ item, score: m.score, reasons: m.reasons, existing_status: ex?.status || null });
+      }
+    }
+    scored.sort((a, b) => b.score - a.score);
+    const top = scored.slice(0, limit);
+    collectedLinks.push({ label: "고객관리 화면 열기", url: REALTY_BASE + "customers.html", kind: "page" });
+    for (const x of top.slice(0, 4)) {
+      collectedLinks.push({ label: `매물 열기: ${x.item.title.slice(0, 20)}`, url: x.item.detail_url, kind: "listing" });
+    }
+    return {
+      mode: "listings_for_customer",
+      customer: {
+        id: target.id, name: target.name, phone: target.phone, customer_role: target.customer_role,
+        property_category: target.property_category, desired_region: target.desired_region,
+        desired_price: target.desired_price, desired_area: target.desired_area, status: target.status, memo: target.memo,
+      },
+      matched_count: scored.length,
+      matches: top.map((x) => ({
+        listing_id: x.item.id, source: x.item.source, title: x.item.title, floor: x.item.floor,
+        category: x.item.category, deal_type: x.item.deal_type,
+        area_m2: x.item.area_m2, area_py: x.item.area_py,
+        price: fmtMan(x.item.effective_price_man), deposit: fmtMan(x.item.deposit_man), monthly_rent: fmtMan(x.item.monthly_rent_man),
+        base_yield_pct: x.item.base_yield_pct, business_type: x.item.business_type,
+        match_score: x.score, match_reasons: x.reasons, existing_link_status: x.existing_status,
+        detail_url: x.item.detail_url,
+      })),
+    };
+  }
+
+  // 모드 B: 특정 매물에 맞는 손님 찾기
+  if (listingId || listingQuery) {
+    const aliases = await loadAliases(sb);
+    const variants = expandQueryTerms(listingQuery, aliases).map((v) => v.split(/\s+/).map((t) => norm(t)).filter(Boolean));
+    const target = listingId
+      ? unified.find((u) => u.id === listingId)
+      : unified.find((u) => variants.some((toks) => toks.every((t) => tokenMatchesBlob(t, u.search_blob))));
+    if (!target) return { error: `매물('${listingQuery || listingId}')을 찾지 못했어요.` };
+
+    const activeCustomers = allCustomers.filter((c: any) => c.status !== "완료" && c.status !== "보류");
+    const scored: { customer: any; score: number; reasons: string[]; existing_status: string | null }[] = [];
+    for (const c of activeCustomers) {
+      const m = scoreCustomerListingMatch(c, target);
+      if (m.score >= 35) {
+        const ex = linkMap.get(`${c.id}:${target.id}`);
+        scored.push({ customer: c, score: m.score, reasons: m.reasons, existing_status: ex?.status || null });
+      }
+    }
+    scored.sort((a, b) => b.score - a.score);
+    const top = scored.slice(0, limit);
+    collectedLinks.push({ label: `매물 열기: ${target.title.slice(0, 20)}`, url: target.detail_url, kind: "listing" });
+    collectedLinks.push({ label: "고객관리 화면 열기", url: REALTY_BASE + "customers.html", kind: "page" });
+    return {
+      mode: "customers_for_listing",
+      listing: {
+        id: target.id, source: target.source, title: target.title, category: target.category,
+        price: fmtMan(target.effective_price_man), deposit: fmtMan(target.deposit_man), monthly_rent: fmtMan(target.monthly_rent_man),
+        area_py: target.area_py,
+      },
+      matched_count: scored.length,
+      matches: top.map((x) => ({
+        customer_id: x.customer.id, name: x.customer.name, phone: x.customer.phone,
+        customer_role: x.customer.customer_role, property_category: x.customer.property_category,
+        desired_region: x.customer.desired_region, desired_price: x.customer.desired_price,
+        desired_area: x.customer.desired_area, status: x.customer.status, memo: x.customer.memo,
+        match_score: x.score, match_reasons: x.reasons, existing_link_status: x.existing_status,
+      })),
+    };
+  }
+
+  return { error: "손님 이름/조건 또는 매물 이름을 알려주세요." };
+}
+
+// ===== 10단계: 손님용 정리본 생성 (규칙 6·7 코드 레벨 강제) =====
+async function toolFormatClientSummary(sb: SupabaseClient, args: Record<string, unknown>): Promise<{ client_brief?: ClientBrief; count?: number; error?: string }> {
+  const loanPct = typeof args.loan_pct === "number" ? args.loan_pct : undefined;
+  const loanRate = typeof args.loan_rate === "number" ? args.loan_rate : undefined;
+  const unified = await loadUnifiedListings(sb, loanPct, loanRate);
+  const aliases = await loadAliases(sb);
+  const ids = Array.isArray(args.listing_ids) ? args.listing_ids.map(String) : [];
+
+  let items: UnifiedItem[] = [];
+  if (ids.length) {
+    const idSet = new Set(ids);
+    items = unified.filter((x) => idSet.has(x.id));
+  } else {
+    const query = String(args.query || "").trim();
+    const catNorm = norm(args.category || "");
+    const presaleOnly = Boolean(args.presale_only);
+    const maxPriceMan = typeof args.max_price_man === "number" ? args.max_price_man : null;
+    const minRentMan = typeof args.min_monthly_rent_man === "number" ? args.min_monthly_rent_man : null;
+    const minYieldPct = typeof args.min_yield_pct === "number" ? args.min_yield_pct : null;
+    const qVars = expandQueryTerms(query, aliases).map((v) => v.split(/\s+/).map((t) => norm(t)).filter(Boolean));
+
+    items = unified.filter((x) => {
+      if (x.status === "거래완료" || x.status === "보류") return false;
+      if (qVars.length && !qVars.some((toks) => toks.every((t) => tokenMatchesBlob(t, x.search_blob)))) return false;
+      if (catNorm && !norm(x.category + " " + x.title).includes(catNorm)) return false;
+      if (presaleOnly && !x.is_presale) return false;
+      if (maxPriceMan !== null && (x.effective_price_man === null || x.effective_price_man > maxPriceMan)) return false;
+      if (minRentMan !== null && (x.monthly_rent_man === null || x.monthly_rent_man < minRentMan)) return false;
+      if (minYieldPct !== null) {
+        const yVal = loanPct ? x.loan_yield_pct : x.base_yield_pct;
+        if (yVal === null || yVal < minYieldPct) return false;
+      }
+      return true;
+    });
+    if (minYieldPct !== null || args.sort_by === "yield") {
+      items.sort((a, b) => ((loanPct ? b.loan_yield_pct : b.base_yield_pct) ?? -1) - ((loanPct ? a.loan_yield_pct : a.base_yield_pct) ?? -1));
+    }
+  }
+
+  const limit = Math.min(15, Math.max(1, Number(args.limit || 10)));
+  const selected = items.slice(0, limit);
+  if (!selected.length) return { error: "손님용 정리본으로 묶을 매물을 찾지 못했어요." };
+
+  const title = String(args.title || "하이탑부동산 추천 매물 안내").trim();
+  const lines: string[] = [];
+  lines.push(`[${title}]`);
+  lines.push(`안내일: ${kstToday()}`);
+  if (loanPct) lines.push(`※ 대출 가정: LTV ${loanPct}%, 연 금리 ${loanRate ?? 0}% 기준 (취득세·부대비용 별도)`);
+  lines.push("");
+
+  selected.forEach((x, idx) => {
+    // 소유주 정보·고객 정보·가져온 사람·내부 메모는 절대 포함하지 않음
+    const heading = [x.building_name || x.title, x.room ? (x.room.endsWith("호") ? x.room : x.room + "호") : ""].filter(Boolean).join(" ").trim() || x.title;
+    lines.push(`${idx + 1}. ${heading}${x.floor ? ` (${x.floor})` : ""}`);
+    const areaParts: string[] = [];
+    if (x.area_m2 || x.area_py) areaParts.push(`전용 ${x.area_m2 ? `${x.area_m2}㎡` : ""}${x.area_py ? ` (약 ${x.area_py}평)` : ""}`.trim());
+    if (x.supply_area_py) areaParts.push(`분양 약 ${x.supply_area_py}평`);
+    if (areaParts.length) lines.push(`   · 면적: ${areaParts.join(" / ")}`);
+    if (x.presale_price_man && x.sale_price_man && x.presale_price_man !== x.sale_price_man) {
+      const disc = x.presale_price_man - x.sale_price_man;
+      const pct = ((disc / x.presale_price_man) * 100).toFixed(1);
+      lines.push(`   · 금액: 원 분양가 ${fmtMan(x.presale_price_man)} → 할인 분양가 ${fmtMan(x.sale_price_man)} (${fmtMan(disc)} 할인, ${pct}%)`);
+    } else if (x.effective_price_man !== null) {
+      lines.push(`   · 금액: ${fmtMan(x.effective_price_man)}`);
+    }
+    if (x.deposit_man !== null || x.monthly_rent_man !== null) {
+      lines.push(`   · 임대조건: 보증금 ${fmtMan(x.deposit_man)} / 월세 ${fmtMan(x.monthly_rent_man)}`);
+    }
+    if (x.base_yield_pct !== null) {
+      let yLine = `   · 단순 수익률: 연 ${x.base_yield_pct.toFixed(2)}%`;
+      if (loanPct && x.loan_yield_pct !== null) {
+        yLine += ` / 대출 ${loanPct}% 적용 시 연 ${x.loan_yield_pct.toFixed(2)}% (실투자금 약 ${fmtMan(x.cash_man)})`;
+      }
+      lines.push(yLine);
+    }
+    if (x.business_type) lines.push(`   · 업종/현황: ${x.business_type}`);
+    lines.push("");
+  });
+
+  lines.push("※ 수익률은 월세×12 ÷ (매매·분양가 − 보증금) × 100 기준이며, 취득세·부가세·관리비 및 대출 조건에 따라 달라질 수 있습니다.");
+  lines.push("────────────────────");
+  lines.push(OFFICE_INFO.name);
+  lines.push(`소재지: ${OFFICE_INFO.address}`);
+  lines.push(`대표 공인중개사: ${OFFICE_INFO.ceo} | 등록번호: ${OFFICE_INFO.reg_no}`);
+  lines.push(`상담 문의: ${OFFICE_INFO.phone}`);
+
+  return {
+    count: selected.length,
+    client_brief: {
+      title,
+      text: lines.join("\n"),
+      count: selected.length,
+      loan_note: loanPct ? `대출 ${loanPct}% / 금리 ${loanRate ?? 0}% 적용` : undefined,
+    },
+  };
+}
+
+// ===== 12단계: 상업용 견적서 생성 (원 분양가 / 할인 분양가 / 비교표 최대 3장, A4 세로) =====
+function buildQuoteSheetCalc(
+  kind: "original" | "discount",
+  priceMan: number,
+  depositMan: number,
+  rentMan: number,
+  opts: { loanPct: number; loanRate: number; acqTaxRate: number; vatMode: string; vatRate: number },
+  originalPriceForDiscount?: number,
+): QuoteSheetCalc {
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const vatMan = opts.vatMode === "별도" ? r2(priceMan * (opts.vatRate / 100)) : 0;
+  const totalPriceMan = r2(priceMan + vatMan);
+  const acqTaxMan = r2(priceMan * (opts.acqTaxRate / 100));
+  const totalCostMan = r2(totalPriceMan + acqTaxMan);
+  const loanMan = opts.loanPct > 0 ? r2(priceMan * (opts.loanPct / 100)) : 0;
+  const annualInterest = r2(loanMan * (opts.loanRate / 100));
+  const monthlyInterestMan = r2(annualInterest / 12);
+  const annualRentMan = r2(rentMan * 12);
+  const monthlyNetMan = r2(rentMan - monthlyInterestMan);
+  const annualNetMan = r2(annualRentMan - annualInterest);
+  const cashBase = r2(priceMan - loanMan - depositMan);
+  const baseDenom = priceMan - depositMan;
+  const baseYield = (baseDenom > 0 && annualRentMan > 0) ? r2((annualRentMan / baseDenom) * 100) : null;
+  const loanYield = (cashBase > 0 && annualNetMan > 0) ? r2((annualNetMan / cashBase) * 100) : null;
+
+  let discountAmount: number | undefined;
+  let discountRate: number | undefined;
+  if (kind === "discount" && originalPriceForDiscount && originalPriceForDiscount > priceMan) {
+    discountAmount = r2(originalPriceForDiscount - priceMan);
+    discountRate = r2((discountAmount / originalPriceForDiscount) * 100);
+  }
+
+  return {
+    kind,
+    sheet_title: kind === "original" ? "① 원 분양가 견적서" : (discountAmount ? "② 할인 분양가 견적서" : "매매/분양 견적서"),
+    price_label: kind === "original" ? "원 분양가" : (discountAmount ? "할인 분양가" : "매매/분양가"),
+    price_man: priceMan,
+    vat_mode: opts.vatMode,
+    vat_rate: opts.vatRate,
+    vat_man: vatMan,
+    total_price_man: totalPriceMan,
+    acq_tax_rate: opts.acqTaxRate,
+    acq_tax_man: acqTaxMan,
+    total_cost_man: totalCostMan,
+    deposit_man: depositMan,
+    monthly_rent_man: rentMan,
+    annual_rent_man: annualRentMan,
+    loan_pct: opts.loanPct,
+    loan_rate: opts.loanRate,
+    loan_man: loanMan,
+    monthly_interest_man: monthlyInterestMan,
+    monthly_net_man: monthlyNetMan,
+    annual_net_man: annualNetMan,
+    cash_required_man: cashBase,
+    base_yield_pct: baseYield,
+    loan_yield_pct: loanYield,
+    discount_amount_man: discountAmount,
+    discount_rate_pct: discountRate,
+  };
+}
+
+async function toolGenerateQuote(sb: SupabaseClient, args: Record<string, unknown>, collectedLinks: LinkItem[]) {
+  const listingId = String(args.listing_id || "").trim();
+  const query = String(args.query || "").trim();
+  const loanPct = typeof args.loan_pct === "number" ? Math.max(0, Math.min(90, args.loan_pct)) : 60;
+  const loanRate = typeof args.loan_rate === "number" ? Math.max(0, Math.min(20, args.loan_rate)) : 4.5;
+  const acqTaxRate = typeof args.acq_tax_rate === "number" ? Math.max(0, Math.min(15, args.acq_tax_rate)) : 4.6;
+  const vatMode = ["별도", "포함", "해당없음"].includes(String(args.vat_mode || "")) ? String(args.vat_mode) : "해당없음";
+  const vatRate = 10;
+
+  const aliases = await loadAliases(sb);
+  const unified = await loadUnifiedListings(sb, loanPct, loanRate);
+
+  let matched: UnifiedItem[] = [];
+  if (listingId) {
+    const hit = unified.find((u) => u.id === listingId);
+    if (hit) matched = [hit];
+  } else if (query) {
+    const qVars = expandQueryTerms(query, aliases).map((v) => v.split(/\s+/).map((t) => norm(t)).filter(Boolean));
+    matched = unified.filter((u) => qVars.some((toks) => toks.every((t) => tokenMatchesBlob(t, u.search_blob))));
+  }
+
+  if (matched.length === 0) {
+    return {
+      error: `견적서를 만들 매물('${query || listingId}')을 찾지 못했어요.`,
+      suggestions: query ? suggestSimilarNames(query, unified, aliases) : [],
+    };
+  }
+  if (matched.length > 1 && !listingId) {
+    // 원 분양가+할인 분양가 모두 있는 호실이 유일하면 우선 선택하지 않고 후보 목록 제시 (정확히 1개 지정 유도)
+    return {
+      need_selection: true,
+      message: `일치하는 매물이 ${matched.length}건 있어요. 어느 호실의 견적서를 뽑을까요?`,
+      candidates: matched.slice(0, 8).map((x) => ({
+        id: x.id, title: x.title, floor: x.floor, business_type: x.business_type || "미입력",
+        presale_price: fmtMan(x.presale_price_man), sale_or_discount_price: fmtMan(x.sale_price_man),
+        deposit: fmtMan(x.deposit_man), monthly_rent: fmtMan(x.monthly_rent_man),
+      })),
+    };
+  }
+
+  const item = matched[0];
+  const origPrice = item.presale_price_man;
+  const discPrice = item.sale_price_man;
+  if (origPrice === null && discPrice === null) {
+    return { error: `${item.title} 매물에 분양가 또는 매매가가 입력되어 있지 않아 견적서를 계산할 수 없어요.` };
+  }
+
+  const dep = item.deposit_man ?? 0;
+  const rent = item.monthly_rent_man ?? 0;
+  const opts = { loanPct, loanRate, acqTaxRate, vatMode, vatRate };
+
+  const sheets: QuoteBundle["sheets"] = {};
+  const available: ("original" | "discount" | "compare")[] = [];
+
+  if (origPrice !== null && origPrice > 0) {
+    sheets.original = buildQuoteSheetCalc("original", origPrice, dep, rent, opts);
+    available.push("original");
+  }
+  if (discPrice !== null && discPrice > 0 && discPrice !== origPrice) {
+    sheets.discount = buildQuoteSheetCalc("discount", discPrice, dep, rent, opts, origPrice ?? undefined);
+    available.push("discount");
+  }
+  if (sheets.original && sheets.discount) {
+    const o = sheets.original;
+    const d = sheets.discount;
+    const r2 = (n: number) => Math.round(n * 100) / 100;
+    const discAmt = r2(o.price_man - d.price_man);
+    const discPct = o.price_man > 0 ? r2((discAmt / o.price_man) * 100) : 0;
+    sheets.compare = {
+      kind: "compare",
+      sheet_title: "③ 원 분양가 vs 할인 분양가 비교표",
+      original: o,
+      discount: d,
+      discount_amount_man: discAmt,
+      discount_rate_pct: discPct,
+      acq_tax_saving_man: r2(o.acq_tax_man - d.acq_tax_man),
+      loan_diff_man: r2(o.loan_man - d.loan_man),
+      cash_saving_man: r2(o.cash_required_man - d.cash_required_man),
+      monthly_interest_saving_man: r2(o.monthly_interest_man - d.monthly_interest_man),
+      monthly_net_gain_man: r2(d.monthly_net_man - o.monthly_net_man),
+      annual_net_gain_man: r2(d.annual_net_man - o.annual_net_man),
+      base_yield_diff_pp: (o.base_yield_pct !== null && d.base_yield_pct !== null) ? r2(d.base_yield_pct - o.base_yield_pct) : null,
+      loan_yield_diff_pp: (o.loan_yield_pct !== null && d.loan_yield_pct !== null) ? r2(d.loan_yield_pct - o.loan_yield_pct) : null,
+    };
+    available.push("compare");
+  }
+
+  let requested: ("original" | "discount" | "compare")[] = [];
+  if (Array.isArray(args.sheets) && args.sheets.length) {
+    for (const s of args.sheets.map(String)) {
+      if ((s === "original" || s === "discount" || s === "compare") && available.includes(s)) requested.push(s);
+    }
+  }
+  if (!requested.length) requested = [...available];
+
+  collectedLinks.push({ label: `매물 열기: ${item.title.slice(0, 20)}`, url: item.detail_url, kind: "listing" });
+  for (const dl of item.drive_links.slice(0, 2)) {
+    collectedLinks.push({ label: `자료폴더: ${dl.name.slice(0, 18)}`, url: dl.url, kind: "drive" });
+  }
+
+  // 소유주 정보·연락처·가져온 사람·내부 메모는 절대 포함하지 않음 (규칙 6·7)
+  const quoteBundle: QuoteBundle = {
+    property: {
+      id: item.id,
+      source: item.source,
+      title: item.title,
+      building_name: item.building_name,
+      room: item.room,
+      floor: item.floor,
+      address: item.address,
+      category: item.category,
+      deal_type: item.deal_type || "분양/매매",
+      business_type: item.business_type,
+      area_m2: item.area_m2,
+      area_py: item.area_py,
+      supply_area_m2: item.supply_area_m2,
+      supply_area_py: item.supply_area_py,
+      occupancy: item.occupancy,
+    },
+    assumptions: {
+      loan_pct: loanPct,
+      loan_rate: loanRate,
+      acq_tax_rate: acqTaxRate,
+      vat_mode: vatMode,
+      vat_rate: vatRate,
+      generated_date: kstToday(),
+    },
+    available_sheets: available,
+    selected_sheets: requested,
+    sheets,
+    office: OFFICE_INFO,
+  };
+
+  return {
+    ok: true,
+    property_title: item.title,
+    available_sheets: available,
+    selected_sheets: requested,
+    summary: {
+      original_price: sheets.original ? fmtMan(sheets.original.price_man) : null,
+      discount_price: sheets.discount ? fmtMan(sheets.discount.price_man) : null,
+      discount_amount: sheets.compare ? fmtMan(sheets.compare.discount_amount_man) : null,
+      discount_rate_pct: sheets.compare ? sheets.compare.discount_rate_pct : null,
+      original_base_yield_pct: sheets.original?.base_yield_pct ?? null,
+      discount_base_yield_pct: sheets.discount?.base_yield_pct ?? null,
+      original_loan_yield_pct: sheets.original?.loan_yield_pct ?? null,
+      discount_loan_yield_pct: sheets.discount?.loan_yield_pct ?? null,
+    },
+    quote_bundle: quoteBundle,
   };
 }
 
@@ -599,15 +1446,41 @@ async function toolSearchDiaryAndSchedule(sb: SupabaseClient, args: Record<strin
 }
 
 async function toolSearchCustomers(sb: SupabaseClient, args: Record<string, unknown>, collectedLinks: LinkItem[]) {
-  const query = norm(args.query || "");
-  const category = norm(args.property_category || "");
+  const rawQuery = String(args.query || "").trim();
+  const query = norm(rawQuery);
+  const rawCategory = String(args.property_category || "").trim();
+  const category = norm(rawCategory);
   const statusFilter = String(args.status || "").trim();
   const matchListings = Boolean(args.find_matching_listings);
 
-  const { data, error } = await sb.from("customers").select("*").order("updated_at", { ascending: false }).limit(400);
-  if (error) return { error: error.message };
+  let qBuilder = sb.from("customers").select("*").order("updated_at", { ascending: false });
+  if (statusFilter) qBuilder = qBuilder.eq("status", statusFilter);
+  if (rawCategory) qBuilder = qBuilder.ilike("property_category", `%${rawCategory}%`);
+  if (rawQuery) {
+    const safeQ = rawQuery.replace(/[,%*()]/g, " ").trim().split(/\s+/)[0] || "";
+    if (safeQ) {
+      qBuilder = qBuilder.or(
+        `name.ilike.%${safeQ}%,phone.ilike.%${safeQ}%,customer_code.ilike.%${safeQ}%,desired_region.ilike.%${safeQ}%,property_category.ilike.%${safeQ}%,memo.ilike.%${safeQ}%`
+      );
+    }
+  }
+  qBuilder = qBuilder.limit(400);
 
-  const customers = (data || []).filter((c: any) => {
+  const [cRes, lRes] = await Promise.all([
+    qBuilder,
+    sb.from("customer_listing_links").select("id,customer_id,listing_id,listing_title_snapshot,status,memo,created_at").order("created_at", { ascending: false }).limit(500),
+  ]);
+  if (cRes.error) return { error: cRes.error.message };
+
+  const linksByCustomer = new Map<string, any[]>();
+  for (const lk of lRes.data || []) {
+    if (!lk.customer_id) continue;
+    const arr = linksByCustomer.get(lk.customer_id) || [];
+    arr.push({ listing_id: lk.listing_id, title: lk.listing_title_snapshot, status: lk.status, memo: lk.memo, linked_at: String(lk.created_at || "").slice(0, 10) });
+    linksByCustomer.set(lk.customer_id, arr);
+  }
+
+  const customers = (cRes.data || []).filter((c: any) => {
     if (isTestRecord(c.name, c.memo, c.customer_code)) return false;
     if (statusFilter && c.status !== statusFilter) return false;
     if (category && !norm(c.property_category || "").includes(category)) return false;
@@ -622,13 +1495,7 @@ async function toolSearchCustomers(sb: SupabaseClient, args: Record<string, unkn
 
   let matchedListings: unknown = null;
   if (matchListings && customers.length > 0) {
-    const target = customers[0];
-    const searchArgs: Record<string, unknown> = { limit: 10 };
-    if (target.desired_region) searchArgs.query = target.desired_region;
-    if (target.property_category) searchArgs.category = target.property_category;
-    const maxBudget = parseMoneyToMan(target.desired_price, "won");
-    if (maxBudget && maxBudget > 500) searchArgs.max_price_man = maxBudget * 1.15;
-    matchedListings = await toolSearchListings(sb, searchArgs, collectedLinks);
+    matchedListings = await toolMatchCustomerAndListings(sb, { customer_id: customers[0].id, limit: 8 }, collectedLinks);
   }
   return {
     count: customers.length,
@@ -637,6 +1504,7 @@ async function toolSearchCustomers(sb: SupabaseClient, args: Record<string, unkn
       customer_role: c.customer_role, property_category: c.property_category,
       desired_region: c.desired_region, desired_price: c.desired_price, desired_area: c.desired_area,
       status: c.status, next_contact_at: c.next_contact_at, memo: c.memo,
+      linked_listings: (linksByCustomer.get(c.id) || []).slice(0, 5),
     })),
     matched_listings_for_first_customer: matchedListings,
   };
@@ -1171,6 +2039,17 @@ async function executePendingAction(
       results.push(`🏠 매물 등록 완료 (${title})`);
       links.push({ label: `등록된 매물 열기`, url: REALTY_BASE + "detail.html?id=" + encodeURIComponent(data.id), kind: "listing" });
       followUps.push("어디에 광고 올릴까요? (부동산포스, 홈페이지, 유튜브, 인스타, 스레드, 페이스북, 네이버클립)");
+      // 9단계: 새 매물 등록 직후 조건 맞는 손님 자동 매칭 안내
+      try {
+        const matchedCustomers = await findMatchingCustomersForListing(sb, data);
+        if (matchedCustomers.length) {
+          const listStr = matchedCustomers.slice(0, 4).map((m) =>
+            `${m.customer.name}(${[m.customer.property_category, m.customer.desired_region, m.customer.desired_price].filter(Boolean).join(" · ")} / ${m.reasons.join("+")})`
+          ).join(", ");
+          results.push(`👥 조건 맞는 손님 ${matchedCustomers.length}명을 찾았어요: ${listStr}`);
+          followUps.push("이 손님들한테 연결할까요? (예: '홍길동 손님 후보로 연결해줘' 또는 '안내함으로 기록해줘')");
+        }
+      } catch { /* 매칭 실패 시 등록 성공 흐름은 유지 */ }
     } else if (type === "listing_update") {
       const targetId = String(p.listing_id || "");
       const { data: before, error: fErr } = await sb.from("listings").select("*").eq("id", targetId).single();
@@ -1380,6 +2259,21 @@ async function executePendingAction(
       if (lid) logIds.push(lid);
       results.push(`👤 고객 등록 완료 (${data.name})`);
       links.push({ label: "고객관리 열기", url: REALTY_BASE + "customers.html", kind: "page" });
+      // 9단계: 새 고객 등록 직후 조건 맞는 매물 자동 추천
+      try {
+        const unified = await loadUnifiedListings(sb);
+        const hits: { item: UnifiedItem; score: number; reasons: string[] }[] = [];
+        for (const it of unified) {
+          const m = scoreCustomerListingMatch(data, it);
+          if (m.score >= 35) hits.push({ item: it, score: m.score, reasons: m.reasons });
+        }
+        hits.sort((a, b) => b.score - a.score);
+        if (hits.length) {
+          const summary = hits.slice(0, 3).map((h) => `${h.item.title}(${h.reasons.join("+")})`).join(", ");
+          results.push(`🏠 조건 맞는 매물 ${hits.length}건을 찾았어요: ${summary}`);
+          followUps.push(`'${data.name} 손님한테 맞는 매물 보여줘'로 자세히 보거나 바로 연결할 수 있어요.`);
+        }
+      } catch { /* 매칭 실패 시 등록 성공 흐름은 유지 */ }
     } else if (type === "customer_link_create") {
       const cid = String(p.customer_id || createdCustomerId || "");
       const lId = String(p.listing_id || createdListingId || "");
@@ -1392,14 +2286,20 @@ async function executePendingAction(
       if (statusVal === "안내함") {
         const { data: wd } = await sb.from("work_diary").insert({
           date: today,
-          title: `매물 안내: ${cRes.data?.name || "고객"} → ${lRes.data?.title || lId}`,
+          title: `매물 안내: ${cRes.data?.name || p.customer_name || "고객"} → ${lRes.data?.title || p.listing_title || lId}`,
           content: String(p.memo || "고객에게 매물 안내함"),
           status: "normal", tags: ["매물안내"], writer: "주현희", record_type: "상담",
-          customer_id: cid || null, customer_name: cRes.data?.name || null, listing_id: lId || null,
-        }).select("id").single();
-        diaryId = wd?.id || null;
+          customer_id: cid || null, customer_name: cRes.data?.name || (p.customer_name ? String(p.customer_name) : null), listing_id: lId || null,
+        }).select("*").single();
+        if (wd) {
+          diaryId = wd.id;
+          const dlid = await insertLog(sb, user, userMessage, "diary_create", `매물 안내 업무일지 자동 기록: ${wd.title}`, "work_diary", wd.id, null, wd);
+          if (dlid) logIds.push(dlid);
+        }
       }
-      const { data: existing } = await sb.from("customer_listing_links").select("*").eq("customer_id", cid).eq("listing_id", lId).maybeSingle();
+      const { data: existing } = (cid && lId)
+        ? await sb.from("customer_listing_links").select("*").eq("customer_id", cid).eq("listing_id", lId).maybeSingle()
+        : { data: null };
       const row = {
         customer_id: cid || null,
         listing_id: lId || null,
@@ -1415,7 +2315,26 @@ async function executePendingAction(
       if (error) throw new Error("고객-매물 연결 실패: " + error.message);
       const lid = await insertLog(sb, user, userMessage, type, `고객-매물 연결(${statusVal}): ${row.customer_name_snapshot} ↔ ${row.listing_title_snapshot}`, "customer_listing_links", after.id, existing || null, after);
       if (lid) logIds.push(lid);
-      results.push(`🔗 고객-매물 연결 완료 (${row.customer_name_snapshot} ↔ ${row.listing_title_snapshot} · ${statusVal})`);
+      results.push(`🔗 고객-매물 연결 완료 (${row.customer_name_snapshot} ↔ ${row.listing_title_snapshot} · ${statusVal})${diaryId ? " · 업무일지 안내 기록도 함께 저장됨" : ""}`);
+    } else if (type === "alias_upsert" || type === "alias_delete") {
+      const shortName = String(p.short_name || "").trim();
+      const fullName = String(p.full_name || "").trim();
+      if (!shortName) throw new Error("별칭(줄임말)을 입력해 주세요.");
+      const { data: before } = await sb.from("ai_assistant_settings").select("*").eq("key", "default").single();
+      const nextAliases = { ...(before?.aliases && typeof before.aliases === "object" ? before.aliases : DEFAULT_ALIASES) } as Record<string, string>;
+      if (type === "alias_delete") {
+        delete nextAliases[shortName];
+      } else {
+        if (!fullName) throw new Error("정식 건물명을 입력해 주세요.");
+        nextAliases[shortName] = fullName;
+      }
+      const cleaned = sanitizeAliases(nextAliases);
+      const { data: after, error } = await sb.from("ai_assistant_settings")
+        .update({ aliases: cleaned, updated_by: user.email }).eq("key", "default").select("*").single();
+      if (error) throw new Error("별칭 설정 저장 실패: " + error.message);
+      const lid = await insertLog(sb, user, userMessage, type, type === "alias_delete" ? `별칭 삭제: ${shortName}` : `별칭 저장: ${shortName} → ${fullName}`, "ai_assistant_settings", "default", before, after);
+      if (lid) logIds.push(lid);
+      results.push(type === "alias_delete" ? `🏷️ 별칭 삭제 완료 (${shortName})` : `🏷️ 별칭 저장 완료 (${shortName} = ${fullName})`);
     } else if (type === "revert_log") {
       const targetLogId = String(p.log_id || "");
       const { data: orig, error: lErr } = await sb.from("ai_assistant_logs").select("*").eq("id", targetLogId).single();
@@ -1500,30 +2419,91 @@ async function executePendingAction(
   return { ok: true, results, log_ids: logIds, links, follow_ups: followUps };
 }
 
-// ===== Gemini Function Declarations (조회 7종 + 저장 제안 1종) =====
+// ===== Gemini Function Declarations (1~12단계 전체 도구) =====
 const FUNCTION_DECLARATIONS = [
   {
     name: "search_listings",
-    description: "매물(listings)과 분양 호실(buildings.units)을 통합 검색하고 수익률을 계산합니다.",
+    description: "매물(listings)과 분양 호실(buildings.units)을 통합 검색하고 수익률을 계산합니다. 건물명·별칭·호실·층·업종·가져온 사람·금액대·면적·등록일 조건 검색 및 대출 포함 수익률 계산을 모두 지원합니다.",
     parameters: {
       type: "OBJECT",
       properties: {
-        query: { type: "STRING", description: "검색어 (건물명, 호실, 업종, 지역, 키워드)" },
-        brought_by: { type: "STRING", description: "가져온 사람 또는 분양 담당자 이름" },
+        query: { type: "STRING", description: "검색어 (건물명, 별칭/줄임말, 호실, 업종, 키워드)" },
+        location: { type: "STRING", description: "지역명 (예: 운정, 야당, 법조타운, 파주)" },
+        brought_by: { type: "STRING", description: "가져온 사람 또는 분양 담당자 이름 (예: 최연석)" },
         category: { type: "STRING", description: "매물 종류 (상가, 공장, 창고, 토지, 오피스텔, 아파트 등)" },
         deal_type: { type: "STRING", description: "거래 형태 (매매, 월세, 전세, 분양 등)" },
         status: { type: "STRING", description: "매물 상태 (광고중, 진행중, 거래완료 등)" },
+        floor: { type: "STRING", description: "층 (예: 1층, 2층, 8층)" },
+        business_type: { type: "STRING", description: "현재 임차 업종 (예: 수학학원, 카페, 병원)" },
         presale_only: { type: "BOOLEAN", description: "분양 매물만 조회할지 여부" },
         max_price_man: { type: "NUMBER", description: "최대 매매가/분양가 (만원 단위, 5억=50000)" },
         min_price_man: { type: "NUMBER", description: "최소 매매가/분양가 (만원 단위)" },
-        min_monthly_rent_man: { type: "NUMBER", description: "최소 월세 (만원 단위)" },
+        min_monthly_rent_man: { type: "NUMBER", description: "최소 월세 (만원 단위, 200만원=200)" },
+        max_monthly_rent_man: { type: "NUMBER", description: "최대 월세 (만원 단위)" },
+        min_area_py: { type: "NUMBER", description: "최소 전용면적 (평)" },
+        max_area_py: { type: "NUMBER", description: "최대 전용면적 (평)" },
         min_yield_pct: { type: "NUMBER", description: "최소 수익률 %" },
-        loan_pct: { type: "NUMBER", description: "대출 비율 %" },
-        loan_rate: { type: "NUMBER", description: "대출 연 금리 %" },
+        loan_pct: { type: "NUMBER", description: "대출 비율 % (예: 60)" },
+        loan_rate: { type: "NUMBER", description: "대출 연 금리 % (예: 4.5)" },
         created_from: { type: "STRING", description: "등록 시작일 YYYY-MM-DD" },
         created_to: { type: "STRING", description: "등록 종료일 YYYY-MM-DD" },
         sort_by: { type: "STRING", description: "'yield' 또는 'recent'" },
         limit: { type: "NUMBER", description: "최대 반환 건수" },
+      },
+    },
+  },
+  {
+    name: "match_customer_and_listings",
+    description: "손님 조건에 맞는 매물을 찾거나('OO 손님한테 맞는 매물 찾아줘'), 특정 매물에 맞는 손님을 찾습니다('이 매물에 맞는 손님 찾아줘'). 기존 연결 상태(후보/안내함/관심/거절)도 함께 반환합니다.",
+    parameters: {
+      type: "OBJECT",
+      properties: {
+        customer_id: { type: "STRING", description: "고객 ID (알고 있을 때)" },
+        customer_query: { type: "STRING", description: "고객 이름·전화번호·조건 검색어" },
+        listing_id: { type: "STRING", description: "매물 ID (알고 있을 때)" },
+        listing_query: { type: "STRING", description: "매물명·건물명·호실 검색어" },
+        limit: { type: "NUMBER", description: "최대 후보 건수 (기본 8)" },
+      },
+    },
+  },
+  {
+    name: "format_client_summary",
+    description: "대표님이 '이거 손님한테 보낼 수 있게 정리해줘'라고 요청할 때 소유주·고객 개인정보와 내부 메모를 완전히 빼고 하이탑부동산 031-949-8969 연락처만 포함한 손님용 정리본(복사·인쇄 가능)을 생성합니다.",
+    parameters: {
+      type: "OBJECT",
+      properties: {
+        title: { type: "STRING", description: "정리본 제목 (예: '운정 수익형 분양상가 추천 안내')" },
+        listing_ids: { type: "ARRAY", items: { type: "STRING" }, description: "정리할 매물 ID 목록 (앞선 검색에서 찾은 ID)" },
+        query: { type: "STRING", description: "ID가 없을 때 검색어" },
+        category: { type: "STRING", description: "매물 종류 필터" },
+        presale_only: { type: "BOOLEAN", description: "분양 매물만" },
+        max_price_man: { type: "NUMBER", description: "최대 금액(만원)" },
+        min_monthly_rent_man: { type: "NUMBER", description: "최소 월세(만원)" },
+        min_yield_pct: { type: "NUMBER", description: "최소 수익률 %" },
+        loan_pct: { type: "NUMBER", description: "대출 비율 % (선택)" },
+        loan_rate: { type: "NUMBER", description: "대출 연 금리 % (선택)" },
+        sort_by: { type: "STRING", description: "'yield' 또는 'recent'" },
+        limit: { type: "NUMBER", description: "최대 건수 (기본 10)" },
+      },
+    },
+  },
+  {
+    name: "generate_quote",
+    description: "상업용 매물 견적서를 A4 세로 인쇄/PDF용으로 생성합니다. 원 분양가와 할인 분양가가 모두 있으면 ① 원 분양가 견적서 ② 할인 분양가 견적서 ③ 원 분양가 vs 할인 분양가 비교표(할인 금액·할인율·수익률 차이) 3장을 만들고, 원하는 장만 골라 출력할 수도 있습니다. 소유주 정보·내부 메모는 자동 제외됩니다.",
+    parameters: {
+      type: "OBJECT",
+      properties: {
+        query: { type: "STRING", description: "건물명·호실·업종 (예: '베델타워 수학학원')" },
+        listing_id: { type: "STRING", description: "정확한 매물 ID 또는 건물호실 ID" },
+        sheets: {
+          type: "ARRAY",
+          items: { type: "STRING" },
+          description: "출력할 장 선택: 'original'(원 분양가), 'discount'(할인 분양가), 'compare'(비교표). 비워두면 가능한 장을 모두 포함합니다.",
+        },
+        loan_pct: { type: "NUMBER", description: "대출비율 LTV % (기본 60, 대출 제외 시 0)" },
+        loan_rate: { type: "NUMBER", description: "대출 연 금리 % (기본 4.5)" },
+        acq_tax_rate: { type: "NUMBER", description: "취득세율 % (기본 4.6)" },
+        vat_mode: { type: "STRING", description: "부가세 구분: '해당없음' | '별도' | '포함'" },
       },
     },
   },
@@ -1623,7 +2603,7 @@ const FUNCTION_DECLARATIONS = [
             properties: {
               action_type: {
                 type: "STRING",
-                description: "diary_create | schedule_create | memo_create | listing_create | listing_update | listing_complete | ad_upsert | ad_end | contract_create | contract_update | customer_create | customer_link_create",
+                description: "diary_create | schedule_create | memo_create | listing_create | listing_update | listing_complete | ad_upsert | ad_end | contract_create | contract_update | customer_create | customer_link_create | alias_upsert | alias_delete",
               },
               payload: {
                 type: "OBJECT",
@@ -1723,7 +2703,7 @@ Deno.serve(async (req: Request) => {
   const auth = await verifyAdmin(req);
   if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
 
-  let body: { settings?: Record<string, unknown>; mode?: string; message?: string; history?: { role: string; text: string }[]; pending_action?: PendingAction; user_message?: string; log_ids?: string[] };
+  let body: { settings?: Record<string, unknown>; aliases?: Record<string, unknown>; mode?: string; message?: string; history?: { role: string; text: string }[]; pending_action?: PendingAction; user_message?: string; log_ids?: string[] };
   try {
     body = await req.json();
   } catch {
@@ -1731,10 +2711,10 @@ Deno.serve(async (req: Request) => {
   }
 
   if (body.mode === "ping") {
-    return jsonResponse({ ok: true, admin: true, email: auth.user.email, today: kstToday(), stage: 8 });
+    return jsonResponse({ ok: true, admin: true, email: auth.user.email, today: kstToday(), stage: 12 });
   }
 
-  // ===== 8단계: 미리 알림 화면 / 알림 설정 =====
+  // ===== 8·11단계: 미리 알림 화면 / 알림·별칭 설정 =====
   if (body.mode === "alerts") {
     try {
       const rules = await loadRules(auth.sb);
@@ -1749,16 +2729,30 @@ Deno.serve(async (req: Request) => {
     }
   }
   if (body.mode === "settings_get") {
-    return jsonResponse({ ok: true, rules: await loadRules(auth.sb) });
+    const [rules, aliases] = await Promise.all([loadRules(auth.sb), loadAliases(auth.sb)]);
+    return jsonResponse({ ok: true, rules, aliases });
   }
   if (body.mode === "settings_save") {
     try {
-      const cur = await loadRules(auth.sb);
-      const next = sanitizeRules(body.settings || {}, cur);
-      const { error } = await auth.sb.from("ai_assistant_settings")
-        .update({ alert_rules: next, updated_by: auth.user.email }).eq("key", "default");
+      const patch: Record<string, unknown> = { updated_by: auth.user.email };
+      let nextRules: AlertRules | undefined;
+      let nextAliases: Record<string, string> | undefined;
+      if (body.settings && typeof body.settings === "object") {
+        const cur = await loadRules(auth.sb);
+        nextRules = sanitizeRules(body.settings, cur);
+        patch.alert_rules = nextRules;
+      }
+      if (body.aliases && typeof body.aliases === "object") {
+        nextAliases = sanitizeAliases(body.aliases);
+        patch.aliases = nextAliases;
+      }
+      const { error } = await auth.sb.from("ai_assistant_settings").update(patch).eq("key", "default");
       if (error) return jsonResponse({ error: "설정 저장에 실패했어요: " + error.message }, 400);
-      return jsonResponse({ ok: true, rules: next });
+      return jsonResponse({
+        ok: true,
+        rules: nextRules ?? await loadRules(auth.sb),
+        aliases: nextAliases ?? await loadAliases(auth.sb),
+      });
     } catch (e) {
       return jsonResponse({ error: e instanceof Error ? e.message : String(e) }, 500);
     }
@@ -1817,10 +2811,13 @@ Deno.serve(async (req: Request) => {
     "4. 기존 매물 수정/거래완료/광고등록·종료/계약수정 전에는 반드시 먼저 `search_listings` 또는 `search_contracts`로 정확한 ID를 조회한 뒤 `propose_action`에 그 ID를 넣으세요.",
     "5. 되돌리기 어려운 작업(거래완료, 광고 종료, 계약 수정, 삭제)은 `requires_double_confirm: true`로 설정하세요. 삭제는 가능하면 상태 변경이나 휴지통(soft_delete)으로 처리하세요.",
     "6. 거래완료 시 기존 DB 트리거가 광고를 '내려야 함'으로 자동 전환하므로 `listing_complete`만 호출하세요(별도 ad_end를 동시에 넣지 말 것, 단 대표님이 명시적으로 광고 종료를 요청하면 ad_end 사용).",
-    "7. 손님용 정리본 요청 시 소유주·고객 개인정보와 내부 메모를 절대 빼고 연락처는 '하이탑부동산 031-949-8969'만 표기하세요.",
+    "7. 손님용 정리본 요청('이거 손님한테 보낼 수 있게 정리해줘') 시 반드시 `format_client_summary` 도구를 호출하세요. 소유주·고객 개인정보와 내부 메모를 절대 빼고 연락처는 '하이탑부동산 031-949-8969'만 표기하세요.",
     "8. 사진·도면·견적서는 구글 드라이브 링크만 `drive_links`에 붙입니다.",
-    "9. 수익률 검색 시 정보 부족 매물 건수(missing_price_count)가 있으면 '정보 부족 매물 N건'을 반드시 함께 알리세요.",
+    "9. 수익률 검색 시 정보 부족 매물 건수(missing_price_count)가 있으면 '정보 부족 매물 N건'을 반드시 함께 알리세요. 수익률 목록에는 매물명/호실, 층, 면적(㎡·평), 분양가/매매가, 보증금, 월세, 수익률, 업종을 빠짐없이 표시하세요.",
     "10. 대표님이 '방금 거 취소해줘', '오늘 10시에 한 거 되돌려줘' 등 되돌리기를 요청하면 `get_activity_logs`로 대상 로그 ID를 확인한 뒤 반드시 `propose_revert`로 되돌리기 확인 카드를 만드세요.",
+    "11. 손님에게 맞는 매물 찾기('OO 손님한테 맞는 매물 찾아줘') 또는 매물에 맞는 손님 찾기('이 매물에 맞는 손님 찾아줘')는 반드시 `match_customer_and_listings` 도구를 사용하고, 연결할지 제안하세요. 연결 시 '안내함' 상태이면 업무일지에도 안내 기록이 자동 저장됩니다.",
+    "12. 매물·자료 찾기에서 결과가 0건이고 비슷한 이름 후보(`suggestions`)가 있으면 '혹시 아래 매물을 찾으셨나요?'로 제안하고, 여러 건이면 후보 목록을, 1건이면 상세 정보와 함께 수익률·광고·손님 연결·견적서 출력으로 이어서 처리할 수 있게 안내하세요.",
+    "13. 견적서 출력 요청('베델타워 수학학원 원 분양가, 할인 분양가 견적서랑 비교표 뽑아줘', '할인 분양가 것만 뽑아줘' 등)은 반드시 `generate_quote` 도구를 호출하세요. 원 분양가·할인 분양가·비교표 중 사용자가 지정한 장만 `sheets` 인자로 넘기세요.",
   ].join("\n");
 
   const contents: Array<{ role: string; parts: unknown[] }> = [];
@@ -1832,8 +2829,11 @@ Deno.serve(async (req: Request) => {
   contents.push({ role: "user", parts: [{ text: message }] });
 
   const collectedLinks: LinkItem[] = [];
+  const matchedCards: MatchedCard[] = [];
   const toolsUsed: string[] = [];
   let pendingAction: PendingAction | null = null;
+  let clientBrief: ClientBrief | null = null;
+  let quoteBundle: QuoteBundle | null = null;
 
   try {
     let finalText = "";
@@ -1870,7 +2870,22 @@ Deno.serve(async (req: Request) => {
           } catch (err) {
             result = { error: err instanceof Error ? err.message : String(err) };
           }
-        } else if (fnName === "search_listings") result = await toolSearchListings(auth.sb, fnArgs, collectedLinks);
+        } else if (fnName === "search_listings") result = await toolSearchListings(auth.sb, fnArgs, collectedLinks, matchedCards);
+        else if (fnName === "match_customer_and_listings") result = await toolMatchCustomerAndListings(auth.sb, fnArgs, collectedLinks);
+        else if (fnName === "format_client_summary") {
+          const r = await toolFormatClientSummary(auth.sb, fnArgs);
+          if (r.client_brief) clientBrief = r.client_brief;
+          result = r.client_brief ? { ok: true, count: r.count, preview: r.client_brief.text.slice(0, 600), note: "손님용 정리본 카드(복사/인쇄 버튼 포함)가 화면에 표시됩니다." } : r;
+        } else if (fnName === "generate_quote") {
+          const r: any = await toolGenerateQuote(auth.sb, fnArgs, collectedLinks);
+          if (r.quote_bundle) {
+            quoteBundle = r.quote_bundle;
+            const { quote_bundle: _omit, ...slim } = r;
+            result = { ...slim, note: "견적서 미리보기/인쇄/PDF 저장 카드가 화면에 표시됩니다." };
+          } else {
+            result = r;
+          }
+        }
         else if (fnName === "get_ad_status") result = await toolGetAdStatus(auth.sb, fnArgs, collectedLinks);
         else if (fnName === "search_contracts") result = await toolSearchContracts(auth.sb, fnArgs, collectedLinks);
         else if (fnName === "search_diary_and_schedule") result = await toolSearchDiaryAndSchedule(auth.sb, fnArgs);
@@ -1886,7 +2901,13 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!finalText) {
-      finalText = pendingAction ? "아래 확인 카드 내용을 보시고 [저장], [수정], [취소] 중 선택해 주세요." : "응답을 정리하지 못했어요. 다시 말씀해 주시겠어요?";
+      finalText = pendingAction
+        ? "아래 확인 카드 내용을 보시고 [저장], [수정], [취소] 중 선택해 주세요."
+        : quoteBundle
+          ? `${quoteBundle.property.title} 견적서를 준비했어요. 아래 카드에서 원하는 장을 선택해 미리보기·인쇄·PDF 저장하실 수 있습니다.`
+          : clientBrief
+            ? `손님용 정리본(${clientBrief.count}건)을 준비했어요. 아래 카드에서 바로 복사해 보내실 수 있습니다.`
+            : "응답을 정리하지 못했어요. 다시 말씀해 주시겠어요?";
     }
 
     const uniqLinks: LinkItem[] = [];
@@ -1902,6 +2923,9 @@ Deno.serve(async (req: Request) => {
       ok: true,
       reply: finalText,
       links: uniqLinks,
+      matched_cards: matchedCards.slice(0, 3),
+      client_brief: clientBrief,
+      quote_bundle: quoteBundle,
       pending_action: pendingAction,
       tools_used: [...new Set(toolsUsed)],
       model: usedModel,
