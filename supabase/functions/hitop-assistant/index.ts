@@ -320,7 +320,7 @@ async function toolSearchListings(sb: SupabaseClient, args: Record<string, unkno
       is_public: Boolean(l.is_public),
       detail_url: REALTY_BASE + "detail.html?id=" + encodeURIComponent(l.id),
       drive_links: driveLinks,
-      search_blob: norm([title, bName, room, floor, addr, cat, biz, brought, l.description, d.remarks, (l.stickers || []).join(" ")].join(" ")),
+      search_blob: norm([title, bName, room, floor, addr, cat, biz, brought, d.description, d.remarks, (l.stickers || []).join(" ")].join(" ")),
     });
     linkedListingIds.add(l.id);
   }
@@ -849,6 +849,120 @@ async function toolGetMorningBriefing(sb: SupabaseClient, collectedLinks: LinkIt
     briefing_text: lines.join("\n"),
     sections: { todaySchedules, contractEvents, expiringAds, completedLiveAds, yesterdayUnfinished, matchCandidates },
   };
+}
+
+// ===== 8단계: 미리 알림 규칙 · 미리 알림 화면 · 텔레그램 예약 발송 =====
+type AlertRules = {
+  balance_days: number[]; mid_payment_days: number[]; ad_end_days: number[];
+  warn_completed_live_ads: boolean; telegram_enabled: boolean; briefing_auto: boolean;
+};
+const DEFAULT_RULES: AlertRules = {
+  balance_days: [3, 1, 0], mid_payment_days: [3, 1, 0], ad_end_days: [3],
+  warn_completed_live_ads: true, telegram_enabled: false, briefing_auto: true,
+};
+
+function cleanDays(v: unknown, fallback: number[]): number[] {
+  if (!Array.isArray(v)) return fallback;
+  const out = [...new Set(v.map((x) => Math.trunc(Number(x))).filter((n) => Number.isFinite(n) && n >= 0 && n <= 14))].sort((a, b) => b - a);
+  return out;
+}
+
+function sanitizeRules(input: Record<string, unknown>, base: AlertRules): AlertRules {
+  return {
+    balance_days: cleanDays(input.balance_days, base.balance_days),
+    mid_payment_days: cleanDays(input.mid_payment_days, base.mid_payment_days),
+    ad_end_days: cleanDays(input.ad_end_days, base.ad_end_days),
+    warn_completed_live_ads: typeof input.warn_completed_live_ads === "boolean" ? input.warn_completed_live_ads : base.warn_completed_live_ads,
+    telegram_enabled: typeof input.telegram_enabled === "boolean" ? input.telegram_enabled : base.telegram_enabled,
+    briefing_auto: typeof input.briefing_auto === "boolean" ? input.briefing_auto : base.briefing_auto,
+  };
+}
+
+async function loadRules(sb: SupabaseClient): Promise<AlertRules> {
+  try {
+    const { data } = await sb.from("ai_assistant_settings").select("alert_rules").eq("key", "default").maybeSingle();
+    if (data?.alert_rules && typeof data.alert_rules === "object") return sanitizeRules(data.alert_rules as Record<string, unknown>, DEFAULT_RULES);
+  } catch { /* fallback */ }
+  return DEFAULT_RULES;
+}
+
+function stripMd(s: string): string {
+  return s.replace(/\*\*/g, "");
+}
+
+// 규칙(3일/1일/당일 전)에 맞는 미리 알림 항목만 추린다. [테스트]는 브리핑 단계에서 이미 제외됨.
+function collectReminders(b: any, rules: AlertRules) {
+  const today: string = b.today;
+  const all: string[] = [];
+  const dueToday: string[] = [];
+  const label = (d: number) => (d === 0 ? "오늘(D-Day)" : `D-${d}`);
+  for (const e of b.sections.contractEvents as any[]) {
+    const isMid = e.kind === "중도금";
+    const isBalance = e.kind === "잔금" || e.kind === "입주/잔금";
+    if (!isMid && !isBalance) continue;
+    const days = isMid ? rules.mid_payment_days : rules.balance_days;
+    if (!days.includes(e.dday)) continue;
+    const line = `[${label(e.dday)} · ${e.kind}] ${e.location} (${e.date}${e.amount ? " · " + e.amount : ""})`;
+    all.push(line);
+    if (e.dday === 0) dueToday.push(line);
+  }
+  for (const x of b.sections.expiringAds as any[]) {
+    const d = x.ends_at ? daysDiff(today, String(x.ends_at).slice(0, 10)) : null;
+    if (d === null || !rules.ad_end_days.includes(d)) continue;
+    all.push(`[${label(d)} · 광고 종료] ${x.title} (${x.channel})`);
+  }
+  if (rules.warn_completed_live_ads) {
+    for (const x of b.sections.completedLiveAds as any[]) {
+      all.push(`[경고 · 거래완료 광고 게시중] ${x.title} (${x.channel})`);
+    }
+  }
+  return { all, dueToday };
+}
+
+async function sendTelegram(sc: SupabaseClient, text: string): Promise<{ ok: boolean; reason?: string }> {
+  const { data, error } = await sc.rpc("get_hitop_briefing_telegram_target");
+  const t = Array.isArray(data) ? data[0] : data;
+  if (error || !t?.token || !t?.chat_id) return { ok: false, reason: "telegram_target_missing" };
+  try {
+    const r = await fetch("https://api.telegram.org/bot" + t.token + "/sendMessage", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: t.chat_id, text: text.slice(0, 3900), disable_web_page_preview: true }),
+      signal: AbortSignal.timeout(15000),
+    });
+    return r.ok ? { ok: true } : { ok: false, reason: "telegram_http_" + r.status };
+  } catch {
+    return { ok: false, reason: "telegram_network_error" };
+  }
+}
+
+// pg_cron → pg_net 호출 전용. 관리자 JWT 대신 Vault 비밀값(x-cron-secret)으로 인증한다.
+async function handleCron(req: Request, kind: string): Promise<Response> {
+  const secret = req.headers.get("x-cron-secret") || "";
+  const svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!secret || !SUPABASE_URL || !svc) return jsonResponse({ error: "unauthorized" }, 401);
+  const sc = createClient(SUPABASE_URL, svc, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: okSecret } = await sc.rpc("verify_hitop_cron_secret", { p_secret: secret });
+  if (okSecret !== true) return jsonResponse({ error: "unauthorized" }, 401);
+
+  const rules = await loadRules(sc);
+  if (!rules.telegram_enabled) return jsonResponse({ ok: true, sent: false, reason: "telegram_disabled" });
+
+  const b = await toolGetMorningBriefing(sc, []);
+  const rem = collectReminders(b, rules);
+  if (kind === "due_today") {
+    if (!rem.dueToday.length) return jsonResponse({ ok: true, sent: false, reason: "nothing_due_today" });
+    const text = `[하이탑 AI 브리핑] 🔔 오늘 잔금·중도금 당일 알림\n${b.today} (${b.weekday})\n\n` + rem.dueToday.join("\n");
+    const r = await sendTelegram(sc, text);
+    return jsonResponse({ ok: r.ok, sent: r.ok, reason: r.reason, count: rem.dueToday.length }, r.ok ? 200 : 502);
+  }
+  if (kind === "morning") {
+    let text = `[하이탑 AI 브리핑]\n` + stripMd(b.briefing_text);
+    if (rem.all.length) text += "\n\n⏰ 미리 알림\n" + rem.all.join("\n");
+    const r = await sendTelegram(sc, text);
+    return jsonResponse({ ok: r.ok, sent: r.ok, reason: r.reason, reminders: rem.all.length }, r.ok ? 200 : 502);
+  }
+  return jsonResponse({ error: "unknown kind" }, 400);
 }
 
 // ===== 쓰기 작업 제안(propose_action) 보강 =====
@@ -1596,10 +1710,20 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
   if (req.method !== "POST") return jsonResponse({ error: "POST 요청만 지원합니다." }, 405);
 
+  // 8단계: 예약 발송(pg_cron)은 관리자 JWT 없이 x-cron-secret으로만 접근
+  if (req.headers.get("x-cron-secret")) {
+    try {
+      const cb = await req.clone().json().catch(() => ({}));
+      return await handleCron(req, String(cb?.kind || ""));
+    } catch {
+      return jsonResponse({ error: "cron failed" }, 500);
+    }
+  }
+
   const auth = await verifyAdmin(req);
   if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
 
-  let body: { mode?: string; message?: string; history?: { role: string; text: string }[]; pending_action?: PendingAction; user_message?: string; log_ids?: string[] };
+  let body: { settings?: Record<string, unknown>; mode?: string; message?: string; history?: { role: string; text: string }[]; pending_action?: PendingAction; user_message?: string; log_ids?: string[] };
   try {
     body = await req.json();
   } catch {
@@ -1607,7 +1731,37 @@ Deno.serve(async (req: Request) => {
   }
 
   if (body.mode === "ping") {
-    return jsonResponse({ ok: true, admin: true, email: auth.user.email, today: kstToday(), stage: 7 });
+    return jsonResponse({ ok: true, admin: true, email: auth.user.email, today: kstToday(), stage: 8 });
+  }
+
+  // ===== 8단계: 미리 알림 화면 / 알림 설정 =====
+  if (body.mode === "alerts") {
+    try {
+      const rules = await loadRules(auth.sb);
+      const b = await toolGetMorningBriefing(auth.sb, []);
+      const rem = collectReminders(b, rules);
+      const text = rem.all.length
+        ? `🔔 **미리 알림 (${rem.all.length}건)**\n` + rem.all.map((l) => "- " + l).join("\n")
+        : "🔔 지금 설정된 시점(잔금·중도금·광고 종료)에 해당하는 미리 알림이 없습니다.";
+      return jsonResponse({ ok: true, alert_text: text, count: rem.all.length, rules });
+    } catch (e) {
+      return jsonResponse({ error: e instanceof Error ? e.message : String(e) }, 500);
+    }
+  }
+  if (body.mode === "settings_get") {
+    return jsonResponse({ ok: true, rules: await loadRules(auth.sb) });
+  }
+  if (body.mode === "settings_save") {
+    try {
+      const cur = await loadRules(auth.sb);
+      const next = sanitizeRules(body.settings || {}, cur);
+      const { error } = await auth.sb.from("ai_assistant_settings")
+        .update({ alert_rules: next, updated_by: auth.user.email }).eq("key", "default");
+      if (error) return jsonResponse({ error: "설정 저장에 실패했어요: " + error.message }, 400);
+      return jsonResponse({ ok: true, rules: next });
+    } catch (e) {
+      return jsonResponse({ error: e instanceof Error ? e.message : String(e) }, 500);
+    }
   }
 
   // ===== 7단계: 아침 브리핑 즉시 조회 (첫 화면 자동 표시 / 버튼 클릭용) =====

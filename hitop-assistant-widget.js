@@ -164,6 +164,8 @@
       '</header>',
       '<div class="ha-quick">',
       '  <button type="button" id="haBriefingBtn">☀️ 아침 브리핑</button>',
+      '  <button type="button" id="haAlertsBtn">🔔 미리 알림</button>',
+      '  <button type="button" id="haSettingsBtn">⚙️ 알림 설정</button>',
       '  <button type="button" data-q="오늘 광고 몇 건 돌아가? 플랫폼별로 알려줘">📢 광고 현황</button>',
       '  <button type="button" data-q="이번 주 새 매물 정리해줘">🏠 이번 주 새 매물</button>',
       '  <button type="button" data-q="분양 매물 중 수익률 7% 이상 정리해줘">📈 수익률 7%↑</button>',
@@ -423,6 +425,72 @@
       });
     }
 
+    // ===== 8단계: 미리 알림 화면 + 알림 설정 =====
+    async function showAlerts() {
+      appendMsg("user", "미리 알림 보여줘");
+      var wait = appendMsg("bot", "🔔 미리 알림을 확인하고 있어요…");
+      try {
+        var a = await callEdge({ mode: "alerts" });
+        wait.remove();
+        updateFabBadge(a.count || 0);
+        appendMsg("bot", a.alert_text, { briefing: true });
+      } catch (err) {
+        wait.remove();
+        appendMsg("bot", "미리 알림을 불러오지 못했어요: " + ((err && err.message) || err), { err: true });
+      }
+    }
+
+    async function showSettings() {
+      var wait = appendMsg("bot", "⚙️ 알림 설정을 불러오고 있어요…");
+      try {
+        var s = await callEdge({ mode: "settings_get" });
+        wait.remove();
+        var r = s.rules || {};
+        var card = document.createElement("div");
+        card.className = "ha-msg bot";
+        function dayBoxes(name, opts, sel) {
+          return opts.map(function (d) {
+            return '<label style="margin-right:10px;white-space:nowrap"><input type="checkbox" data-grp="' + name + '" value="' + d + '"' +
+              ((sel || []).indexOf(d) >= 0 ? " checked" : "") + "> " + (d === 0 ? "당일" : d + "일 전") + "</label>";
+          }).join("");
+        }
+        card.innerHTML = [
+          "<b>⚙️ 알림 설정</b><br>",
+          '<div style="margin:8px 0">잔금 · 입주일: ' + dayBoxes("balance_days", [7, 3, 1, 0], r.balance_days) + "</div>",
+          '<div style="margin:8px 0">중도금: ' + dayBoxes("mid_payment_days", [7, 3, 1, 0], r.mid_payment_days) + "</div>",
+          '<div style="margin:8px 0">광고 종료: ' + dayBoxes("ad_end_days", [7, 3, 1, 0], r.ad_end_days) + "</div>",
+          '<div style="margin:8px 0"><label><input type="checkbox" data-flag="warn_completed_live_ads"' + (r.warn_completed_live_ads !== false ? " checked" : "") + "> 거래완료인데 광고가 살아있으면 경고</label></div>",
+          '<div style="margin:8px 0"><label><input type="checkbox" data-flag="briefing_auto"' + (r.briefing_auto !== false ? " checked" : "") + "> 하루 첫 접속 시 아침 브리핑 자동 표시</label></div>",
+          '<div style="margin:8px 0"><label><input type="checkbox" data-flag="telegram_enabled"' + (r.telegram_enabled ? " checked" : "") + "> 텔레그램 자동 발송 (매일 08:30 브리핑 · 09:00 당일 잔금·중도금)</label></div>",
+          '<button type="button" data-save style="padding:6px 14px;border-radius:8px;border:0;background:#C9A84C;color:#fff;font-weight:700;cursor:pointer">저장</button> <span data-status></span>'
+        ].join("");
+        msgsEl.appendChild(card);
+        msgsEl.scrollTop = msgsEl.scrollHeight;
+        card.querySelector("[data-save]").addEventListener("click", async function () {
+          var st = card.querySelector("[data-status]");
+          var payload = {};
+          ["balance_days", "mid_payment_days", "ad_end_days"].forEach(function (g) {
+            payload[g] = Array.prototype.map.call(card.querySelectorAll('[data-grp="' + g + '"]:checked'), function (el) { return Number(el.value); });
+          });
+          Array.prototype.forEach.call(card.querySelectorAll("[data-flag]"), function (el) { payload[el.getAttribute("data-flag")] = el.checked; });
+          st.textContent = "저장 중…";
+          try {
+            await callEdge({ mode: "settings_save", settings: payload });
+            st.textContent = "✅ 저장했어요.";
+          } catch (err) {
+            st.textContent = "저장 실패: " + ((err && err.message) || err);
+          }
+        });
+      } catch (err) {
+        wait.remove();
+        appendMsg("bot", "알림 설정을 불러오지 못했어요: " + ((err && err.message) || err), { err: true });
+      }
+    }
+    var alertsBtn = panel.querySelector("#haAlertsBtn");
+    if (alertsBtn) alertsBtn.addEventListener("click", showAlerts);
+    var settingsBtn = panel.querySelector("#haSettingsBtn");
+    if (settingsBtn) settingsBtn.addEventListener("click", showSettings);
+
     async function sendMessage(text) {
       var q = String(text || "").trim();
       if (!q || sending) return;
@@ -471,67 +539,7 @@
     }
     panel.querySelector("#haResetBtn").addEventListener("click", function () {
       history = [];
-      function kstTodayStr() {
-      try {
-        return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-      } catch (_) {
-        return new Date().toISOString().slice(0, 10);
-      }
-    }
-
-    function updateFabBadge(count) {
-      if (!fab) return;
-      var old = fab.querySelector(".ha-badge");
-      if (old) old.remove();
-      if (count > 0) {
-        var sp = document.createElement("span");
-        sp.className = "ha-badge";
-        sp.textContent = String(count);
-        fab.appendChild(sp);
-      }
-    }
-
-    async function loadMorningBriefing(manual) {
-      var waitNode = manual ? appendMsg("bot", "☀️ 오늘 아침 브리핑을 정리하고 있어요…") : null;
-      try {
-        var b = await callEdge({ mode: "briefing" });
-        if (waitNode) waitNode.remove();
-        updateFabBadge(b.alert_count || 0);
-        var todayKey = b.today || kstTodayStr();
-        var seenKey = "hitop_ai_briefing_seen";
-        var alreadySeen = false;
-        try { alreadySeen = localStorage.getItem(seenKey) === todayKey; } catch (_) {}
-
-        if (manual || (b.briefing_auto !== false && !alreadySeen)) {
-          try { localStorage.setItem(seenKey, todayKey); } catch (_) {}
-          appendMsg("bot", b.briefing_text || "오늘 브리핑 내용이 없습니다.", {
-            briefing: true,
-            links: b.links || [],
-            meta: b.alert_count > 0 ? "확인 필요 알림 " + b.alert_count + "건 · '브리핑 다시 보여줘'로 언제든 다시 볼 수 있어요" : "'브리핑 다시 보여줘'로 언제든 다시 볼 수 있어요"
-          });
-          if (!manual && (isEmbed || window.innerWidth > 760)) {
-            panel.classList.add("open");
-            if (fab) fab.style.display = "none";
-          }
-        }
-      } catch (err) {
-        if (waitNode) {
-          waitNode.remove();
-          appendMsg("bot", "아침 브리핑을 불러오지 못했어요: " + ((err && err.message) || err), { err: true });
-        }
-      }
-    }
-
-    showWelcome();
-    loadMorningBriefing(false);
-
-    var briefBtn = panel.querySelector("#haBriefingBtn");
-    if (briefBtn) {
-      briefBtn.addEventListener("click", function () {
-        appendMsg("user", "브리핑 다시 보여줘");
-        loadMorningBriefing(true);
-      });
-    }
+      showWelcome();
     });
     panel.querySelector(".ha-quick").addEventListener("click", function (e) {
       var b = e.target.closest("[data-q]");
