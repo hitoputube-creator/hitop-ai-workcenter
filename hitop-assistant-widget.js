@@ -1,4 +1,4 @@
-/* 하이탑 대표님 전용 AI 비서 공통 위젯 (v6 — 1~12단계 전체 완료: 브리핑·미리알림·손님연결·수익률·자료찾기·별칭·3장 A4 견적서)
+/* 하이탑 대표님 전용 AI 비서 공통 위젯 (v7 — 1~12단계 전체 완료: 브리핑·미리알림·손님연결·수익률·자료찾기·별칭·3장 A4 견적서)
  * - hitop-ai-workcenter, haitop-realty-system, haitop-realestate-diary 공용 단일 파일
  * - 대표님 관리자 계정(rpc/is_admin === true)만 표시·동작. 직원·외부 AI 계정·케이탑에는 전혀 노출되지 않음.
  * - API 키는 화면 코드에 절대 넣지 않고 Supabase Edge Function(hitop-assistant)만 호출.
@@ -163,6 +163,7 @@
     injectStyles();
 
     var history = [];
+    var lastPendingOffer = null;
     var sending = false;
 
     var fab = null;
@@ -196,6 +197,7 @@
       '  <button type="button" data-q="이번 주 새 매물 정리해줘">🏠 이번 주 새 매물</button>',
       '  <button type="button" data-q="분양 매물 중 수익률 7% 이상 정리해줘">📈 수익률 7%↑</button>',
       '  <button type="button" data-q="오늘 처리한 거 보여줘">📜 오늘 처리 내역</button>',
+      '  <button type="button" id="haWeeklyBtn">지난주 보고</button>',
       '</div>',
       '<div class="ha-msgs" id="haMsgs"></div>',
       '<form class="ha-foot" id="haForm">',
@@ -229,6 +231,39 @@
       return data;
     }
 
+    function renderOffers(parentEl, contentOffer, adOffer) {
+      if (contentOffer && contentOffer.listing_id) {
+        lastPendingOffer = { kind: "content", data: contentOffer };
+        history.push({role:"model",text:"매물 ID "+contentOffer.listing_id+"의 블로그·쇼츠·카페 콘텐츠 카드로 만들까요?"});
+        var contentBox = document.createElement("div");
+        contentBox.className = "ha-card";
+        contentBox.innerHTML = '<div class="ha-card-title">블로그·쇼츠·카페 콘텐츠 카드로 만들까요?</div><div class="ha-card-btns"><button type="button" class="ha-save" data-create-content>콘텐츠 카드 만들기</button><button type="button" data-skip-content>건너뛰기</button></div>';
+        contentBox.querySelector("[data-create-content]").addEventListener("click", function () {
+          sendMessage("매물 ID " + String(contentOffer.listing_id) + " 블로그·쇼츠·네이버카페 콘텐츠 카드로 만들어줘");
+        });
+        contentBox.querySelector("[data-skip-content]").addEventListener("click", function () {
+          lastPendingOffer = null;
+          contentBox.remove();
+          history.push({ role: "model", text: "콘텐츠 카드 생성은 건너뛰었습니다." });
+          appendMsg("bot", "콘텐츠 카드 생성을 건너뛰었어요.");
+        });
+        parentEl.appendChild(contentBox);
+      }
+      if (adOffer && adOffer.listing_id) {
+        lastPendingOffer = { kind: "ad", data: adOffer };
+        history.push({role:"model",text:"매물 ID "+adOffer.listing_id+"의 "+adOffer.channel+" 광고를 등록할까요? "+(adOffer.url||"게시물 주소 필요")});
+        var adBox = document.createElement("div");
+        adBox.className = "ha-card";
+        adBox.innerHTML = '<div class="ha-card-title">게시된 콘텐츠를 광고로 등록할까요?</div><div class="ha-card-list">' + esc(adOffer.channel || "채널") + (adOffer.url ? '<br><a href="' + esc(adOffer.url) + '" target="_blank" rel="noopener noreferrer">게시물 보기</a>' : "<br>게시물 주소를 채팅으로 보내 주세요.") + '</div><div class="ha-card-btns"><button type="button" class="ha-save" data-propose-ad>광고 등록 제안</button></div></div>';
+        adBox.querySelector("[data-propose-ad]").addEventListener("click", function () {
+          var prompt = adOffer.url
+            ? "매물 ID " + String(adOffer.listing_id) + "의 " + String(adOffer.channel || "") + " 광고를 등록해줘. 게시물 주소: " + String(adOffer.url)
+            : "매물 ID " + String(adOffer.listing_id) + "의 " + String(adOffer.channel || "") + " 광고 등록을 제안해줘. 게시물 주소가 없으니 주소를 물어봐줘.";
+          sendMessage(prompt);
+        });
+        parentEl.appendChild(adBox);
+      }
+    }
     function renderPendingCard(parentEl, action, userMessage) {
       var card = document.createElement("div");
       card.className = "ha-card" + (action.requires_double_confirm ? " danger" : "");
@@ -289,7 +324,9 @@
           appendMsg("bot", summaryText, {
             links: res.links || [],
             revertLogIds: !isRevertAction && Array.isArray(res.log_ids) && res.log_ids.length ? res.log_ids : null,
-            meta: res.log_ids && res.log_ids.length ? "작업 로그 " + res.log_ids.length + "건 기록됨" : ""
+            meta: res.log_ids && res.log_ids.length ? "작업 로그 " + res.log_ids.length + "건 기록됨" : "",
+            contentOffer: res.content_offer || null,
+            adOffer: res.ad_offer || null
           });
         } catch (err) {
           waitMsg.remove();
@@ -332,6 +369,7 @@
       var div = document.createElement("div");
       div.className = "ha-msg " + role + (opts.err ? " err" : "") + (opts.briefing ? " ha-briefing" : "");
       div.innerHTML = role === "user" ? esc(text).replace(/\n/g, "<br>") : formatReply(text);
+      if (opts.contentOffer || opts.adOffer) renderOffers(div, opts.contentOffer, opts.adOffer);
       if (opts.pendingAction) {
         renderPendingCard(div, opts.pendingAction, opts.userMessage || "");
       }
@@ -948,9 +986,29 @@
     var settingsBtn = panel.querySelector("#haSettingsBtn");
     if (settingsBtn) settingsBtn.addEventListener("click", showSettings);
 
+    async function sendWeeklyReport() {
+      if (sending) return;
+      sending = true; sendBtn.disabled = true;
+      appendMsg("user", "지난주 보고");
+      var wait = appendMsg("bot", "지난주 보고를 정리하고 있어요…");
+      try {
+        var report = await callEdge({ mode: "weekly_report" });
+        wait.remove();
+        history.push({ role: "user", text: "지난주 보고" });
+        history.push({ role: "model", text: report.reply || report.report_text || "" });
+        appendMsg("bot", report.reply || report.report_text || "지난주 보고가 없습니다.", { links: report.links || [], contentOffer: report.content_offer || null, adOffer: report.ad_offer || null });
+      } catch (err) { wait.remove(); appendMsg("bot", (err && err.message) || "지난주 보고를 불러오지 못했어요.", { err: true }); }
+      finally { sending = false; sendBtn.disabled = false; }
+    }
+
     async function sendMessage(text) {
       var q = String(text || "").trim();
       if (!q || sending) return;
+      if (lastPendingOffer && /^(예|네|응|좋아|좋아요|만들어줘|등록해줘)[.! ]*$/.test(q)) {
+        var offer = lastPendingOffer, d = offer.data;
+        q = offer.kind === "content" ? "매물 ID " + d.listing_id + " 블로그·쇼츠·네이버카페 콘텐츠 카드로 만들어줘" : "매물 ID " + d.listing_id + "의 " + (d.channel || "") + " 광고 등록을 제안해줘. " + (d.url ? "게시물 주소: " + d.url : "게시물 주소가 없으니 주소를 물어봐줘.");
+      }
+      lastPendingOffer = null;
       sending = true;
       sendBtn.disabled = true;
       inputEl.value = "";
@@ -970,6 +1028,8 @@
           clientBrief: data.client_brief || null,
           quoteBundle: data.quote_bundle || null,
           pendingAction: data.pending_action || null,
+          contentOffer: data.content_offer || null,
+          adOffer: data.ad_offer || null,
           userMessage: q,
           meta: meta
         });
@@ -999,8 +1059,11 @@
     }
     panel.querySelector("#haResetBtn").addEventListener("click", function () {
       history = [];
+      lastPendingOffer = null;
       showWelcome();
     });
+    var weeklyBtn = panel.querySelector("#haWeeklyBtn");
+    if (weeklyBtn) weeklyBtn.addEventListener("click", sendWeeklyReport);
     panel.querySelector(".ha-quick").addEventListener("click", function (e) {
       var b = e.target.closest("[data-q]");
       if (b) sendMessage(b.getAttribute("data-q"));
@@ -1094,3 +1157,7 @@
     init();
   }
 })();
+
+
+
+
