@@ -305,6 +305,8 @@ function doPost(e) {
       throw new Error('INVALID_REQUEST');
     }
 
+    if (body.action === 'assistantBridge') return habcDispatch_(body);
+
     var action = String(body.action || '').trim();
     if (!action) throw new Error('INVALID_ACTION');
 
@@ -2928,4 +2930,428 @@ function studioDispatch_(action,body) {
     if(action==='studioComplete')return studioComplete_(body);
     throw new Error('INVALID_ACTION');
   });
+}
+
+/* ContentBoardBridge.gs - additive assistant API for the existing 35/14-column board.
+ * No setup(), schema migrations, new sheets, providers, or deployment in this file.
+ * doPost hook, AFTER parsing/validating body and BEFORE verifyToken_:
+ * if (body.action === 'assistantBridge') return habcDispatch_(body);
+ * Journal: SHA-256 request hashes and full images in a private Drive JSON file.
+ * Lifetime completed receipts; interrupted mutations NEVER replay automatically.
+ */
+var HABC_TOKEN_PROP = 'HITOP_ASSISTANT_BRIDGE_TOKEN';
+var HABC_JOURNAL_PREFIX = 'HABC_J1_';
+var HABC_JOURNAL_FILE_PROP = 'HABC_JOURNAL_FILE_ID';
+var HABC_JOURNAL_NAME = '.hitop-assistant-board-journal-v1.json';
+var HABC_JOURNAL_MAX_BYTES = 40 * 1024 * 1024; // fail closed; NEVER evict receipts
+
+function habcDispatch_(body) {
+  try {
+    if (!habcObject_(body) || body.action !== 'assistantBridge') throw new Error('INVALID_REQUEST');
+    var props = PropertiesService.getScriptProperties();
+    var secret = props.getProperty(HABC_TOKEN_PROP);
+    if (!secret) throw new Error('BRIDGE_NOT_CONFIGURED');
+    // Hash to fixed length before existing safeEqual_: no length-dependent token comparison.
+    if (typeof body.token !== 'string' || !safeEqual_(habcHash_(body.token), habcHash_(secret))) throw new Error('UNAUTHORIZED');
+    var op = body.op;
+    if (['list','get','upsert','listInfo','getInfo','upsertInfo','revert','cleanupTest'].indexOf(op) < 0) throw new Error('INVALID_OP');
+    if (body.includeTests === true && body.testMode !== true) throw new Error('TEST_MODE_REQUIRED');
+    habcRequestId_(body.requestId);
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(20000)) throw new Error('BUSY');
+    try {
+      var ctx = habcContext_();
+      if (op === 'get' || op === 'getInfo') {
+        habcId_(body.id);
+        var got = op === 'get' ? findCardRow_(ctx.sheets.main, body.id) : findInfoRow_(ctx.sheets.info, body.id);
+        if (!got) throw new Error('NOT_FOUND');
+        return jsonOut_(op === 'get' ? {ok:true,card:got.card} : {ok:true,item:got.item}); // exact test IDs intentionally permitted
+      }
+      if (op === 'list' || op === 'listInfo') return jsonOut_(habcList_(body, ctx));
+      return jsonOut_(habcMutate_(body, ctx, props));
+    } finally { lock.releaseLock(); }
+  } catch (e) { return jsonOut_(habcError_(e)); }
+}
+
+function habcObject_(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+function habcClone_(v) { return JSON.parse(JSON.stringify(v)); }
+function habcCanonical_(v) {
+  if (Array.isArray(v)) return '[' + v.map(habcCanonical_).join(',') + ']';
+  if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(function(k){return JSON.stringify(k)+':'+habcCanonical_(v[k]);}).join(',') + '}';
+  return JSON.stringify(v);
+}
+function habcHash_(s) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s), Utilities.Charset.UTF_8).map(function(v){return ('0'+(v&255).toString(16)).slice(-2);}).join('');
+}
+function habcEqual_(a,b) { return habcCanonical_(a) === habcCanonical_(b); }
+function habcRequestId_(v) { if (typeof v !== 'string' || !/^[A-Za-z0-9_.:-]{4,120}$/.test(v)) throw new Error('INVALID_REQUEST_ID'); }
+function habcId_(v) { if (typeof v !== 'string' || !/^[A-Za-z0-9_-]{1,120}$/.test(v)) throw new Error('INVALID_ID'); }
+function habcError_(e) {
+  var code = e && e.message || '';
+  // NEVER return raw provider/Drive/Spreadsheet errors, request bodies, tokens, or logs.
+  var allowed = ['INVALID_REQUEST','INVALID_REQUEST_ID','INVALID_ID','INVALID_OP','UNAUTHORIZED','BRIDGE_NOT_CONFIGURED','NOT_CONFIGURED','FOLDER_NOT_FOUND','SHEET_NOT_FOUND','SCHEMA_MISMATCH','BUSY','NOT_FOUND','MISSING_TITLE','INVALID_STATUS','INVALID_CHANNEL','INVALID_FORMAT','INVALID_CREATOR','INVALID_DRAFT_STATUS','INVALID_DATE','INVALID_INFO_TYPE','INVALID_ITEMS','TOO_MANY_ITEMS','CONTENT_TOO_LARGE','INVALID_QUESTIONS','INVALID_SOURCE_URL','TEST_MODE_REQUIRED','UNSUPPORTED_FIELD','UNSUPPORTED_INFO_UPDATE','IMMUTABLE_FIELD','ID_MISMATCH','STALE_WRITE','ALREADY_CARDED','ID_IN_TRASH','INVALID_INFO_LINK','REQUEST_ID_CONFLICT','REQUEST_INDETERMINATE','JOURNAL_CAPACITY','JOURNAL_CORRUPT','JOURNAL_UNAVAILABLE','INVALID_RECEIPT','RECEIPT_EXPIRED','REVERT_CONFLICT','REVERT_ALREADY_REQUESTED','TEST_ONLY','INVALID_KIND','TEST_CLEANUP_FAILED'];
+  return {ok:false,error:allowed.indexOf(code)>=0 ? code : 'SERVER_ERROR'};
+}
+
+function habcContext_() {
+  // openContext_ only opens existing IDs; NEVER call setup(). Check every sheet/header
+  // before any existing handler can call ensureSheets_, so it cannot create anything.
+  var p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('ROOT_FOLDER_ID') || !p.getProperty('SHEET_ID')) throw new Error('NOT_CONFIGURED');
+  if (CB_HEADERS.length !== 35 || CB_INFO_HEADERS.length !== 14 || CB_TRASH_HEADERS.length !== 36) throw new Error('SCHEMA_MISMATCH');
+  var ctx = openContext_();
+  var specs = {main:[CB_MAIN_SHEET_NAME,CB_HEADERS],trash:[CB_TRASH_SHEET_NAME,CB_TRASH_HEADERS],info:[CB_INFO_SHEET_NAME,CB_INFO_HEADERS],folderMap:[CB_FOLDER_MAP_SHEET_NAME,['cardId','folderId','createdAt']]};
+  ctx.sheets = {};
+  Object.keys(specs).forEach(function(k){
+    var spec=specs[k], sh=ctx.ss.getSheetByName(spec[0]);
+    if (!sh || sh.getLastRow()<1 || sh.getLastColumn() !== spec[1].length || sh.getMaxColumns()<spec[1].length) throw new Error('SCHEMA_MISMATCH');
+    if (!habcEqual_(sh.getRange(1,1,1,spec[1].length).getValues()[0],spec[1])) throw new Error('SCHEMA_MISMATCH');
+    ctx.sheets[k]=sh;
+  });
+  return ctx;
+}
+function habcEnum_(v, allowed, code) { if (typeof v !== 'string' || allowed.indexOf(v)<0) throw new Error(code || 'INVALID_STATUS'); }
+function habcList_(b,ctx) {
+  var info=b.op==='listInfo', allowed=info?CB_ALLOWED_INFO_STATUSES:CB_ALLOWED_STATUSES;
+  if (b.status !== undefined && b.status !== '') habcEnum_(b.status,allowed);
+  ['from','to'].forEach(function(k){if(b[k]!==undefined && b[k]!=='' && !isValidDateStr_(b[k])) throw new Error('INVALID_DATE');});
+  if (b.from && b.to && b.from>b.to) throw new Error('INVALID_DATE');
+  var result=info?handleListInfo_():handleList_({status:b.status,query:b.query});
+  var values=info?result.items:result.cards, q=strVal_(b.query).toLowerCase();
+  values=values.filter(function(v){
+    var title=info?v.title:v['소재제목'];
+    if (!(b.includeTests===true && b.testMode===true) && String(title||'').indexOf('[테스트]')>=0) return false;
+    if (b.status && (info?v.status:v['상태'])!==b.status) return false;
+    if (info && q && [v.title,v.summary,v.body,JSON.stringify(v.items),JSON.stringify(v.questions),v.source,v.type].join(' ').toLowerCase().indexOf(q)<0) return false;
+    var date=String(info?v.date:(v['수정일']||v['생성일']||'')).slice(0,10);
+    return !(b.from && date<b.from || b.to && date>b.to);
+  });
+  var out={ok:true,total:values.length}; out[info?'items':'cards']=values; return out;
+}
+
+// Korean persisted names are canonical; aliases mirror the existing handlers.
+function habcCardFields_() {
+  return {
+    '소재제목':['title'],'출처링크':['sourceUrl'],'분류':['category'],'한줄코멘트':['comment'],
+    '채널':['channel'],'형식':['format'],'상태':['status'],'제목후보':['titleCandidates'],'본문':['body'],
+    '태그':['tags'],'확인포인트':['checkPoints'],'이미지파일목록':['images'],'발행URL':['publishUrl'],'발행일':['publishDate'],
+    'newsId':['news_id'],'추천이유':['recommendReason','reason'],'키워드후보':['keywordCandidates','keywords'],
+    '등록자':['createdBy'],'초안상태':['draftStatus'],'이미지프롬프트':['imagePrompts'],'참고출처':['references'],
+    '이전초안':['previousDraft'],'초안완료일':['draftCompletedAt'],'제보AI':['sourceAgent'],'제보원문':['sourceOriginal'],
+    '리서치자료':['researchData'],'FAQ질문':['faqQuestions','questions'],'대체텍스트':[]
+  };
+}
+function habcCardPayload_(raw, updating) {
+  if (!habcObject_(raw)) throw new Error('INVALID_REQUEST');
+  var fields=habcCardFields_(), map={}, out={};
+  Object.keys(fields).forEach(function(k){map[k]=k;fields[k].forEach(function(a){map[a]=k;});});
+  Object.keys(raw).forEach(function(k){
+    var canonical=map[k];
+    if (!canonical) throw new Error(['id','생성일','수정일','초안오류','원본카드ID','제작데이터','파생콘텐츠'].indexOf(k)>=0?'IMMUTABLE_FIELD':'UNSUPPORTED_FIELD');
+    if (Object.prototype.hasOwnProperty.call(out,canonical) && !habcEqual_(out[canonical],raw[k])) throw new Error('INVALID_REQUEST');
+    out[canonical]=raw[k];
+  });
+  if (updating && ['newsId','등록자','초안상태','이전초안','초안완료일'].some(function(k){return Object.prototype.hasOwnProperty.call(out,k);})) throw new Error('IMMUTABLE_FIELD');
+  if (!updating && Object.prototype.hasOwnProperty.call(out,'대체텍스트')) throw new Error('UNSUPPORTED_FIELD');
+  var enums={'상태':[CB_ALLOWED_STATUSES,'INVALID_STATUS'],'채널':[CB_ALLOWED_CHANNELS,'INVALID_CHANNEL'],'형식':[CB_ALLOWED_FORMATS,'INVALID_FORMAT'],'등록자':[CB_ALLOWED_CREATORS,'INVALID_CREATOR'],'초안상태':[CB_ALLOWED_DRAFT_STATUSES,'INVALID_DRAFT_STATUS']};
+  Object.keys(enums).forEach(function(k){if(Object.prototype.hasOwnProperty.call(out,k)) habcEnum_(out[k],enums[k][0],enums[k][1]);});
+  return out;
+}
+function habcExpected_(b, before, field) {
+  if (before) { if (typeof b.expectedUpdatedAt !== 'string' || b.expectedUpdatedAt !== before[field]) throw new Error('STALE_WRITE'); }
+  else if (b.expectedUpdatedAt !== undefined && b.expectedUpdatedAt !== null) throw new Error('STALE_WRITE');
+}
+function habcRows_(sheet,headers) {
+  if (sheet.getLastRow()<2) return [];
+  return sheet.getRange(2,1,sheet.getLastRow()-1,headers.length).getValues().map(function(row,i){return {rowIndex:i+2,row:row};});
+}
+function habcPrepare_(b,ctx) {
+  var plan={kind:b.op==='upsertInfo'?'info':'card',before:null,after:null,id:'',linkBefore:null,linkAfter:null};
+  if (b.op==='revert') return habcPrepareRevert_(b,ctx);
+  if (b.op==='cleanupTest') return habcPrepareCleanup_(b,ctx);
+  if (b.id!==undefined && b.id!=='') {habcId_(b.id);plan.id=b.id;}
+  var found=plan.id?(plan.kind==='card'?findCardRow_(ctx.sheets.main,plan.id):findInfoRow_(ctx.sheets.info,plan.id)):null;
+  plan.before=found?habcClone_(plan.kind==='card'?found.card:found.item):null;
+  habcExpected_(b,plan.before,plan.kind==='card'?'수정일':'updatedAt');
+  if (plan.kind==='card') {
+    if (!plan.before && plan.id && habcRows_(ctx.sheets.trash,CB_TRASH_HEADERS).some(function(r){return String(r.row[0])===plan.id;})) throw new Error('ID_IN_TRASH');
+    plan.payload=habcCardPayload_(b.card,!!plan.before);
+    if (!plan.before && !strVal_(plan.payload['소재제목'])) throw new Error('MISSING_TITLE');
+    if (!plan.before) {
+      plan.id=plan.id||generateCardId_();
+      if(findMappedFolderId_(ctx.sheets.folderMap,plan.id))throw new Error('ID_IN_TRASH'); // never reuse an orphaned folder identity
+    }
+    if (b.infoId!==undefined || b.infoItemIndex!==undefined) {
+      if (plan.before || !b.infoId) throw new Error('INVALID_INFO_LINK');
+      habcId_(b.infoId);
+      var link=findInfoRow_(ctx.sheets.info,b.infoId);
+      if (!link) throw new Error('INVALID_INFO_LINK');
+      var idx=b.infoItemIndex===undefined?-1:b.infoItemIndex;
+      if (!Number.isInteger(idx) || idx< -1 || idx>=link.item.items.length && idx!==-1) throw new Error('INVALID_INFO_LINK');
+      if(findLinkedCardEntry_(link.item.linkedCardIds,idx)) throw new Error('ALREADY_CARDED');
+      plan.linkBefore=habcClone_(link.item);plan.infoItemIndex=idx;
+    }
+    if(!plan.before && plan.payload.newsId && isNewsIdRecorded_(ctx.sheets.main,ctx.sheets.trash,limitStr_(strVal_(plan.payload.newsId),120))) throw new Error('ALREADY_CARDED');
+  } else {
+    if (!habcObject_(b.info)) throw new Error('INVALID_REQUEST');
+    if (plan.before) {
+      if (Object.keys(b.info).length!==1 || !Object.prototype.hasOwnProperty.call(b.info,'status')) throw new Error('UNSUPPORTED_INFO_UPDATE');
+      habcEnum_(b.info.status,CB_ALLOWED_INFO_STATUSES); plan.payload={status:b.info.status};
+    } else {
+      if (plan.id) throw new Error('NOT_FOUND'); // existing info helper owns info IDs
+      var keys=['requestId','date','type','title','items','body','questions'];
+      if(Object.keys(b.info).some(function(k){return keys.indexOf(k)<0;})) throw new Error('UNSUPPORTED_FIELD');
+      plan.payload=habcClone_(b.info);
+      if(plan.payload.requestId!==undefined && plan.payload.requestId!==b.requestId) throw new Error('ID_MISMATCH');
+      plan.payload.requestId=b.requestId;
+      validateInfoPayload_(plan.payload,false);
+      if(findInfoByRequestId_(ctx.sheets.info,b.requestId)) throw new Error('REQUEST_ID_CONFLICT');
+    }
+  }
+  return plan;
+}
+function habcApply_(b,plan,ctx) {
+  if(b.op==='revert') return habcApplyRevert_(b,plan,ctx);
+  if(b.op==='cleanupTest') return habcApplyCleanup_(b,plan,ctx);
+  var r;
+  if(plan.kind==='card') {
+    if(!plan.before) {
+      var payload=habcClone_(plan.payload); payload.id=plan.id;
+      var call={card:payload};
+      if(plan.linkBefore){call.infoId=plan.linkBefore.id;call.infoItemIndex=plan.infoItemIndex;}
+      r=handleCreate_(call);
+    } else if(Object.keys(plan.payload).length===1 && Object.prototype.hasOwnProperty.call(plan.payload,'상태')) {
+      r=handleMove_({id:plan.id,status:plan.payload['상태']});
+    } else {r=handleUpdate_({id:plan.id,card:plan.payload});}
+    if(!r || !r.ok || r.duplicate || !r.card) throw new Error('ALREADY_CARDED');
+    plan.id=r.card.id;
+    plan.after=habcClone_(findCardRow_(ctx.sheets.main,plan.id).card);
+    if(plan.linkBefore) plan.linkAfter=habcClone_(findInfoRow_(ctx.sheets.info,plan.linkBefore.id).item);
+  } else {
+    r=plan.before?handleUpdateInfoStatus_({id:plan.id,status:plan.payload.status}):handleCreateInfo_({info:plan.payload});
+    if(!r || !r.ok || r.duplicate || !r.item) throw new Error('REQUEST_ID_CONFLICT');
+    plan.id=r.item.id;plan.after=habcClone_(findInfoRow_(ctx.sheets.info,plan.id).item);
+  }
+  var receipt={system:'board',requestId:b.requestId,id:plan.id,kind:plan.kind,before:plan.before,after:plan.after};
+  if(plan.linkBefore) receipt.linkedInfo={before:plan.linkBefore,after:plan.linkAfter};
+  var result={ok:true,receipt:receipt};result[plan.kind==='card'?'card':'info']=plan.after;return result;
+}
+
+function habcChanged_(before,after) {
+  return Object.keys(after).filter(function(k){return !habcEqual_(before[k],after[k]);});
+}
+function habcCheckImage_(current,before,after) {
+  if(!current) throw new Error('REVERT_CONFLICT');
+  // Only fields changed by THIS operation are owned by it. Studio and all other
+  // unrelated edits are preserved, even if Studio did not change 수정일.
+  var keys=before?habcChanged_(before,after):Object.keys(after);
+  if(keys.some(function(k){return !habcEqual_(current[k],after[k]);})) throw new Error('REVERT_CONFLICT');
+  return keys;
+}
+function habcPrepareRevert_(b,ctx) {
+  var supplied=b.receipt;
+  if(!habcObject_(supplied) || supplied.system!=='board' || typeof supplied.requestId!=='string') throw new Error('INVALID_RECEIPT');
+  habcRequestId_(supplied.requestId);
+  var p=PropertiesService.getScriptProperties(), saved=habcJournalRead_(p,habcJournalKey_(supplied.requestId));
+  if(!saved || saved.meta.state!=='done' || !saved.data.result || !saved.data.result.receipt) throw new Error('RECEIPT_EXPIRED');
+  var receipt=saved.data.result.receipt;
+  if(!habcEqual_(receipt,supplied) || ['upsert','upsertInfo'].indexOf(saved.data.op)<0) throw new Error('INVALID_RECEIPT');
+  if(saved.meta.revertedBy) throw new Error('REVERT_ALREADY_REQUESTED');
+  var kind=receipt.kind,found=kind==='card'?findCardRow_(ctx.sheets.main,receipt.id):findInfoRow_(ctx.sheets.info,receipt.id);
+  var current=found?habcClone_(kind==='card'?found.card:found.item):null;
+  var keys=habcCheckImage_(current,receipt.before,receipt.after);
+  var plan={kind:kind,id:receipt.id,before:current,after:null,original:receipt,originalKey:habcJournalKey_(receipt.requestId),keys:keys};
+  if(receipt.linkedInfo){
+    var linked=findInfoRow_(ctx.sheets.info,receipt.linkedInfo.after.id);
+    if(!linked) throw new Error('REVERT_CONFLICT');
+    plan.linkBefore=habcClone_(linked.item);
+    plan.linkKeys=habcCheckImage_(linked.item,receipt.linkedInfo.before,receipt.linkedInfo.after);
+  }
+  // Undo-create uses the legacy soft delete, which may trash its folder. Refuse
+  // if a studio child now depends on it, even when the primary after image matches.
+  if(kind==='card' && !receipt.before && readAllCards_(ctx.sheets.main).some(function(c){return c.id!==receipt.id && c['원본카드ID']===receipt.id;})) throw new Error('REVERT_CONFLICT');
+  return plan;
+}
+function habcRestoreFields_(sheet,found,keys,before,headers,toRow,kind) {
+  var obj=kind==='card'?found.card:found.item;
+  keys.forEach(function(k){obj[k]=habcClone_(before[k]);});
+  // Update timestamp to represent this restoration, never roll the clock back.
+  obj[kind==='card'?'수정일':'updatedAt']=kstNowString_();
+  var row=toRow(obj), timeKey=kind==='card'?'수정일':'updatedAt';
+  keys.concat([timeKey]).filter(function(k,i,a){return a.indexOf(k)===i;}).forEach(function(k){
+    var col=headers.indexOf(k); if(col<0) throw new Error('SCHEMA_MISMATCH');
+    cbSafeSetValues_(sheet.getRange(found.rowIndex,col+1,1,1),[[row[col]]]);
+  });
+  return obj;
+}
+function habcApplyRevert_(b,plan,ctx) {
+  var p=PropertiesService.getScriptProperties();
+  habcJournalMarkReverted_(p,plan.originalKey,b.requestId);
+  var r=plan.original, disposition='restored', found;
+  if(plan.kind==='card') {
+    found=findCardRow_(ctx.sheets.main,plan.id);
+    if(!r.before){handleDelete_({id:plan.id});plan.after=null;disposition='soft-deleted';}
+    else plan.after=habcRestoreFields_(ctx.sheets.main,found,plan.keys,r.before,CB_HEADERS,cardToRow_,'card');
+  } else {
+    found=findInfoRow_(ctx.sheets.info,plan.id);
+    if(!r.before){plan.after=handleUpdateInfoStatus_({id:plan.id,status:'숨김'}).item;disposition='hidden';}
+    else plan.after=habcRestoreFields_(ctx.sheets.info,found,plan.keys,r.before,CB_INFO_HEADERS,infoToRow_,'info');
+  }
+  if(r.linkedInfo){
+    var lf=findInfoRow_(ctx.sheets.info,r.linkedInfo.before.id);
+    plan.linkAfter=habcRestoreFields_(ctx.sheets.info,lf,plan.linkKeys,r.linkedInfo.before,CB_INFO_HEADERS,infoToRow_,'info');
+  }
+  var receipt={system:'board',requestId:b.requestId,id:plan.id,kind:plan.kind,before:plan.before,after:plan.after};
+  if(plan.linkBefore)receipt.linkedInfo={before:plan.linkBefore,after:plan.linkAfter};
+  return {ok:true,id:plan.id,kind:plan.kind,revertedRequestId:r.requestId,disposition:disposition,receipt:receipt,card:plan.kind==='card'?plan.after:undefined,info:plan.kind==='info'?plan.after:undefined};
+}
+
+function habcTestTitle_(s) { return typeof s==='string' && s.indexOf('[테스트]')===0; }
+function habcPrepareCleanup_(b,ctx) {
+  habcId_(b.id);
+  if(['card','info'].indexOf(b.kind)<0) throw new Error('INVALID_KIND');
+  var plan={kind:b.kind,id:b.id,before:null,after:null,rows:[],mapRows:[],folder:null,folderSkipped:''};
+  if(b.kind==='info') {
+    var matches=habcRows_(ctx.sheets.info,CB_INFO_HEADERS).filter(function(x){return String(x.row[0])===b.id;});
+    if(!matches.length) throw new Error('NOT_FOUND');
+    if(matches.some(function(x){return !habcTestTitle_(String(x.row[5]));})) throw new Error('TEST_ONLY');
+    plan.before=matches.map(function(x){return rowToInfo_(x.row);});
+    // Do not leave real or test cards dangling from this information record.
+    if(plan.before.some(function(i){return i.linkedCardIds.length>0;})) throw new Error('REVERT_CONFLICT');
+    plan.rows=matches.map(function(x){return {sheet:'info',rowIndex:x.rowIndex};});return plan;
+  }
+  var own=[], others=[];
+  [['main',CB_HEADERS],['trash',CB_TRASH_HEADERS]].forEach(function(pair){
+    habcRows_(ctx.sheets[pair[0]],pair[1]).forEach(function(x){
+      var id=String(x.row[0]);
+      if(id===b.id){
+        if(!habcTestTitle_(String(x.row[pair[1].indexOf('소재제목')]))) throw new Error('TEST_ONLY');
+        own.push(x.row);plan.rows.push({sheet:pair[0],rowIndex:x.rowIndex});
+      } else if(id) others.push(x.row);
+    });
+  });
+  if(!own.length) throw new Error('NOT_FOUND');
+  if(others.some(function(row){return row.some(function(v){return String(v).indexOf(b.id)>=0;});}) || readAllInfo_(ctx.sheets.info).some(function(i){return JSON.stringify(i.linkedCardIds).indexOf(b.id)>=0;})) throw new Error('REVERT_CONFLICT');
+  plan.before=own;
+  var maps=habcRows_(ctx.sheets.folderMap,['cardId','folderId','createdAt']);
+  var mine=maps.filter(function(x){return String(x.row[0])===b.id;});
+  plan.mapRows=mine.map(function(x){return x.rowIndex;});
+  var ids=mine.map(function(x){return String(x.row[1]);}).filter(function(v,i,a){return v && a.indexOf(v)===i;});
+  if(ids.length>1){plan.folderSkipped='ambiguous-mapping';return plan;}
+  if(ids.length===1){
+    try {
+      var fid=ids[0], f=DriveApp.getFolderById(fid);
+      if(fid===ctx.rootFolder.getId() || f.getName().indexOf(b.id+'_[테스트]')!==0 || !studioFolderContains_(ctx.rootFolder,f)) throw 0;
+      if(maps.some(function(x){return String(x.row[0])!==b.id && String(x.row[1])===fid;})) throw 0;
+      var known=JSON.stringify(own), unrelated=JSON.stringify(others), allInfo=JSON.stringify(readAllInfo_(ctx.sheets.info));
+      if(unrelated.indexOf(fid)>=0 || allInfo.indexOf(fid)>=0) throw 0;
+      // Intentionally conservative: nested upload/temp folders or unregistered
+      // files are not proof of test ownership; retain rather than delete them.
+      if(f.getFolders().hasNext()) throw 0;
+      var files=f.getFiles(), count=0;
+      while(files.hasNext()){
+        var file=files.next(), fileId=file.getId(), parents=file.getParents(), n=0;
+        while(parents.hasNext()){if(parents.next().getId()!==fid) throw 0;n++;}
+        if(n!==1 || ++count>500 || file.getMimeType()==='application/vnd.google-apps.shortcut' || known.indexOf(fileId)<0 || unrelated.indexOf(fileId)>=0 || allInfo.indexOf(fileId)>=0) throw 0;
+      }
+      plan.folder=fid;
+    } catch(e){plan.folderSkipped='ownership-not-proven';}
+  }
+  return plan;
+}
+function habcApplyCleanup_(b,plan,ctx) {
+  if(plan.folder){
+    // Permanent removal requires Apps Script Drive scope; no advanced service.
+    var response=UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(plan.folder),{method:'delete',headers:{Authorization:'Bearer '+ScriptApp.getOAuthToken()},muteHttpExceptions:true});
+    if([204,404].indexOf(response.getResponseCode())<0) throw new Error('TEST_CLEANUP_FAILED');
+  }
+  plan.rows.sort(function(a,c){return c.rowIndex-a.rowIndex;}).forEach(function(r){ctx.sheets[r.sheet].deleteRow(r.rowIndex);});
+  if(!plan.folderSkipped) plan.mapRows.sort(function(a,c){return c-a;}).forEach(function(r){ctx.sheets.folderMap.deleteRow(r);});
+  if(plan.kind==='card') PropertiesService.getScriptProperties().deleteProperty(CB_PROP_REDRAFT_PREFIX+plan.id);
+  return {ok:true,id:plan.id,kind:plan.kind,permanentlyRemoved:true,removedRows:plan.rows.length,folderRemoved:!!plan.folder,folderSkipped:plan.folderSkipped||null};
+}
+
+// Lifetime receipts are stored only in a private file under the EXISTING root.
+// ScriptProperties contains one pointer, never receipt payloads or credentials.
+// All reads/writes run under the SAME ScriptLock as existing board handlers.
+function habcJournalKey_(requestId) { return HABC_JOURNAL_PREFIX+habcHash_(requestId); }
+function habcJournalStore_(p,create) {
+  var id=p.getProperty(HABC_JOURNAL_FILE_PROP), file;
+  var rootId=p.getProperty('ROOT_FOLDER_ID');
+  if(!rootId || !p.getProperty('SHEET_ID'))throw new Error('NOT_CONFIGURED');
+  if(!id){
+    if(!create)return null;
+    var root=DriveApp.getFolderById(rootId);
+    if(root.isTrashed() || root.getSharingAccess()!==DriveApp.Access.PRIVATE) throw new Error('JOURNAL_UNAVAILABLE');
+    // A previous crash could have created the file before pointer commit. Never
+    // create another empty journal or ignore lifetime receipts in an orphan.
+    if(root.getFilesByName(HABC_JOURNAL_NAME).hasNext())throw new Error('JOURNAL_UNAVAILABLE');
+    file=root.createFile(Utilities.newBlob(JSON.stringify({version:1,system:'board',entries:{}}),'application/json',HABC_JOURNAL_NAME));
+    file.setSharing(DriveApp.Access.PRIVATE,DriveApp.Permission.NONE);
+    p.setProperty(HABC_JOURNAL_FILE_PROP,file.getId());
+    id=file.getId();
+  }
+  try {
+    file=file||DriveApp.getFileById(id);
+    if(file.isTrashed() || file.getMimeType()!=='application/json' || file.getSharingAccess()!==DriveApp.Access.PRIVATE)throw 0;
+    var parents=file.getParents(), n=0;
+    while(parents.hasNext()){if(parents.next().getId()!==rootId)throw 0;n++;}
+    if(n!==1)throw 0;
+    var text=file.getBlob().getDataAsString('UTF-8'), data=JSON.parse(text);
+    if(!data || data.version!==1 || data.system!=='board' || !habcObject_(data.entries))throw 0;
+    return {file:file,data:data,bytes:Utilities.newBlob(text).getBytes().length};
+  } catch(e){throw new Error('JOURNAL_UNAVAILABLE');}
+}
+function habcWriteStore_(store) {
+  var text=JSON.stringify(store.data);
+  if(Utilities.newBlob(text).getBytes().length>HABC_JOURNAL_MAX_BYTES)throw new Error('JOURNAL_CAPACITY');
+  store.file.setContent(text);
+  // Confirm the write-ahead image actually persisted before row mutations.
+  if(habcHash_(store.file.getBlob().getDataAsString('UTF-8'))!==habcHash_(text))throw new Error('JOURNAL_UNAVAILABLE');
+}
+function habcJournalRead_(p,key) {
+  var store=habcJournalStore_(p,false);if(!store)return null;
+  var entry=store.data.entries[key];if(!entry)return null;
+  if(!entry.meta || !entry.data || entry.digest!==habcHash_(habcCanonical_(entry.data)))throw new Error('JOURNAL_CORRUPT');
+  return entry;
+}
+function habcRoom_(p,needed) {
+  var store=habcJournalStore_(p,true);
+  if(store.bytes+needed>HABC_JOURNAL_MAX_BYTES)throw new Error('JOURNAL_CAPACITY');
+}
+function habcJournalWrite_(p,key,meta,data) {
+  var store=habcJournalStore_(p,true);
+  store.data.entries[key]={meta:habcClone_(meta),data:habcClone_(data),digest:habcHash_(habcCanonical_(data))};
+  habcWriteStore_(store);return meta;
+}
+function habcJournalMarkReverted_(p,key,requestId) {
+  var store=habcJournalStore_(p,false), entry=store&&store.data.entries[key];
+  if(!entry || entry.meta.state!=='done' || entry.digest!==habcHash_(habcCanonical_(entry.data)))throw new Error('JOURNAL_CORRUPT');
+  if(entry.meta.revertedBy)throw new Error('REVERT_ALREADY_REQUESTED');
+  entry.meta.revertedBy=requestId;habcWriteStore_(store);
+}
+function habcMutate_(b,ctx,p) {
+  var clean=habcClone_(b);delete clean.token;
+  var hash=habcHash_(habcCanonical_(clean)), key=habcJournalKey_(b.requestId), existing=habcJournalRead_(p,key);
+  if(existing){
+    if(existing.meta.hash!==hash)throw new Error('REQUEST_ID_CONFLICT');
+    if(existing.meta.state!=='done')throw new Error('REQUEST_INDETERMINATE');
+    return existing.data.result;
+  }
+  var plan=habcPrepare_(b,ctx), data={op:b.op,request:clean,plan:plan,result:null};
+  // Conservative reservation before any row mutation. No completed OR running
+  // entry is ever evicted. Administrators must archive/migrate at capacity.
+  var requestBytes=Utilities.newBlob(JSON.stringify(data)).getBytes().length;
+  habcRoom_(p,requestBytes*4+40000);
+  var meta={state:'running',hash:hash,requestId:b.requestId,at:Date.now()};
+  habcJournalWrite_(p,key,meta,data);
+  // Existing handlers can mutate multiple rows. An interrupted call remains
+  // uncertain with complete before images; retries never apply it twice.
+  try {
+    var result=habcApply_(b,plan,ctx);
+    data.plan=plan;data.result=result;
+    meta.state='done';meta.finishedAt=Date.now();
+    habcJournalWrite_(p,key,meta,data);
+    return result;
+  } catch(e){throw new Error('REQUEST_INDETERMINATE');}
 }
