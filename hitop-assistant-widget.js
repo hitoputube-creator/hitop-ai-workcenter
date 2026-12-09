@@ -19,7 +19,22 @@
   var isEmbed = new URLSearchParams(location.search).get("embed") === "1" || /\/assistant\.html$/i.test(location.pathname);
 
   function findClient() {
-    return window.hitopWcAuthClient || window.hitopAuthClient || window.__hitopSupabase || null;
+    if (window.hitopWcAuthClient || window.hitopAuthClient || window.__hitopSupabase || window.__hitopAssistantClient) return window.hitopWcAuthClient || window.hitopAuthClient || window.__hitopSupabase || window.__hitopAssistantClient;
+    // Shared auth files declare global lexical const, not window properties.
+    try { if (typeof hitopWcAuthClient !== "undefined") return hitopWcAuthClient; } catch (_) {}
+    try { if (typeof hitopAuthClient !== "undefined") return hitopAuthClient; } catch (_) {}
+    return null;
+  }
+  async function createSharedSessionClient() {
+    if (!window.supabase || !window.supabase.createClient) {
+      await new Promise(function(resolve,reject){var s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js";s.onload=resolve;s.onerror=reject;document.head.appendChild(s);});
+    }
+    var existing=findClient();
+    if(existing) return existing;
+    if(!window.supabase || !window.supabase.createClient) return null;
+    // Diary module client is not global. Reuse its normal project session storage.
+    window.__hitopAssistantClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+    return window.__hitopAssistantClient;
   }
 
   async function waitForClient(maxMs) {
@@ -145,7 +160,8 @@
   }
 
   async function init() {
-    var client = await waitForClient(8000);
+    var client = await waitForClient(1800);
+    if (!client) { try { client = await createSharedSessionClient(); } catch (_) { return; } }
     if (!client) return;
 
     var sessionRes = await client.auth.getSession();
