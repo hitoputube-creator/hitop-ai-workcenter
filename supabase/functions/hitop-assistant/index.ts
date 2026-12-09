@@ -3176,6 +3176,20 @@ Deno.serve(async (req: Request) => {
 
         let result: unknown;
         if (fnName === "propose_action") {
+          // Preserve explicit test markers even when the model drops them from new card titles.
+          if (/\[테스트\]/i.test(String(body.message || "")) && Array.isArray(fnArgs.operations)) {
+            for (const rawOp of fnArgs.operations) {
+              const o=rawOp as PendingOp; const p=(o.payload || {}) as Record<string, any>;
+              if (o.action_type==="content_card_upsert" && !p.id && !p.card?.id && p.card) {
+                const title=String(p.card["소재제목"] || "");
+                if (title && !/\[테스트\]/i.test(title)) p.card["소재제목"]="[테스트] "+title;
+              }
+              if (o.action_type==="content_info_upsert" && !p.id && !p.info?.id && p.info) {
+                const title=String(p.info.title || "");
+                if (title && !/\[테스트\]/i.test(title)) p.info.title="[테스트] "+title;
+              }
+            }
+          }
           pendingAction = await prepareExternalOps(auth.sb, await enrichProposedAction(auth.sb, fnArgs), auth.user.id);
           result = { status: "confirmation_card_ready", card_title: pendingAction.title, preview_lines: pendingAction.preview_lines, requires_double_confirm: pendingAction.requires_double_confirm };
         } else if (fnName === "propose_revert") {
