@@ -1,4 +1,4 @@
-/* 하이탑 대표님 전용 AI 비서 공통 위젯 (v2 — 2단계: 조회·검색·수익률·요약)
+/* 하이탑 대표님 전용 AI 비서 공통 위젯 (v3 — 3단계: 조회 + 저장 전 확인 카드 + 작업 로그)
  * - hitop-ai-workcenter, haitop-realty-system, haitop-realestate-diary 공용 단일 파일
  * - 대표님 관리자 계정(rpc/is_admin === true)만 표시·동작. 직원·외부 AI 계정·케이탑에는 전혀 노출되지 않음.
  * - API 키는 화면 코드에 절대 넣지 않고 Supabase Edge Function(hitop-assistant)만 호출.
@@ -70,7 +70,7 @@
       ".ha-quick button{flex:none;border:1px solid #CBD2E1;background:#F8FAFC;color:#0A1F5C;border-radius:999px;padding:6px 11px;font:700 12px inherit;cursor:pointer;white-space:nowrap}",
       ".ha-quick button:hover{background:#EEF2FA;border-color:#0A1F5C}",
       ".ha-msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px}",
-      ".ha-msg{max-width:90%;padding:10px 13px;border-radius:14px;font-size:13.5px;line-height:1.6;word-break:break-word}",
+      ".ha-msg{max-width:92%;padding:10px 13px;border-radius:14px;font-size:13.5px;line-height:1.6;word-break:break-word}",
       ".ha-msg.user{align-self:flex-end;background:#0A1F5C;color:#fff;border-bottom-right-radius:4px}",
       ".ha-msg.bot{align-self:flex-start;background:#fff;color:#141E3C;border:1px solid #E2E6F0;border-bottom-left-radius:4px;box-shadow:0 2px 6px rgba(8,24,64,.05)}",
       ".ha-msg.bot a{color:#0A1F5C;text-decoration:underline;word-break:break-all}",
@@ -80,6 +80,24 @@
       ".ha-links a{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:8px;background:#EEF2FA;border:1px solid #CBD2E1;color:#0A1F5C;font-size:12px;font-weight:700;text-decoration:none}",
       ".ha-links a:hover{background:#0A1F5C;color:#fff;border-color:#0A1F5C}",
       ".ha-meta{font-size:10.5px;color:#64748B;margin-top:5px}",
+      ".ha-card{margin-top:10px;border:1.5px solid #0A1F5C;border-radius:12px;background:#F8FAFF;padding:11px 12px;display:grid;gap:8px}",
+      ".ha-card.danger{border-color:#B45309;background:#FFFBEB}",
+      ".ha-card.done{border-color:#059669;background:#ECFDF5}",
+      ".ha-card.cancelled{border-color:#CBD5E1;background:#F8FAFC;opacity:.75}",
+      ".ha-card-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}",
+      ".ha-card-badge{font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;background:#0A1F5C;color:#fff}",
+      ".ha-card.danger .ha-card-badge{background:#B45309}",
+      ".ha-card.done .ha-card-badge{background:#059669}",
+      ".ha-card-title{font-size:13.5px;font-weight:800;color:#141E3C}",
+      ".ha-card-list{margin:0;padding-left:18px;font-size:12.5px;line-height:1.65;color:#1E293B}",
+      ".ha-card-warn{font-size:12px;font-weight:700;color:#92400E;background:#FEF3C7;border:1px solid #FCD34D;border-radius:8px;padding:7px 9px;line-height:1.5}",
+      ".ha-card-btns{display:flex;gap:6px;flex-wrap:wrap}",
+      ".ha-card-btns button{border-radius:8px;padding:7px 12px;font:700 12.5px inherit;cursor:pointer;border:1px solid #CBD2E1;background:#fff;color:#1E293B}",
+      ".ha-card-btns .ha-save{background:#0A1F5C;color:#fff;border-color:#0A1F5C}",
+      ".ha-card.danger .ha-card-btns .ha-save{background:#B45309;border-color:#B45309}",
+      ".ha-card-btns button:disabled{opacity:.45;cursor:not-allowed}",
+      ".ha-card-confirm2{border:1px solid #FCA5A5;background:#FEF2F2;border-radius:8px;padding:8px 10px;display:grid;gap:7px;font-size:12px;color:#991B1B;font-weight:700}",
+      ".ha-card-confirm2 .ha-confirm-go{background:#DC2626;color:#fff;border-color:#DC2626}",
       ".ha-foot{padding:10px 12px;background:#fff;border-top:1px solid #E2E6F0;display:flex;gap:7px;align-items:flex-end;flex:none;padding-bottom:calc(10px + env(safe-area-inset-bottom))}",
       ".ha-foot textarea{flex:1;min-width:0;resize:none;border:1.5px solid #CBD2E1;border-radius:11px;padding:9px 11px;font:14px/1.45 inherit;max-height:110px;min-height:42px;outline:none;background:#FAFBFD;color:#141E3C}",
       ".ha-foot textarea:focus{border-color:#0A1F5C;background:#fff}",
@@ -129,7 +147,7 @@
     panel.innerHTML = [
       '<header class="ha-head">',
       '  <div class="ha-head-title">',
-      '    <div><b>🤖 하이탑 AI 비서</b><small>대표님 전용 · 업무 조회/검색 (2단계)</small></div>',
+      '    <div><b>🤖 하이탑 AI 비서</b><small>대표님 전용 · 조회 · 확인 저장 · 작업 로그</small></div>',
       '  </div>',
       '  <div class="ha-head-btns">',
       '    <button type="button" id="haResetBtn">새 대화</button>',
@@ -141,12 +159,12 @@
       '  <button type="button" data-q="오늘 광고 몇 건 돌아가? 플랫폼별로 알려줘">📢 광고 현황</button>',
       '  <button type="button" data-q="이번 주 새 매물 정리해줘">🏠 이번 주 새 매물</button>',
       '  <button type="button" data-q="분양 매물 중 수익률 7% 이상 정리해줘">📈 수익률 7%↑</button>',
-      '  <button type="button" data-q="이번 주 계약이랑 잔금 일정 알려줘">📅 계약·잔금</button>',
+      '  <button type="button" data-q="오늘 처리한 거 보여줘">📜 오늘 처리 내역</button>',
       '</div>',
       '<div class="ha-msgs" id="haMsgs"></div>',
       '<form class="ha-foot" id="haForm">',
       '  <button type="button" class="ha-btn-mic" id="haMicBtn" title="음성 입력 (4단계 활성화 예정)">🎤</button>',
-      '  <textarea id="haInput" rows="1" placeholder="예: 820호 잔금 언제야? / 오늘 광고 몇 건 돌아가?"></textarea>',
+      '  <textarea id="haInput" rows="1" placeholder="예: 운정 공장 매물 나왔어 / 오늘 광고 몇 건 돌아가?"></textarea>',
       '  <button type="submit" class="ha-btn-send" id="haSendBtn">전송</button>',
       '</form>'
     ].join("");
@@ -157,11 +175,128 @@
     var sendBtn = panel.querySelector("#haSendBtn");
     var micBtn = panel.querySelector("#haMicBtn");
 
+    async function callEdge(payload) {
+      var sRes = await client.auth.getSession();
+      var token = sRes && sRes.data && sRes.data.session && sRes.data.session.access_token;
+      if (!token) throw new Error("로그인 세션이 만료되었어요. 새로고침 후 다시 로그인해 주세요.");
+      var res = await fetch(FN_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify(payload)
+      });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok || data.error) throw new Error(data.error || ("요청 실패 (" + res.status + ")"));
+      return data;
+    }
+
+    function renderPendingCard(parentEl, action, userMessage) {
+      var card = document.createElement("div");
+      card.className = "ha-card" + (action.requires_double_confirm ? " danger" : "");
+      var linesHtml = (action.preview_lines || []).map(function (line) { return "<li>" + esc(line) + "</li>"; }).join("");
+      var warnHtml = action.warning_note ? '<div class="ha-card-warn">⚠️ ' + esc(action.warning_note).replace(/\n/g, "<br>") + '</div>' : "";
+      card.innerHTML = [
+        '<div class="ha-card-head">',
+        '  <span class="ha-card-badge">' + esc(action.target_program || "저장 확인") + '</span>',
+        action.requires_double_confirm ? '<small style="color:#B45309;font-weight:800">⚠️ 2차 확인 필요</small>' : '',
+        '</div>',
+        '<div class="ha-card-title">' + esc(action.title || "이렇게 저장할까요?") + '</div>',
+        linesHtml ? '<ul class="ha-card-list">' + linesHtml + '</ul>' : '',
+        warnHtml,
+        '<div class="ha-card-btns">',
+        '  <button type="button" class="ha-save">✅ 저장</button>',
+        '  <button type="button" class="ha-edit">✏️ 수정</button>',
+        '  <button type="button" class="ha-cancel">✕ 취소</button>',
+        '</div>',
+        '<div class="ha-card-confirm2" hidden>',
+        '  <div>⚠️ 되돌리기 어려운 작업이에요. 정말 진행할까요?</div>',
+        '  <div class="ha-card-btns">',
+        '    <button type="button" class="ha-confirm-go">네, 실행합니다</button>',
+        '    <button type="button" class="ha-confirm-back">돌아가기</button>',
+        '  </div>',
+        '</div>'
+      ].join("");
+      parentEl.appendChild(card);
+
+      var saveBtn = card.querySelector(".ha-save");
+      var editBtn = card.querySelector(".ha-edit");
+      var cancelBtn = card.querySelector(".ha-cancel");
+      var btnsRow = card.querySelector(".ha-card-btns");
+      var c2Box = card.querySelector(".ha-card-confirm2");
+      var goBtn = card.querySelector(".ha-confirm-go");
+      var backBtn = card.querySelector(".ha-confirm-back");
+
+      function lockButtons(disabled) {
+        [saveBtn, editBtn, cancelBtn, goBtn, backBtn].forEach(function (b) { if (b) b.disabled = disabled; });
+      }
+
+      async function doExecute() {
+        lockButtons(true);
+        var waitMsg = appendMsg("bot", "저장하고 작업 로그를 남기는 중이에요…");
+        try {
+          var res = await callEdge({ mode: "execute", pending_action: action, user_message: userMessage });
+          waitMsg.remove();
+          card.classList.remove("danger");
+          card.classList.add("done");
+          card.querySelector(".ha-card-badge").textContent = "✅ 저장 완료";
+          btnsRow.hidden = true;
+          c2Box.hidden = true;
+          var summaryText = (res.results || ["저장을 완료했어요."]).join("\n");
+          if (res.follow_ups && res.follow_ups.length) {
+            summaryText += "\n\n👉 " + res.follow_ups.join("\n👉 ");
+          }
+          history.push({ role: "model", text: "[저장 완료] " + summaryText });
+          appendMsg("bot", summaryText, {
+            links: res.links || [],
+            meta: res.log_ids && res.log_ids.length ? "작업 로그 " + res.log_ids.length + "건 기록됨" : ""
+          });
+        } catch (err) {
+          waitMsg.remove();
+          lockButtons(false);
+          appendMsg("bot", "저장 중 오류가 났어요: " + ((err && err.message) || err), { err: true });
+        }
+      }
+
+      saveBtn.addEventListener("click", function () {
+        if (action.requires_double_confirm) {
+          c2Box.hidden = false;
+          btnsRow.hidden = true;
+          msgsEl.scrollTop = msgsEl.scrollHeight;
+        } else {
+          doExecute();
+        }
+      });
+      goBtn.addEventListener("click", doExecute);
+      backBtn.addEventListener("click", function () {
+        c2Box.hidden = true;
+        btnsRow.hidden = false;
+      });
+      editBtn.addEventListener("click", function () {
+        inputEl.value = "방금 확인 카드 내용 수정할게: ";
+        inputEl.focus();
+      });
+      cancelBtn.addEventListener("click", function () {
+        lockButtons(true);
+        card.classList.remove("danger");
+        card.classList.add("cancelled");
+        card.querySelector(".ha-card-badge").textContent = "취소됨";
+        btnsRow.hidden = true;
+        c2Box.hidden = true;
+        appendMsg("bot", "저장을 취소했어요. 변경된 내용은 없습니다.");
+      });
+    }
+
     function appendMsg(role, text, opts) {
       opts = opts || {};
       var div = document.createElement("div");
       div.className = "ha-msg " + role + (opts.err ? " err" : "");
       div.innerHTML = role === "user" ? esc(text).replace(/\n/g, "<br>") : formatReply(text);
+      if (opts.pendingAction) {
+        renderPendingCard(div, opts.pendingAction, opts.userMessage || "");
+      }
       if (Array.isArray(opts.links) && opts.links.length) {
         var lb = document.createElement("div");
         lb.className = "ha-links";
@@ -188,7 +323,7 @@
 
     function showWelcome() {
       msgsEl.innerHTML = "";
-      appendMsg("bot", "안녕하세요, 대표님! 하이탑 AI 비서입니다.\n매물·분양호실 검색, 수익률 계산, 광고 현황, 계약·잔금 일정, 고객·업무일지 조회를 바로 도와드릴게요.\n아래 빠른 버튼을 누르거나 편하게 물어보세요.");
+      appendMsg("bot", "안녕하세요, 대표님! 하이탑 AI 비서입니다.\n조회·검색은 바로 답해 드리고, 등록·수정·거래완료·광고·계약·고객 저장은 먼저 확인 카드를 보여드린 뒤 대표님이 [저장]을 눌러야 반영됩니다.");
     }
     showWelcome();
 
@@ -203,28 +338,17 @@
       var loadingNode = appendMsg("bot", "데이터를 확인하고 있어요…");
 
       try {
-        var sRes = await client.auth.getSession();
-        var token = sRes && sRes.data && sRes.data.session && sRes.data.session.access_token;
-        if (!token) throw new Error("로그인 세션이 만료되었어요. 새로고침 후 다시 로그인해 주세요.");
-
-        var res = await fetch(FN_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": SUPABASE_ANON_KEY,
-            "Authorization": "Bearer " + token
-          },
-          body: JSON.stringify({ message: q, history: history.slice(-10) })
-        });
-        var data = await res.json().catch(function () { return {}; });
+        var data = await callEdge({ mode: "chat", message: q, history: history.slice(-12) });
         loadingNode.remove();
-        if (!res.ok || data.error) {
-          throw new Error(data.error || ("요청 실패 (" + res.status + ")"));
-        }
         history.push({ role: "user", text: q });
         history.push({ role: "model", text: data.reply || "" });
-        var meta = data.tools_used && data.tools_used.length ? "조회: " + data.tools_used.join(", ") : "";
-        appendMsg("bot", data.reply || "응답이 비어 있어요.", { links: data.links || [], meta: meta });
+        var meta = data.tools_used && data.tools_used.length ? "사용 기능: " + data.tools_used.join(", ") : "";
+        appendMsg("bot", data.reply || "응답이 비어 있어요.", {
+          links: data.links || [],
+          pendingAction: data.pending_action || null,
+          userMessage: q,
+          meta: meta
+        });
       } catch (err) {
         loadingNode.remove();
         appendMsg("bot", (err && err.message) || "오류가 발생했어요. 잠시 뒤 다시 시도해 주세요.", { err: true });
@@ -272,7 +396,7 @@
       inputEl.style.height = Math.min(110, inputEl.scrollHeight) + "px";
     });
     micBtn.addEventListener("click", function () {
-      appendMsg("bot", "🎤 음성 입력(ko-KR) 기능은 4단계에서 바로 연결될 예정이에요! 지금은 글자로 편하게 입력해 주세요.");
+      appendMsg("bot", "🎤 음성 입력(ko-KR) 기능은 다음 4단계에서 바로 연결할게요!");
     });
 
     window.HitopAssistant = {

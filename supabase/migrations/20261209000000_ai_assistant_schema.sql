@@ -1,10 +1,9 @@
 -- 하이탑 AI 비서 챗봇 스키마 (신규 테이블·컬럼 추가 전용, 기존 데이터 삭제·변경 없음)
 -- 대상 프로젝트: xaxbkdnrzsghsabkdvzj (하이탑)
--- 주의: 실행 전 대표님 승인 후 Supabase SQL Editor 또는 CLI로 적용
 
 begin;
 
--- 1. AI 비서 작업 로그 (모든 처리 기록 + 변경 전/후 스냅샷 → 되돌리기 지원)
+-- 1. AI 비서 작업 로그 (변경 전/후 스냅샷 → 되돌리기 지원)
 create table if not exists public.ai_assistant_logs (
   id uuid primary key default gen_random_uuid(),
   user_id uuid default auth.uid(),
@@ -45,6 +44,11 @@ create table if not exists public.ai_assistant_settings (
   updated_at timestamptz not null default now()
 );
 
+drop trigger if exists ai_assistant_settings_updated_at on public.ai_assistant_settings;
+create trigger ai_assistant_settings_updated_at
+  before update on public.ai_assistant_settings
+  for each row execute function public.set_updated_at();
+
 alter table public.ai_assistant_settings enable row level security;
 revoke all on public.ai_assistant_settings from anon, authenticated;
 grant select, insert, update on public.ai_assistant_settings to authenticated;
@@ -68,24 +72,33 @@ create index if not exists contracts_mid_payment_date_idx
   on public.contracts (mid_payment_date)
   where deleted_at is null;
 
--- 4. 고객-매물 연결 테이블 (후보/안내함/관심/거절)
+-- 4. 고객-매물 연결 테이블 (매물·고객 삭제 시에도 안내 이력 보존: ON DELETE SET NULL)
 create table if not exists public.customer_listing_links (
   id uuid primary key default gen_random_uuid(),
-  customer_id uuid not null references public.customers(id) on delete cascade,
-  listing_id text not null references public.listings(id) on delete cascade,
+  customer_id uuid references public.customers(id) on delete set null,
+  listing_id text references public.listings(id) on delete set null,
+  customer_name_snapshot text,
+  listing_title_snapshot text,
   linked_at date not null default ((now() at time zone 'Asia/Seoul')::date),
   status text not null default '후보' check (status in ('후보','안내함','관심','거절')),
   memo text,
   diary_id uuid references public.work_diary(id) on delete set null,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  unique (customer_id, listing_id)
+  updated_at timestamptz not null default now()
 );
 
+create unique index if not exists customer_listing_links_active_pair_idx
+  on public.customer_listing_links (customer_id, listing_id)
+  where customer_id is not null and listing_id is not null;
 create index if not exists customer_listing_links_customer_idx
   on public.customer_listing_links (customer_id);
 create index if not exists customer_listing_links_listing_idx
   on public.customer_listing_links (listing_id);
+
+drop trigger if exists customer_listing_links_updated_at on public.customer_listing_links;
+create trigger customer_listing_links_updated_at
+  before update on public.customer_listing_links
+  for each row execute function public.set_updated_at();
 
 alter table public.customer_listing_links enable row level security;
 revoke all on public.customer_listing_links from anon, authenticated;

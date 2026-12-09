@@ -1,7 +1,8 @@
-// hitop-assistant: 하이탑 대표님 전용 AI 비서 Edge Function (2단계: 인증 + Gemini 함수호출 조회 기능)
+// hitop-assistant: 하이탑 대표님 전용 AI 비서 Edge Function (3단계: 조회 + 저장 전 확인 카드 + 작업 로그)
 // - 대표님 관리자 계정(public.is_admin() === true)만 접근 가능. 직원·외부 AI 계정·비로그인 모두 차단(401/403).
 // - GEMINI_API_KEY는 Supabase Edge Function 시크릿에서만 사용 (프론트 노출 금지).
-// - 사용자 JWT로 Supabase에 조회하여 RLS를 그대로 준수한다.
+// - 모든 쓰기 작업은 chat 단계에서 바로 저장하지 않고 pending_action(확인 카드)으로 반환하며,
+//   대표님이 [저장]을 눌러 mode:"execute"로 호출할 때만 실행하고 ai_assistant_logs에 변경 전/후를 기록한다.
 
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2";
 
@@ -27,6 +28,19 @@ const CHANNEL_LABEL: Record<string, string> = {
   facebook: "페이스북",
   clip: "네이버클립",
 };
+const CHANNEL_FROM_KO: Record<string, string> = {
+  "부동산포스": "pos", "포스": "pos", "네이버": "pos", "네이버광고": "pos", "pos": "pos",
+  "홈페이지": "homepage", "홈피": "homepage", "homepage": "homepage",
+  "유튜브": "youtube", "youtube": "youtube",
+  "인스타": "instagram", "인스타그램": "instagram", "instagram": "instagram",
+  "스레드": "threads", "threads": "threads",
+  "페이스북": "facebook", "페북": "facebook", "facebook": "facebook",
+  "네이버클립": "clip", "클립": "clip", "clip": "clip",
+};
+
+const DOUBLE_CONFIRM_TYPES = new Set([
+  "ad_end", "listing_complete", "contract_update", "listing_soft_delete", "contract_soft_delete",
+]);
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -54,13 +68,15 @@ function norm(s: unknown): string {
   return String(s || "").toLowerCase().replace(/[\s\-·,()]/g, "");
 }
 
-// 금액 문자열/숫자를 만원 단위로 변환 (listings.data는 보통 원 단위, buildings.units는 만원 단위)
+function normPhone(s: unknown): string {
+  return String(s || "").replace(/\D/g, "");
+}
+
 function parseMoneyToMan(raw: unknown, assumeUnit: "won" | "man"): number | null {
   if (raw === null || raw === undefined) return null;
   const s = String(raw).trim();
   if (!s || s === "-" || s === "0") return null;
   const cleaned = s.replace(/,/g, "").replace(/\s+/g, "");
-  // "3억5000만" 등 한글 금액 파싱
   const eokM = cleaned.match(/(\d+(?:\.\d+)?)억(?:(\d+(?:\.\d+)?)만?)?/);
   if (eokM) {
     const eok = Number(eokM[1]) * 10000;
@@ -74,8 +90,14 @@ function parseMoneyToMan(raw: unknown, assumeUnit: "won" | "man"): number | null
   const n = Number(numStr);
   if (!Number.isFinite(n) || n <= 0) return null;
   if (assumeUnit === "man") return n;
-  // won 기준이지만 이미 만원 단위처럼 작은 숫자가 들어있는 경우 방어
   return n >= 10000 ? n / 10000 : n;
+}
+
+function manToWonString(raw: unknown): string {
+  if (raw === null || raw === undefined || String(raw).trim() === "") return "";
+  const man = parseMoneyToMan(raw, "man");
+  if (man === null) return String(raw).trim();
+  return String(Math.round(man * 10000));
 }
 
 function fmtMan(man: number | null): string {
@@ -148,9 +170,7 @@ async function loadAliases(sb: SupabaseClient): Promise<Record<string, string>> 
     if (data?.aliases && typeof data.aliases === "object") {
       return { ...DEFAULT_ALIASES, ...(data.aliases as Record<string, string>) };
     }
-  } catch {
-    // 마이그레이션 적용 전에도 기본 별칭으로 정상 동작
-  }
+  } catch { /* fallback */ }
   return DEFAULT_ALIASES;
 }
 
@@ -166,8 +186,18 @@ function expandQueryTerms(q: string, aliases: Record<string, string>): string[] 
   return [...new Set(terms)];
 }
 
-// ===== 조회 도구 구현 =====
+// ===== 조회 도구 =====
 interface LinkItem { label: string; url: string; kind?: string }
+interface PendingOp { action_type: string; payload: Record<string, unknown> }
+interface PendingAction {
+  id: string;
+  target_program: string;
+  title: string;
+  preview_lines: string[];
+  requires_double_confirm: boolean;
+  warning_note?: string;
+  operations: PendingOp[];
+}
 
 async function toolSearchListings(sb: SupabaseClient, args: Record<string, unknown>, collectedLinks: LinkItem[]) {
   const aliases = await loadAliases(sb);
@@ -266,30 +296,15 @@ async function toolSearchListings(sb: SupabaseClient, args: Record<string, unkno
     const title = String(l.title || d.title || [bName, room ? room + "호" : ""].filter(Boolean).join(" ") || l.id);
 
     unified.push({
-      source: "listings",
-      id: l.id,
-      building_resource_id: l.resource_id || null,
-      title,
-      building_name: bName,
-      room,
-      floor,
-      category: cat,
+      source: "listings", id: l.id, building_resource_id: l.resource_id || null,
+      title, building_name: bName, room, floor, category: cat,
       deal_type: String(l.deal_type || d.dealType || "").trim(),
-      status: String(l.status || "").trim(),
-      is_presale: isPresale,
-      area_m2: areaM2,
-      area_py: areaPy,
-      presale_price_man: presaleMan,
-      sale_price_man: saleMan,
-      effective_price_man: effectivePriceMan,
-      deposit_man: depositMan,
-      monthly_rent_man: rentMan,
-      base_yield_pct: y.baseYield,
-      loan_yield_pct: y.loanYield,
-      cash_man: y.cashMan,
-      business_type: biz,
-      brought_by: brought,
-      address: addr,
+      status: String(l.status || "").trim(), is_presale: isPresale,
+      area_m2: areaM2, area_py: areaPy,
+      presale_price_man: presaleMan, sale_price_man: saleMan, effective_price_man: effectivePriceMan,
+      deposit_man: depositMan, monthly_rent_man: rentMan,
+      base_yield_pct: y.baseYield, loan_yield_pct: y.loanYield, cash_man: y.cashMan,
+      business_type: biz, brought_by: brought, address: addr,
       created_at: String(l.created_at || "").slice(0, 10),
       is_public: Boolean(l.is_public),
       detail_url: REALTY_BASE + "detail.html?id=" + encodeURIComponent(l.id),
@@ -299,7 +314,6 @@ async function toolSearchListings(sb: SupabaseClient, args: Record<string, unkno
     linkedListingIds.add(l.id);
   }
 
-  // buildings.units[] 함께 검색 (listings와 연결 안 된 분양 호실도 누락 없이 포함!)
   for (const b of buildings) {
     const units = Array.isArray(b.units) ? b.units : [];
     const resObj = resourceByName.get(b.name);
@@ -308,18 +322,11 @@ async function toolSearchListings(sb: SupabaseClient, args: Record<string, unkno
       if (!rawU || typeof rawU !== "object") continue;
       const u = rawU as Record<string, unknown>;
       const lid = String(u.listing_id || "").trim();
-      // 이미 listings에 있는 호실이면 listings 항목에 sales_agent_name 보강
       if (lid && linkedListingIds.has(lid)) {
         const existing = unified.find((x) => x.source === "listings" && x.id === lid);
         if (existing) {
-          if (!existing.brought_by && agent) {
-            existing.brought_by = agent;
-            existing.search_blob += " " + norm(agent);
-          }
-          if (!existing.business_type && u["현업종"]) {
-            existing.business_type = String(u["현업종"]);
-            existing.search_blob += " " + norm(u["현업종"]);
-          }
+          if (!existing.brought_by && agent) { existing.brought_by = agent; existing.search_blob += " " + norm(agent); }
+          if (!existing.business_type && u["현업종"]) { existing.business_type = String(u["현업종"]); existing.search_blob += " " + norm(u["현업종"]); }
         }
         continue;
       }
@@ -338,30 +345,15 @@ async function toolSearchListings(sb: SupabaseClient, args: Record<string, unkno
       if (resObj?.url) driveLinks.push({ name: `${b.name} 자료폴더`, url: resObj.url });
 
       unified.push({
-        source: "buildings",
-        id: `${b.id}:${room}`,
-        building_resource_id: resObj?.id || null,
+        source: "buildings", id: `${b.id}:${room}`, building_resource_id: resObj?.id || null,
         title: `${b.name} ${room}${room && !room.endsWith("호") ? "호" : ""}`.trim(),
-        building_name: b.name,
-        room,
-        floor,
-        category: "상가사무실/상가(분양호실)",
-        deal_type: "분양/매매",
-        status: String(u["분양상태"] || u["공실여부"] || "분양중"),
-        is_presale: true,
-        area_m2: areaM2,
-        area_py: areaPy,
-        presale_price_man: presaleMan,
-        sale_price_man: saleMan,
-        effective_price_man: effectivePriceMan,
-        deposit_man: depositMan,
-        monthly_rent_man: rentMan,
-        base_yield_pct: y.baseYield,
-        loan_yield_pct: y.loanYield,
-        cash_man: y.cashMan,
-        business_type: biz,
-        brought_by: agent,
-        address: b.name,
+        building_name: b.name, room, floor, category: "상가사무실/상가(분양호실)", deal_type: "분양/매매",
+        status: String(u["분양상태"] || u["공실여부"] || "분양중"), is_presale: true,
+        area_m2: areaM2, area_py: areaPy,
+        presale_price_man: presaleMan, sale_price_man: saleMan, effective_price_man: effectivePriceMan,
+        deposit_man: depositMan, monthly_rent_man: rentMan,
+        base_yield_pct: y.baseYield, loan_yield_pct: y.loanYield, cash_man: y.cashMan,
+        business_type: biz, brought_by: agent, address: b.name,
         created_at: String(u["접수일자"] || b.updated_at || "").slice(0, 10),
         is_public: false,
         detail_url: resObj?.id ? REALTY_BASE + "building-detail.html?id=" + encodeURIComponent(resObj.id) : REALTY_BASE + "buildings.html",
@@ -371,7 +363,6 @@ async function toolSearchListings(sb: SupabaseClient, args: Record<string, unkno
     }
   }
 
-  // 필터링
   const queryVariants = expandQueryTerms(query, aliases);
   const queryTokensList = queryVariants.map((qv) => qv.split(/\s+/).map((t) => norm(t)).filter(Boolean));
   const broughtNorm = norm(broughtBy);
@@ -394,7 +385,6 @@ async function toolSearchListings(sb: SupabaseClient, args: Record<string, unkno
     return true;
   });
 
-  // 금액/수익률 조건 적용 + 정보 부족 매물 별도 집계
   let missingPriceCount = 0;
   const hasFinancialFilter = maxPriceMan !== null || minPriceMan !== null || minRentMan !== null || minYieldPct !== null;
   if (hasFinancialFilter) {
@@ -402,10 +392,7 @@ async function toolSearchListings(sb: SupabaseClient, args: Record<string, unkno
     for (const item of matched) {
       const missingPrice = (maxPriceMan !== null || minPriceMan !== null || minYieldPct !== null) && item.effective_price_man === null;
       const missingRent = (minRentMan !== null || minYieldPct !== null) && item.monthly_rent_man === null;
-      if (missingPrice || missingRent) {
-        missingPriceCount++;
-        continue;
-      }
+      if (missingPrice || missingRent) { missingPriceCount++; continue; }
       if (maxPriceMan !== null && item.effective_price_man! > maxPriceMan) continue;
       if (minPriceMan !== null && item.effective_price_man! < minPriceMan) continue;
       if (minRentMan !== null && item.monthly_rent_man! < minRentMan) continue;
@@ -418,18 +405,12 @@ async function toolSearchListings(sb: SupabaseClient, args: Record<string, unkno
     matched = filtered;
   }
 
-  // 정렬: 수익률 조건이 있으면 수익률 높은 순, 아니면 최신순
   if (minYieldPct !== null || args.sort_by === "yield") {
-    matched.sort((a, b) => {
-      const ya = (loanPct ? a.loan_yield_pct : a.base_yield_pct) ?? -1;
-      const yb = (loanPct ? b.loan_yield_pct : b.base_yield_pct) ?? -1;
-      return yb - ya;
-    });
+    matched.sort((a, b) => ((loanPct ? b.loan_yield_pct : b.base_yield_pct) ?? -1) - ((loanPct ? a.loan_yield_pct : a.base_yield_pct) ?? -1));
   } else {
     matched.sort((a, b) => b.created_at.localeCompare(a.created_at));
   }
 
-  // 비슷한 이름 제안 (결과 0건일 때)
   let suggestions: string[] = [];
   if (matched.length === 0 && query) {
     const tokens = query.split(/\s+/).map((t) => norm(t)).filter((t) => t.length >= 2);
@@ -454,36 +435,17 @@ async function toolSearchListings(sb: SupabaseClient, args: Record<string, unkno
   }
 
   return {
-    total_matched: matched.length,
-    missing_price_count: missingPriceCount,
-    suggestions,
+    total_matched: matched.length, missing_price_count: missingPriceCount, suggestions,
     loan_assumption: loanPct ? { loan_pct: loanPct, loan_rate: loanRate ?? 0 } : null,
     items: top.map((x) => ({
-      source: x.source,
-      id: x.id,
-      title: x.title,
-      building_name: x.building_name,
-      room: x.room,
-      floor: x.floor,
-      category: x.category,
-      deal_type: x.deal_type,
-      status: x.status,
-      is_presale: x.is_presale,
-      area_m2: x.area_m2,
-      area_py: x.area_py,
-      presale_price: fmtMan(x.presale_price_man),
-      sale_or_discount_price: fmtMan(x.sale_price_man),
-      deposit: fmtMan(x.deposit_man),
-      monthly_rent: fmtMan(x.monthly_rent_man),
-      base_yield_pct: x.base_yield_pct,
-      loan_yield_pct: x.loan_yield_pct,
-      cash_required: fmtMan(x.cash_man),
-      business_type: x.business_type || "미입력",
-      brought_by: x.brought_by || "",
-      created_at: x.created_at,
-      is_public: x.is_public,
-      detail_url: x.detail_url,
-      drive_links: x.drive_links,
+      source: x.source, id: x.id, title: x.title, building_name: x.building_name, room: x.room, floor: x.floor,
+      category: x.category, deal_type: x.deal_type, status: x.status, is_presale: x.is_presale,
+      area_m2: x.area_m2, area_py: x.area_py,
+      presale_price: fmtMan(x.presale_price_man), sale_or_discount_price: fmtMan(x.sale_price_man),
+      deposit: fmtMan(x.deposit_man), monthly_rent: fmtMan(x.monthly_rent_man),
+      base_yield_pct: x.base_yield_pct, loan_yield_pct: x.loan_yield_pct, cash_required: fmtMan(x.cash_man),
+      business_type: x.business_type || "미입력", brought_by: x.brought_by || "",
+      created_at: x.created_at, is_public: x.is_public, detail_url: x.detail_url, drive_links: x.drive_links,
     })),
   };
 }
@@ -499,30 +461,23 @@ async function toolGetAdStatus(sb: SupabaseClient, args: Record<string, unknown>
     sb.from("ad_posts").select("id,listing_id,channel,status,url,posted_at,ends_at,cost,memo,updated_at").limit(1500),
     sb.from("listings").select("id,title,status,is_public,category1,address").limit(1000),
   ]);
-
   const posts = postsRes.data || [];
   const listings = listingsRes.data || [];
   const listingMap = new Map(listings.map((l) => [l.id, l]));
 
-  const liveCounts: Record<string, number> = {
-    부동산포스: 0, 홈페이지: 0, 유튜브: 0, 인스타: 0, 스레드: 0, 페이스북: 0, 네이버클립: 0,
-  };
+  const liveCounts: Record<string, number> = { 부동산포스: 0, 홈페이지: 0, 유튜브: 0, 인스타: 0, 스레드: 0, 페이스북: 0, 네이버클립: 0 };
   const takeDownCount = posts.filter((p) => p.status === "take_down").length;
   const expiringSoon: unknown[] = [];
   const completedWithLiveAds: unknown[] = [];
   const filteredPosts: unknown[] = [];
-
   const deadline = addDays(today, expiringDays);
 
   for (const l of listings) {
     if (l.is_public) {
       liveCounts["홈페이지"]++;
-      if (l.status === "거래완료") {
-        completedWithLiveAds.push({ listing_id: l.id, title: l.title, channel: "홈페이지(공개중)", status: "live" });
-      }
+      if (l.status === "거래완료") completedWithLiveAds.push({ listing_id: l.id, title: l.title, channel: "홈페이지(공개중)", status: "live" });
     }
   }
-
   for (const p of posts) {
     const l = listingMap.get(p.listing_id);
     const chLabel = CHANNEL_LABEL[p.channel] || p.channel;
@@ -538,23 +493,11 @@ async function toolGetAdStatus(sb: SupabaseClient, args: Record<string, unknown>
     if (query && !norm((l?.title || "") + " " + (l?.address || "")).includes(query)) continue;
     if (channelFilter && p.channel !== channelFilter && chLabel !== channelFilter) continue;
     if (statusFilter && p.status !== statusFilter) continue;
-    filteredPosts.push({
-      listing_id: p.listing_id,
-      title: l?.title || p.listing_id,
-      listing_status: l?.status || "",
-      channel: chLabel,
-      status: p.status,
-      posted_at: p.posted_at,
-      ends_at: p.ends_at,
-      url: p.url,
-    });
+    filteredPosts.push({ listing_id: p.listing_id, title: l?.title || p.listing_id, listing_status: l?.status || "", channel: chLabel, status: p.status, posted_at: p.posted_at, ends_at: p.ends_at, url: p.url });
   }
-
   collectedLinks.push({ label: "광고관리 화면 열기", url: REALTY_BASE + "ad-manager.html", kind: "page" });
-
   return {
-    today,
-    live_counts_by_channel: liveCounts,
+    today, live_counts_by_channel: liveCounts,
     total_live_ads: Object.values(liveCounts).reduce((a, b) => a + b, 0),
     take_down_pending_count: takeDownCount,
     expiring_soon: expiringSoon.slice(0, 20),
@@ -593,26 +536,14 @@ async function toolSearchContracts(sb: SupabaseClient, args: Record<string, unkn
   });
 
   collectedLinks.push({ label: "계약관리 화면 열기", url: REALTY_BASE + "contracts.html", kind: "page" });
-
   return {
-    today,
-    count: rows.length,
+    today, count: rows.length,
     contracts: rows.slice(0, 30).map((r: any) => ({
-      id: r.id,
-      location: r.location,
-      listing_id: r.listing_id,
-      doc_type: r.doc_type,
-      deal_type: r.deal_type,
-      amount: r.amount,
-      contract_date: r.contract_date,
-      mid_payment_date: r.mid_payment_date || null,
-      mid_payment_amount: r.mid_payment_amount || null,
-      balance_or_start_date: r.start_date,
-      end_date: r.end_date,
-      lessor_name: r.lessor_name,
-      lessee_name: r.lessee_name,
-      status: r.status,
-      memo: r.memo,
+      id: r.id, location: r.location, listing_id: r.listing_id, doc_type: r.doc_type, deal_type: r.deal_type,
+      amount: r.amount, contract_date: r.contract_date,
+      mid_payment_date: r.mid_payment_date || null, mid_payment_amount: r.mid_payment_amount || null,
+      balance_or_start_date: r.start_date, end_date: r.end_date,
+      lessor_name: r.lessor_name, lessee_name: r.lessee_name, status: r.status, memo: r.memo,
     })),
   };
 }
@@ -628,8 +559,7 @@ async function toolSearchDiaryAndSchedule(sb: SupabaseClient, args: Record<strin
 
   const { data: diaries } = await sb.from("work_diary")
     .select("id,date,schedule_date,scheduled_at,title,content,status,tags,writer,sticker,link_key,record_type,priority,customer_id,customer_name,customer_phone,listing_id")
-    .order("date", { ascending: false })
-    .limit(400);
+    .order("date", { ascending: false }).limit(400);
 
   const filtered = (diaries || []).filter((d: any) => {
     const effDate = d.schedule_date || d.date || "";
@@ -649,13 +579,7 @@ async function toolSearchDiaryAndSchedule(sb: SupabaseClient, args: Record<strin
     const { data: bn } = await sb.from("work_board_notes").select("id,content,category,checked,writer,diary_id,updated_at").order("updated_at", { ascending: false }).limit(50);
     boardNotes = (bn || []).filter((n: any) => !query || norm(n.content).includes(query)).slice(0, 20);
   }
-
-  return {
-    today,
-    diary_count: filtered.length,
-    diaries: filtered.slice(0, 30),
-    board_notes: boardNotes,
-  };
+  return { today, diary_count: filtered.length, diaries: filtered.slice(0, 30), board_notes: boardNotes };
 }
 
 async function toolSearchCustomers(sb: SupabaseClient, args: Record<string, unknown>, collectedLinks: LinkItem[]) {
@@ -689,24 +613,45 @@ async function toolSearchCustomers(sb: SupabaseClient, args: Record<string, unkn
     if (maxBudget && maxBudget > 500) searchArgs.max_price_man = maxBudget * 1.15;
     matchedListings = await toolSearchListings(sb, searchArgs, collectedLinks);
   }
-
   return {
     count: customers.length,
     customers: customers.slice(0, 25).map((c: any) => ({
-      id: c.id,
-      customer_code: c.customer_code,
-      name: c.name,
-      phone: c.phone,
-      customer_role: c.customer_role,
-      property_category: c.property_category,
-      desired_region: c.desired_region,
-      desired_price: c.desired_price,
-      desired_area: c.desired_area,
-      status: c.status,
-      next_contact_at: c.next_contact_at,
-      memo: c.memo,
+      id: c.id, customer_code: c.customer_code, name: c.name, phone: c.phone,
+      customer_role: c.customer_role, property_category: c.property_category,
+      desired_region: c.desired_region, desired_price: c.desired_price, desired_area: c.desired_area,
+      status: c.status, next_contact_at: c.next_contact_at, memo: c.memo,
     })),
     matched_listings_for_first_customer: matchedListings,
+  };
+}
+
+async function toolGetActivityLogs(sb: SupabaseClient, args: Record<string, unknown>) {
+  const today = kstToday();
+  const dateFrom = String(args.date_from || today).trim();
+  const dateTo = String(args.date_to || today).trim();
+  const limit = Math.min(50, Math.max(1, Number(args.limit || 25)));
+  const startIso = `${dateFrom}T00:00:00+09:00`;
+  const endIso = `${dateTo}T23:59:59+09:00`;
+
+  const { data, error } = await sb.from("ai_assistant_logs")
+    .select("id,created_at,user_message,action_type,summary,target_table,target_id,reverted_at")
+    .gte("created_at", startIso)
+    .lte("created_at", endIso)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) return { error: error.message };
+  return {
+    date_from: dateFrom, date_to: dateTo, count: (data || []).length,
+    logs: (data || []).map((l: any) => ({
+      id: l.id,
+      time_kst: new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(l.created_at)),
+      user_message: l.user_message,
+      action_type: l.action_type,
+      summary: l.summary,
+      target_table: l.target_table,
+      target_id: l.target_id,
+      reverted: Boolean(l.reverted_at),
+    })),
   };
 }
 
@@ -714,8 +659,6 @@ async function toolGetSummaryReport(sb: SupabaseClient, collectedLinks: LinkItem
   const today = kstToday();
   const yesterday = addDays(today, -1);
   const weekAgo = addDays(today, -6);
-  const weekAhead = addDays(today, 7);
-
   const [todayDiary, yesterdayUnfinished, upcomingContracts, ads, newListings] = await Promise.all([
     toolSearchDiaryAndSchedule(sb, { date_from: today, date_to: today, include_board_notes: true }),
     toolSearchDiaryAndSchedule(sb, { date_from: yesterday, date_to: yesterday, include_board_notes: false }),
@@ -723,12 +666,9 @@ async function toolGetSummaryReport(sb: SupabaseClient, collectedLinks: LinkItem
     toolGetAdStatus(sb, { expiring_within_days: 3 }, collectedLinks),
     toolSearchListings(sb, { created_from: weekAgo, created_to: today, limit: 15 }, collectedLinks),
   ]);
-
   const unfinished = (yesterdayUnfinished.diaries || []).filter((d: any) => d.status !== "done");
-
   return {
-    today,
-    weekday: kstWeekday(today),
+    today, weekday: kstWeekday(today),
     today_schedule_and_diary: todayDiary.diaries,
     yesterday_unfinished_memos: unfinished,
     upcoming_7d_contracts: upcomingContracts.contracts,
@@ -738,113 +678,602 @@ async function toolGetSummaryReport(sb: SupabaseClient, collectedLinks: LinkItem
       expiring_within_3d: ads.expiring_soon,
       completed_with_live_ads: ads.completed_with_live_ads,
     },
-    new_listings_last_7d: {
-      count: newListings.total_matched,
-      items: newListings.items.slice(0, 10),
-    },
+    new_listings_last_7d: { count: newListings.total_matched, items: newListings.items.slice(0, 10) },
   };
 }
 
-// ===== Gemini Function Declarations (Step 2: Read Tools) =====
+// ===== 쓰기 작업 제안(propose_action) 보강 =====
+async function enrichProposedAction(sb: SupabaseClient, args: Record<string, unknown>): Promise<PendingAction> {
+  const rawOps = Array.isArray(args.operations) ? (args.operations as PendingOp[]) : [];
+  const previewLines = Array.isArray(args.preview_lines) ? args.preview_lines.map(String) : [];
+  let requiresDouble = Boolean(args.requires_double_confirm) || rawOps.some((op) => DOUBLE_CONFIRM_TYPES.has(op.action_type));
+  let warningNote = String(args.warning_note || "").trim();
+
+  // 거래완료(listing_complete) 시: 현재 걸려 있는 광고 + 홈페이지 노출 여부 자동 조회해 확인 카드에 표시
+  for (const op of rawOps) {
+    if (op.action_type === "listing_complete" && op.payload?.listing_id) {
+      requiresDouble = true;
+      const lid = String(op.payload.listing_id);
+      const [lRes, aRes] = await Promise.all([
+        sb.from("listings").select("id,title,status,is_public").eq("id", lid).maybeSingle(),
+        sb.from("ad_posts").select("channel,status").eq("listing_id", lid).in("status", ["live", "take_down"]),
+      ]);
+      const l = lRes.data;
+      const liveAds = (aRes.data || []).map((a: any) => CHANNEL_LABEL[a.channel] || a.channel);
+      if (l?.is_public) liveAds.unshift("홈페이지(공개중)");
+      if (liveAds.length) {
+        previewLines.push(`📢 현재 살아있는 광고: ${liveAds.join(", ")}`);
+        previewLines.push(`🌐 홈페이지 노출(is_public): ${op.payload.unpublish_homepage === false ? "유지" : "함께 해제(비공개)"}`);
+        warningNote = (warningNote ? warningNote + "\n" : "") +
+          "거래완료 저장 시 기존 DB 트리거(ad_listing_changed)가 채널 광고를 자동으로 '내려야 함'으로 바꾸고 업무일지에 광고 내리기를 기록합니다(중복 실행 없음).";
+      } else {
+        previewLines.push("📢 현재 게시 중인 광고 없음");
+      }
+    }
+  }
+
+  return {
+    id: crypto.randomUUID(),
+    target_program: String(args.target_program || "하이탑 업무시스템"),
+    title: String(args.title || "이렇게 저장할까요?"),
+    preview_lines: previewLines,
+    requires_double_confirm: requiresDouble,
+    warning_note: warningNote || undefined,
+    operations: rawOps,
+  };
+}
+
+// ===== 확인 완료 후 실제 저장 실행 (mode: "execute") =====
+async function insertLog(
+  sb: SupabaseClient,
+  user: { id: string; email: string },
+  userMessage: string,
+  actionType: string,
+  summary: string,
+  targetTable: string,
+  targetId: string | null,
+  beforeData: unknown,
+  afterData: unknown,
+): Promise<string | null> {
+  const { data } = await sb.from("ai_assistant_logs").insert({
+    user_id: user.id,
+    user_email: user.email,
+    user_message: userMessage.slice(0, 1000),
+    action_type: actionType,
+    summary: summary.slice(0, 500),
+    target_table: targetTable,
+    target_id: targetId,
+    before_data: beforeData ?? null,
+    after_data: afterData ?? null,
+  }).select("id").single();
+  return data?.id || null;
+}
+
+async function executePendingAction(
+  sb: SupabaseClient,
+  user: { id: string; email: string },
+  action: PendingAction,
+  userMessage: string,
+) {
+  const today = kstToday();
+  const results: string[] = [];
+  const logIds: string[] = [];
+  const links: LinkItem[] = [];
+  const followUps: string[] = [];
+  let createdListingId: string | null = null;
+  let createdCustomerId: string | null = null;
+
+  for (const op of action.operations || []) {
+    const p = (op.payload || {}) as Record<string, unknown>;
+    const type = op.action_type;
+
+    if (type === "diary_create") {
+      const row = {
+        date: String(p.date || today),
+        schedule_date: p.schedule_date ? String(p.schedule_date) : null,
+        title: p.title ? String(p.title) : null,
+        content: String(p.content || p.title || ""),
+        status: ["normal", "important", "later", "done"].includes(String(p.status)) ? String(p.status) : "normal",
+        tags: Array.isArray(p.tags) ? p.tags.map(String) : [],
+        writer: String(p.writer || "주현희"),
+        sticker: ["계약", "잔금", "약속", "내부", "기타"].includes(String(p.sticker)) ? String(p.sticker) : null,
+        link_key: String(p.link_key || ""),
+        record_type: String(p.record_type || "일반메모"),
+        priority: String(p.priority || "일반"),
+        customer_id: p.customer_id ? String(p.customer_id) : createdCustomerId,
+        customer_name: p.customer_name ? String(p.customer_name) : null,
+        customer_phone: p.customer_phone ? String(p.customer_phone) : null,
+        listing_id: p.listing_id ? String(p.listing_id) : createdListingId,
+      };
+      const { data, error } = await sb.from("work_diary").insert(row).select("*").single();
+      if (error) throw new Error("업무일지 저장 실패: " + error.message);
+      const lid = await insertLog(sb, user, userMessage, type, `업무일지 기록: ${data.title || data.content.slice(0, 30)}`, "work_diary", data.id, null, data);
+      if (lid) logIds.push(lid);
+      results.push(`✅ 업무일지 저장 완료 (${data.date}${data.title ? " · " + data.title : ""})`);
+    } else if (type === "schedule_create") {
+      const sDate = String(p.schedule_date || p.date || today);
+      const row = {
+        date: sDate,
+        schedule_date: sDate,
+        title: String(p.title || "일정"),
+        content: String(p.content || p.title || ""),
+        status: "normal",
+        tags: Array.isArray(p.tags) ? p.tags.map(String) : ["일정"],
+        writer: String(p.writer || "주현희"),
+        sticker: ["계약", "잔금", "약속", "내부", "기타"].includes(String(p.sticker)) ? String(p.sticker) : "약속",
+        link_key: "__daily_schedule__",
+        record_type: "일정",
+        priority: String(p.priority || "일반"),
+        customer_id: p.customer_id ? String(p.customer_id) : createdCustomerId,
+        customer_name: p.customer_name ? String(p.customer_name) : null,
+        listing_id: p.listing_id ? String(p.listing_id) : createdListingId,
+      };
+      const { data, error } = await sb.from("work_diary").insert(row).select("*").single();
+      if (error) throw new Error("스케줄 저장 실패: " + error.message);
+      const lid = await insertLog(sb, user, userMessage, type, `스케줄 추가 (${sDate}): ${row.title}`, "work_diary", data.id, null, data);
+      if (lid) logIds.push(lid);
+      results.push(`📅 스케줄 추가 완료 (${sDate} · ${row.title})`);
+    } else if (type === "memo_create") {
+      const row = {
+        content: String(p.content || ""),
+        color: String(p.color || "yellow"),
+        category: String(p.category || "etc"),
+        writer: String(p.writer || "주현희"),
+        order_index: Date.now(),
+      };
+      const { data, error } = await sb.from("work_board_notes").insert(row).select("*").single();
+      if (error) throw new Error("보드 메모 저장 실패: " + error.message);
+      const lid = await insertLog(sb, user, userMessage, type, `메모 추가: ${row.content.slice(0, 35)}`, "work_board_notes", data.id, null, data);
+      if (lid) logIds.push(lid);
+      results.push(`📝 보드 메모 저장 완료`);
+    } else if (type === "listing_create") {
+      const newId = "HITOP-" + Date.now();
+      const presaleWon = manToWonString(p.presale_price_man);
+      const saleWon = manToWonString(p.sale_price_man);
+      const depositWon = manToWonString(p.deposit_man);
+      const rentWon = manToWonString(p.monthly_rent_man);
+      const areaPy = p.area_py ? Number(p.area_py) : (p.area_m2 ? Number((Number(p.area_m2) / 3.3058).toFixed(1)) : null);
+      const areaM2 = p.area_m2 ? Number(p.area_m2) : (areaPy ? Number((areaPy * 3.3058).toFixed(1)) : null);
+      const driveLinks = Array.isArray(p.drive_links) ? p.drive_links : [];
+      const cat1 = String(p.category1 || "상가사무실");
+      const cat2 = String(p.category2 || p.property_type || "");
+      const title = String(p.title || [p.address || p.location, p.room ? p.room + "호" : "", cat2 || cat1].filter(Boolean).join(" "));
+      const dataObj: Record<string, unknown> = {
+        title,
+        category1: cat1,
+        category2: cat2,
+        dealType: String(p.deal_type || ""),
+        complexName: String(p.building_name || ""),
+        ho: String(p.room || ""),
+        floorInfo: String(p.floor || ""),
+        presalePrice: presaleWon,
+        salePrice: saleWon,
+        deposit: depositWon,
+        monthlyRent: rentWon,
+        exclusiveAreaPy: areaPy,
+        exclusiveAreaM2: areaM2,
+        owner_name: String(p.owner_name || ""),
+        owner_phone1: String(p.owner_phone || ""),
+        owner_memo: String(p.owner_memo || ""),
+        broughtBy: String(p.brought_by || ""),
+        "현업종": String(p.business_type || ""),
+        drive_links: driveLinks,
+        remarks: String(p.memo || ""),
+      };
+      const row = {
+        id: newId,
+        type: String(p.type || "shop"),
+        title,
+        address: String(p.address || p.location || ""),
+        display_address: String(p.display_address || p.address || p.location || ""),
+        status: String(p.status || "진행중"),
+        category1: cat1,
+        category2: cat2,
+        deal_type: String(p.deal_type || ""),
+        sale_price: saleWon || presaleWon || null,
+        deposit: depositWon || null,
+        monthly_rent: rentWon || null,
+        area_m2: areaM2,
+        area_py: areaPy,
+        floor_info: String(p.floor || ""),
+        description: String(p.memo || ""),
+        is_public: false,
+        data: dataObj,
+      };
+      const { data, error } = await sb.from("listings").insert(row).select("*").single();
+      if (error) throw new Error("매물 등록 실패: " + error.message);
+      createdListingId = data.id;
+      const lid = await insertLog(sb, user, userMessage, type, `매물 신규 등록: ${title}`, "listings", data.id, null, data);
+      if (lid) logIds.push(lid);
+      results.push(`🏠 매물 등록 완료 (${title})`);
+      links.push({ label: `등록된 매물 열기`, url: REALTY_BASE + "detail.html?id=" + encodeURIComponent(data.id), kind: "listing" });
+      followUps.push("어디에 광고 올릴까요? (부동산포스, 홈페이지, 유튜브, 인스타, 스레드, 페이스북, 네이버클립)");
+    } else if (type === "listing_update") {
+      const targetId = String(p.listing_id || "");
+      const { data: before, error: fErr } = await sb.from("listings").select("*").eq("id", targetId).single();
+      if (fErr || !before) throw new Error("수정할 매물을 찾지 못했어요: " + targetId);
+      const oldData = (before.data && typeof before.data === "object" ? before.data : {}) as Record<string, unknown>;
+      const nextData = { ...oldData };
+      const patch: Record<string, unknown> = {};
+      if (p.title !== undefined) { patch.title = String(p.title); nextData.title = String(p.title); }
+      if (p.status !== undefined) patch.status = String(p.status);
+      if (p.is_public !== undefined) patch.is_public = Boolean(p.is_public);
+      if (p.presale_price_man !== undefined) nextData.presalePrice = manToWonString(p.presale_price_man);
+      if (p.sale_price_man !== undefined) { const w = manToWonString(p.sale_price_man); nextData.salePrice = w; patch.sale_price = w; }
+      if (p.deposit_man !== undefined) { const w = manToWonString(p.deposit_man); nextData.deposit = w; patch.deposit = w; }
+      if (p.monthly_rent_man !== undefined) { const w = manToWonString(p.monthly_rent_man); nextData.monthlyRent = w; patch.monthly_rent = w; }
+      if (p.brought_by !== undefined) nextData.broughtBy = String(p.brought_by);
+      if (p.business_type !== undefined) nextData["현업종"] = String(p.business_type);
+      if (p.owner_name !== undefined) nextData.owner_name = String(p.owner_name);
+      if (p.owner_phone !== undefined) nextData.owner_phone1 = String(p.owner_phone);
+      if (p.owner_memo !== undefined) nextData.owner_memo = String(p.owner_memo);
+      if (p.add_drive_link && typeof p.add_drive_link === "object") {
+        const dl = p.add_drive_link as { name?: string; url?: string };
+        if (dl.url) {
+          const cur = Array.isArray(nextData.drive_links) ? [...nextData.drive_links] : [];
+          cur.push({ name: dl.name || "드라이브 자료", url: dl.url });
+          nextData.drive_links = cur;
+        }
+      }
+      patch.data = nextData;
+      const { data: after, error: uErr } = await sb.from("listings").update(patch).eq("id", targetId).select("*").single();
+      if (uErr) throw new Error("매물 수정 실패: " + uErr.message);
+      const lid = await insertLog(sb, user, userMessage, type, `매물 수정: ${after.title}`, "listings", targetId, before, after);
+      if (lid) logIds.push(lid);
+      results.push(`🏠 매물 수정 완료 (${after.title})`);
+      links.push({ label: "매물 열기", url: REALTY_BASE + "detail.html?id=" + encodeURIComponent(targetId), kind: "listing" });
+    } else if (type === "listing_complete") {
+      const targetId = String(p.listing_id || "");
+      const { data: before, error: fErr } = await sb.from("listings").select("*").eq("id", targetId).single();
+      if (fErr || !before) throw new Error("거래완료 처리할 매물을 찾지 못했어요.");
+      const unpublish = p.unpublish_homepage !== false;
+      const patch: Record<string, unknown> = { status: "거래완료" };
+      if (unpublish && before.is_public) patch.is_public = false;
+      // 기존 ad_listing_changed DB 트리거가 자동으로 채널 광고를 take_down 전환 + 업무일지 기록함 (중복 실행 금지!)
+      const { data: after, error: uErr } = await sb.from("listings").update(patch).eq("id", targetId).select("*").single();
+      if (uErr) throw new Error("거래완료 처리 실패: " + uErr.message);
+      const lid = await insertLog(sb, user, userMessage, type, `매물 거래완료 처리: ${after.title}`, "listings", targetId, before, after);
+      if (lid) logIds.push(lid);
+
+      // 트리거 실행 결과 확인 보고
+      const { data: postCheck } = await sb.from("ad_posts").select("channel,status").eq("listing_id", targetId).in("status", ["live", "take_down"]);
+      const tdList = (postCheck || []).map((a: any) => `${CHANNEL_LABEL[a.channel] || a.channel}(${a.status === "take_down" ? "내려야 함" : "게시중"})`);
+      results.push(`✅ 거래완료 처리 완료 (${after.title})${unpublish && before.is_public ? " · 홈페이지 공개 해제됨" : ""}`);
+      if (tdList.length) {
+        results.push(`📢 자동 트리거 결과: ${tdList.join(", ")} 상태가 '내려야 함'으로 전환되고 업무일지에 광고 내림 알림이 등록되었어요.`);
+        followUps.push("해당 광고들을 실제로 내리신 뒤 '전부 종료 처리해줘'라고 말씀해 주시면 종료 상태로 바꿔드릴게요.");
+      }
+    } else if (type === "ad_upsert") {
+      const targetId = String(p.listing_id || createdListingId || "");
+      const ch = CHANNEL_FROM_KO[String(p.channel || "").trim()] || String(p.channel || "").trim();
+      if (!targetId) throw new Error("광고할 매물 ID가 필요해요.");
+      if (ch === "homepage") {
+        const { data: before } = await sb.from("listings").select("id,title,is_public").eq("id", targetId).single();
+        const { data: after, error } = await sb.from("listings").update({ is_public: true }).eq("id", targetId).select("id,title,is_public").single();
+        if (error) throw new Error("홈페이지 공개 설정 실패: " + error.message);
+        const lid = await insertLog(sb, user, userMessage, type, `홈페이지 광고 등록(공개): ${after.title}`, "listings", targetId, before, after);
+        if (lid) logIds.push(lid);
+        results.push(`📢 홈페이지 공개(광고 등록) 완료 (${after.title})`);
+      } else {
+        const { data: before } = await sb.from("ad_posts").select("*").eq("listing_id", targetId).eq("channel", ch).maybeSingle();
+        const row = {
+          listing_id: targetId,
+          channel: ch,
+          status: ["todo", "live", "take_down", "ended"].includes(String(p.status)) ? String(p.status) : "live",
+          url: p.url ? String(p.url) : (before?.url || null),
+          posted_at: p.posted_at ? String(p.posted_at) : (before?.posted_at || today),
+          ends_at: p.ends_at ? String(p.ends_at) : (before?.ends_at || null),
+          memo: p.memo ? String(p.memo) : (before?.memo || null),
+          updated_by: "AI비서",
+        };
+        const { data: after, error } = await sb.from("ad_posts").upsert(row, { onConflict: "listing_id,channel" }).select("*").single();
+        if (error) throw new Error("광고 등록 실패: " + error.message);
+        const lid = await insertLog(sb, user, userMessage, type, `광고 등록(${CHANNEL_LABEL[ch] || ch})`, "ad_posts", after.id, before || null, after);
+        if (lid) logIds.push(lid);
+        results.push(`📢 ${CHANNEL_LABEL[ch] || ch} 광고 등록 완료`);
+      }
+    } else if (type === "ad_end") {
+      const targetId = String(p.listing_id || "");
+      const rawCh = String(p.channel || "all").trim();
+      const ch = rawCh === "all" ? "all" : (CHANNEL_FROM_KO[rawCh] || rawCh);
+      if (ch === "all" || ch === "homepage") {
+        const { data: before } = await sb.from("listings").select("id,title,is_public").eq("id", targetId).maybeSingle();
+        if (before?.is_public) {
+          const { data: after } = await sb.from("listings").update({ is_public: false }).eq("id", targetId).select("id,title,is_public").single();
+          const lid = await insertLog(sb, user, userMessage, type, `홈페이지 광고 종료(비공개): ${before.title}`, "listings", targetId, before, after);
+          if (lid) logIds.push(lid);
+          results.push(`🛑 홈페이지 공개 해제 완료`);
+        }
+      }
+      if (ch !== "homepage") {
+        let q = sb.from("ad_posts").select("*").eq("listing_id", targetId).in("status", ["live", "take_down", "todo"]);
+        if (ch !== "all") q = q.eq("channel", ch);
+        const { data: targets } = await q;
+        for (const t of targets || []) {
+          const { data: after, error } = await sb.from("ad_posts").update({ status: "ended", updated_by: "AI비서" }).eq("id", t.id).select("*").single();
+          if (error) throw new Error("광고 종료 실패: " + error.message);
+          const lid = await insertLog(sb, user, userMessage, type, `광고 종료(${CHANNEL_LABEL[t.channel] || t.channel})`, "ad_posts", t.id, t, after);
+          if (lid) logIds.push(lid);
+          results.push(`🛑 ${CHANNEL_LABEL[t.channel] || t.channel} 광고 종료 완료`);
+        }
+      }
+    } else if (type === "contract_create") {
+      const loc = String(p.location || "");
+      const cRow = {
+        location: loc,
+        listing_id: p.listing_id ? String(p.listing_id) : createdListingId,
+        doc_type: String(p.doc_type || "상가"),
+        deal_type: String(p.deal_type || "매매"),
+        amount: String(p.amount || ""),
+        contract_date: p.contract_date ? String(p.contract_date) : today,
+        mid_payment_date: p.mid_payment_date ? String(p.mid_payment_date) : null,
+        mid_payment_amount: p.mid_payment_amount ? String(p.mid_payment_amount) : null,
+        start_date: p.balance_date ? String(p.balance_date) : (p.start_date ? String(p.start_date) : null),
+        end_date: p.end_date ? String(p.end_date) : null,
+        lessor_name: String(p.lessor_name || ""),
+        lessor_phone: String(p.lessor_phone || ""),
+        lessee_name: String(p.lessee_name || ""),
+        lessee_phone: String(p.lessee_phone || ""),
+        memo: String(p.memo || ""),
+        status: "ing",
+      };
+      const { data: created, error } = await sb.from("contracts").insert(cRow).select("*").single();
+      if (error) throw new Error("계약 등록 실패: " + error.message);
+      const lid = await insertLog(sb, user, userMessage, type, `계약 등록: ${loc} (${cRow.amount})`, "contracts", String(created.id), null, created);
+      if (lid) logIds.push(lid);
+      results.push(`📝 계약 등록 완료 (${loc})`);
+
+      // 중도금일 → work_diary 스케줄 자동 등록
+      if (cRow.mid_payment_date) {
+        const midRow = {
+          date: cRow.mid_payment_date, schedule_date: cRow.mid_payment_date,
+          title: `[중도금] ${loc}`, content: `계약 중도금 일정 (${cRow.mid_payment_amount || cRow.amount})`,
+          status: "important", tags: ["계약", "중도금"], writer: "주현희", sticker: "계약",
+          link_key: "__daily_schedule__", record_type: "일정", priority: "높음", listing_id: cRow.listing_id,
+        };
+        const { data: md } = await sb.from("work_diary").insert(midRow).select("*").single();
+        if (md) {
+          const mlid = await insertLog(sb, user, userMessage, "schedule_create", `중도금 스케줄 자동 추가: ${loc} (${cRow.mid_payment_date})`, "work_diary", md.id, null, md);
+          if (mlid) logIds.push(mlid);
+          results.push(`📅 중도금 스케줄 자동 등록 (${cRow.mid_payment_date})`);
+        }
+      }
+      // 잔금일 → work_diary 스케줄 자동 등록
+      if (cRow.start_date) {
+        const balRow = {
+          date: cRow.start_date, schedule_date: cRow.start_date,
+          title: `[잔금] ${loc}`, content: `계약 잔금(시작) 일정 (${cRow.amount})`,
+          status: "important", tags: ["계약", "잔금"], writer: "주현희", sticker: "잔금",
+          link_key: "__daily_schedule__", record_type: "일정", priority: "높음", listing_id: cRow.listing_id,
+        };
+        const { data: bd } = await sb.from("work_diary").insert(balRow).select("*").single();
+        if (bd) {
+          const blid = await insertLog(sb, user, userMessage, "schedule_create", `잔금 스케줄 자동 추가: ${loc} (${cRow.start_date})`, "work_diary", bd.id, null, bd);
+          if (blid) logIds.push(blid);
+          results.push(`📅 잔금 스케줄 자동 등록 (${cRow.start_date})`);
+        }
+      }
+      links.push({ label: "계약관리 열기", url: REALTY_BASE + "contracts.html", kind: "page" });
+      if (cRow.listing_id) {
+        followUps.push("이 매물을 거래완료 처리하고 걸려 있는 광고도 정리할까요?");
+      }
+    } else if (type === "contract_update") {
+      const cid = String(p.contract_id || "");
+      const { data: before, error: fErr } = await sb.from("contracts").select("*").eq("id", cid).single();
+      if (fErr || !before) throw new Error("수정할 계약을 찾지 못했어요.");
+      const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      for (const k of ["location", "doc_type", "deal_type", "amount", "contract_date", "mid_payment_date", "mid_payment_amount", "start_date", "end_date", "lessor_name", "lessor_phone", "lessee_name", "lessee_phone", "memo", "status"]) {
+        if (p[k] !== undefined) patch[k] = p[k];
+      }
+      if (p.balance_date !== undefined) patch.start_date = p.balance_date;
+      if (p.soft_delete === true) patch.deleted_at = new Date().toISOString();
+      const { data: after, error: uErr } = await sb.from("contracts").update(patch).eq("id", cid).select("*").single();
+      if (uErr) throw new Error("계약 수정 실패: " + uErr.message);
+      const lid = await insertLog(sb, user, userMessage, type, `계약 수정: ${after.location}`, "contracts", String(cid), before, after);
+      if (lid) logIds.push(lid);
+      results.push(`📝 계약 수정 완료 (${after.location})`);
+    } else if (type === "customer_create") {
+      const code = "C" + today.replace(/-/g, "").slice(2) + "-" + String(Math.floor(1000 + Math.random() * 9000));
+      const phone = p.phone ? String(p.phone) : null;
+      const row = {
+        customer_code: code,
+        name: String(p.name || "미상 손님"),
+        phone,
+        phone_normalized: phone ? normPhone(phone) : null,
+        customer_role: ["매수", "임차", "매도", "임대", "기타"].includes(String(p.customer_role)) ? String(p.customer_role) : "임차",
+        property_category: ["공장창고", "상가사무실", "토지", "주거용", "기타"].includes(String(p.property_category)) ? String(p.property_category) : "기타",
+        desired_region: p.desired_region ? String(p.desired_region) : null,
+        desired_price: p.desired_price ? String(p.desired_price) : null,
+        desired_area: p.desired_area ? String(p.desired_area) : null,
+        status: ["신규", "상담중", "매물추천", "방문예정", "협의중", "계약진행", "완료", "보류"].includes(String(p.status)) ? String(p.status) : "신규",
+        next_contact_at: p.next_contact_at ? String(p.next_contact_at) : null,
+        manager: String(p.manager || "주현희"),
+        memo: p.memo ? String(p.memo) : null,
+      };
+      const { data, error } = await sb.from("customers").insert(row).select("*").single();
+      if (error) throw new Error("고객 등록 실패: " + error.message);
+      createdCustomerId = data.id;
+      const lid = await insertLog(sb, user, userMessage, type, `고객 등록: ${data.name} (${data.property_category || ""})`, "customers", data.id, null, data);
+      if (lid) logIds.push(lid);
+      results.push(`👤 고객 등록 완료 (${data.name})`);
+      links.push({ label: "고객관리 열기", url: REALTY_BASE + "customers.html", kind: "page" });
+    } else if (type === "customer_link_create") {
+      const cid = String(p.customer_id || createdCustomerId || "");
+      const lId = String(p.listing_id || createdListingId || "");
+      const statusVal = ["후보", "안내함", "관심", "거절"].includes(String(p.status)) ? String(p.status) : "후보";
+      const [cRes, lRes] = await Promise.all([
+        cid ? sb.from("customers").select("id,name").eq("id", cid).maybeSingle() : Promise.resolve({ data: null }),
+        lId ? sb.from("listings").select("id,title").eq("id", lId).maybeSingle() : Promise.resolve({ data: null }),
+      ]);
+      let diaryId: string | null = null;
+      if (statusVal === "안내함") {
+        const { data: wd } = await sb.from("work_diary").insert({
+          date: today,
+          title: `매물 안내: ${cRes.data?.name || "고객"} → ${lRes.data?.title || lId}`,
+          content: String(p.memo || "고객에게 매물 안내함"),
+          status: "normal", tags: ["매물안내"], writer: "주현희", record_type: "상담",
+          customer_id: cid || null, customer_name: cRes.data?.name || null, listing_id: lId || null,
+        }).select("id").single();
+        diaryId = wd?.id || null;
+      }
+      const { data: existing } = await sb.from("customer_listing_links").select("*").eq("customer_id", cid).eq("listing_id", lId).maybeSingle();
+      const row = {
+        customer_id: cid || null,
+        listing_id: lId || null,
+        customer_name_snapshot: cRes.data?.name || String(p.customer_name || ""),
+        listing_title_snapshot: lRes.data?.title || String(p.listing_title || ""),
+        status: statusVal,
+        memo: p.memo ? String(p.memo) : null,
+        diary_id: diaryId || existing?.diary_id || null,
+      };
+      const { data: after, error } = existing
+        ? await sb.from("customer_listing_links").update(row).eq("id", existing.id).select("*").single()
+        : await sb.from("customer_listing_links").insert(row).select("*").single();
+      if (error) throw new Error("고객-매물 연결 실패: " + error.message);
+      const lid = await insertLog(sb, user, userMessage, type, `고객-매물 연결(${statusVal}): ${row.customer_name_snapshot} ↔ ${row.listing_title_snapshot}`, "customer_listing_links", after.id, existing || null, after);
+      if (lid) logIds.push(lid);
+      results.push(`🔗 고객-매물 연결 완료 (${row.customer_name_snapshot} ↔ ${row.listing_title_snapshot} · ${statusVal})`);
+    } else {
+      throw new Error("지원하지 않는 저장 작업입니다: " + type);
+    }
+  }
+
+  return { ok: true, results, log_ids: logIds, links, follow_ups: followUps };
+}
+
+// ===== Gemini Function Declarations (조회 7종 + 저장 제안 1종) =====
 const FUNCTION_DECLARATIONS = [
   {
     name: "search_listings",
-    description: "매물(listings)과 분양 호실(buildings.units)을 통합 검색하고 수익률을 계산합니다. 건물명·호실·층·업종·매물종류·금액대·수익률·가져온 사람·등록일·줄임말(예: 남광)로 검색할 수 있습니다.",
+    description: "매물(listings)과 분양 호실(buildings.units)을 통합 검색하고 수익률을 계산합니다.",
     parameters: {
       type: "OBJECT",
       properties: {
-        query: { type: "STRING", description: "검색어 (건물명, 호실, 업종, 지역, 키워드 등)" },
-        brought_by: { type: "STRING", description: "매물을 가져온 사람 또는 분양 담당자 이름 (예: 최연석)" },
+        query: { type: "STRING", description: "검색어 (건물명, 호실, 업종, 지역, 키워드)" },
+        brought_by: { type: "STRING", description: "가져온 사람 또는 분양 담당자 이름" },
         category: { type: "STRING", description: "매물 종류 (상가, 공장, 창고, 토지, 오피스텔, 아파트 등)" },
         deal_type: { type: "STRING", description: "거래 형태 (매매, 월세, 전세, 분양 등)" },
         status: { type: "STRING", description: "매물 상태 (광고중, 진행중, 거래완료 등)" },
         presale_only: { type: "BOOLEAN", description: "분양 매물만 조회할지 여부" },
-        max_price_man: { type: "NUMBER", description: "최대 매매가/분양가 (만원 단위, 예: 5억 = 50000)" },
+        max_price_man: { type: "NUMBER", description: "최대 매매가/분양가 (만원 단위, 5억=50000)" },
         min_price_man: { type: "NUMBER", description: "최소 매매가/분양가 (만원 단위)" },
-        min_monthly_rent_man: { type: "NUMBER", description: "최소 월세 (만원 단위, 예: 200)" },
-        min_yield_pct: { type: "NUMBER", description: "최소 수익률 % (예: 7)" },
-        loan_pct: { type: "NUMBER", description: "대출 비율 % (예: 60)" },
-        loan_rate: { type: "NUMBER", description: "대출 연 금리 % (예: 4.5)" },
+        min_monthly_rent_man: { type: "NUMBER", description: "최소 월세 (만원 단위)" },
+        min_yield_pct: { type: "NUMBER", description: "최소 수익률 %" },
+        loan_pct: { type: "NUMBER", description: "대출 비율 %" },
+        loan_rate: { type: "NUMBER", description: "대출 연 금리 %" },
         created_from: { type: "STRING", description: "등록 시작일 YYYY-MM-DD" },
         created_to: { type: "STRING", description: "등록 종료일 YYYY-MM-DD" },
-        sort_by: { type: "STRING", description: "정렬 기준 ('yield' 또는 'recent')" },
-        limit: { type: "NUMBER", description: "최대 반환 건수 (기본 20)" },
+        sort_by: { type: "STRING", description: "'yield' 또는 'recent'" },
+        limit: { type: "NUMBER", description: "최대 반환 건수" },
       },
     },
   },
   {
     name: "get_ad_status",
-    description: "플랫폼별(부동산포스, 홈페이지, 유튜브, 인스타, 스레드, 페이스북, 네이버클립) 광고 게재 현황, 종료 임박 광고, 거래완료인데 광고가 살아있는 매물을 조회합니다.",
+    description: "7개 플랫폼별 광고 현황, 종료 임박 광고, 거래완료인데 광고가 살아있는 매물을 조회합니다.",
     parameters: {
       type: "OBJECT",
       properties: {
         listing_query: { type: "STRING", description: "특정 매물명/주소 필터" },
-        channel: { type: "STRING", description: "플랫폼 코드(pos,homepage,youtube,instagram,threads,facebook,clip) 또는 한글명" },
+        channel: { type: "STRING", description: "플랫폼 코드 또는 한글명" },
         status: { type: "STRING", description: "광고 상태 (todo, live, take_down, ended)" },
-        expiring_within_days: { type: "NUMBER", description: "종료 임박 기준 일수 (기본 3)" },
+        expiring_within_days: { type: "NUMBER", description: "종료 임박 기준 일수" },
       },
     },
   },
   {
     name: "search_contracts",
-    description: "계약관리(contracts)에서 계약일·중도금일·잔금일·임대차 만료일·금액·거래당사자를 조회합니다.",
+    description: "계약관리에서 계약일·중도금일·잔금일·임대차 만료일·금액을 조회합니다.",
     parameters: {
       type: "OBJECT",
       properties: {
-        query: { type: "STRING", description: "호실, 건물명, 위치, 당사자명 등 검색어 (예: 820호)" },
-        status: { type: "STRING", description: "계약 상태 ('ing' 진행중 또는 'done' 종료)" },
-        upcoming_days: { type: "NUMBER", description: "오늘부터 N일 이내 다가오는 계약·중도금·잔금 일정만 조회" },
-        date_from: { type: "STRING", description: "조회 시작일 YYYY-MM-DD" },
-        date_to: { type: "STRING", description: "조회 종료일 YYYY-MM-DD" },
+        query: { type: "STRING", description: "호실, 건물명, 위치, 당사자명" },
+        status: { type: "STRING", description: "'ing' 또는 'done'" },
+        upcoming_days: { type: "NUMBER", description: "오늘부터 N일 이내 일정만" },
+        date_from: { type: "STRING", description: "시작일 YYYY-MM-DD" },
+        date_to: { type: "STRING", description: "종료일 YYYY-MM-DD" },
       },
     },
   },
   {
     name: "search_diary_and_schedule",
-    description: "업무일지(work_diary), 스케줄 일정, 보드 메모(work_board_notes)를 날짜·키워드·상태로 조회합니다.",
+    description: "업무일지, 스케줄 일정, 보드 메모를 조회합니다.",
     parameters: {
       type: "OBJECT",
       properties: {
-        date_from: { type: "STRING", description: "조회 시작일 YYYY-MM-DD" },
-        date_to: { type: "STRING", description: "조회 종료일 YYYY-MM-DD" },
-        schedule_only: { type: "BOOLEAN", description: "스케줄 일정만 필터링할지 여부" },
+        date_from: { type: "STRING", description: "시작일 YYYY-MM-DD" },
+        date_to: { type: "STRING", description: "종료일 YYYY-MM-DD" },
+        schedule_only: { type: "BOOLEAN", description: "스케줄 일정만 필터링" },
         query: { type: "STRING", description: "검색 키워드" },
-        status: { type: "STRING", description: "상태 (normal, important, later, done)" },
-        include_board_notes: { type: "BOOLEAN", description: "보드 포스트잇 메모 포함 여부" },
+        status: { type: "STRING", description: "normal, important, later, done" },
+        include_board_notes: { type: "BOOLEAN", description: "보드 메모 포함 여부" },
       },
     },
   },
   {
     name: "search_customers",
-    description: "고객관리(customers)에서 손님 정보와 희망 조건을 검색하고, 필요 시 해당 손님에게 맞는 매물 후보를 함께 찾습니다.",
+    description: "고객관리에서 손님 정보와 조건을 검색하고 필요 시 맞는 매물 후보를 함께 찾습니다.",
     parameters: {
       type: "OBJECT",
       properties: {
-        query: { type: "STRING", description: "고객명, 전화번호, 희망지역, 메모 키워드" },
-        property_category: { type: "STRING", description: "희망 매물 종류 (공장창고, 상가사무실, 토지, 주거용, 기타)" },
-        status: { type: "STRING", description: "진행 상태 (신규, 상담중, 매물추천, 방문예정, 협의중, 계약진행, 완료, 보류)" },
-        find_matching_listings: { type: "BOOLEAN", description: "찾은 손님 조건에 맞는 매물도 함께 검색할지 여부" },
+        query: { type: "STRING", description: "고객명, 전화번호, 지역, 메모" },
+        property_category: { type: "STRING", description: "공장창고, 상가사무실, 토지, 주거용, 기타" },
+        status: { type: "STRING", description: "진행 상태" },
+        find_matching_listings: { type: "BOOLEAN", description: "조건에 맞는 매물도 함께 찾을지" },
+      },
+    },
+  },
+  {
+    name: "get_activity_logs",
+    description: "AI 비서가 처리한 작업 로그를 조회합니다. ('오늘 처리한 거 보여줘' 등에 사용)",
+    parameters: {
+      type: "OBJECT",
+      properties: {
+        date_from: { type: "STRING", description: "시작일 YYYY-MM-DD (기본 오늘)" },
+        date_to: { type: "STRING", description: "종료일 YYYY-MM-DD (기본 오늘)" },
+        limit: { type: "NUMBER", description: "최대 건수" },
       },
     },
   },
   {
     name: "get_summary_report",
-    description: "오늘 일정·업무일지, 어제 미처리 메모, 이번 주 계약/중도금/잔금, 플랫폼별 광고 건수 및 종료 임박/거래완료 광고 경고, 이번 주 새 매물 전체 요약 보고를 조회합니다.",
+    description: "오늘 일정, 어제 미처리 메모, 이번 주 계약/중도금/잔금, 광고 현황, 이번 주 새 매물 전체 요약 보고를 조회합니다.",
     parameters: { type: "OBJECT", properties: {} },
   },
+  {
+    name: "propose_action",
+    description: "DB에 저장·수정·거래완료·광고등록/종료·계약등록·일정추가·고객등록/연결을 수행하기 전에 대표님께 [저장/수정/취소] 확인 카드를 생성합니다. 절대로 바로 저장하지 말고 이 함수로 확인 카드를 만드세요.",
+    parameters: {
+      type: "OBJECT",
+      properties: {
+        target_program: { type: "STRING", description: "대상 프로그램 표시 (예: '업무일지 + 매물관리', '계약관리 + 스케줄', '광고관리', '고객관리')" },
+        title: { type: "STRING", description: "확인 카드 제목 (예: '새 매물과 업무일지를 이렇게 저장할까요?')" },
+        preview_lines: { type: "ARRAY", items: { type: "STRING" }, description: "대표님이 확인할 항목 줄 목록 (쉬운 한국어)" },
+        requires_double_confirm: { type: "BOOLEAN", description: "거래완료·광고종료·계약수정·삭제 등 되돌리기 어려운 작업이면 true" },
+        warning_note: { type: "STRING", description: "주의 안내 문구 (선택)" },
+        operations: {
+          type: "ARRAY",
+          description: "승인 후 실행할 작업 목록",
+          items: {
+            type: "OBJECT",
+            properties: {
+              action_type: {
+                type: "STRING",
+                description: "diary_create | schedule_create | memo_create | listing_create | listing_update | listing_complete | ad_upsert | ad_end | contract_create | contract_update | customer_create | customer_link_create",
+              },
+              payload: {
+                type: "OBJECT",
+                description: "작업별 파라미터 객체. 금액은 만원 숫자(예: 5억=50000, 월세 200만=200), 날짜는 YYYY-MM-DD. listing_update/listing_complete/ad_upsert/ad_end/contract_update는 먼저 조회해서 얻은 정확한 ID(listing_id, contract_id 등)를 반드시 넣어야 함.",
+              },
+            },
+            required: ["action_type", "payload"],
+          },
+        },
+      },
+      required: ["target_program", "title", "preview_lines", "operations"],
+    },
+  },
 ];
-
-async function executeTool(sb: SupabaseClient, name: string, args: Record<string, unknown>, links: LinkItem[]) {
-  switch (name) {
-    case "search_listings": return await toolSearchListings(sb, args, links);
-    case "get_ad_status": return await toolGetAdStatus(sb, args, links);
-    case "search_contracts": return await toolSearchContracts(sb, args, links);
-    case "search_diary_and_schedule": return await toolSearchDiaryAndSchedule(sb, args);
-    case "search_customers": return await toolSearchCustomers(sb, args, links);
-    case "get_summary_report": return await toolGetSummaryReport(sb, links);
-    default: return { error: "지원하지 않는 도구입니다: " + name };
-  }
-}
 
 async function callGemini(contents: unknown[], systemText: string) {
   const errs: string[] = [];
@@ -865,10 +1294,7 @@ async function callGemini(contents: unknown[], systemText: string) {
         },
       );
       const data = await res.json();
-      if (!res.ok || data.error) {
-        errs.push(`${model}(${res.status}): ${data?.error?.message || "오류"}`);
-        continue;
-      }
+      if (!res.ok || data.error) { errs.push(`${model}(${res.status}): ${data?.error?.message || "오류"}`); continue; }
       return { data, model };
     } catch (e) {
       errs.push(`${model}: ${e instanceof Error ? e.message : String(e)}`);
@@ -883,20 +1309,33 @@ Deno.serve(async (req: Request) => {
 
   const auth = await verifyAdmin(req);
   if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
-  if (!GEMINI_API_KEY) return jsonResponse({ error: "GEMINI_API_KEY 시크릿이 설정되지 않았어요." }, 500);
 
-  let body: { message?: string; history?: { role: string; text: string }[]; mode?: string };
+  let body: { mode?: string; message?: string; history?: { role: string; text: string }[]; pending_action?: PendingAction; user_message?: string };
   try {
     body = await req.json();
   } catch {
     return jsonResponse({ error: "요청 형식이 올바르지 않아요." }, 400);
   }
 
-  // 헬스체크 / 권한확인용 ping
   if (body.mode === "ping") {
-    return jsonResponse({ ok: true, admin: true, email: auth.user.email, today: kstToday(), stage: 2 });
+    return jsonResponse({ ok: true, admin: true, email: auth.user.email, today: kstToday(), stage: 3 });
   }
 
+  // ===== 승인된 확인 카드 실제 저장 실행 =====
+  if (body.mode === "execute") {
+    if (!body.pending_action || !Array.isArray(body.pending_action.operations) || !body.pending_action.operations.length) {
+      return jsonResponse({ error: "실행할 저장 항목이 없어요." }, 400);
+    }
+    try {
+      const exec = await executePendingAction(auth.sb, auth.user, body.pending_action, String(body.user_message || body.pending_action.title || ""));
+      return jsonResponse(exec);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      return jsonResponse({ error: msg }, 400);
+    }
+  }
+
+  if (!GEMINI_API_KEY) return jsonResponse({ error: "GEMINI_API_KEY 시크릿이 설정되지 않았어요." }, 500);
   const message = String(body.message || "").trim();
   if (!message) return jsonResponse({ error: "메시지를 입력해 주세요." }, 400);
 
@@ -905,15 +1344,19 @@ Deno.serve(async (req: Request) => {
     "당신은 하이탑부동산(파주 운정신도시, 대표 공인중개사 주현희, 전화 031-949-8969) 대표님 전용 AI 비서입니다.",
     `오늘 날짜(한국시간): ${today} (${kstWeekday(today)}요일).`,
     "반드시 아래 규칙을 지키세요:",
-    "1. 모든 숫자와 매물·계약·광고·일정·고객 정보는 반드시 제공된 함수(도구)를 호출해 실제 DB 조회 결과만 근거로 답하세요. 절대 지어내지 마세요.",
-    "2. 수익률 검색 시 정보 부족 매물 건수(missing_price_count)가 1건 이상이면 '정보 부족 매물 N건'을 꼭 함께 안내하세요.",
-    "3. 대표님이 '손님한테 보낼 수 있게 정리해줘'라고 요청하면 소유주 이름·연락처·고객 개인정보·내부 메모는 절대 빼고, 연락처는 '하이탑부동산 031-949-8969'만 표기하세요.",
-    "4. 현재는 2단계(조회·검색·수익률·요약 보고)가 활성화된 상태입니다. 대표님이 등록·수정·삭제·거래완료·광고종료 등 저장 작업을 요청하면, 현재 어떤 정보로 저장할지 깔끔히 정리해 보여주고 '3단계 저장 기능(DB 승인·적용 후)에서 확인 카드로 바로 저장할 수 있어요'라고 친절히 안내하세요.",
-    "5. 답변은 코딩을 모르는 공인중개사 대표님이 한눈에 보기 쉽게 쉬운 한국어와 깔끔한 목록/표 형식으로 작성하세요.",
+    "1. 모든 조회 답변은 반드시 조회 도구를 호출해 실제 DB 결과만 근거로 답하세요. 절대 지어내지 마세요.",
+    "2. 저장·수정·거래완료·광고등록/종료·계약등록·일정추가·고객등록/연결은 반드시 `propose_action` 도구로 확인 카드를 만들어야 합니다.",
+    "3. 상세정보 질문 규칙: 새 매물 등록(종류, 위치/호실, 면적 ㎡·평, 금액, 보증금/월세, 소유주 연락 메모), 새 계약 등록(계약일, 중도금일/잔금일, 금액), 새 손님 등록(종류, 지역, 면적, 금액대, 용도, 연락 메모) 시 핵심 항목이 비어 있으면 바로 `propose_action`을 호출하지 말고 빠진 항목을 친절하게 먼저 질문하세요. 단, 대표님이 '나중에 입력', '그냥 저장', '일단 등록해줘'라고 하면 비어있는 채로 바로 `propose_action` 확인 카드를 만드세요.",
+    "4. 기존 매물 수정/거래완료/광고등록·종료/계약수정 전에는 반드시 먼저 `search_listings` 또는 `search_contracts`로 정확한 ID를 조회한 뒤 `propose_action`에 그 ID를 넣으세요.",
+    "5. 되돌리기 어려운 작업(거래완료, 광고 종료, 계약 수정, 삭제)은 `requires_double_confirm: true`로 설정하세요. 삭제는 가능하면 상태 변경이나 휴지통(soft_delete)으로 처리하세요.",
+    "6. 거래완료 시 기존 DB 트리거가 광고를 '내려야 함'으로 자동 전환하므로 `listing_complete`만 호출하세요(별도 ad_end를 동시에 넣지 말 것, 단 대표님이 명시적으로 광고 종료를 요청하면 ad_end 사용).",
+    "7. 손님용 정리본 요청 시 소유주·고객 개인정보와 내부 메모를 절대 빼고 연락처는 '하이탑부동산 031-949-8969'만 표기하세요.",
+    "8. 사진·도면·견적서는 구글 드라이브 링크만 `drive_links`에 붙입니다.",
+    "9. 수익률 검색 시 정보 부족 매물 건수(missing_price_count)가 있으면 '정보 부족 매물 N건'을 반드시 함께 알리세요.",
   ].join("\n");
 
   const contents: Array<{ role: string; parts: unknown[] }> = [];
-  const history = Array.isArray(body.history) ? body.history.slice(-10) : [];
+  const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
   for (const h of history) {
     if (!h?.text) continue;
     contents.push({ role: h.role === "model" ? "model" : "user", parts: [{ text: String(h.text).slice(0, 3000) }] });
@@ -922,12 +1365,13 @@ Deno.serve(async (req: Request) => {
 
   const collectedLinks: LinkItem[] = [];
   const toolsUsed: string[] = [];
+  let pendingAction: PendingAction | null = null;
 
   try {
     let finalText = "";
     let usedModel = "";
 
-    for (let round = 0; round < 5; round++) {
+    for (let round = 0; round < 6; round++) {
       const { data, model } = await callGemini(contents, systemText);
       usedModel = model;
       const parts = data?.candidates?.[0]?.content?.parts || [];
@@ -936,8 +1380,7 @@ Deno.serve(async (req: Request) => {
         finalText = parts
           .filter((p: any) => typeof p.text === "string" && !p.thought)
           .map((p: any) => p.text)
-          .join("")
-          .trim();
+          .join("").trim();
         break;
       }
 
@@ -947,15 +1390,29 @@ Deno.serve(async (req: Request) => {
         const fnName = String(c.functionCall.name || "");
         const fnArgs = (c.functionCall.args && typeof c.functionCall.args === "object" ? c.functionCall.args : {}) as Record<string, unknown>;
         toolsUsed.push(fnName);
-        const result = await executeTool(auth.sb, fnName, fnArgs, collectedLinks);
+
+        let result: unknown;
+        if (fnName === "propose_action") {
+          pendingAction = await enrichProposedAction(auth.sb, fnArgs);
+          result = { status: "confirmation_card_ready", card_title: pendingAction.title, preview_lines: pendingAction.preview_lines, requires_double_confirm: pendingAction.requires_double_confirm };
+        } else if (fnName === "search_listings") result = await toolSearchListings(auth.sb, fnArgs, collectedLinks);
+        else if (fnName === "get_ad_status") result = await toolGetAdStatus(auth.sb, fnArgs, collectedLinks);
+        else if (fnName === "search_contracts") result = await toolSearchContracts(auth.sb, fnArgs, collectedLinks);
+        else if (fnName === "search_diary_and_schedule") result = await toolSearchDiaryAndSchedule(auth.sb, fnArgs);
+        else if (fnName === "search_customers") result = await toolSearchCustomers(auth.sb, fnArgs, collectedLinks);
+        else if (fnName === "get_activity_logs") result = await toolGetActivityLogs(auth.sb, fnArgs);
+        else if (fnName === "get_summary_report") result = await toolGetSummaryReport(auth.sb, collectedLinks);
+        else result = { error: "알 수 없는 도구: " + fnName };
+
         responseParts.push({ functionResponse: { name: fnName, response: { result } } });
       }
       contents.push({ role: "user", parts: responseParts });
     }
 
-    if (!finalText) finalText = "조회 결과를 정리하지 못했어요. 조금 더 구체적으로 말씀해 주시겠어요?";
+    if (!finalText) {
+      finalText = pendingAction ? "아래 확인 카드 내용을 보시고 [저장], [수정], [취소] 중 선택해 주세요." : "응답을 정리하지 못했어요. 다시 말씀해 주시겠어요?";
+    }
 
-    // 중복 링크 정리
     const uniqLinks: LinkItem[] = [];
     const seen = new Set<string>();
     for (const l of collectedLinks) {
@@ -969,6 +1426,7 @@ Deno.serve(async (req: Request) => {
       ok: true,
       reply: finalText,
       links: uniqLinks,
+      pending_action: pendingAction,
       tools_used: [...new Set(toolsUsed)],
       model: usedModel,
     });
