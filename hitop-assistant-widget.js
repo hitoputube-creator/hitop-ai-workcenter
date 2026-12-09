@@ -114,6 +114,7 @@
       ".ha-card.danger .ha-card-btns .ha-save{background:#B45309;border-color:#B45309}",
       ".ha-card-btns button:disabled{opacity:.45;cursor:not-allowed}",
       ".ha-card-confirm2{border:1px solid #FCA5A5;background:#FEF2F2;border-radius:8px;padding:8px 10px;display:grid;gap:7px;font-size:12px;color:#991B1B;font-weight:700}",
+      ".ha-card-confirm2[hidden]{display:none!important}",
       ".ha-card-confirm2 .ha-confirm-go{background:#DC2626;color:#fff;border-color:#DC2626}",
       ".ha-foot{padding:10px 12px;background:#fff;border-top:1px solid #E2E6F0;display:flex;gap:7px;align-items:flex-end;flex:none;padding-bottom:calc(10px + env(safe-area-inset-bottom))}",
       ".ha-foot textarea{flex:1;min-width:0;resize:none;border:1.5px solid #CBD2E1;border-radius:11px;padding:9px 11px;font:14px/1.45 inherit;max-height:110px;min-height:42px;outline:none;background:#FAFBFD;color:#141E3C}",
