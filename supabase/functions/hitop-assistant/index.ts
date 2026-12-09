@@ -1990,6 +1990,7 @@ async function prepareCustomerOperations(sb: SupabaseClient, action: PendingActi
       if (op.action_type === "diary_customer_link") {
         if (!c) throw new Error("기존 일지 연결에는 검색으로 확인한 고객 ID/이름이 필요합니다.");
         const diary = await readLinkDiary(sb, p.diary_id);
+        if (stableJSON(diaryContacts(diary)) === stableJSON(diaryContacts({customer_id:c.id,customer_name:c.name,customer_phone:c.phone}))) throw new Error("이 일지는 이미 해당 기존 고객에게 연결되어 있습니다. 중복 저장하지 않습니다. 일지: " + String(diary.title || diary.id));
         // Discard arbitrary fields: this action can never edit diary content or extra contacts.
         op.payload = { diary_id: diary.id, ...diaryContacts(c ? { customer_id: c.id, customer_name: c.name, customer_phone: c.phone } : null), expected_contacts: diaryContacts(diary) };
         action.preview_lines.push("기존 일지: " + String(diary.title || diary.content || diary.id), "이 고객으로 연결할까요? " + customerChoices([c]), "기존 연결: " + JSON.stringify(diaryContacts(diary)), "일지 본문·추가 연락처·고객 원본은 변경하지 않습니다.");
@@ -3350,6 +3351,7 @@ Deno.serve(async (req: Request) => {
     "3-1. 업무일지/일정에 이름(이름+대표/대표이사/님 등 포함)이 나오면 전화번호를 다시 묻기 전에 search_customers를 먼저 실제 호출하세요. 예: 황진순 대표는 황진순으로 검색하며 DB 이름이 황진순 대표이사면 그 ID·정식 이름·기존 전화번호로 연결을 제안합니다. 연락처를 추정하거나 고객을 중복 등록하거나 조용히 미연결 저장하지 않습니다. 인물 이름을 mentioned_customer_names에 전달하고 한 명이라도 미확인하면 사용자에게 이름/연결 여부를 확인합니다. 같은 이름 후보가 여러 명이면 선택을 받고 ID로 제안하며 추측하지 않습니다. 확인 카드에 이 고객으로 연결할까요?를 명시합니다. 대표님이 명시적으로 고객 연결 안 함을 선택하면 customer_connection:none으로 기록할 수 있고, 인물이 없는 일반 메모는 연결을 강요하지 않습니다. 역할(임대/임차 등)은 추정하지 않습니다.",
     "3-1a. 같은 확인 카드에서 신규 고객 등록 후 업무일지/일정을 추가할 수 있습니다. customer_create를 먼저 넣고 뒤 diary_create/schedule_create에 customer_create_op_index(0부터 시작하는 앞선 작업 번호)를 지정하세요. 서버는 신규 고객의 정식 이름·전화번호를 확인 카드에 표시하고 저장 후 실제 생성된 ID로 연결합니다. 이름 없는 후속 일지/일정은 앞선 신규 고객이 한 명일 때만 연결하며 여러 명이면 선택이 필요합니다. 기존 고객으로 몰래 바꾸지 않습니다.",
     "3-2. 기존 일지를 연결하려면 search_diary_and_schedule와 search_customers로 각각 정확한 기존 ID를 확인한 후 diary_customer_link:{diary_id,customer_id} 확인 카드를 만드세요. customer_link_create는 매물 연결이므로 일지 연결에 쓰지 마세요. 일지 본문·추가 연락처와 고객 원본은 변경하지 않습니다. 신규 고객은 전화번호를 묻기 전 이름부터 조회하고, customer_create 전 이름 또는 전화 중복을 확인합니다. 후보가 있으면 기존 고객을 제시하고 선택받으며 몰래 새 고객으로 등록하지 않습니다.",
+    "3-3. 요청한 기존 일지의 제목·날짜·본문을 대조하세요. 일지가 없거나 대상을 확정할 수 없으면 다른 일지를 대신 선택하지 말고 질문하세요. 고객이 같다는 이유로 서로 다른 일지를 같은 미팅이라고 단정하지 마세요. 이미 같은 고객에게 연결된 일지는 연결 상태만 알려주고 저장 카드를 만들지 않습니다.",
     "4. 기존 매물 수정/거래완료/광고등록·종료/계약수정 전에는 반드시 먼저 `search_listings` 또는 `search_contracts`로 정확한 ID를 조회한 뒤 `propose_action`에 그 ID를 넣으세요.",
     "5. 되돌리기 어려운 작업(거래완료, 광고 종료, 계약 수정, 삭제)은 `requires_double_confirm: true`로 설정하세요. 삭제는 가능하면 상태 변경이나 휴지통(soft_delete)으로 처리하세요.",
     "6. 거래완료 시 기존 DB 트리거가 광고를 '내려야 함'으로 자동 전환하므로 `listing_complete`만 호출하세요(별도 ad_end를 동시에 넣지 말 것, 단 대표님이 명시적으로 광고 종료를 요청하면 ad_end 사용).",
