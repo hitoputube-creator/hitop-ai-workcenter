@@ -1446,7 +1446,7 @@ async function toolSearchDiaryAndSchedule(sb: SupabaseClient, args: Record<strin
 }
 
 async function toolSearchCustomers(sb: SupabaseClient, args: Record<string, unknown>, collectedLinks: LinkItem[]) {
-  const rawQuery = String(args.query || "").trim();
+  const rawQuery = String(args.query || "").trim().replace(/(?:대표이사|대표|사장|회장|원장|실장|부장|과장|팀장|이사|선생|고객|손님)(?:님)?\s*$/u, "").replace(/님\s*$/u, "").trim();
   const query = norm(rawQuery);
   const rawCategory = String(args.property_category || "").trim();
   const category = norm(rawCategory);
@@ -1474,7 +1474,7 @@ async function toolSearchCustomers(sb: SupabaseClient, args: Record<string, unkn
 
   const linksByCustomer = new Map<string, any[]>();
   for (const lk of lRes.data || []) {
-    if (!lk.customer_id) continue;
+    if (!lk.customer_id || (!lk.listing_id && !String(lk.listing_title_snapshot || "").trim())) continue;
     const arr = linksByCustomer.get(lk.customer_id) || [];
     arr.push({ listing_id: lk.listing_id, title: lk.listing_title_snapshot, status: lk.status, memo: lk.memo, linked_at: String(lk.created_at || "").slice(0, 10) });
     linksByCustomer.set(lk.customer_id, arr);
@@ -1847,6 +1847,205 @@ async function handleCron(req: Request, kind: string): Promise<Response> {
   return jsonResponse({ error: "unknown kind" }, 400);
 }
 
+// Customer/diary safety: read-only resolution at preparation, canonical contacts at execution.
+const DIARY_CONTACT_KEYS = ["customer_id", "customer_name", "customer_phone"] as const;
+const CUSTOMER_SAFE_TYPES = new Set(["diary_create", "schedule_create", "customer_create", "diary_customer_link"]);
+function customerBaseName(value: unknown): string {
+  return String(value || "").trim().replace(/(?:대표이사|대표|사장|회장|원장|실장|부장|과장|팀장|이사|선생|고객|손님)(?:님)?\s*$/u, "").replace(/님\s*$/u, "").replace(/\s+/g, "");
+}
+function diaryContacts(row: any): Record<string, unknown> {
+  return Object.fromEntries(DIARY_CONTACT_KEYS.map(k => [k, row?.[k] ?? null]));
+}
+async function customerDirectory(sb: SupabaseClient): Promise<any[]> {
+  const rows: any[] = [];
+  for (let start = 0; ; start += 1000) {
+    const { data, error } = await sb.from("customers").select("id,name,phone,phone_normalized,memo,customer_code").order("id").range(start, start + 999);
+    if (error || !data) throw new Error("고객 조회에 실패했습니다. 조회 후 다시 준비해 주세요.");
+    rows.push(...data.filter((c: any) => !isTestRecord(c.name, c.memo, c.customer_code)));
+    if (data.length < 1000) return rows;
+  }
+}
+function duplicateCustomers(rows: any[], name: unknown, phone: unknown): any[] {
+  const n = customerBaseName(name), ph = normPhone(phone);
+  return rows.filter(c => (n && customerBaseName(c.name) === n) || (ph && (normPhone(c.phone_normalized) === ph || normPhone(c.phone) === ph)));
+}
+function customerChoices(rows: any[]): string {
+  return rows.map(c => String(c.name) + " (ID: " + c.id + ", 연락처: " + (c.phone || "미등록") + ")").join(" / ");
+}
+function mentionedCustomers(p: Record<string, unknown>, rows: any[]): string[] {
+  const text = [p.title, p.content].filter(Boolean).join(" ");
+  const names = [p.customer_name, p.customer_query, ...(Array.isArray(p.mentioned_customer_names) ? p.mentioned_customer_names : [])].filter(Boolean).map(customerBaseName);
+  for (const m of text.matchAll(/([가-힣]{2,4})\s*(?:대표이사|대표|사장|회장|원장|실장|부장|과장|팀장|이사|선생|고객|손님)(?:님)?(?=\s|[.,!?·]|$)/gu)) names.push(customerBaseName(m[1]));
+  for (const c of rows) {
+    const base = customerBaseName(c.name);
+    // Boundaries prevent a short customer's name from matching an unrelated word.
+    if (base && text.split(/[^가-힣A-Za-z0-9]+/u).some(t => customerBaseName(t) === base)) names.push(base);
+  }
+  return [...new Set(names.filter(Boolean))];
+}
+async function resolveDiaryCustomer(sb: SupabaseClient, p: Record<string, unknown>, rows?: any[]): Promise<any | null> {
+  const directory = rows || await customerDirectory(sb);
+  const names = mentionedCustomers(p, directory);
+  if (p.customer_connection === "none") {
+    if (p.customer_id || p.customer_name || p.customer_phone) throw new Error("고객 연결 안 함과 고객 정보는 동시에 지정할 수 없습니다.");
+    return null;
+  }
+  if (p.customer_id) {
+    const c = directory.find(c => String(c.id) === String(p.customer_id));
+    if (!c) throw new Error("연결할 기존 고객을 검색에서 다시 선택해 주세요.");
+    if (p.customer_name && customerBaseName(p.customer_name) !== customerBaseName(c.name)) throw new Error("고객 ID와 이름이 다릅니다. 검색 결과에서 다시 선택해 주세요.");
+    return c;
+  }
+  const phone = normPhone(p.customer_phone);
+  const candidates = directory.filter(c => names.includes(customerBaseName(c.name)) || (phone && normPhone(c.phone_normalized || c.phone) === phone));
+  if (candidates.length > 1 || names.length > 1) throw new Error("고객을 임의로 고르지 않습니다. 연결할 고객 한 명의 ID를 선택하거나 고객 연결 안 함을 선택해 주세요. 후보: " + customerChoices(candidates));
+  if (candidates.length === 1) return candidates[0];
+  if (names.length || phone) throw new Error("고객명/전화번호로 먼저 조회했지만 기존 고객을 찾지 못했습니다. 이름을 확인하거나 신규 고객 등록/고객 연결 안 함을 선택해 주세요. 연락처를 만들지 않습니다.");
+  return null; // Generic memos do not require a customer.
+}
+async function readLinkDiary(sb: SupabaseClient, id: unknown): Promise<any> {
+  if (!id) throw new Error("search_diary_and_schedule로 기존 일지 ID를 찾아 주세요.");
+  const { data, error } = await sb.from("work_diary").select("*").eq("id", String(id)).maybeSingle();
+  if (error || !data || isTestRecord(data.title, data.content, data.customer_name)) throw new Error("연결할 업무일지를 찾지 못했습니다.");
+  return data;
+}
+async function signCustomerOperation(op: PendingOp, userId: string): Promise<string> {
+  const { customer_signature: _signature, ...payload } = op.payload;
+  const secret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || GEMINI_API_KEY;
+  if (!secret) throw new Error("확인 카드 서명 설정이 필요합니다.");
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(stableJSON({ userId, type: op.action_type, payload })));
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+// A signed symbolic reference names a PRIOR create operation, never a guessed/future ID.
+function plannedCustomerSnapshot(op: PendingOp, opIndex: number): any {
+  return { op_index: opIndex, name: String(op.payload.name || "미상 손님"), phone: op.payload.phone ? String(op.payload.phone) : null, signature: op.payload.customer_signature };
+}
+function resolvePlannedDiaryCustomer(p: Record<string, unknown>, planned: any[], rows: any[]): any | null {
+  const hasRef = p.customer_create_op_index !== undefined;
+  if (p.customer_connection === "none" || p.customer_id) {
+    if (hasRef) throw new Error("기존 고객/연결 안 함과 신규 고객 작업 참조를 함께 지정할 수 없습니다.");
+    return null;
+  }
+  if (!planned.length && !hasRef) return null;
+  const names = mentionedCustomers(p, [...rows, ...planned]);
+  const phone = normPhone(p.customer_phone);
+  let candidates: any[];
+  if (hasRef) {
+    if (!Number.isInteger(p.customer_create_op_index)) throw new Error("신규 고객 참조는 앞선 customer_create 작업의 번호여야 합니다.");
+    candidates = planned.filter(c => c.op_index === p.customer_create_op_index);
+  } else {
+    candidates = names.length || phone ? planned.filter(c => names.includes(customerBaseName(c.name)) || (phone && normPhone(c.phone) === phone)) : planned;
+  }
+  if (candidates.length !== 1) throw new Error("앞서 등록할 신규 고객이 여러 명이거나 이름이 일치하지 않습니다. 연결할 customer_create 작업 번호(customer_create_op_index)를 명시해 주세요. 기존 고객은 검색한 customer_id로 별도 선택해 주세요.");
+  const c = candidates[0];
+  if (names.some(n => n !== customerBaseName(c.name)) || (phone && phone !== normPhone(c.phone))) throw new Error("일지의 고객명/전화번호가 앞선 신규 고객과 다릅니다. 임의로 연결하지 않습니다.");
+  return c;
+}
+function runtimeDiaryContacts(p: Record<string, unknown>, created: Map<number, any>): Record<string, unknown> {
+  if (p.customer_create_op_index === undefined) return diaryContacts(p);
+  const c = created.get(Number(p.customer_create_op_index));
+  if (!c || !c.id || c.name !== p.customer_name || (c.phone ?? null) !== p.customer_phone) throw new Error("앞선 신규 고객의 실제 저장 결과가 확인 카드와 다릅니다. 일지/일정은 저장하지 않았습니다.");
+  return { customer_id: c.id, customer_name: c.name, customer_phone: c.phone ?? null };
+}
+async function prepareCustomerOperations(sb: SupabaseClient, action: PendingAction, userId: string): Promise<void> {
+  for (let i = 0; i < action.operations.length; i++) {
+    const op = action.operations[i];
+    if (op.action_type !== "customer_link_create") continue;
+    const p = op.payload || {};
+    const prior = action.operations.slice(0, i);
+    if (!p.customer_id && !prior.some(o => o.action_type === "customer_create")) throw new Error("고객-매물 연결에는 검색한 기존 고객 ID가 필요합니다. 일지 연결은 diary_customer_link를 사용합니다.");
+    if (p.customer_id) {
+      const rows = await customerDirectory(sb);
+      if (!rows.some(c => String(c.id) === String(p.customer_id))) throw new Error("연결할 기존 고객을 찾지 못했습니다.");
+    }
+    if (!p.listing_id && !String(p.listing_title || "").trim() && !prior.some(o => o.action_type === "listing_create")) throw new Error("매물 없는 고객-매물 연결은 만들지 않습니다. 기존 일지 연결은 diary_customer_link를 사용합니다.");
+    if (p.listing_id) {
+      const {data:listing,error} = await sb.from("listings").select("id,title").eq("id", String(p.listing_id)).maybeSingle();
+      if (error || !listing || isTestRecord(listing.title)) throw new Error("연결할 기존 매물을 찾지 못했습니다.");
+    }
+  }
+  if (!action.operations.some(op => CUSTOMER_SAFE_TYPES.has(op.action_type))) return;
+  const rows = await customerDirectory(sb);
+  const planned: any[] = [];
+  for (const [opIndex, op] of action.operations.entries()) {
+    if (!CUSTOMER_SAFE_TYPES.has(op.action_type)) continue;
+    const p = { ...op.payload };
+    delete p.customer_signature;
+    if (op.action_type === "customer_create") {
+      const duplicates = duplicateCustomers([...rows, ...planned], p.name, p.phone);
+      if (duplicates.length) throw new Error("이미 등록된 고객 후보입니다. 중복 등록하지 말고 기존 고객을 선택해 연결해 주세요: " + customerChoices(duplicates));
+      if (!customerBaseName(p.name) && !normPhone(p.phone)) throw new Error("중복 확인을 위해 고객명 또는 전화번호가 필요합니다.");
+      action.preview_lines.push("신규 고객 중복 확인 완료: " + String(p.name || "이름 미등록") + " · 역할: " + String(p.customer_role || "기타(미지정)"));
+    } else {
+      const plannedCustomer = op.action_type === "diary_customer_link" ? null : resolvePlannedDiaryCustomer(p, planned, rows);
+      if (plannedCustomer) {
+        p.customer_create_op_index = plannedCustomer.op_index;
+        p.customer_create_signature = plannedCustomer.signature;
+        Object.assign(p, { customer_id: null, customer_name: plannedCustomer.name, customer_phone: plannedCustomer.phone });
+        op.payload = p;
+        action.preview_lines.push("앞선 신규 고객 등록 후 이 고객으로 연결하여 저장할까요? " + plannedCustomer.name + " · 연락처: " + (plannedCustomer.phone || "미등록") + " · 신규 고객 작업 " + (plannedCustomer.op_index + 1));
+      } else {
+      const c = await resolveDiaryCustomer(sb, p, rows);
+      if (op.action_type === "diary_customer_link") {
+        if (!c) throw new Error("기존 일지 연결에는 검색으로 확인한 고객 ID/이름이 필요합니다.");
+        const diary = await readLinkDiary(sb, p.diary_id);
+        // Discard arbitrary fields: this action can never edit diary content or extra contacts.
+        op.payload = { diary_id: diary.id, ...diaryContacts(c ? { customer_id: c.id, customer_name: c.name, customer_phone: c.phone } : null), expected_contacts: diaryContacts(diary) };
+        action.preview_lines.push("기존 일지: " + String(diary.title || diary.content || diary.id), "이 고객으로 연결할까요? " + customerChoices([c]), "기존 연결: " + JSON.stringify(diaryContacts(diary)), "일지 본문·추가 연락처·고객 원본은 변경하지 않습니다.");
+      } else {
+        Object.assign(p, c ? { customer_id: c.id, customer_name: c.name, customer_phone: c.phone ?? null } : { customer_id: null, customer_name: null, customer_phone: null });
+        action.preview_lines.push(c ? "이 고객으로 연결하여 저장할까요? " + customerChoices([c]) : p.customer_connection === "none" ? "고객 연결 안 함(명시 선택)으로 저장할까요?" : "고객 연결: 없음(인물 없는 일반 메모)");
+        op.payload = p;
+      }
+    }
+    }
+    if (op.action_type === "customer_create") op.payload = p;
+    op.payload.customer_expires_at = Date.now() + 15 * 60 * 1000;
+    op.payload.customer_signature = await signCustomerOperation(op, userId);
+    if (op.action_type === "customer_create") planned.push(plannedCustomerSnapshot(op, opIndex));
+  }
+}
+async function validateCustomerOperations(sb: SupabaseClient, action: PendingAction, userId: string): Promise<void> {
+  if (!action.operations.some(op => CUSTOMER_SAFE_TYPES.has(op.action_type))) return;
+  const rows = await customerDirectory(sb), planned: any[] = [];
+  for (const [opIndex, op] of action.operations.entries()) {
+    if (!CUSTOMER_SAFE_TYPES.has(op.action_type)) continue;
+    const p = op.payload;
+    if (!p.customer_signature || Number(p.customer_expires_at) < Date.now() || !Number.isFinite(Number(p.customer_expires_at)) || p.customer_signature !== await signCustomerOperation(op, userId)) throw new Error("고객 확인 카드가 변경/만료되었습니다. 조회 후 새 카드를 요청해 주세요.");
+    if (op.action_type === "customer_create") {
+      const duplicates = duplicateCustomers([...rows, ...planned], p.name, p.phone);
+      if (duplicates.length) throw new Error("중복 고객이 확인되어 등록하지 않았습니다. 기존 고객을 선택해 주세요: " + customerChoices(duplicates));
+      planned.push(plannedCustomerSnapshot(op, opIndex));
+    } else {
+      const plannedCustomer = op.action_type === "diary_customer_link" ? null : resolvePlannedDiaryCustomer(p, planned, rows);
+      if (plannedCustomer) {
+        if (p.customer_create_op_index !== plannedCustomer.op_index || p.customer_create_signature !== plannedCustomer.signature || p.customer_id !== null || p.customer_name !== plannedCustomer.name || p.customer_phone !== plannedCustomer.phone) throw new Error("신규 고객 연결 참조가 변경되었습니다. 새 확인 카드를 요청해 주세요.");
+        continue;
+      }
+      const c = await resolveDiaryCustomer(sb, p, rows);
+      if (c && stableJSON(diaryContacts(p)) !== stableJSON({ customer_id: c.id, customer_name: c.name, customer_phone: c.phone ?? null })) throw new Error("고객 연락처가 변경되었습니다. 새 연결 확인 카드를 요청해 주세요.");
+      if (op.action_type === "diary_customer_link") {
+        const diary = await readLinkDiary(sb, p.diary_id);
+        if (!c || stableJSON(diaryContacts(diary)) !== stableJSON(p.expected_contacts)) throw new Error("일지의 고객 연결이 변경되었습니다. 새 카드를 요청해 주세요.");
+      }
+    }
+  }
+}
+async function guardedDiaryContactUpdate(sb: SupabaseClient, id: string, expected: Record<string, unknown>, next: Record<string, unknown>): Promise<any> {
+  let q = sb.from("work_diary").update(diaryContacts(next)).eq("id", id);
+  for (const key of DIARY_CONTACT_KEYS) q = expected[key] === null ? q.is(key, null) : q.eq(key, expected[key]);
+  const { data, error } = await q.select("*").maybeSingle();
+  if (error || !data) throw new Error("고객 연결이 다른 곳에서 변경되어 저장하지 않았습니다. 다시 조회해 주세요.");
+  return data;
+}
+async function diaryLinkUndoState(sb: SupabaseClient, log: any): Promise<any> {
+  if (log.target_table !== "work_diary" || !log.target_id || !log.before_data || !log.after_data || DIARY_CONTACT_KEYS.some(k => !(k in log.before_data) || !(k in log.after_data))) throw new Error("고객 연결 로그가 올바르지 않습니다.");
+  const diary = await readLinkDiary(sb, log.target_id);
+  if (stableJSON(diaryContacts(diary)) !== stableJSON(diaryContacts(log.after_data))) throw new Error("이후 고객 연결이 변경되어 되돌릴 수 없습니다. 일지 본문은 유지됩니다.");
+  return diary;
+}
+
 // ===== 쓰기 작업 제안(propose_action) 보강 =====
 async function enrichProposedAction(sb: SupabaseClient, args: Record<string, unknown>): Promise<PendingAction> {
   const rawOps = Array.isArray(args.operations) ? (args.operations as PendingOp[]) : [];
@@ -1920,6 +2119,7 @@ async function executePendingAction(
   action: PendingAction,
   userMessage: string,
 ) {
+  await validateCustomerOperations(sb, action, user.id);
   const today = kstToday();
   const results: string[] = [];
   const logIds: string[] = [];
@@ -1929,8 +2129,9 @@ async function executePendingAction(
   let adOffer: {listing_id:string;channel:string;url:string;card_id:string} | undefined;
   let createdListingId: string | null = null;
   let createdCustomerId: string | null = null;
+  const createdCustomersByOp = new Map<number, any>();
 
-  for (const op of action.operations || []) {
+  for (const [opIndex, op] of (action.operations || []).entries()) {
     const p = (op.payload || {}) as Record<string, unknown>;
     const type = op.action_type;
 
@@ -1957,6 +2158,7 @@ async function executePendingAction(
         }
       }
     } else if (type === "diary_create") {
+      const contact = runtimeDiaryContacts(p, createdCustomersByOp);
       const row = {
         date: String(p.date || today),
         schedule_date: p.schedule_date ? String(p.schedule_date) : null,
@@ -1969,9 +2171,7 @@ async function executePendingAction(
         link_key: String(p.link_key || ""),
         record_type: String(p.record_type || "일반메모"),
         priority: String(p.priority || "일반"),
-        customer_id: p.customer_id ? String(p.customer_id) : createdCustomerId,
-        customer_name: p.customer_name ? String(p.customer_name) : null,
-        customer_phone: p.customer_phone ? String(p.customer_phone) : null,
+        ...contact,
         listing_id: p.listing_id ? String(p.listing_id) : createdListingId,
       };
       const { data, error } = await sb.from("work_diary").insert(row).select("*").single();
@@ -1980,6 +2180,7 @@ async function executePendingAction(
       if (lid) logIds.push(lid);
       results.push(`✅ 업무일지 저장 완료 (${data.date}${data.title ? " · " + data.title : ""})`);
     } else if (type === "schedule_create") {
+      const contact = runtimeDiaryContacts(p, createdCustomersByOp);
       const sDate = String(p.schedule_date || p.date || today);
       const row = {
         date: sDate,
@@ -1993,8 +2194,7 @@ async function executePendingAction(
         link_key: "__daily_schedule__",
         record_type: "일정",
         priority: String(p.priority || "일반"),
-        customer_id: p.customer_id ? String(p.customer_id) : createdCustomerId,
-        customer_name: p.customer_name ? String(p.customer_name) : null,
+        ...contact,
         listing_id: p.listing_id ? String(p.listing_id) : createdListingId,
       };
       const { data, error } = await sb.from("work_diary").insert(row).select("*").single();
@@ -2274,7 +2474,17 @@ async function executePendingAction(
       const lid = await insertLog(sb, user, userMessage, type, `계약 수정: ${after.location}`, "contracts", String(cid), before, after);
       if (lid) logIds.push(lid);
       results.push(`📝 계약 수정 완료 (${after.location})`);
+    } else if (type === "diary_customer_link") {
+      await readLinkDiary(sb, p.diary_id);
+      const c = await resolveDiaryCustomer(sb, p);
+      if (!c || stableJSON(diaryContacts(p)) !== stableJSON({customer_id:c.id,customer_name:c.name,customer_phone:c.phone ?? null})) throw new Error("고객 정보가 변경되었습니다. 새 카드를 요청해 주세요.");
+      const after = await guardedDiaryContactUpdate(sb, String(p.diary_id), p.expected_contacts as Record<string, unknown>, diaryContacts(p));
+      const lid = await insertLog(sb, user, userMessage, type, "업무일지 고객 연결: " + c.name, "work_diary", after.id, p.expected_contacts, diaryContacts(after));
+      if (!lid) throw new Error("고객 연결은 저장되었지만 기록 저장에 실패했습니다. 일지를 조회해 확인해 주세요. 자동 재실행하지 마세요.");
+      logIds.push(lid); results.push("업무일지 고객 연결 완료: " + c.name);
     } else if (type === "customer_create") {
+      const duplicates = duplicateCustomers(await customerDirectory(sb), p.name, p.phone);
+      if (duplicates.length) throw new Error("기존 고객이 있어 등록을 중단했습니다: " + customerChoices(duplicates));
       const code = "C" + today.replace(/-/g, "").slice(2) + "-" + String(Math.floor(1000 + Math.random() * 9000));
       const phone = p.phone ? String(p.phone) : null;
       const row = {
@@ -2282,7 +2492,7 @@ async function executePendingAction(
         name: String(p.name || "미상 손님"),
         phone,
         phone_normalized: phone ? normPhone(phone) : null,
-        customer_role: ["매수", "임차", "매도", "임대", "기타"].includes(String(p.customer_role)) ? String(p.customer_role) : "임차",
+        customer_role: ["매수", "임차", "매도", "임대", "기타"].includes(String(p.customer_role)) ? String(p.customer_role) : "기타",
         property_category: ["공장창고", "상가사무실", "토지", "주거용", "기타"].includes(String(p.property_category)) ? String(p.property_category) : "기타",
         desired_region: p.desired_region ? String(p.desired_region) : null,
         desired_price: p.desired_price ? String(p.desired_price) : null,
@@ -2295,6 +2505,7 @@ async function executePendingAction(
       const { data, error } = await sb.from("customers").insert(row).select("*").single();
       if (error) throw new Error("고객 등록 실패: " + error.message);
       createdCustomerId = data.id;
+      createdCustomersByOp.set(opIndex, data);
       const lid = await insertLog(sb, user, userMessage, type, `고객 등록: ${data.name} (${data.property_category || ""})`, "customers", data.id, null, data);
       if (lid) logIds.push(lid);
       results.push(`👤 고객 등록 완료 (${data.name})`);
@@ -2319,9 +2530,12 @@ async function executePendingAction(
       const lId = String(p.listing_id || createdListingId || "");
       const statusVal = ["후보", "안내함", "관심", "거절"].includes(String(p.status)) ? String(p.status) : "후보";
       const [cRes, lRes] = await Promise.all([
-        cid ? sb.from("customers").select("id,name").eq("id", cid).maybeSingle() : Promise.resolve({ data: null }),
+        cid ? sb.from("customers").select("id,name,phone,memo,customer_code").eq("id", cid).maybeSingle() : Promise.resolve({ data: null }),
         lId ? sb.from("listings").select("id,title").eq("id", lId).maybeSingle() : Promise.resolve({ data: null }),
       ]);
+      if (!cRes.data || isTestRecord(cRes.data.name, cRes.data.memo, cRes.data.customer_code)) throw new Error("기존 고객을 검색해 선택해 주세요. 일지 연결은 diary_customer_link를 사용합니다.");
+      if (lId && !lRes.data) throw new Error("연결할 기존 매물을 찾지 못했습니다.");
+      if (!lId && !String(p.listing_title || "").trim()) throw new Error("고객-매물 연결에는 매물 ID 또는 명시한 외부 매물명이 필요합니다. 기존 일지 연결은 diary_customer_link로 요청해 주세요.");
       let diaryId: string | null = null;
       if (statusVal === "안내함") {
         const { data: wd } = await sb.from("work_diary").insert({
@@ -2329,7 +2543,7 @@ async function executePendingAction(
           title: `매물 안내: ${cRes.data?.name || p.customer_name || "고객"} → ${lRes.data?.title || p.listing_title || lId}`,
           content: String(p.memo || "고객에게 매물 안내함"),
           status: "normal", tags: ["매물안내"], writer: "주현희", record_type: "상담",
-          customer_id: cid || null, customer_name: cRes.data?.name || (p.customer_name ? String(p.customer_name) : null), listing_id: lId || null,
+          customer_id: cid || null, customer_name: cRes.data?.name || (p.customer_name ? String(p.customer_name) : null), customer_phone: cRes.data?.phone || null, listing_id: lId || null,
         }).select("*").single();
         if (wd) {
           diaryId = wd.id;
@@ -2399,6 +2613,12 @@ async function executePendingAction(
         const receipt=trustedReceipt(response,system,"revert:"+orig.id);
         if(String(receipt.id)!==tid) throw new Error("외부 되돌리기 영수증 대상이 다릅니다. 동일한 확인 카드로 다시 시도해 주세요.");
         beforeNow=receipt.before; afterRestored={record:receipt.after,bridge_receipt:receipt}; msg="외부 작업 되돌리기 완료: "+orig.summary;
+      } else if (orig.action_type === "diary_customer_link") {
+        const current = await diaryLinkUndoState(sb, orig);
+        beforeNow = diaryContacts(current);
+        const restored = await guardedDiaryContactUpdate(sb, tid, diaryContacts(orig.after_data), diaryContacts(orig.before_data));
+        afterRestored = diaryContacts(restored);
+        msg = "고객 연결만 되돌렸습니다. 일지 본문과 추가 연락처는 유지됩니다.";
       } else if (orig.before_data && typeof orig.before_data === "object") {
         // UPDATE 되돌리기: 변경 전 스냅샷(before_data)으로 원복
         const { data: cur } = await sb.from(tbl).select("*").eq("id", tid).maybeSingle();
@@ -2607,6 +2827,7 @@ async function publicListingCards(sb: SupabaseClient, listingId: string, channel
   return normalized.map(channel => ({ "소재제목": title, "출처링크":url, "채널":boardChannel(channel), "형식":channel === "shorts" ? "모션그래픽" : "글", "상태":"소재 대기", "본문":lines.filter(Boolean).join("\n"), "newsId":"listing:"+l.id+":"+channel, "리서치자료":"listing_id="+l.id+"\nchannel="+channel+"\n"+url, "등록자":"AI" }));
 }
 async function prepareExternalOps(sb: SupabaseClient, action: PendingAction, userId: string): Promise<PendingAction> {
+  await prepareCustomerOperations(sb, action, userId);
   for (let i=0;i<action.operations.length;i++) {
     const op=action.operations[i]; if (!EXTERNAL_TYPES.has(op.action_type)) continue;
     const raw=op.payload || {}; const p: any = { requestId: action.id+":"+i };
@@ -2823,7 +3044,7 @@ const FUNCTION_DECLARATIONS = [
   },
   {
     name: "search_diary_and_schedule",
-    description: "업무일지, 스케줄 일정, 보드 메모를 조회합니다.",
+    description: "업무일지·일정과 고객 연결 3개 항목을 조회합니다. 기존 일지를 고객에게 연결하려면 이 검색의 일지 ID와 search_customers의 고객 ID로 diary_customer_link 확인 카드를 만드세요. customer_link_create는 매물 연결 전용입니다.",
     parameters: {
       type: "OBJECT",
       properties: {
@@ -2838,7 +3059,7 @@ const FUNCTION_DECLARATIONS = [
   },
   {
     name: "search_customers",
-    description: "고객관리에서 손님 정보와 조건을 검색하고 필요 시 맞는 매물 후보를 함께 찾습니다.",
+    description: "이름이 나오면 전화번호를 다시 묻기 전에 반드시 조회. 황진순 대표/대표이사는 황진순으로 검색. 기존 고객의 ID·정식 이름·전화번호를 반환하며 동명이인은 선택이 필요합니다. 신규 등록 전 이름 또는 전화 중복도 확인하세요.",
     parameters: {
       type: "OBJECT",
       properties: {
@@ -2890,8 +3111,8 @@ const FUNCTION_DECLARATIONS = [
             properties: {
               action_type: {
                 type: "STRING",
-                enum: ["diary_create","schedule_create","memo_create","listing_create","listing_update","listing_complete","ad_upsert","ad_end","contract_create","contract_update","customer_create","customer_link_create","alias_upsert","alias_delete","scheduler_upsert","content_card_upsert","content_info_upsert","listing_content_create"],
-                description: "scheduler_upsert:{task:{id?,title,date,category:content,channel:blog|shorts|youtube|instagram|other,brand:hitop},expectedVersion?}; content_card_upsert:{id?,card:{소재제목,채널,상태,본문,발행URL},expectedUpdatedAt?}; content_info_upsert:{id?,info:{title,type,date,body,items,status},expectedUpdatedAt?}; listing_content_create:{listing_id,channels:[blog,shorts,cafe]}. 모든 저장은 확인 후 execute만 가능.",
+                enum: ["diary_create","schedule_create","memo_create","listing_create","listing_update","listing_complete","ad_upsert","ad_end","contract_create","contract_update","customer_create","customer_link_create","diary_customer_link","alias_upsert","alias_delete","scheduler_upsert","content_card_upsert","content_info_upsert","listing_content_create"],
+                description: "diary_customer_link:{diary_id,customer_id} 기존 일지의 customer_id/name/phone만 변경, 본문/추가 연락처 유지. diary_create/schedule_create:{customer_id?,customer_name?,mentioned_customer_names?:[],customer_connection?:none,customer_create_op_index?:앞선 customer_create의 0부터 시작하는 작업번호}; 인물 이름은 먼저 고객 검색, 정식 이름·전화 자동 보강, 연결 확인 필수. customer_create는 이름/전화 중복 차단. customer_link_create는 고객-매물 연결 전용. scheduler_upsert:{task:{id?,title,date,category:content,channel:blog|shorts|youtube|instagram|other,brand:hitop},expectedVersion?}; content_card_upsert:{id?,card:{소재제목,채널,상태,본문,발행URL},expectedUpdatedAt?}; content_info_upsert:{id?,info:{title,type,date,body,items,status},expectedUpdatedAt?}; listing_content_create:{listing_id,channels:[blog,shorts,cafe]}. 모든 저장은 확인 후 execute만 가능.",
               },
               payload: {
                 type: "OBJECT",
@@ -2931,10 +3152,13 @@ async function buildRevertPendingAction(sb: SupabaseClient, logIds?: string[], r
     throw new Error("되돌릴 수 있는 최근 작업 기록이 없어요. (이미 되돌렸거나 저장된 내역이 없습니다)");
   }
   rows = rows.filter((r) => !isTestRecord(r.user_message,r.summary) || (Array.isArray(logIds) && logIds.includes(r.id)));
-  for (const r of rows) if(EXTERNAL_TABLES[r.target_table]) await externalRevertState(r);
+  for (const r of rows) {
+    if(EXTERNAL_TABLES[r.target_table]) await externalRevertState(r);
+    if(r.action_type === "diary_customer_link") await diaryLinkUndoState(sb, r);
+  }
   const preview = rows.map((r) => {
     const tm = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(r.created_at));
-    const modeLabel = r.before_data ? "이전 값으로 복원" : "신규 등록 취소(상태변경/휴지통)";
+    const modeLabel = r.action_type === "diary_customer_link" ? "고객 연결 3개 항목만 복원, 본문·추가 연락처 유지" : r.before_data ? "이전 값으로 복원" : "신규 등록 취소(상태변경/휴지통)";
     return `[${tm}] ${r.summary} (${r.target_table} · ${modeLabel})`;
   });
   return {
@@ -3010,7 +3234,7 @@ Deno.serve(async (req: Request) => {
       const input=body.action;
       if(!input || typeof input!=="object" || Array.isArray(input) || JSON.stringify(input).length>65000) throw new Error("확인할 작업 내용을 입력해 주세요.");
       const operations=input.operations;
-      if(!Array.isArray(operations) || !operations.length || operations.length>6 || operations.some((op:any)=>!op || !EXTERNAL_TYPES.has(op.action_type) || !op.payload || typeof op.payload!=="object" || Array.isArray(op.payload))) throw new Error("외부 콘텐츠 작업 1~6개만 준비할 수 있습니다.");
+      if(!Array.isArray(operations) || !operations.length || operations.length>6 || operations.some((op:any)=>!op || !(EXTERNAL_TYPES.has(op.action_type) || op.action_type === "diary_customer_link") || !op.payload || typeof op.payload!=="object" || Array.isArray(op.payload))) throw new Error("외부 콘텐츠 또는 기존 일지 고객 연결 작업 1~6개만 준비할 수 있습니다.");
       const pending=await prepareExternalOps(auth.sb,await enrichProposedAction(auth.sb,input),auth.user.id);
       return jsonResponse({ok:true,reply:"저장 전 아래 확인 카드를 확인해 주세요.",pending_action:pending});
     } catch(e) { return jsonResponse({error:e instanceof Error?e.message:"확인 카드 준비 실패"},400); }
@@ -3123,6 +3347,9 @@ Deno.serve(async (req: Request) => {
     "1. 모든 조회 답변은 반드시 조회 도구를 호출해 실제 DB 결과만 근거로 답하세요. 절대 지어내지 마세요.",
     "2. 저장·수정·거래완료·광고등록/종료·계약등록·일정추가·고객등록/연결은 반드시 `propose_action` 도구로 확인 카드를 만들어야 합니다.",
     "3. 상세정보 질문 규칙: 새 매물 등록(종류, 위치/호실, 면적 ㎡·평, 금액, 보증금/월세, 소유주 연락 메모), 새 계약 등록(계약일, 중도금일/잔금일, 금액), 새 손님 등록(종류, 지역, 면적, 금액대, 용도, 연락 메모) 시 핵심 항목이 비어 있으면 바로 `propose_action`을 호출하지 말고 빠진 항목을 친절하게 먼저 질문하세요. 단, 대표님이 '나중에 입력', '그냥 저장', '일단 등록해줘'라고 하면 비어있는 채로 바로 `propose_action` 확인 카드를 만드세요.",
+    "3-1. 업무일지/일정에 이름(이름+대표/대표이사/님 등 포함)이 나오면 전화번호를 다시 묻기 전에 search_customers를 먼저 실제 호출하세요. 예: 황진순 대표는 황진순으로 검색하며 DB 이름이 황진순 대표이사면 그 ID·정식 이름·기존 전화번호로 연결을 제안합니다. 연락처를 추정하거나 고객을 중복 등록하거나 조용히 미연결 저장하지 않습니다. 인물 이름을 mentioned_customer_names에 전달하고 한 명이라도 미확인하면 사용자에게 이름/연결 여부를 확인합니다. 같은 이름 후보가 여러 명이면 선택을 받고 ID로 제안하며 추측하지 않습니다. 확인 카드에 이 고객으로 연결할까요?를 명시합니다. 대표님이 명시적으로 고객 연결 안 함을 선택하면 customer_connection:none으로 기록할 수 있고, 인물이 없는 일반 메모는 연결을 강요하지 않습니다. 역할(임대/임차 등)은 추정하지 않습니다.",
+    "3-1a. 같은 확인 카드에서 신규 고객 등록 후 업무일지/일정을 추가할 수 있습니다. customer_create를 먼저 넣고 뒤 diary_create/schedule_create에 customer_create_op_index(0부터 시작하는 앞선 작업 번호)를 지정하세요. 서버는 신규 고객의 정식 이름·전화번호를 확인 카드에 표시하고 저장 후 실제 생성된 ID로 연결합니다. 이름 없는 후속 일지/일정은 앞선 신규 고객이 한 명일 때만 연결하며 여러 명이면 선택이 필요합니다. 기존 고객으로 몰래 바꾸지 않습니다.",
+    "3-2. 기존 일지를 연결하려면 search_diary_and_schedule와 search_customers로 각각 정확한 기존 ID를 확인한 후 diary_customer_link:{diary_id,customer_id} 확인 카드를 만드세요. customer_link_create는 매물 연결이므로 일지 연결에 쓰지 마세요. 일지 본문·추가 연락처와 고객 원본은 변경하지 않습니다. 신규 고객은 전화번호를 묻기 전 이름부터 조회하고, customer_create 전 이름 또는 전화 중복을 확인합니다. 후보가 있으면 기존 고객을 제시하고 선택받으며 몰래 새 고객으로 등록하지 않습니다.",
     "4. 기존 매물 수정/거래완료/광고등록·종료/계약수정 전에는 반드시 먼저 `search_listings` 또는 `search_contracts`로 정확한 ID를 조회한 뒤 `propose_action`에 그 ID를 넣으세요.",
     "5. 되돌리기 어려운 작업(거래완료, 광고 종료, 계약 수정, 삭제)은 `requires_double_confirm: true`로 설정하세요. 삭제는 가능하면 상태 변경이나 휴지통(soft_delete)으로 처리하세요.",
     "6. 거래완료 시 기존 DB 트리거가 광고를 '내려야 함'으로 자동 전환하므로 `listing_complete`만 호출하세요(별도 ad_end를 동시에 넣지 말 것, 단 대표님이 명시적으로 광고 종료를 요청하면 ad_end 사용).",
@@ -3190,8 +3417,14 @@ Deno.serve(async (req: Request) => {
               }
             }
           }
-          pendingAction = await prepareExternalOps(auth.sb, await enrichProposedAction(auth.sb, fnArgs), auth.user.id);
-          result = { status: "confirmation_card_ready", card_title: pendingAction.title, preview_lines: pendingAction.preview_lines, requires_double_confirm: pendingAction.requires_double_confirm };
+          try {
+            const prepared = await prepareExternalOps(auth.sb, await enrichProposedAction(auth.sb, fnArgs), auth.user.id);
+            pendingAction = prepared;
+            result = { status: "confirmation_card_ready", card_title: prepared.title, preview_lines: prepared.preview_lines, requires_double_confirm: prepared.requires_double_confirm };
+          } catch (err) {
+            pendingAction = null;
+            result = { status: "customer_choice_or_correction_required", error: err instanceof Error ? err.message : String(err), instruction: "고객을 먼저 조회하고 후보 선택/연결 여부를 확인하세요. 전화번호를 다시 묻기 전 이름 검색을 수행하세요." };
+          }
         } else if (fnName === "propose_revert") {
           try {
             pendingAction = await buildRevertPendingAction(auth.sb, Array.isArray(fnArgs.log_ids) ? fnArgs.log_ids.map(String) : undefined, fnArgs.reason ? String(fnArgs.reason) : undefined);
