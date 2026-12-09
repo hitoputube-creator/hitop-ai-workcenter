@@ -1,0 +1,290 @@
+/* 하이탑 대표님 전용 AI 비서 공통 위젯 (v2 — 2단계: 조회·검색·수익률·요약)
+ * - hitop-ai-workcenter, haitop-realty-system, haitop-realestate-diary 공용 단일 파일
+ * - 대표님 관리자 계정(rpc/is_admin === true)만 표시·동작. 직원·외부 AI 계정·케이탑에는 전혀 노출되지 않음.
+ * - API 키는 화면 코드에 절대 넣지 않고 Supabase Edge Function(hitop-assistant)만 호출.
+ */
+(function () {
+  "use strict";
+  if (window.__hitopAssistantLoaded) return;
+  window.__hitopAssistantLoaded = true;
+
+  var SUPABASE_URL = "https://xaxbkdnrzsghsabkdvzj.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhheGJrZG5yenNnaHNhYmtkdnpqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQwNjc5NTIsImV4cCI6MjA4OTY0Mzk1Mn0.l27ZYQHLt48p7EQrZ8gbAOmJHvCfIur84CtgoWlA8Wg";
+  var FN_URL = SUPABASE_URL + "/functions/v1/hitop-assistant";
+
+  var SKIP_PATH = /(login|reset-password|print-listing|property-print|scheduler)\.html$/i;
+  if (SKIP_PATH.test(location.pathname)) return;
+  if (typeof window.OfficeConfig !== "undefined" && window.OfficeConfig && window.OfficeConfig.id !== "hitop") return;
+
+  var isEmbed = new URLSearchParams(location.search).get("embed") === "1" || /\/assistant\.html$/i.test(location.pathname);
+
+  function findClient() {
+    return window.hitopWcAuthClient || window.hitopAuthClient || window.__hitopSupabase || null;
+  }
+
+  async function waitForClient(maxMs) {
+    var end = Date.now() + (maxMs || 8000);
+    while (Date.now() < end) {
+      var c = findClient();
+      if (c && c.auth) return c;
+      await new Promise(function (r) { setTimeout(r, 200); });
+    }
+    return null;
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function formatReply(text) {
+    var html = esc(text);
+    html = html.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    html = html.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+    html = html.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+    html = html.replace(/\n/g, "<br>");
+    return html;
+  }
+
+  function injectStyles() {
+    if (document.getElementById("hitop-ai-assistant-css")) return;
+    var st = document.createElement("style");
+    st.id = "hitop-ai-assistant-css";
+    st.textContent = [
+      "@media print{#hitopAiFab,#hitopAiPanel{display:none!important}}",
+      "#hitopAiFab{position:fixed;right:20px;bottom:20px;z-index:9998;display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 18px;border-radius:999px;border:1.5px solid #C9A84C;background:linear-gradient(135deg,#081840,#14306E);color:#fff;font:700 14px Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif;box-shadow:0 8px 24px rgba(8,24,64,.32);cursor:pointer;transition:transform .15s,box-shadow .15s}",
+      "#hitopAiFab:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(8,24,64,.42)}",
+      "#hitopAiFab .ha-dot{width:8px;height:8px;border-radius:50%;background:#34D399;box-shadow:0 0 0 3px rgba(52,211,153,.28)}",
+      "#hitopAiPanel{position:fixed;top:0;right:0;bottom:0;width:430px;max-width:100vw;z-index:9999;display:flex;flex-direction:column;background:#F5F7FB;color:#141E3C;border-left:1px solid #CBD2E1;box-shadow:-12px 0 36px rgba(8,24,64,.22);font-family:Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif;transform:translateX(100%);transition:transform .22s ease}",
+      "#hitopAiPanel.open{transform:translateX(0)}",
+      "#hitopAiPanel.embed{position:fixed;inset:0;width:100%;max-width:none;border-left:0;box-shadow:none;transform:none}",
+      ".ha-head{background:#081840;color:#fff;padding:13px 16px;border-bottom:2px solid #C9A84C;display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}",
+      ".ha-head-title{display:flex;align-items:center;gap:9px;min-width:0}",
+      ".ha-head-title b{font-size:15px;white-space:nowrap}",
+      ".ha-head-title small{display:block;font-size:11px;color:#F6E2A6;font-weight:500}",
+      ".ha-head-btns{display:flex;gap:6px;flex:none}",
+      ".ha-head-btns button{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:6px 10px;font:700 12px inherit;cursor:pointer}",
+      ".ha-head-btns button:hover{background:rgba(255,255,255,.22)}",
+      ".ha-quick{display:flex;gap:6px;padding:9px 12px;background:#fff;border-bottom:1px solid #E2E6F0;overflow-x:auto;flex:none}",
+      ".ha-quick button{flex:none;border:1px solid #CBD2E1;background:#F8FAFC;color:#0A1F5C;border-radius:999px;padding:6px 11px;font:700 12px inherit;cursor:pointer;white-space:nowrap}",
+      ".ha-quick button:hover{background:#EEF2FA;border-color:#0A1F5C}",
+      ".ha-msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px}",
+      ".ha-msg{max-width:90%;padding:10px 13px;border-radius:14px;font-size:13.5px;line-height:1.6;word-break:break-word}",
+      ".ha-msg.user{align-self:flex-end;background:#0A1F5C;color:#fff;border-bottom-right-radius:4px}",
+      ".ha-msg.bot{align-self:flex-start;background:#fff;color:#141E3C;border:1px solid #E2E6F0;border-bottom-left-radius:4px;box-shadow:0 2px 6px rgba(8,24,64,.05)}",
+      ".ha-msg.bot a{color:#0A1F5C;text-decoration:underline;word-break:break-all}",
+      ".ha-msg.bot code{background:#EEF2FA;padding:1px 5px;border-radius:5px;font-size:12px}",
+      ".ha-msg.err{background:#FEF2F2;border-color:#FECACA;color:#991B1B}",
+      ".ha-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;padding-top:8px;border-top:1px solid #EEF2FA}",
+      ".ha-links a{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:8px;background:#EEF2FA;border:1px solid #CBD2E1;color:#0A1F5C;font-size:12px;font-weight:700;text-decoration:none}",
+      ".ha-links a:hover{background:#0A1F5C;color:#fff;border-color:#0A1F5C}",
+      ".ha-meta{font-size:10.5px;color:#64748B;margin-top:5px}",
+      ".ha-foot{padding:10px 12px;background:#fff;border-top:1px solid #E2E6F0;display:flex;gap:7px;align-items:flex-end;flex:none;padding-bottom:calc(10px + env(safe-area-inset-bottom))}",
+      ".ha-foot textarea{flex:1;min-width:0;resize:none;border:1.5px solid #CBD2E1;border-radius:11px;padding:9px 11px;font:14px/1.45 inherit;max-height:110px;min-height:42px;outline:none;background:#FAFBFD;color:#141E3C}",
+      ".ha-foot textarea:focus{border-color:#0A1F5C;background:#fff}",
+      ".ha-btn-mic,.ha-btn-send{height:42px;border-radius:11px;font:700 13px inherit;cursor:pointer;flex:none}",
+      ".ha-btn-mic{width:42px;border:1.5px solid #CBD2E1;background:#fff;color:#0A1F5C;font-size:17px}",
+      ".ha-btn-send{padding:0 15px;border:0;background:#0A1F5C;color:#fff}",
+      ".ha-btn-send:disabled,.ha-btn-mic:disabled{opacity:.45;cursor:not-allowed}",
+      "@media(max-width:760px){#hitopAiPanel{width:100vw;left:0;border-left:0}#hitopAiFab{right:14px;bottom:14px;height:44px;padding:0 14px;font-size:13px}}"
+    ].join("");
+    document.head.appendChild(st);
+  }
+
+  async function init() {
+    var client = await waitForClient(8000);
+    if (!client) return;
+
+    var sessionRes = await client.auth.getSession();
+    var session = sessionRes && sessionRes.data && sessionRes.data.session;
+    if (!session || !session.access_token) return;
+
+    // 대표님(관리자) 전용 확인: is_admin !== true 이면 위젯을 절대 렌더링하지 않음
+    try {
+      var adminRes = await client.rpc("is_admin");
+      if (adminRes.error || adminRes.data !== true) return;
+    } catch (_) {
+      return;
+    }
+
+    injectStyles();
+
+    var history = [];
+    var sending = false;
+
+    var fab = null;
+    if (!isEmbed) {
+      fab = document.createElement("button");
+      fab.id = "hitopAiFab";
+      fab.type = "button";
+      fab.innerHTML = '<span class="ha-dot"></span><span>🤖 AI 비서</span>';
+      document.body.appendChild(fab);
+    }
+
+    var panel = document.createElement("aside");
+    panel.id = "hitopAiPanel";
+    panel.setAttribute("aria-label", "하이탑 대표님 AI 비서");
+    if (isEmbed) panel.className = "open embed";
+    panel.innerHTML = [
+      '<header class="ha-head">',
+      '  <div class="ha-head-title">',
+      '    <div><b>🤖 하이탑 AI 비서</b><small>대표님 전용 · 업무 조회/검색 (2단계)</small></div>',
+      '  </div>',
+      '  <div class="ha-head-btns">',
+      '    <button type="button" id="haResetBtn">새 대화</button>',
+      isEmbed ? '' : '    <button type="button" id="haCloseBtn">닫기</button>',
+      '  </div>',
+      '</header>',
+      '<div class="ha-quick">',
+      '  <button type="button" data-q="오늘 일정이랑 요약 보고해줘">📋 오늘 요약</button>',
+      '  <button type="button" data-q="오늘 광고 몇 건 돌아가? 플랫폼별로 알려줘">📢 광고 현황</button>',
+      '  <button type="button" data-q="이번 주 새 매물 정리해줘">🏠 이번 주 새 매물</button>',
+      '  <button type="button" data-q="분양 매물 중 수익률 7% 이상 정리해줘">📈 수익률 7%↑</button>',
+      '  <button type="button" data-q="이번 주 계약이랑 잔금 일정 알려줘">📅 계약·잔금</button>',
+      '</div>',
+      '<div class="ha-msgs" id="haMsgs"></div>',
+      '<form class="ha-foot" id="haForm">',
+      '  <button type="button" class="ha-btn-mic" id="haMicBtn" title="음성 입력 (4단계 활성화 예정)">🎤</button>',
+      '  <textarea id="haInput" rows="1" placeholder="예: 820호 잔금 언제야? / 오늘 광고 몇 건 돌아가?"></textarea>',
+      '  <button type="submit" class="ha-btn-send" id="haSendBtn">전송</button>',
+      '</form>'
+    ].join("");
+    document.body.appendChild(panel);
+
+    var msgsEl = panel.querySelector("#haMsgs");
+    var inputEl = panel.querySelector("#haInput");
+    var sendBtn = panel.querySelector("#haSendBtn");
+    var micBtn = panel.querySelector("#haMicBtn");
+
+    function appendMsg(role, text, opts) {
+      opts = opts || {};
+      var div = document.createElement("div");
+      div.className = "ha-msg " + role + (opts.err ? " err" : "");
+      div.innerHTML = role === "user" ? esc(text).replace(/\n/g, "<br>") : formatReply(text);
+      if (Array.isArray(opts.links) && opts.links.length) {
+        var lb = document.createElement("div");
+        lb.className = "ha-links";
+        opts.links.forEach(function (l) {
+          var a = document.createElement("a");
+          a.href = l.url;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.textContent = (l.kind === "drive" ? "📄 " : l.kind === "listing" ? "🏠 " : "🔗 ") + l.label;
+          lb.appendChild(a);
+        });
+        div.appendChild(lb);
+      }
+      if (opts.meta) {
+        var m = document.createElement("div");
+        m.className = "ha-meta";
+        m.textContent = opts.meta;
+        div.appendChild(m);
+      }
+      msgsEl.appendChild(div);
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+      return div;
+    }
+
+    function showWelcome() {
+      msgsEl.innerHTML = "";
+      appendMsg("bot", "안녕하세요, 대표님! 하이탑 AI 비서입니다.\n매물·분양호실 검색, 수익률 계산, 광고 현황, 계약·잔금 일정, 고객·업무일지 조회를 바로 도와드릴게요.\n아래 빠른 버튼을 누르거나 편하게 물어보세요.");
+    }
+    showWelcome();
+
+    async function sendMessage(text) {
+      var q = String(text || "").trim();
+      if (!q || sending) return;
+      sending = true;
+      sendBtn.disabled = true;
+      inputEl.value = "";
+      inputEl.style.height = "42px";
+      appendMsg("user", q);
+      var loadingNode = appendMsg("bot", "데이터를 확인하고 있어요…");
+
+      try {
+        var sRes = await client.auth.getSession();
+        var token = sRes && sRes.data && sRes.data.session && sRes.data.session.access_token;
+        if (!token) throw new Error("로그인 세션이 만료되었어요. 새로고침 후 다시 로그인해 주세요.");
+
+        var res = await fetch(FN_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": SUPABASE_ANON_KEY,
+            "Authorization": "Bearer " + token
+          },
+          body: JSON.stringify({ message: q, history: history.slice(-10) })
+        });
+        var data = await res.json().catch(function () { return {}; });
+        loadingNode.remove();
+        if (!res.ok || data.error) {
+          throw new Error(data.error || ("요청 실패 (" + res.status + ")"));
+        }
+        history.push({ role: "user", text: q });
+        history.push({ role: "model", text: data.reply || "" });
+        var meta = data.tools_used && data.tools_used.length ? "조회: " + data.tools_used.join(", ") : "";
+        appendMsg("bot", data.reply || "응답이 비어 있어요.", { links: data.links || [], meta: meta });
+      } catch (err) {
+        loadingNode.remove();
+        appendMsg("bot", (err && err.message) || "오류가 발생했어요. 잠시 뒤 다시 시도해 주세요.", { err: true });
+      } finally {
+        sending = false;
+        sendBtn.disabled = false;
+        inputEl.focus();
+      }
+    }
+
+    if (fab) {
+      fab.addEventListener("click", function () {
+        panel.classList.add("open");
+        fab.style.display = "none";
+        inputEl.focus();
+      });
+    }
+    var closeBtn = panel.querySelector("#haCloseBtn");
+    if (closeBtn) {
+      closeBtn.addEventListener("click", function () {
+        panel.classList.remove("open");
+        if (fab) fab.style.display = "inline-flex";
+      });
+    }
+    panel.querySelector("#haResetBtn").addEventListener("click", function () {
+      history = [];
+      showWelcome();
+    });
+    panel.querySelector(".ha-quick").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-q]");
+      if (b) sendMessage(b.getAttribute("data-q"));
+    });
+    panel.querySelector("#haForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      sendMessage(inputEl.value);
+    });
+    inputEl.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage(inputEl.value);
+      }
+    });
+    inputEl.addEventListener("input", function () {
+      inputEl.style.height = "42px";
+      inputEl.style.height = Math.min(110, inputEl.scrollHeight) + "px";
+    });
+    micBtn.addEventListener("click", function () {
+      appendMsg("bot", "🎤 음성 입력(ko-KR) 기능은 4단계에서 바로 연결될 예정이에요! 지금은 글자로 편하게 입력해 주세요.");
+    });
+
+    window.HitopAssistant = {
+      open: function () { panel.classList.add("open"); if (fab) fab.style.display = "none"; },
+      close: function () { panel.classList.remove("open"); if (fab) fab.style.display = "inline-flex"; },
+      send: sendMessage
+    };
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();

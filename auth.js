@@ -59,3 +59,15 @@ async function hitopWcSsoUrl(url) {
   }
 }
 window.hitopWcSsoUrl = hitopWcSsoUrl;
+
+// ===== 대표님 전용 AI 비서 공통 위젯 자동 로드 =====
+// 위젯 내부에서 is_admin()을 다시 확인하므로 대표님 계정이 아니면 화면에 전혀 표시되지 않음.
+(function loadHitopAssistantWidget() {
+  if (typeof document === "undefined" || document.getElementById("hitop-assistant-loader")) return;
+  if (/(login|reset-password)\.html$/i.test(location.pathname)) return;
+  var s = document.createElement("script");
+  s.id = "hitop-assistant-loader";
+  s.src = "./hitop-assistant-widget.js?v=20261209-ai1";
+  s.defer = true;
+  (document.head || document.documentElement).appendChild(s);
+})();
