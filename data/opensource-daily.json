@@ -1,6 +1,118 @@
 {
-  "updatedAt": "2026-12-09T05:20:38.054Z",
+  "updatedAt": "2026-12-10T09:13:46.064Z",
   "days": [
+    {
+      "date": "2026-12-10",
+      "items": [
+        {
+          "id": "2026-12-10_github_1",
+          "date": "2026-12-10",
+          "source": "github",
+          "name": "sai2fast/zword",
+          "url": "https://github.com/sai2fast/zword",
+          "stars": 1957,
+          "language": "Rust",
+          "topics": [],
+          "koTitle": "zword — 이미지 · 디자인 인기 오픈소스",
+          "category": "이미지 · 디자인",
+          "highlight": "",
+          "summary": "The reverse engineering engine built for AI agents. Decompile whole binaries in seconds; every answer is backed by the original bytes.",
+          "features": [
+            "커뮤니티 검증: GitHub 별 1,957개 기록",
+            "주요 기술/태그: Rust",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "매물 카드뉴스, 유튜브 썸네일, 블로그 인포그래픽 및 홈페이지 UI 시안을 빠르게 제작하는 데 활용할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-10_github_2",
+          "date": "2026-12-10",
+          "source": "github",
+          "name": "QwinkleTee/fastsh",
+          "url": "https://github.com/QwinkleTee/fastsh",
+          "stars": 1762,
+          "language": "Rust",
+          "topics": [],
+          "koTitle": "fastsh — 에이전트 · 업무자동화 인기 오픈소스",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "",
+          "summary": "Fast native Windows 10/11 command runner, smart web distiller, and MCP server in a standalone Rust .exe",
+          "features": [
+            "커뮤니티 검증: GitHub 별 1,762개 기록",
+            "주요 기술/태그: Rust",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "부동산 시장 자료 수집, 블로그 초안 작성, 일일 보고 자동화 등 AI 드림팀 워크플로우에 연동해 업무를 자동화할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-10_github_3",
+          "date": "2026-12-10",
+          "source": "github",
+          "name": "paipiange/uncensored-nsfw-ai-zh",
+          "url": "https://github.com/paipiange/uncensored-nsfw-ai-zh",
+          "stars": 1439,
+          "language": "HTML",
+          "topics": [],
+          "koTitle": "uncensored-nsfw-ai-zh — AI · 자동화 인기 오픈소스",
+          "category": "AI · 자동화",
+          "highlight": "",
+          "summary": "无审查 NSFW AI 图像与视频工具导航（简体中文汉化版，含 54 款工具与 8 款精选模型教程，18+）",
+          "features": [
+            "커뮤니티 검증: GitHub 별 1,439개 기록",
+            "주요 기술/태그: HTML",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "GitHub/Hugging Face 페이지를 열어 데모나 설치 가이드를 확인하고, 하이탑 업무센터의 반복 작업이나 콘텐츠 제작 파이프라인에 연결해 보세요.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-10_github_4",
+          "date": "2026-12-10",
+          "source": "github",
+          "name": "datawhalechina/how-agentic",
+          "url": "https://github.com/datawhalechina/how-agentic",
+          "stars": 1438,
+          "language": "Python",
+          "topics": [],
+          "koTitle": "how-agentic — 에이전트 · 업무자동화 인기 오픈소스",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "",
+          "summary": "📚 《从零开始设计智能体》",
+          "features": [
+            "커뮤니티 검증: GitHub 별 1,438개 기록",
+            "주요 기술/태그: Python",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "부동산 시장 자료 수집, 블로그 초안 작성, 일일 보고 자동화 등 AI 드림팀 워크플로우에 연동해 업무를 자동화할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-10_huggingface_5",
+          "date": "2026-12-10",
+          "source": "huggingface",
+          "name": "Kwai-Kolors/Kolors-Virtual-Try-On",
+          "url": "https://huggingface.co/spaces/Kwai-Kolors/Kolors-Virtual-Try-On",
+          "stars": 10228,
+          "language": "gradio",
+          "topics": [
+            "gradio"
+          ],
+          "koTitle": "Kolors-Virtual-Try-On — AI · 자동화 인기 오픈소스",
+          "category": "AI · 자동화",
+          "highlight": "",
+          "summary": "Kwai-Kolors/Kolors-Virtual-Try-On Hugging Face 인기 AI 스페이스",
+          "features": [
+            "커뮤니티 검증: Hugging Face 좋아요 10,228개 기록",
+            "주요 기술/태그: gradio, gradio",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "GitHub/Hugging Face 페이지를 열어 데모나 설치 가이드를 확인하고, 하이탑 업무센터의 반복 작업이나 콘텐츠 제작 파이프라인에 연결해 보세요.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        }
+      ]
+    },
     {
       "date": "2026-12-09",
       "items": [
