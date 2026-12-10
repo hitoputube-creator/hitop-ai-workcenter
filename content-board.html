@@ -723,6 +723,9 @@ a{color:inherit;text-decoration:none}
     <div class="top-right">
       <nav class="top-nav" aria-label="주요 메뉴">
         <a class="nav-link" href="./index.html">업무센터 홈</a>
+        <a class="nav-link" href="https://haitop-realestate-diary.vercel.app/" target="_blank" rel="noopener" data-wc-sso>업무일지</a>
+        <a class="nav-link" href="https://hitoputube-creator.github.io/haitop-realty-system/property-main.html?office=hitop" target="_blank" rel="noopener">매물관리</a>
+        <a class="nav-link" href="https://hitoputube-creator.github.io/hitop-property-platform/" target="_blank" rel="noopener" data-wc-sso>홈페이지</a>
         <a class="nav-link" href="./action-hub-list.html">내 자료실</a>
         <a class="nav-link" href="./scheduler.html" target="_blank" rel="noopener">하이탑 스케줄러</a>
         <a class="nav-link" href="https://hitoputube-creator.github.io/hitop-content-studio/?office=hitop" target="_blank" rel="noopener">컨텐츠실</a>
@@ -4048,5 +4051,21 @@ a{color:inherit;text-decoration:none}
 </script>
 <script src="./content-board-studio.js?v=20261208-ig4"></script>
 <script src="./content-board-motion.js?v=20261209-l1"></script>
+<script>
+// 상단 업무 바로가기: 업무센터의 기존 로그인 연결을 재사용합니다.
+(function(){
+  document.querySelectorAll('.top-nav a[data-wc-sso]').forEach(function(link){
+    link.addEventListener('click',function(event){
+      if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||typeof window.hitopWcSsoUrl!=='function')return;
+      event.preventDefault();
+      var url=link.href;
+      var tab=window.open('about:blank','_blank');
+      if(!tab){window.location.href=url;return;}
+      try{tab.opener=null;}catch(e){}
+      Promise.resolve(window.hitopWcSsoUrl(url)).then(function(dest){tab.location.href=dest||url;}).catch(function(){tab.location.href=url;});
+    });
+  });
+})();
+</script>
 </body>
-</html>
+  </html>
