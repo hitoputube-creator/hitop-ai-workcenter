@@ -67,6 +67,17 @@ a{color:inherit;text-decoration:none}
 .progress i{display:block;height:100%;background:linear-gradient(90deg,var(--navy-light),var(--gold));border-radius:999px;width:0;transition:width .5s}
 .progress-label{font-size:12px;font-weight:700;color:var(--mist);margin-top:-6px}
 
+/* 날짜별 올라온 자료 */
+.day-box{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.day-title{font-size:13.5px;font-weight:800;color:var(--navy);margin-bottom:8px}
+.day-title .note{font-weight:600}
+.day-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.day-chip{flex:0 0 auto;min-width:72px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);cursor:pointer;font-family:inherit;color:var(--ink,#1b2436)}
+.day-chip b{font-size:13px;font-weight:900;color:var(--navy)}
+.day-chip span{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums}
+.day-chip small{font-size:11px;color:var(--mist)}
+.day-chip.active{background:var(--navy);border-color:var(--navy)}
+.day-chip.active b,.day-chip.active span,.day-chip.active small{color:#fff}
 /* Sub tabs */
 .sub-tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);overflow-x:auto}
 .sub-tab{height:40px;padding:0 14px;border:none;background:none;font-size:14px;font-weight:800;color:var(--mist);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
@@ -215,26 +226,31 @@ a{color:inherit;text-decoration:none}
       <div>
         <h1>클로드 공부 보고</h1>
         <p>내 자료실 자료를 클로드가 매일 아침 공부하고, 사실 확인과 하이탑 활용 방향을 정리해 올립니다.<br>
-        소장님은 <b>[적용해] [나중에] [버려]</b>만 눌러 주시면 됩니다. 작업 방식이 바뀌는 제안은 <b>지금 → 바뀐 뒤</b>를 비교해 보여 드리고, <b>[승인]</b>하시면 다음 날 아침 반영해요.</p>
+        <b>별점 높은 자료부터</b> 공부하고, 쓸 만한 건 클로드가 직접 스킬·프로그램에 적용해 <b>✅ 적용 보관함</b>에, 필요 없는 건 <b>🗑 불필요 보관함</b>에 넣어 둡니다. 소장님이 누를 버튼은 없어요.</p>
       </div>
       <span id="lastRun" class="hero-meta">불러오는 중…</span>
     </div>
     <div class="stats">
       <button class="stat" data-jump="새자료"><b id="stNew">-</b><span>🆕 새 자료</span></button>
-      <button class="stat" data-jump="공부완료"><b id="stDone">-</b><span>✅ 공부 완료</span></button>
-      <button class="stat" data-jump="업데이트필요"><b id="stNeed">-</b><span>🔄 업데이트 필요</span></button>
-      <button class="stat" data-jump="업데이트완료"><b id="stUpd">-</b><span>⭐ 업데이트 완료</span></button>
-      <button class="stat" data-jump="결정대기"><b id="stWait">-</b><span>🙋 결정 기다림</span></button>
+      <button class="stat" data-jump="공부완료"><b id="stDone">-</b><span>📖 공부 완료</span></button>
+      <button class="stat" data-tabjump="keep"><b id="stKeep">-</b><span>✅ 적용함</span></button>
+      <button class="stat" data-jump="나중에"><b id="stRef">-</b><span>📎 참고로 둠</span></button>
+      <button class="stat" data-tabjump="trash"><b id="stTrash">-</b><span>🗑 불필요</span></button>
     </div>
     <div class="progress" aria-hidden="true"><i id="progBar"></i></div>
     <div id="progLabel" class="progress-label"></div>
+    <div class="day-box">
+      <div class="day-title">📅 날짜별 올라온 자료 <span class="note">(자료실에 저장한 날 기준 · 누르면 그날 자료만 보여요)</span></div>
+      <div id="dayStrip" class="day-strip"></div>
+    </div>
   </section>
 
   <div class="sub-tabs" role="tablist">
     <button class="sub-tab active" data-tab="report" role="tab">📰 오늘 보고서</button>
     <button class="sub-tab" data-tab="items" role="tab">📚 자료 목록 <span id="cntItems" class="sub-cnt">0</span></button>
-    <button class="sub-tab" data-tab="skills" role="tab">🔧 업데이트 제안 <span id="cntSkills" class="sub-cnt">0</span></button>
-    <button class="sub-tab" data-tab="applied" role="tab">🛠 반영 기록 <span id="cntApplied" class="sub-cnt">0</span></button>
+    <button class="sub-tab" data-tab="keep" role="tab">✅ 적용 보관함 <span id="cntKeep" class="sub-cnt">0</span></button>
+    <button class="sub-tab" data-tab="trash" role="tab">🗑 불필요 보관함 <span id="cntTrash" class="sub-cnt">0</span></button>
+    <button class="sub-tab" data-tab="skills" role="tab">🔧 작업 방식 업데이트 <span id="cntSkills" class="sub-cnt">0</span></button>
   </div>
 
   <!-- 보고서 -->
@@ -253,12 +269,14 @@ a{color:inherit;text-decoration:none}
         <input id="searchInput" class="search" type="search" placeholder="자료 제목·요약·활용 방향 검색" aria-label="자료 검색">
         <select id="catSelect" class="select" aria-label="분야"><option value="">전체 분야</option></select>
         <select id="sortSelect" class="select" aria-label="정렬">
-          <option value="recent">최근 공부순</option>
           <option value="rating">별점 높은순</option>
+          <option value="recent">최근 공부순</option>
+          <option value="upload">최근 올린순</option>
           <option value="title">제목순</option>
         </select>
       </div>
       <div id="statusChips" class="toolbar-row" role="group" aria-label="상태 필터"></div>
+      <div id="dayFilter" class="toolbar-row" hidden></div>
     </div>
     <div id="itemList" class="list"></div>
     <button id="moreBtn" class="more-btn" hidden>더 보기</button>
@@ -267,22 +285,27 @@ a{color:inherit;text-decoration:none}
   <!-- 스킬 제안 -->
   <section id="tab-skills" class="panel" hidden>
     <div class="panel-head">
-      <h2>업데이트 제안</h2>
-      <span class="note">공부한 내용으로 작업 방식을 바꾸자는 제안이에요. 승인하신 것만 반영해요.</span>
+      <h2>작업 방식 업데이트</h2>
+      <span class="note">공부한 내용으로 클로드가 바꾼(또는 바꾸는 중인) 작업 방식이에요.</span>
     </div>
-    <div class="group-title">🔧 작업 방식 업데이트 (지금 → 바뀐 뒤)</div>
-    <div class="note">콘텐츠 보드 기능·스킬의 작업 방식이 어떻게 바뀌는지 비교해 드려요. [승인]하시면 다음 날 아침 클로드가 반영하고 '반영 기록'에 남깁니다.</div>
+    <div class="group-title">🔧 지금 → 바뀐 뒤</div>
+    <div class="note">스킬 변경은 대화창에 뜨는 저장 카드를 저장하시면 실제로 바뀌어요.</div>
     <div id="styleList"></div>
     <div class="group-gap"></div>
-    <div class="group-title">🧩 스킬 저장 제안</div>
-    <div class="note">[저장해]를 누르시면 클로드가 다음 보고 때 저장 카드를 띄웁니다.</div>
+    <div class="group-title">🧩 스킬 업데이트 기록</div>
     <div id="propList"></div>
   </section>
 
-  <!-- 반영 기록 -->
-  <section id="tab-applied" class="panel" hidden>
-    <div class="panel-head"><h2>실제로 반영한 것</h2><span class="note">스킬·프로그램·콘텐츠 보드에 실제로 바뀐 것만 모았어요.</span></div>
-    <div id="appliedList" class="list"></div>
+  <!-- 적용 보관함 -->
+  <section id="tab-keep" class="panel" hidden>
+    <div class="panel-head"><h2>✅ 적용 보관함</h2><span class="note">클로드가 쓸 만하다고 판단해 스킬·프로그램·작업 방식에 적용한 자료예요.</span></div>
+    <div id="keepList" class="list"></div>
+  </section>
+
+  <!-- 불필요 보관함 -->
+  <section id="tab-trash" class="panel" hidden>
+    <div class="panel-head"><h2>🗑 불필요 보관함</h2><span class="note">하이탑에 쓸 일이 없거나, 틀렸거나, 다른 자료와 겹치는 자료예요. 지우지 않고 보관만 해요.</span></div>
+    <div id="trashList" class="list"></div>
   </section>
 </main>
 
@@ -313,11 +336,11 @@ a{color:inherit;text-decoration:none}
     '중복': ['🔁 중복', 'b-dup']
   };
   const VERDICT = { '사실': ['✅ 사실', 'b-fact'], '과장': ['⚠️ 과장', 'b-exag'], '틀림': ['❌ 틀림', 'b-wrong'] };
-  const DECISION = { '적용': '적용해', '나중에': '나중에', '버림': '버려' };
+  const DECISION = { '적용': '✅ 적용함', '나중에': '📎 참고', '버림': '🗑 불필요' };
   const PAGE = 40;
 
   let items = [], reports = [], proposals = [], styles = [];
-  const STYLE_STATUS = { '제안': ['🙋 승인 기다림', 'b-new'], '승인': ['⏳ 승인됨 · 내일 아침 반영', 'b-need'], '반영완료': ['✅ 반영 완료', 'b-done'], '보류': ['보류', 'b-dup'] };
+  const STYLE_STATUS = { '제안': ['📝 반영 준비', 'b-new'], '승인': ['⏳ 반영 중', 'b-need'], '반영완료': ['✅ 반영 완료', 'b-done'], '보류': ['보류', 'b-dup'] };
   const TARGET_LABEL = { '콘텐츠보드': '📋 콘텐츠 보드', '스킬': '🧩 스킬', '둘다': '📋 콘텐츠 보드 + 🧩 스킬' };
   let filterStatus = '전체', shown = PAGE;
 
@@ -339,7 +362,7 @@ a{color:inherit;text-decoration:none}
 
   async function loadAll() {
     if (!(await waitSession())) return;
-    const cols = 'id,title,source_url,category,summary,verdict,verify_note,use_plan,apply_target,status,decision,update_count,history,duplicate_of,applied_note,sent_to_board_at,studied_at,decided_at,rating,source_ideas,created_at,updated_at';
+    const cols = 'id,title,source_url,category,summary,verdict,verify_note,use_plan,apply_target,status,decision,update_count,history,duplicate_of,applied_note,sent_to_board_at,studied_at,decided_at,rating,source_ideas,source_created_at,created_at,updated_at';
     const [it, rp, pr, stl] = await Promise.all([
       sb.from('claude_study_items').select(cols).limit(5000),
       sb.from('claude_study_reports').select('*').order('report_date', { ascending: false }).order('kind').limit(120),
@@ -355,23 +378,22 @@ a{color:inherit;text-decoration:none}
     renderAll();
   }
 
-  function renderAll() { renderStats(); renderReportSelect(); renderReport(); renderCats(); renderChips(); renderItems(); renderStyles(); renderProposals(); renderApplied(); }
+  function renderAll() { renderStats(); renderDays(); renderReportSelect(); renderReport(); renderCats(); renderChips(); renderItems(); renderStyles(); renderProposals(); renderKeep(); renderTrash(); }
 
   function renderStats() {
     const c = k => items.filter(i => i.status === k).length;
-    const wait = items.filter(i => i.status !== '새자료' && i.status !== '중복' && i.decision === '대기').length;
-    $('stNew').textContent = c('새자료'); $('stDone').textContent = c('공부완료'); $('stNeed').textContent = c('업데이트필요');
-    $('stUpd').textContent = c('업데이트완료'); $('stWait').textContent = wait;
+    $('stNew').textContent = c('새자료'); $('stDone').textContent = items.filter(i => i.status !== '새자료').length;
+    $('stKeep').textContent = items.filter(isKeep).length; $('stRef').textContent = items.filter(i => !isKeep(i) && !isTrash(i) && i.decision === '나중에').length;
+    $('stTrash').textContent = items.filter(isTrash).length;
     const total = items.length, studied = total - c('새자료');
     const pct = total ? Math.round(studied / total * 100) : 0;
     $('progBar').style.width = pct + '%';
     $('progLabel').textContent = `전체 ${total}건 중 ${studied}건 공부 (${pct}%)`;
     const last = reports[0];
     $('lastRun').textContent = last ? `마지막 보고 ${fmtDate(last.report_date)}` : '아직 보고서 없음';
-    $('cntItems').textContent = total;
-    const pend = proposals.filter(p => p.status === '제안').length + styles.filter(s => s.status === '제안').length;
-    $('cntSkills').textContent = pend; $('cntSkills').classList.toggle('hot', pend > 0);
-    $('cntApplied').textContent = appliedEntries().length;
+    $('cntItems').textContent = items.filter(i => !isKeep(i) && !isTrash(i)).length;
+    $('cntKeep').textContent = items.filter(isKeep).length; $('cntTrash').textContent = items.filter(isTrash).length;
+    $('cntSkills').textContent = styles.length + proposals.length;
   }
 
   function renderReportSelect() {
@@ -402,13 +424,23 @@ a{color:inherit;text-decoration:none}
     sel.value = cats.includes(cur) ? cur : '';
   }
 
-  const CHIP_KEYS = ['전체', '결정대기', '새자료', '공부완료', '업데이트필요', '업데이트완료', '적용', '나중에', '버림', '중복'];
-  const CHIP_LABEL = { '전체': '전체', '결정대기': '🙋 결정 기다림', '적용': '👍 적용해', '나중에': '⏳ 나중에', '버림': '🗑 버린 것' };
+  const isKeep = i => i.decision === '적용';
+  const isTrash = i => i.decision === '버림' || i.status === '중복';
+  const upDay = i => kstDate(i.source_created_at || i.created_at);
+  let filterDay = '';
+  const CHIP_KEYS = ['전체', '새자료', '공부완료', '업데이트필요', '업데이트완료', '나중에'];
+  const CHIP_LABEL = { '전체': '전체', '나중에': '📎 참고로 둠' };
   function chipMatch(i, k) {
+    if (isKeep(i) || isTrash(i)) return false;
     if (k === '전체') return true;
-    if (k === '결정대기') return i.status !== '새자료' && i.status !== '중복' && i.decision === '대기';
-    if (['적용', '나중에', '버림'].includes(k)) return i.decision === k;
+    if (k === '나중에') return i.decision === '나중에';
     return i.status === k;
+  }
+  function renderDays() {
+    const m = {};
+    items.forEach(i => { const d = upDay(i); if (!d) return; const o = m[d] || (m[d] = { n: 0, done: 0 }); o.n++; if (i.status !== '새자료') o.done++; });
+    const days = Object.keys(m).sort().reverse();
+    $('dayStrip').innerHTML = days.map(d => `<button class="day-chip${filterDay === d ? ' active' : ''}" data-day="${esc(d)}"><b>${esc(d.slice(5).replace('-', '/'))}</b><span>${m[d].n}건</span><small>공부 ${m[d].done}</small></button>`).join('') || '<span class="note">아직 자료가 없어요.</span>';
   }
   function renderChips() {
     $('statusChips').innerHTML = CHIP_KEYS.map(k => {
@@ -420,11 +452,12 @@ a{color:inherit;text-decoration:none}
 
   function filtered() {
     const q = $('searchInput').value.trim().toLowerCase(), cat = $('catSelect').value, sort = $('sortSelect').value;
-    let list = items.filter(i => chipMatch(i, filterStatus) && (!cat || i.category === cat) &&
+    let list = items.filter(i => (filterDay ? upDay(i) === filterDay && !isTrash(i) : chipMatch(i, filterStatus)) && (!cat || i.category === cat) &&
       (!q || [i.title, i.summary, i.use_plan, i.verify_note, i.category].join(' ').toLowerCase().includes(q)));
     const ts = i => new Date(i.studied_at || i.updated_at || i.created_at).getTime();
     if (sort === 'rating') list.sort((a, b) => (b.rating || 0) - (a.rating || 0) || ts(b) - ts(a));
     else if (sort === 'title') list.sort((a, b) => a.title.localeCompare(b.title, 'ko'));
+    else if (sort === 'upload') list.sort((a, b) => new Date(b.source_created_at || b.created_at) - new Date(a.source_created_at || a.created_at));
     else list.sort((a, b) => (b.studied_at ? 1 : 0) - (a.studied_at ? 1 : 0) || ts(b) - ts(a) || (b.rating || 0) - (a.rating || 0));
     return list;
   }
@@ -432,13 +465,14 @@ a{color:inherit;text-decoration:none}
   function rowHtml(i) {
     const st = STATUS[i.status] || [i.status, 'b-dup'];
     const vd = VERDICT[i.verdict];
-    const dim = i.decision === '버림' || i.status === '중복';
+    const dim = isTrash(i);
     return `<button class="row${dim ? ' dim' : ''}" data-item="${esc(i.id)}">
       <div class="row-top">
         <span class="badge ${st[1]}">${esc(st[0])}${i.update_count ? ' ' + i.update_count + '차' : ''}</span>
         ${vd ? `<span class="badge ${vd[1]}">${esc(vd[0])}</span>` : ''}
         <span class="badge b-cat">${esc(i.category || '기타')}</span>
-        ${i.decision !== '대기' ? `<span class="badge b-dec${i.decision === '적용' ? ' apply' : ''}">${esc(DECISION[i.decision] || i.decision)}</span>` : ''}
+        ${i.decision !== '대기' && DECISION[i.decision] ? `<span class="badge b-dec${i.decision === '적용' ? ' apply' : ''}">${esc(DECISION[i.decision])}</span>` : ''}
+        <span class="note">📅 ${esc(upDay(i).slice(5).replace('-', '/'))}</span>
         ${i.sent_to_board_at ? '<span class="badge b-new">📋 보드로 보냄</span>' : ''}
         <span class="stars">${stars(i.rating)}</span>
       </div>
@@ -449,6 +483,8 @@ a{color:inherit;text-decoration:none}
 
   function renderItems() {
     const list = filtered();
+    $('dayFilter').hidden = !filterDay;
+    $('dayFilter').innerHTML = filterDay ? `<span class="note"><b>${esc(fmtDate(filterDay))}</b>에 올라온 자료 ${list.length}건</span> <button class="chip" id="clearDay">✕ 날짜 해제</button>` : '';
     $('itemList').innerHTML = list.length ? list.slice(0, shown).map(rowHtml).join('') : '<div class="empty">조건에 맞는 자료가 없어요.</div>';
     $('moreBtn').hidden = list.length <= shown;
     $('moreBtn').textContent = `더 보기 (${list.length - shown}건 남음)`;
@@ -473,11 +509,6 @@ a{color:inherit;text-decoration:none}
         ${s.evidence ? `<dt>근거 자료</dt><dd>${esc(s.evidence)}</dd>` : ''}
         ${s.applied_note ? `<dt>반영 내용</dt><dd>${esc(s.applied_note)}</dd>` : ''}
       </dl>
-      ${s.status === '제안' ? `<div class="prop-q">👉 이렇게 바꿀까요?</div>
-        <div class="btns"><button class="btn primary" data-style="${esc(s.id)}" data-act="승인">✅ 승인</button>
-        <button class="btn" data-style="${esc(s.id)}" data-act="보류">보류</button></div>` : ''}
-      ${s.status === '승인' ? `<div class="btns"><button class="btn" data-style="${esc(s.id)}" data-act="제안">승인 취소</button></div>` : ''}
-      ${s.status === '보류' ? `<div class="btns"><button class="btn" data-style="${esc(s.id)}" data-act="제안">다시 검토</button></div>` : ''}
     </div>`;
   }
   function renderStyles() {
@@ -508,10 +539,6 @@ a{color:inherit;text-decoration:none}
           ${p.board_impact ? `<dt>보드 반영</dt><dd>${esc(p.board_impact)}</dd>` : ''}
           ${p.evidence ? `<dt>근거</dt><dd>${esc(p.evidence)}</dd>` : ''}
         </dl>
-        ${p.status === '제안' ? `<div class="prop-q">👉 이 스킬 저장할까요?</div>
-          <div class="btns"><button class="btn primary" data-prop="${esc(p.id)}" data-act="저장요청">저장해</button>
-          <button class="btn" data-prop="${esc(p.id)}" data-act="보류">보류</button></div>` : ''}
-        ${p.status === '보류' ? `<div class="btns"><button class="btn" data-prop="${esc(p.id)}" data-act="제안">다시 검토</button></div>` : ''}
       </div>`).join('');
   }
 
@@ -521,13 +548,16 @@ a{color:inherit;text-decoration:none}
     const c = styles.filter(s => s.status === '반영완료').map(s => ({ date: s.applied_at || s.decided_at, title: `🔧 ${s.title}`, note: s.applied_note || s.after_text, kind: '작업방식' }));
     return a.concat(b, c).sort((x, y) => new Date(y.date) - new Date(x.date));
   }
-  function renderApplied() {
-    const list = appliedEntries();
-    $('appliedList').innerHTML = list.length ? list.map(e => `
-      <div class="row" ${e.id ? `data-item="${esc(e.id)}"` : ''} style="cursor:${e.id ? 'pointer' : 'default'}">
-        <div class="row-top"><span class="badge ${e.kind === '스킬' ? 'b-upd' : e.kind === '작업방식' ? 'b-new' : 'b-done'}">${e.kind === '스킬' ? '🧩 스킬' : e.kind === '작업방식' ? '🔧 작업 방식' : '🛠 반영'}</span><span class="note">${esc(fmtDate(e.date))}</span></div>
-        <div class="row-title">${esc(e.title)}</div><div class="row-sum">${esc(e.note)}</div>
-      </div>`).join('') : '<div class="empty">아직 반영한 것이 없어요. [적용해]를 누른 자료를 클로드가 반영하면 여기에 쌓여요.</div>';
+  function boxRow(i) {
+    return rowHtml(i).replace('</button>', `${i.applied_note ? `<div class="row-sum"><b>🛠 적용:</b> ${esc(i.applied_note)}</div>` : ''}</button>`);
+  }
+  function renderKeep() {
+    const list = items.filter(isKeep).sort((a, b) => new Date(b.decided_at || b.updated_at) - new Date(a.decided_at || a.updated_at));
+    $('keepList').innerHTML = list.length ? list.map(boxRow).join('') : '<div class="empty">아직 적용한 자료가 없어요. 매일 아침 공부하면서 쓸 만한 자료를 여기에 모아요.</div>';
+  }
+  function renderTrash() {
+    const list = items.filter(isTrash).sort((a, b) => new Date(b.decided_at || b.updated_at) - new Date(a.decided_at || a.updated_at));
+    $('trashList').innerHTML = list.length ? list.map(rowHtml).join('') : '<div class="empty">불필요로 분류한 자료가 없어요.</div>';
   }
 
   /* ── 상세 서랍 ── */
@@ -554,16 +584,9 @@ a{color:inherit;text-decoration:none}
       ${hist.length || i.studied_at ? `<div class="sec"><h4>공부·업데이트 이력</h4><ul class="timeline">${
         (hist.length ? hist : [{ date: i.studied_at ? kstDate(i.studied_at) : '', type: '공부', note: '처음 공부' }])
           .map(h => `<li><b>${esc(h.date || '')} ${esc(h.type || '')}</b> — ${esc(h.note || '')}</li>`).join('')}</ul></div>` : ''}
-      ${i.status !== '새자료' && i.status !== '중복' ? `
-      <div class="sec"><h4>소장님 결정</h4>
-        <div class="btns">
-          <button class="btn primary${i.decision === '적용' ? ' on' : ''}" data-dec="적용">👍 적용해</button>
-          <button class="btn${i.decision === '나중에' ? ' on' : ''}" data-dec="나중에">⏳ 나중에</button>
-          <button class="btn ghost-danger${i.decision === '버림' ? ' on' : ''}" data-dec="버림">🗑 버려</button>
-          ${i.decision !== '대기' ? '<button class="btn" data-dec="대기">결정 취소</button>' : ''}
-        </div>
-        <div class="note" style="margin-top:8px">[적용해]를 누르면 클로드가 다음 보고 때 스킬·프로그램에 반영할 계획을 올립니다. 프로그램 수정은 소장님 확인 후 진행해요.</div>
-      </div>` : ''}
+      ${i.status !== '새자료' ? `<div class="sec"><h4>클로드 판단</h4><div class="txt">${
+        isKeep(i) ? '✅ 적용 보관함 — 쓸 만해서 적용했어요' : isTrash(i) ? '🗑 불필요 보관함 — 하이탑에 쓸 일이 없거나 겹치는 자료예요' : i.decision === '나중에' ? '📎 참고로 둠 — 지금 바로 쓸 곳은 없지만 알아 둘 자료예요' : '판단 중'}</div></div>` : ''}
+      <div class="sec"><h4>올라온 날</h4><div class="txt">${esc(fmtDate(upDay(i)))}</div></div>
       <div class="sec"><h4>콘텐츠로 쓰기</h4>
         <div class="btns"><button class="btn gold" id="sendBoardBtn" ${i.sent_to_board_at ? 'disabled' : ''}>${i.sent_to_board_at ? '📋 이미 소재대기로 보냈어요' : '📋 소재대기로 보내기'}</button></div>
         <div class="note" style="margin-top:8px">보내기 전에 콘텐츠 보드의 기존 카드와 비슷한 주제가 있는지 먼저 확인해요.</div>
@@ -646,14 +669,21 @@ a{color:inherit;text-decoration:none}
   document.querySelector('.sub-tabs').addEventListener('click', e => {
     const b = e.target.closest('[data-tab]'); if (!b) return;
     document.querySelectorAll('.sub-tab').forEach(x => x.classList.toggle('active', x === b));
-    ['report', 'items', 'skills', 'applied'].forEach(t => { $('tab-' + t).hidden = t !== b.dataset.tab; });
+    ['report', 'items', 'keep', 'trash', 'skills'].forEach(t => { $('tab-' + t).hidden = t !== b.dataset.tab; });
   });
   document.querySelector('.stats').addEventListener('click', e => {
+    const tj = e.target.closest('[data-tabjump]'); if (tj) return document.querySelector(`[data-tab="${tj.dataset.tabjump}"]`).click();
     const b = e.target.closest('[data-jump]'); if (!b) return;
-    filterStatus = b.dataset.jump; shown = PAGE;
+    filterStatus = b.dataset.jump; filterDay = ''; shown = PAGE; renderDays();
     document.querySelector('[data-tab="items"]').click(); renderChips(); renderItems();
   });
-  $('statusChips').addEventListener('click', e => { const b = e.target.closest('[data-chip]'); if (!b) return; filterStatus = b.dataset.chip; shown = PAGE; renderChips(); renderItems(); });
+  $('statusChips').addEventListener('click', e => { const b = e.target.closest('[data-chip]'); if (!b) return; filterStatus = b.dataset.chip; filterDay = ''; shown = PAGE; renderDays(); renderChips(); renderItems(); });
+  $('dayStrip').addEventListener('click', e => {
+    const b = e.target.closest('[data-day]'); if (!b) return;
+    filterDay = filterDay === b.dataset.day ? '' : b.dataset.day; shown = PAGE; renderDays();
+    document.querySelector('[data-tab="items"]').click(); renderItems();
+  });
+  $('dayFilter').addEventListener('click', e => { if (e.target.id === 'clearDay') { filterDay = ''; renderDays(); renderItems(); } });
   $('searchInput').addEventListener('input', () => { shown = PAGE; renderItems(); });
   $('catSelect').addEventListener('change', () => { shown = PAGE; renderItems(); });
   $('sortSelect').addEventListener('change', renderItems);
@@ -662,9 +692,6 @@ a{color:inherit;text-decoration:none}
   document.addEventListener('click', e => {
     const row = e.target.closest('[data-item]'); if (row) return openItem(row.dataset.item);
     const go = e.target.closest('[data-goto]'); if (go) return openItem(go.dataset.goto);
-    const dec = e.target.closest('[data-dec]'); if (dec) return setDecision(dec.dataset.dec);
-    const pr = e.target.closest('[data-prop]'); if (pr) return setProposal(pr.dataset.prop, pr.dataset.act);
-    const sty = e.target.closest('[data-style]'); if (sty) return setStyle(sty.dataset.style, sty.dataset.act);
     if (e.target.id === 'sendBoardBtn') return sendToBoard();
   });
   $('dClose').addEventListener('click', closeItem);
