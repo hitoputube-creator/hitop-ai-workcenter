@@ -211,6 +211,13 @@ header{padding:8px 20px!important}
       <div class="row"><div><label id="lb_complex">동/단지</label><input type="text" id="complex"></div><div><label id="lb_size">평형</label><input type="text" id="size"></div></div>
       <div class="row"><div><label id="lb_type">거래종류</label><input type="text" id="type"></div><div><label id="lb_price">가격</label><input type="text" id="price"></div></div>
       <div class="hint">여기까지가 매물 기본 정보예요. 다음 단계에서 특징을 고르면 대본이 만들어져요.</div>
+      <div id="adCheck" style="margin-top:10px;padding:10px 12px;border:1px solid rgba(255,200,0,.35);border-radius:10px;background:rgba(255,200,0,.06)">
+        <div style="font-size:13px;font-weight:700;color:var(--txt)">📋 광고 명시사항 점검</div>
+        <label class="chkrow" style="margin-top:6px;font-size:13px"><input type="checkbox" id="adViol"> 위반건축물 매물</label>
+        <label class="chkrow" style="font-size:13px"><input type="checkbox" id="adUnreg"> 미등기 매물</label>
+        <div style="font-size:12px;color:var(--mut);line-height:1.5;margin-top:4px">체크하면 유튜브 설명글 매물 정보에 표기가 자동으로 들어가요.</div>
+        <div id="adWarn" style="display:none;font-size:12px;line-height:1.5;margin-top:6px;color:#b88600;font-weight:600"></div>
+      </div>
     </div>
     <div class="card lm" id="featCard">
       <h2><span class="num"></span>특징 고르기 <span class="small">(3~5개 권장)</span></h2>
@@ -2757,6 +2764,32 @@ draw();
     return y;
   };
   draw();
+})();
+
+/* ===== 광고 명시사항 점검 (중개대상물 표시·광고 명시사항 세부기준) =====
+   막지 않고 노란 안내만 보여줘요. 최종 판단은 소장님이. */
+(function(){
+  var DIR=/(남|북|동|서|남동|남서|북동|북서)향/;
+  function texts(){var a=[];FIELD_IDS.forEach(function(k){var e=$(k);if(e&&e.value)a.push(e.value)});var sc=$('script');if(sc&&sc.value)a.push(sc.value);return a}
+  function check(){
+    var w=$('adWarn');if(!w)return;
+    var hit=texts().some(function(t){return t.split(/\n/).some(function(l){return DIR.test(l)&&!/기준/.test(l)})});
+    var msg=[];
+    if(hit)msg.push('⚠️ 방향(예: 남향)을 적을 때는 기준을 붙여 주세요. 예: 남향(거실 기준) / 남향(주출입구 기준)');
+    w.innerHTML=msg.join('<br>');w.style.display=msg.length?'':'none';
+  }
+  FIELD_IDS.concat(['script']).forEach(function(k){var e=$(k);if(e)e.addEventListener('input',check)});
+  ['adViol','adUnreg'].forEach(function(k){var e=$(k);if(e)e.addEventListener('change',function(){if($('ytCard')&&$('ytCard').style.display!=='none'&&typeof showYT==='function')showYT()})});
+  var _yt2=buildYT;
+  buildYT=function(){
+    var y=_yt2();
+    if(G.mode==='listing'){
+      var tag=[];if($('adViol')&&$('adViol').checked)tag.push('위반건축물');if($('adUnreg')&&$('adUnreg').checked)tag.push('미등기');
+      if(tag.length){var note='⚠️ '+tag.join('·')+' 표시 대상 매물입니다.';var at=y.desc.indexOf('\n\n');y.desc=at>=0?y.desc.slice(0,at)+'\n'+note+y.desc.slice(at):y.desc+'\n'+note}
+    }
+    return y;
+  };
+  setTimeout(check,0);
 })();
 </script>
 
