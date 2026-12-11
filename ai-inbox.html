@@ -13,6 +13,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="auth.js?v=20261128-sso2"></script>
 <script src="action-hub-auth-sync.js"></script>
+<script src="opensource-store.js"></script>
 <script src="ai-inbox-config.js?v=20261211"></script>
 <script src="ai-inbox-shared.js?v=20261211"></script>
 <style>
@@ -181,7 +182,8 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
   var A = window.HitopAiInbox;
   var $ = function (id) { return document.getElementById(id); };
   var DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycby86L-8Eb27X_ahB6gV9Rlh5-gvM9oT04vgPp5HVSvJ-D9N7CFeCy8TAUo16o7E5l2B/exec';
-  var OPEN_SOURCE_READY = false; // 오픈소스 게시판의 드라이브 이전이 끝나면 연결합니다.
+  var OS = window.HitopOpenSourceStore || null;
+  var OPEN_SOURCE_READY = !!(OS && OS.isConfigured()); // 오픈소스 게시판의 드라이브 주소가 연결되면 켜집니다.
   var items = [];
   var tab = 'new';
   var myKeys = new Set();       // 내 자료에 있는 링크
@@ -258,6 +260,14 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
   }
   async function loadOsKeys() {
     var keys = new Set();
+    if (OPEN_SOURCE_READY) {
+      try {
+        var r = await OS.list();
+        (r.items || []).forEach(function (it) { var k = A.urlKey(it.url); if (k) keys.add(k); });
+        osKeys = keys;
+        return;
+      } catch (e) { /* 드라이브를 못 읽으면 아래 파일로 확인합니다 */ }
+    }
     try {
       var res = await fetchWithTimeout('./data/opensource-daily.json', { cache: 'no-store' }, 15000);
       var data = await res.json();
@@ -333,6 +343,21 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
     }
   }
 
+  /* ---------- 오픈소스로 옮기기 (오픈소스 게시판의 추가 방식 그대로) ---------- */
+  function todayKst() { return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); }
+  function buildOsItem(it) {
+    var sum = lines(it.summary);
+    return {
+      name: it.title, koTitle: it.title, url: it.sourceUrl || '',
+      category: it.category ? it.category.replace(/\s*·\s*/g, ' · ') : '오픈소스',
+      highlight: sum[0] ? sum[0].slice(0, 140) : '',
+      summary: it.summary || '',
+      features: lines(it.comments).slice(0, 6),
+      howToUse: [it.howToUse, it.caution ? '주의: ' + it.caution : ''].filter(Boolean).join('\n'),
+      difficulty: '', date: todayKst()
+    };
+  }
+
   /* ---------- 화면 ---------- */
   function isMoved(s) { return s === 'moved_my' || s === 'moved_os'; }
   function statusLabel(s) { return { new: '검토 대기', moved_my: '내 자료로 옮김', moved_os: '오픈소스로 옮김', discarded: '버림' }[s] || s; }
@@ -380,7 +405,7 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
     var acts = '';
     if (x.status === 'new') {
       acts = '<button class="btn primary" data-act="my" data-id="' + A.esc(x.id) + '"' + (b ? ' disabled' : '') + '>내 자료로 옮기기</button>' +
-        '<button class="btn" data-act="os" data-id="' + A.esc(x.id) + '"' + (OPEN_SOURCE_READY && !b ? '' : ' disabled') + ' title="' + (OPEN_SOURCE_READY ? '' : '오픈소스 게시판을 드라이브로 옮기는 중이라 곧 연결돼요') + '">오픈소스로 옮기기' + (OPEN_SOURCE_READY ? '' : ' (준비 중)') + '</button>' +
+        '<button class="btn" data-act="os" data-id="' + A.esc(x.id) + '"' + (OPEN_SOURCE_READY && !b ? '' : ' disabled') + ' title="' + (OPEN_SOURCE_READY ? '' : '오픈소스 게시판의 드라이브 연결이 끝나면 켜져요') + '">오픈소스로 옮기기' + (OPEN_SOURCE_READY ? '' : ' (준비 중)') + '</button>' +
         '<button class="btn danger" data-act="discard" data-id="' + A.esc(x.id) + '"' + (b ? ' disabled' : '') + '>버리기</button>';
     } else {
       acts = '<button class="btn" data-act="restore" data-id="' + A.esc(x.id) + '"' + (b ? ' disabled' : '') + '>검토 대기로 되돌리기</button>';
@@ -446,7 +471,14 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
         }
         await setStatus(it, 'moved_my', markOnly ? '옮김으로 표시했어요' : '내 자료에 넣었어요');
       } else if (act === 'os') {
-        toast('오픈소스 게시판 연결은 준비 중이에요');
+        if (!OPEN_SOURCE_READY) { toast('오픈소스 게시판 드라이브 연결이 끝나면 쓸 수 있어요'); return; }
+        var okey = it.sourceKey || A.urlKey(it.sourceUrl);
+        var res = await OS.addItems([buildOsItem(it)], 'AI 수집함 · ' + it.agent);
+        var dup = (res.skipped || []).some(function (x) { return x.reason === 'DUPLICATE_URL'; });
+        if (dup && !confirm('오픈소스 자료실에 같은 링크가 이미 있어서 새로 넣지 않았어요.\n이 글을 "오픈소스로 옮김"으로 표시할까요?')) return;
+        if ((res.added || []).length === 0 && !dup) throw new Error('OS_NOT_ADDED');
+        if (okey) osKeys.add(okey);
+        await setStatus(it, 'moved_os', dup ? '옮김으로 표시했어요' : '오픈소스 자료실에 넣었어요');
       } else if (act === 'discard') {
         await setStatus(it, 'discarded', '버린 글로 옮겼어요. 되돌릴 수 있어요');
       } else if (act === 'restore') {
@@ -459,6 +491,7 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
       }
     } catch (e) {
       var m = e.message === 'NO_HUB_KEY' ? '내 자료 연결키를 찾지 못했어요. 내 자료 화면에서 한 번 연결해 주세요.' :
+        e.message === 'OS_NOT_ADDED' ? '오픈소스 자료실에 넣지 못했어요. 제목을 확인해 주세요.' :
         e.message === 'conflict' ? '내 자료가 동시에 바뀌어 저장하지 못했어요. 다시 눌러 주세요.' : A.errorText(e.message);
       toast(m);
     } finally {
