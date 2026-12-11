@@ -13,7 +13,7 @@
  *
  * 설치 (소장님 구글 계정, 처음 한 번)
  * 1) script.google.com > 새 프로젝트 > 이 파일 내용 전체를 붙여넣기 > 저장
- * 2) 위 함수 선택에서 setupAiInbox 를 골라 실행 > 권한 허용
+ * 2) 위 함수 선택에서 setupAiInbox 를 골라 실행 > 권한 허용 (이어서 testAiInbox 를 실행하면 저장이 되는지 확인합니다)
  * 3) 배포 > 새 배포 > 유형: 웹 앱 > 실행 사용자: 나 / 액세스 권한: 모든 사용자 > 배포
  * 4) 나온 웹 앱 URL(…/exec)을 Claude에게 알려 주면 화면과 연결합니다.
  * 코드를 고친 뒤에는 배포 관리 > 연필 > 버전: 새 버전 으로 같은 주소를 유지합니다.
@@ -144,6 +144,18 @@ function ratingOf_(v) {
   var n = stars || Math.round(Number(s.replace(/[^0-9.]/g, '')));
   if (!isFinite(n) || n < 1) return '';
   return Math.min(5, n);
+}
+
+/* 설치 확인: 시트에 테스트 글 한 줄을 넣었다가 바로 지웁니다. (편집기에서 실행) */
+function testAiInbox() {
+  var r = create_({ agent: '설치 테스트', title: '설치 확인용 테스트 글',
+    sourceUrl: 'https://example.com/hitop-ai-inbox-selftest-' + Date.now(),
+    summary: '자동 테스트', requestId: 'selftest-' + Date.now() }, 'paste');
+  if (!r.ok) throw new Error('저장 실패: ' + r.error);
+  var found = list_().items.some(function (x) { return x.id === r.id; });
+  var d = deleteItem_({ id: r.id });
+  if (!found || !d.ok) throw new Error('읽기 또는 지우기 실패');
+  Logger.log('테스트 통과: 저장 → 읽기 → 지우기 모두 됐습니다. 시트에는 남은 것이 없습니다.');
 }
 
 /* ---------- 코드 (AI별) ---------- */
