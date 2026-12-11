@@ -10,6 +10,7 @@
 <script src="admin-guard.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="auth.js?v=20261128-sso2"></script>
+<script src="opensource-store.js?v=20261211-drive1"></script>
 <style>
 :root{
   --navy-deep:#081840;--navy:#0A1F5C;--navy-soft:#EEF2FA;
@@ -410,8 +411,15 @@ a{color:inherit;text-decoration:none}
   const $ = id => document.getElementById(id);
   const CUSTOM_KEY = 'hitop_opensource_custom_v1';
   const VIEW_KEY = 'hitop_opensource_view_v1';
+  // 드라이브(구글 시트) 저장본을 화면에 빨리 띄우기 위한 마지막 목록 사본 (키·비밀번호 없음)
+  const SHEET_CACHE_KEY = 'hitop_opensource_sheet_cache_v1';
+  // 이 브라우저에만 있던 직접 등록 항목 중 드라이브로 옮긴 것들의 id
+  const MIGRATED_KEY = 'hitop_opensource_migrated_v1';
+  const store = window.HitopOpenSourceStore || null;
   let db = { updatedAt: '', days: [] };
   let customItems = [];
+  let sheetItems = null;           // 드라이브에서 받은 전체 목록 (연결되면 이것만 보여줌)
+  let storeState = 'local';        // 'local' | 'loading' | 'sheet' | 'cache' | 'error'
   let catFilter = 'all';
   let sortMode = 'date'; // 'date' | 'stars'
   let viewMode = localStorage.getItem(VIEW_KEY) === 'cards' ? 'cards' : 'list';
@@ -432,9 +440,47 @@ a{color:inherit;text-decoration:none}
   function saveCustom(){
     try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(customItems)); } catch {}
   }
+  function driveReady(){
+    return Array.isArray(sheetItems) && (storeState === 'sheet' || storeState === 'cache');
+  }
+  function loadSheetCache(){
+    try {
+      const raw = localStorage.getItem(SHEET_CACHE_KEY);
+      const obj = raw ? JSON.parse(raw) : null;
+      return obj && Array.isArray(obj.items) ? obj : null;
+    } catch { return null; }
+  }
+  function saveSheetCache(items, updatedAt){
+    try { localStorage.setItem(SHEET_CACHE_KEY, JSON.stringify({ items, updatedAt: updatedAt || '', savedAt: Date.now() })); } catch {}
+  }
+  function loadMigrated(){
+    try {
+      const arr = JSON.parse(localStorage.getItem(MIGRATED_KEY) || '[]');
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch { return new Set(); }
+  }
+  function saveMigrated(set){
+    try { localStorage.setItem(MIGRATED_KEY, JSON.stringify([...set])); } catch {}
+  }
+  function storeErrorText(err){
+    const code = String((err && err.message) || err || '');
+    if (code === 'UNAUTHORIZED' || code === 'LOGIN_REQUIRED') return '로그인이 만료됐어요. 다시 로그인해 주세요.';
+    if (code === 'TIMEOUT') return '드라이브 응답이 늦어요. 잠시 후 다시 해 주세요.';
+    if (code === 'BUSY') return '다른 저장이 진행 중이에요. 잠시 후 다시 해 주세요.';
+    if (code === 'NOT_CUSTOM') return '자동 수집 항목은 지울 수 없어요.';
+    return '드라이브 저장 실패 (' + code + ')';
+  }
   function allItems(){
     const list = [];
     const seen = new Set();
+    if (driveReady()) {
+      for (const it of sheetItems) {
+        if (!it || !it.id || seen.has(it.id)) continue;
+        seen.add(it.id);
+        list.push(it);
+      }
+      return list;
+    }
     for (const it of customItems) {
       if (!it || !it.id || seen.has(it.id)) continue;
       seen.add(it.id);
@@ -699,7 +745,12 @@ a{color:inherit;text-decoration:none}
       $('feed').innerHTML = sections.join('');
     }
 
-    $('updatedMeta').textContent = `표시 ${filtered.length} / 누적 ${itemsAll.length}개 · 최근 ${db.updatedAt ? new Date(new Date(db.updatedAt).getTime() + 9*3600000).toISOString().slice(5,16).replace('T',' ') : '-'}`;
+    const where = storeState === 'sheet' ? '구글 드라이브 저장'
+      : storeState === 'cache' ? '드라이브 최근 저장본'
+      : storeState === 'loading' ? '드라이브 불러오는 중'
+      : storeState === 'error' ? '드라이브 연결 안 됨 · 이 기기 임시 저장'
+      : 'GitHub 파일 + 이 기기 저장';
+    $('updatedMeta').textContent = `표시 ${filtered.length} / 누적 ${itemsAll.length}개 · 최근 ${db.updatedAt ? new Date(new Date(db.updatedAt).getTime() + 9*3600000).toISOString().slice(5,16).replace('T',' ') : '-'} · ${where}`;
   }
 
   function openDetail(itemId){
@@ -894,13 +945,25 @@ a{color:inherit;text-decoration:none}
         $('importStatus').textContent = '오픈소스 항목을 찾지 못했습니다. 번호 목록(1. 프로젝트명) 형식이거나 Gemini API 키가 필요합니다.';
         return;
       }
+      if (storeState === 'sheet') {
+        $('importStatus').textContent = '구글 드라이브에 저장 중...';
+        const res = await store.addItems(items, '직접 등록');
+        const added = res.added || [];
+        const skipped = res.skipped || [];
+        sheetItems = [...added, ...sheetItems];
+        saveSheetCache(sheetItems, db.updatedAt);
+        render();
+        closeImportModal();
+        alert(`${added.length}개 오픈소스 항목을 드라이브에 등록했습니다.` + (skipped.length ? `\n이미 있는 항목 ${skipped.length}개는 건너뛰었습니다.` : ''));
+        return;
+      }
       customItems = [...items, ...customItems];
       saveCustom();
       render();
       closeImportModal();
-      alert(`${items.length}개 오픈소스 항목이 목차에 등록되었습니다.`);
+      alert(`${items.length}개 오픈소스 항목이 목차에 등록되었습니다.` + (store && store.isConfigured() ? '\n(드라이브 연결이 되면 자동으로 옮겨집니다)' : ''));
     } catch (err) {
-      $('importStatus').textContent = '정리 실패: ' + (err.message || err);
+      $('importStatus').textContent = storeState === 'sheet' ? storeErrorText(err) : '정리 실패: ' + (err.message || err);
     } finally {
       btn.disabled = false;
     }
@@ -962,15 +1025,34 @@ a{color:inherit;text-decoration:none}
     if (row) { openDetail(row.dataset.open); return; }
     const del = e.target.closest('[data-del]');
     if (del) {
-      if (!confirm('직접 등록한 이 항목을 삭제하시겠습니까?')) return;
-      customItems = customItems.filter(x => x.id !== del.dataset.del);
-      saveCustom();
-      render();
+      deleteCustomItem(del.dataset.del);
       return;
     }
     const btn = e.target.closest('[data-dr]');
     if (btn) runQuickGuide(btn.dataset.dr, btn);
   });
+
+  async function deleteCustomItem(itemId){
+    if (!itemId) return false;
+    if (!confirm('직접 등록한 이 항목을 삭제하시겠습니까?')) return false;
+    if (storeState === 'sheet') {
+      try {
+        await store.remove(itemId);
+      } catch (err) {
+        alert(storeErrorText(err));
+        return false;
+      }
+      sheetItems = sheetItems.filter(x => x.id !== itemId);
+      saveSheetCache(sheetItems, db.updatedAt);
+      render();
+      return true;
+    }
+    if (driveReady()) { alert('드라이브에 연결된 뒤 지울 수 있어요. 잠시 후 새로고침해 주세요.'); return false; }
+    customItems = customItems.filter(x => x.id !== itemId);
+    saveCustom();
+    render();
+    return true;
+  }
 
   $('closeDetailBtn').addEventListener('click', closeDetail);
   $('detailModal').addEventListener('click', e => { if (e.target === $('detailModal')) closeDetail(); });
@@ -985,13 +1067,10 @@ a{color:inherit;text-decoration:none}
   $('detailDrBtn').addEventListener('click', () => {
     if (activeDetailId) runQuickGuide(activeDetailId, $('detailDrBtn'), $('detailDrResult'));
   });
-  $('detailDelBtn').addEventListener('click', () => {
+  $('detailDelBtn').addEventListener('click', async () => {
     if (!activeDetailId) return;
-    if (!confirm('직접 등록한 이 항목을 삭제하시겠습니까?')) return;
-    customItems = customItems.filter(x => x.id !== activeDetailId);
-    saveCustom();
-    closeDetail();
-    render();
+    const ok = await deleteCustomItem(activeDetailId);
+    if (ok) closeDetail();
   });
 
   $('openImportBtn').addEventListener('click', openImportModal);
@@ -1003,14 +1082,71 @@ a{color:inherit;text-decoration:none}
     if (e.key === 'Escape') { closeDetail(); closeImportModal(); }
   });
 
+  function loadLocalFallback(){
+    return fetch('./data/opensource-daily.json?v=' + Date.now())
+      .then(r => r.json())
+      .then(json => { db = json; render(); })
+      .catch(() => {
+        if (customItems.length) render();
+        else $('feed').innerHTML = '<div class="empty">데이터를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.</div>';
+      });
+  }
+
+  // 이 브라우저에만 저장돼 있던 직접 등록 항목을 드라이브로 옮김 (원본은 이 브라우저에 그대로 남겨 둠)
+  async function migrateLocalItems(){
+    const local = loadCustom().filter(x => x && x.id);
+    if (!local.length) return;
+    const migrated = loadMigrated();
+    const inSheet = new Set(sheetItems.map(x => x.id));
+    for (const it of local) if (inSheet.has(it.id)) migrated.add(it.id);
+    const pending = local.filter(x => !migrated.has(x.id));
+    saveMigrated(migrated);
+    if (!pending.length) return;
+    let added = 0;
+    for (let i = 0; i < pending.length; i += 50) {
+      const chunk = pending.slice(i, i + 50);
+      const res = await store.addItems(chunk, '브라우저에서 옮김');
+      added += (res.added || []).length;
+      sheetItems = [...(res.added || []), ...sheetItems];
+      for (const it of chunk) migrated.add(it.id);
+      saveMigrated(migrated);
+    }
+    saveSheetCache(sheetItems, db.updatedAt);
+    render();
+    if (added) alert(`이 브라우저에만 있던 직접 등록 ${added}개를 구글 드라이브로 옮겼습니다.\n이제 PC·휴대폰 어디서나 같이 보입니다.`);
+  }
+
+  async function loadFromDrive(){
+    const cached = loadSheetCache();
+    if (cached) {
+      sheetItems = cached.items;
+      db = { updatedAt: cached.updatedAt || '', days: [] };
+      storeState = 'cache';
+      render();
+    } else {
+      storeState = 'loading';
+    }
+    try {
+      const data = await store.list();
+      sheetItems = Array.isArray(data.items) ? data.items : [];
+      db = { updatedAt: data.updatedAt || db.updatedAt || '', days: [] };
+      storeState = 'sheet';
+      saveSheetCache(sheetItems, db.updatedAt);
+      render();
+    } catch (err) {
+      console.warn('드라이브 불러오기 실패', err);
+      if (cached) { render(); return; }
+      sheetItems = null;
+      storeState = 'error';
+      await loadLocalFallback();
+      return;
+    }
+    try { await migrateLocalItems(); } catch (err) { console.warn('브라우저 항목 옮기기 실패', err); }
+  }
+
   customItems = loadCustom();
-  fetch('./data/opensource-daily.json?v=' + Date.now())
-    .then(r => r.json())
-    .then(json => { db = json; render(); })
-    .catch(() => {
-      if (customItems.length) render();
-      else $('feed').innerHTML = '<div class="empty">데이터를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.</div>';
-    });
+  if (store && store.isConfigured()) loadFromDrive();
+  else loadLocalFallback();
 })();
 </script>
 </body>
