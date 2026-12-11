@@ -13,7 +13,7 @@
   'use strict';
 
   // 소장님이 Apps Script 웹앱을 배포한 뒤 받은 /exec 주소
-  const GAS_URL = '';
+  const GAS_URL = 'https://script.google.com/macros/s/AKfycbxdZGI3cy-x8k-yM65nFJj6J_UKUsAGvsmrbT4OlALeJkp1zHdx33OTRANtNMnJw3oZ-A/exec';
 
   const URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
 
