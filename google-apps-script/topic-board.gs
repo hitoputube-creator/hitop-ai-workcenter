@@ -151,3 +151,78 @@ function testTopicBoard() {
   var r = tbList_();
   Logger.log('소재게시판 탭 준비 완료. 저장된 표시 ' + r.marks.length + '건');
 }
+
+/* ============================================================================
+ * 정보함 보고 키 확인 (하크 UNAUTHORIZED 대응, 2026-12-12)
+ * ----------------------------------------------------------------------------
+ * - 외부 AI 키를 본문 "key"와 주소 ?key= 두 곳에서 모두 받아 봅니다.
+ *   (예전에는 본문에 key가 있으면 주소의 key는 보지 않아서, 본문에 낡은 값이
+ *    남아 있으면 주소에 맞는 키가 있어도 UNAUTHORIZED가 났습니다)
+ * - 키 앞뒤 공백·줄바꿈은 떼고 비교합니다.
+ * - 실패하면 마지막 실패 기록(시각·키가 어디에 있었는지·길이)만 남깁니다. 키 값은 남기지 않습니다.
+ * - content-board.gs doPost 안의
+ *     var verifiedAgentName = verifyAgentKey_(agentKey);
+ *   줄을
+ *     var verifiedAgentName = verifyAgentKeyAny_([body.key, e.parameter && e.parameter.key]);
+ *   로 바꿔서 씁니다.
+ * ============================================================================ */
+var TB_PROP_AUTH_FAIL = 'LAST_AGENT_AUTH_FAIL';
+
+function verifyAgentKeyAny_(candidates) {
+  var tried = [];
+  for (var i = 0; i < candidates.length; i++) {
+    var k = String(candidates[i] == null ? '' : candidates[i]).trim();
+    if (!k) { tried.push(''); continue; }
+    tried.push(k);
+    try {
+      return verifyAgentKey_(k);
+    } catch (err) {
+      // 다음 후보로
+    }
+  }
+  try {
+    var where = ['body', 'url'];
+    var info = { at: kstNowString_() };
+    for (var j = 0; j < tried.length; j++) {
+      info[where[j] || ('k' + j)] = tried[j] ? ('있음 ' + tried[j].length + '자') : '없음';
+    }
+    PropertiesService.getScriptProperties().setProperty(TB_PROP_AUTH_FAIL, JSON.stringify(info));
+  } catch (e) {}
+  throw new Error('UNAUTHORIZED');
+}
+
+// 편집기에서 실행: AI별 키가 몇 개 있는지, 마지막 보고 날짜, 마지막 실패 기록을 로그로 보여 줍니다 (키 값은 안 보여 줌)
+function checkAgentKeys() {
+  var props = PropertiesService.getScriptProperties();
+  var map = loadAgentKeysMap_(props);
+  var count = {};
+  Object.keys(map).forEach(function (k) {
+    var name = strVal_(map[k]);
+    count[name] = count[name] || { n: 0, len: [] };
+    count[name].n++;
+    count[name].len.push(k.length);
+  });
+  Logger.log('--- 등록된 외부 AI 키 ---');
+  Object.keys(count).forEach(function (name) {
+    Logger.log(name + ': ' + count[name].n + '개 (길이 ' + count[name].len.join(', ') + '자)');
+  });
+  if (!count['하크']) Logger.log('하크 키가 없어요 → createHarkKey 를 실행해 새 키를 받아 하크에게 주세요.');
+
+  try {
+    var ctx = openContext_();
+    var sheets = ensureSheets_(ctx.ss);
+    var items = readAllInfo_(sheets.info);
+    var last = {};
+    items.forEach(function (it) {
+      var s = strVal_(it.source) || '?';
+      var d = String(it.createdAt || it.date || '');
+      if (!last[s] || d > last[s]) last[s] = d;
+    });
+    Logger.log('--- 정보함 마지막 보고 ---');
+    Object.keys(last).forEach(function (s) { Logger.log(s + ': ' + last[s]); });
+  } catch (e) {
+    Logger.log('정보함 읽기 실패: ' + e.message);
+  }
+  Logger.log('--- 마지막 키 실패 ---');
+  Logger.log(props.getProperty(TB_PROP_AUTH_FAIL) || '기록 없음');
+}

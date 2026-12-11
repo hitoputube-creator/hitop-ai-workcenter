@@ -69,7 +69,10 @@ AI들이 자료를 올리는 방법(정보함 submitInfo, 수집함 create, 각�
 2. 왼쪽 파일 옆 **+ → 스크립트** → 이름 `topic-board` → 저장소의 `google-apps-script/topic-board.gs` 내용 붙여넣기
 3. `doPost` 안의 `if (body.action === 'assistantBridge') return habcDispatch_(body);` 줄 **바로 아래**에 한 줄 붙여넣기:
    `if (/^topic[A-Z]/.test(String(body.action || ''))) return topicDispatch_(body);`
-4. Ctrl+S 저장 → **배포 → 배포 관리 → 연필 → 버전: 새 버전 → 배포** (주소는 그대로)
-5. (선택) 위쪽 함수 목록에서 `testTopicBoard` 실행 → '소재게시판 탭 준비 완료' 나오면 끝
+4. (하크 보고 고치기) `doPost` 안 submitInfo 부분의 `var verifiedAgentName = verifyAgentKey_(agentKey);` 줄을 아래로 바꾸기:
+   `var verifiedAgentName = verifyAgentKeyAny_([body.key, e.parameter && e.parameter.key]);`
+5. Ctrl+S 저장 → **배포 → 배포 관리 → 연필 → 버전: 새 버전 → 배포** (주소는 그대로)
+6. 함수 목록에서 `checkAgentKeys` 실행 → 로그에 '하크: 1개'가 있는지 확인. '하크 키가 없어요'가 나오면 `createHarkKey` 실행 → 새 키를 하크 안내문의 [여기에 전용 키] 자리에 넣어 하크에게 전달
+7. (선택) `testTopicBoard` 실행 → '소재게시판 탭 준비 완료' 나오면 끝
 
 이 단계 전에도 화면은 **보기 전용**으로 열립니다.

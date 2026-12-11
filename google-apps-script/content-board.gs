@@ -317,7 +317,7 @@ function doPost(e) {
       // (submitInfo 전용 키에만 적용 — 관리자 BOARD_TOKEN은 계속 본문으로만 받음)
       var agentKey = body.key;
       if (!agentKey && e.parameter && e.parameter.key) agentKey = e.parameter.key;
-      var verifiedAgentName = verifyAgentKey_(agentKey);
+      var verifiedAgentName = verifyAgentKeyAny_([body.key, e.parameter && e.parameter.key]);
       var infoLock = LockService.getScriptLock();
       if (!infoLock.tryLock(20000)) throw new Error('BUSY');
       try {
