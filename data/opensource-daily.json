@@ -1,6 +1,142 @@
 {
-  "updatedAt": "2026-12-10T09:13:46.064Z",
+  "updatedAt": "2026-12-11T10:47:22.096Z",
   "days": [
+    {
+      "date": "2026-12-11",
+      "items": [
+        {
+          "id": "2026-12-11_github_1",
+          "date": "2026-12-11",
+          "source": "github",
+          "name": "51bodila/all-uncensored-ai",
+          "url": "https://github.com/51bodila/all-uncensored-ai",
+          "stars": 2954,
+          "language": "Python",
+          "topics": [
+            "abliterated",
+            "cli",
+            "gguf",
+            "llm",
+            "local-ai"
+          ],
+          "koTitle": "all-uncensored-ai — AI · 자동화 인기 오픈소스",
+          "category": "AI · 자동화",
+          "highlight": "",
+          "summary": "Your own uncensored AI on your computer or phone. One command checks your device, picks the best ranked model, installs and tunes it in Ollama. Free, offline, private.",
+          "features": [
+            "커뮤니티 검증: GitHub 별 2,954개 기록",
+            "주요 기술/태그: Python, abliterated, cli, gguf",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "GitHub/Hugging Face 페이지를 열어 데모나 설치 가이드를 확인하고, 하이탑 업무센터의 반복 작업이나 콘텐츠 제작 파이프라인에 연결해 보세요.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-11_github_2",
+          "date": "2026-12-11",
+          "source": "github",
+          "name": "Misakago/langcore-live2d-studio",
+          "url": "https://github.com/Misakago/langcore-live2d-studio",
+          "stars": 2293,
+          "language": "TypeScript",
+          "topics": [
+            "2d-animation",
+            "agent-skills",
+            "ai-agent",
+            "anime",
+            "arkit"
+          ],
+          "koTitle": "langcore-live2d-studio — 이미지 · 디자인 인기 오픈소스",
+          "category": "이미지 · 디자인",
+          "highlight": "",
+          "summary": "Zero-SDK WebGL2 Live2D Studio for LangCore (47-part Nano Banana 3 rig, Physics3, local ARKit 52 privacy face tracking, 5-language desktop & mobile UI + Agent Skill)",
+          "features": [
+            "커뮤니티 검증: GitHub 별 2,293개 기록",
+            "주요 기술/태그: TypeScript, 2d-animation, agent-skills, ai-agent",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "매물 카드뉴스, 유튜브 썸네일, 블로그 인포그래픽 및 홈페이지 UI 시안을 빠르게 제작하는 데 활용할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-11_github_3",
+          "date": "2026-12-11",
+          "source": "github",
+          "name": "seeARMS/keystone",
+          "url": "https://github.com/seeARMS/keystone",
+          "stars": 1459,
+          "language": "Python",
+          "topics": [
+            "ai-key",
+            "ai-port",
+            "computer-vision",
+            "face-recognition",
+            "home-assistant"
+          ],
+          "koTitle": "keystone — AI · 자동화 인기 오픈소스",
+          "category": "AI · 자동화",
+          "highlight": "",
+          "summary": "A free, open-source virtual AI Key and AI Port for UniFi Protect: plain-English search, event descriptions and third-party camera detections with local models. By Colin Armstrong.",
+          "features": [
+            "커뮤니티 검증: GitHub 별 1,459개 기록",
+            "주요 기술/태그: Python, ai-key, ai-port, computer-vision",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "GitHub/Hugging Face 페이지를 열어 데모나 설치 가이드를 확인하고, 하이탑 업무센터의 반복 작업이나 콘텐츠 제작 파이프라인에 연결해 보세요.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-11_github_4",
+          "date": "2026-12-11",
+          "source": "github",
+          "name": "liebridunin1973/meshmuse",
+          "url": "https://github.com/liebridunin1973/meshmuse",
+          "stars": 1430,
+          "language": "Open Source",
+          "topics": [
+            "3d-modeling",
+            "ai-3d",
+            "ai-assistant",
+            "automation",
+            "blender"
+          ],
+          "koTitle": "meshmuse — 이미지 · 디자인 인기 오픈소스",
+          "category": "이미지 · 디자인",
+          "highlight": "",
+          "summary": "AI assistant and MCP bridge for Blender: chat with a local or cloud model that builds objects, materials and lights in your scene, and let external AI clients connect.",
+          "features": [
+            "커뮤니티 검증: GitHub 별 1,430개 기록",
+            "주요 기술/태그: Open Source, 3d-modeling, ai-3d, ai-assistant",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "매물 카드뉴스, 유튜브 썸네일, 블로그 인포그래픽 및 홈페이지 UI 시안을 빠르게 제작하는 데 활용할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-11_huggingface_5",
+          "date": "2026-12-11",
+          "source": "huggingface",
+          "name": "black-forest-labs/FLUX.1-dev",
+          "url": "https://huggingface.co/spaces/black-forest-labs/FLUX.1-dev",
+          "stars": 9590,
+          "language": "gradio",
+          "topics": [
+            "gradio"
+          ],
+          "koTitle": "FLUX.1-dev — 이미지 · 디자인 인기 오픈소스",
+          "category": "이미지 · 디자인",
+          "highlight": "",
+          "summary": "black-forest-labs/FLUX.1-dev Hugging Face 인기 AI 스페이스",
+          "features": [
+            "커뮤니티 검증: Hugging Face 좋아요 9,590개 기록",
+            "주요 기술/태그: gradio, gradio",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "매물 카드뉴스, 유튜브 썸네일, 블로그 인포그래픽 및 홈페이지 UI 시안을 빠르게 제작하는 데 활용할 수 있습니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        }
+      ]
+    },
     {
       "date": "2026-12-10",
       "items": [
