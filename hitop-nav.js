@@ -19,7 +19,7 @@
   var RS = GH + "/haitop-realty-system/";
   var DIARY = "https://haitop-realestate-diary.vercel.app/";
 
-  var SKIP = /(login|reset-password|print-listing|property-print|scheduler-app|storage-admin|register)\.html$/i;
+  var SKIP = /(login|reset-password|print-listing|property-print|scheduler-app|storage-admin)\.html$/i;
   if (SKIP.test(location.pathname)) return;
   if (/[?&]office=ktop\b/.test(location.search)) return;
   if (typeof window.OfficeConfig !== "undefined" && window.OfficeConfig && window.OfficeConfig.id && window.OfficeConfig.id !== "hitop") return;
@@ -82,7 +82,7 @@
     var st = document.createElement("style");
     st.id = "hitopNavStyle";
     st.textContent = [
-      "#hitopNav{position:fixed;left:0;right:0;bottom:0;z-index:900;background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid #E4E2DB;box-shadow:0 -6px 18px rgba(31,41,38,.06);padding-bottom:env(safe-area-inset-bottom);font-family:Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif}",
+      "#hitopNav{position:fixed;left:0;right:0;bottom:0;z-index:45;background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid #E4E2DB;box-shadow:0 -6px 18px rgba(31,41,38,.06);padding-bottom:env(safe-area-inset-bottom);font-family:Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif}",
       "#hitopNav .hn-in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);height:62px;padding:0 6px}",
       "#hitopNav a,#hitopNav button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;margin:6px 3px;border-radius:14px;color:#6B7270;font-size:11.5px;font-weight:700;letter-spacing:-.2px;-webkit-tap-highlight-color:transparent;touch-action:manipulation;white-space:nowrap}",
       "#hitopNav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}",
@@ -91,7 +91,7 @@
       "#hitopNav .on{color:#0E6B5C;background:#E3F1EE}",
       "#hitopNav a:focus-visible,#hitopNav button:focus-visible,#hitopNavSheet a:focus-visible{outline:2px solid #0E6B5C;outline-offset:2px}",
       ".hn-spacer{height:calc(78px + env(safe-area-inset-bottom))}",
-      "#hitopNavBg{position:fixed;inset:0;z-index:901;background:rgba(20,28,26,.38);display:flex;align-items:flex-end;justify-content:center}",
+      "#hitopNavBg{position:fixed;inset:0;z-index:99990;background:rgba(20,28,26,.38);display:flex;align-items:flex-end;justify-content:center}",
       "#hitopNavBg[hidden]{display:none}",
       "#hitopNavSheet{width:100%;max-width:640px;max-height:78vh;overflow:auto;background:#F7F6F2;border-radius:22px 22px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));font-family:Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif;box-shadow:0 -12px 30px rgba(0,0,0,.16)}",
       "#hitopNavSheet .hn-grab{width:42px;height:5px;border-radius:3px;background:#D6D3CA;margin:2px auto 12px}",
