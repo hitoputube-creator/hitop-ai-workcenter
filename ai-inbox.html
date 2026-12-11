@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081840">
+<meta name="robots" content="noindex,nofollow">
+<title>AI 수집함 · 하이탑 업무센터</title>
+<link rel="icon" href="./hitop-logo.png?v=20261201" type="image/png">
+<link rel="apple-touch-icon" href="./hitop-logo.png?v=20261201">
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<script src="admin-guard.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="auth.js?v=20261128-sso2"></script>
+<script src="action-hub-auth-sync.js"></script>
+<script src="ai-inbox-config.js?v=20261211"></script>
+<script src="ai-inbox-shared.js?v=20261211"></script>
+<style>
+:root{
+  --navy-deep:#081840;--navy:#0A1F5C;--navy-light:#16317D;--navy-soft:#EEF2FA;
+  --gold:#C9A84C;--gold-deep:#9B7B22;--gold-tint:#FBF5E6;
+  --bg:#EEF1F7;--surface:#FFFFFF;--surface-2:#F6F8FC;--line:#E2E6F0;--line-strong:#CBD2E1;
+  --ink:#141E3C;--ink-2:#334155;--mist:#64748B;--mist-2:#94A3B8;
+  --ok:#059669;--ok-bg:#ECFDF5;--ok-line:#A7F3D0;
+  --warn:#B45309;--warn-bg:#FFFBEB;--warn-line:#FDE68A;
+  --danger:#DC2626;--danger-bg:#FEF2F2;--danger-line:#FECACA;
+  --violet:#6D28D9;--violet-bg:#F5F3FF;--violet-line:#DDD6FE;
+  --r-m:12px;--r-l:16px;
+  --shadow-sm:0 1px 2px rgba(8,24,64,.04);
+  --shadow:0 2px 6px rgba(8,24,64,.06),0 10px 24px rgba(8,24,64,.05);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{min-height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,"Noto Sans KR","Malgun Gothic",-apple-system,BlinkMacSystemFont,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.topbar{position:sticky;top:0;z-index:30;background:var(--navy-deep);border-bottom:2px solid var(--gold);color:#fff;padding-top:env(safe-area-inset-top)}
+.topbar-inner{max-width:1180px;margin:0 auto;padding:0 18px;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{width:34px;height:34px;border-radius:9px;overflow:hidden;flex:none;background:#fff}
+.brand-mark img{width:100%;height:100%;object-fit:cover;display:block}
+.brand-title{font-size:15.5px;font-weight:800;white-space:nowrap}
+.brand-badge{font-size:11px;font-weight:700;color:#FDE68A;background:rgba(201,168,76,.16);border:1px solid rgba(201,168,76,.35);padding:2px 8px;border-radius:999px;white-space:nowrap}
+.top-nav{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.nav-link{height:32px;padding:0 11px;border-radius:8px;font-size:12.5px;font-weight:600;color:#DCE4F7;display:inline-flex;align-items:center;border:1px solid transparent;white-space:nowrap}
+.nav-link:hover{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.16)}
+.shell{max-width:1180px;margin:0 auto;padding:16px 18px calc(48px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:16px 18px;box-shadow:var(--shadow-sm)}
+.hero{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hero h1{margin:0;font-size:20px;font-weight:900;letter-spacing:-.02em}
+.hero p{margin:4px 0 0;font-size:13px;color:var(--mist);line-height:1.55}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.stat{min-width:86px;padding:8px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);text-align:center}
+.stat b{display:block;font-size:18px;font-weight:900;color:var(--navy);font-variant-numeric:tabular-nums}
+.stat span{font-size:11.5px;color:var(--mist);font-weight:700}
+.mode-tabs{display:inline-flex;align-items:center;gap:6px;padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-sm);max-width:100%;overflow-x:auto}
+.mode-tab{height:36px;padding:0 14px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--mist);font-size:13px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.mode-tab:hover{color:var(--navy);background:var(--surface-2)}
+.mode-tab.active{background:var(--navy);color:#fff;box-shadow:0 2px 8px rgba(10,31,92,.2)}
+.mode-tab .n{font-size:11px;font-weight:800;opacity:.85}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.toolbar select,.toolbar input{height:38px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;padding:0 10px;font-size:13px}
+.toolbar input{flex:1;min-width:180px}
+.btn{height:36px;padding:0 13px;border-radius:9px;border:1px solid var(--line-strong);background:#fff;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.primary:hover{background:var(--navy-light)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#1b1404}
+.btn.danger{color:var(--danger);border-color:var(--danger-line)}
+.btn.danger:hover{background:var(--danger-bg)}
+.btn:disabled{opacity:.5;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:14px 16px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:8px;min-width:0}
+.item.done{opacity:.78}
+.meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:11.5px;color:var(--mist);font-weight:700}
+.pill{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap;background:var(--navy-soft);color:var(--navy);border:1px solid transparent}
+.pill.agent{background:var(--violet-bg);color:var(--violet);border-color:var(--violet-line)}
+.pill.dup{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-line)}
+.pill.st-moved_my,.pill.st-moved_os{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-line)}
+.pill.st-discarded{background:#F1F5F9;color:var(--mist)}
+.item h3{margin:0;font-size:15px;font-weight:850;letter-spacing:-.01em;line-height:1.4;word-break:break-word}
+.stars{color:var(--gold);letter-spacing:1px;font-size:13px}
+.src{font-size:12px;color:var(--navy-light);word-break:break-all;text-decoration:underline;text-underline-offset:2px}
+.sec{font-size:13px;line-height:1.6;color:var(--ink-2);white-space:pre-wrap;word-break:break-word}
+.sec b{display:block;font-size:11.5px;color:var(--mist);margin-bottom:1px}
+.sec.warnbox{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:10px;padding:8px 10px;color:#92400E}
+.more{font-size:12px;font-weight:800;color:var(--navy);background:none;border:0;padding:0;cursor:pointer;align-self:flex-start}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;padding-top:10px;border-top:1px dashed var(--line)}
+.empty{text-align:center;color:var(--mist);font-size:13.5px;padding:34px 10px}
+.note{font-size:12.5px;line-height:1.55;border-radius:10px;padding:10px 12px}
+.note.warn{background:var(--warn-bg);border:1px solid var(--warn-line);color:#92400E}
+.note.err{background:var(--danger-bg);border:1px solid var(--danger-line);color:#991B1B}
+.note.ok{background:var(--ok-bg);border:1px solid var(--ok-line);color:#065F46}
+details.tool > summary{cursor:pointer;font-size:14px;font-weight:850;list-style:none;display:flex;align-items:center;justify-content:space-between}
+details.tool > summary::after{content:'펼치기';font-size:12px;color:var(--mist);font-weight:700}
+details.tool[open] > summary::after{content:'접기'}
+details.tool textarea,details.tool input{width:100%;border:1px solid var(--line-strong);border-radius:10px;background:#fff;padding:10px 12px;font-size:13.5px}
+details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
+.tool-body{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.agents{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.agents li{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);font-size:13px}
+.agents li .n{flex:1;font-weight:800}
+.codebox{border:1px solid var(--gold);background:var(--gold-tint);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.codebox pre{margin:0;white-space:pre-wrap;word-break:break-all;font-size:12.5px;line-height:1.55;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navy-deep);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:700;box-shadow:var(--shadow);z-index:60;max-width:92vw}
+@media (max-width:640px){.grid{grid-template-columns:1fr}.top-nav .nav-link.opt{display:none}}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="./index.html"><span class="brand-mark"><img src="./hitop-logo.png?v=20261201" alt=""></span><span class="brand-title">AI 수집함</span><span class="brand-badge">검토</span></a>
+  <nav class="top-nav">
+    <a class="nav-link" href="./index.html">업무센터</a>
+    <a class="nav-link" href="./action-hub-list.html">내 자료</a>
+    <a class="nav-link opt" href="./opensource-hub.html">오픈소스</a>
+    <a class="nav-link opt" href="./ai-inbox-post.html" target="_blank" rel="noopener">올리기 화면</a>
+  </nav>
+</div></header>
+
+<main class="shell">
+  <section class="panel hero">
+    <div>
+      <h1>AI 수집함</h1>
+      <p>뮤즈·하크·피클 같은 AI가 정리해 올린 자료를 검토하는 곳이에요. 좋은 자료는 '내 자료'로 옮기고, 아니면 버리세요. 저장은 구글 드라이브의 '하이탑_AI수집함_DB' 시트에만 됩니다.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="stNew">-</b><span>검토 대기</span></div>
+      <div class="stat"><b id="stMoved">-</b><span>옮김</span></div>
+      <div class="stat"><b id="stAll">-</b><span>전체</span></div>
+    </div>
+  </section>
+
+  <div id="topNote" class="note warn" hidden></div>
+
+  <div class="mode-tabs" id="tabs">
+    <button class="mode-tab active" data-tab="new">검토 대기 <span class="n" id="nNew"></span></button>
+    <button class="mode-tab" data-tab="moved">옮긴 글 <span class="n" id="nMoved"></span></button>
+    <button class="mode-tab" data-tab="discarded">버린 글 <span class="n" id="nDisc"></span></button>
+    <button class="mode-tab" data-tab="all">전체</button>
+  </div>
+
+  <div class="toolbar">
+    <select id="fAgent"><option value="">모든 AI</option></select>
+    <select id="fCat"><option value="">모든 분야</option></select>
+    <input id="fQ" type="search" placeholder="제목·요약·활용법 검색">
+    <button class="btn" id="reloadBtn" type="button">새로고침</button>
+  </div>
+
+  <section id="list" class="grid"></section>
+  <div id="empty" class="empty" hidden></div>
+
+  <section class="panel">
+    <details class="tool" id="pasteTool">
+      <summary>양식 글 붙여넣어 직접 넣기</summary>
+      <div class="tool-body">
+        <p class="hero" style="margin:0;font-size:12.5px;color:var(--mist)">AI가 채팅으로 준 정리 글을 그대로 붙여넣으면 칸을 나눠 수집함에 넣어요. 올린 사람은 '소장님'으로 적혀요.</p>
+        <textarea id="pasteText" placeholder="제목: …&#10;출처: https://…&#10;분야: …&#10;중요도: ★★★★☆&#10;요약: …&#10;댓글 요점: …&#10;활용법: …&#10;주의: …"></textarea>
+        <div id="pastePreview" class="sec"></div>
+        <div class="toolbar"><button class="btn" id="pasteCheck" type="button">칸 나누기 미리보기</button><button class="btn primary" id="pasteSave" type="button">수집함에 넣기</button></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="panel">
+    <details class="tool" id="codeTool">
+      <summary>AI 비밀 코드 관리</summary>
+      <div class="tool-body">
+        <p style="margin:0;font-size:12.5px;color:var(--mist);line-height:1.6">AI마다 따로 코드를 만들어 주세요. 코드는 만들 때 한 번만 보이고, 서버에는 알아볼 수 없게 바뀐 값만 남아요. 같은 이름으로 다시 만들면 예전 코드는 바로 못 쓰게 돼요. 이 코드로는 수집함에 글을 <b>추가만</b> 할 수 있어요.</p>
+        <ul class="agents" id="agents"><li><span class="n" style="color:var(--mist);font-weight:600">불러오는 중…</span></li></ul>
+        <div class="toolbar"><input id="agentName" type="text" maxlength="40" placeholder="AI 이름 (예: 뮤즈, 하크, 피클)"><button class="btn gold" id="issueBtn" type="button">코드 만들기</button></div>
+        <div id="codeOut" class="codebox" hidden></div>
+      </div>
+    </details>
+  </section>
+</main>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+  var A = window.HitopAiInbox;
+  var $ = function (id) { return document.getElementById(id); };
+  var DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycby86L-8Eb27X_ahB6gV9Rlh5-gvM9oT04vgPp5HVSvJ-D9N7CFeCy8TAUo16o7E5l2B/exec';
+  var OPEN_SOURCE_READY = false; // 오픈소스 게시판의 드라이브 이전이 끝나면 연결합니다.
+  var items = [];
+  var tab = 'new';
+  var myKeys = new Set();       // 내 자료에 있는 링크
+  var osKeys = new Set();       // 오픈소스 자료실에 있는 링크
+  var hubCreds = null;
+  var busy = new Set();
+
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, 3200);
+  }
+  function note(msg, kind) { var n = $('topNote'); if (!msg) { n.hidden = true; return; } n.hidden = false; n.className = 'note ' + (kind || 'warn'); n.textContent = msg; }
+
+  async function authToken() {
+    try {
+      var r = await hitopWcAuthClient.auth.getSession();
+      return r && r.data && r.data.session ? r.data.session.access_token : '';
+    } catch (e) { return ''; }
+  }
+  async function adminCall(body, ms) {
+    body.auth = await authToken();
+    var r = await A.call(body, ms || 40000);
+    if (!r || !r.ok) throw new Error((r && r.error) || 'FAILED');
+    return r;
+  }
+
+  /* ---------- 이미 있음 확인용: 내 자료(구글 시트)·오픈소스 링크 ---------- */
+  function fetchWithTimeout(url, opts, ms) {
+    var ctrl = new AbortController(); var t = setTimeout(function () { ctrl.abort(); }, ms || 25000);
+    return fetch(url, Object.assign({}, opts || {}, { signal: ctrl.signal })).finally(function () { clearTimeout(t); });
+  }
+  function syncGetUrl(endpoint, token) { var u = new URL(endpoint); u.searchParams.set('token', token); return u.toString(); }
+  async function parseSyncResponse(res) {
+    if (res.status === 409) throw new Error('conflict');
+    if (!res.ok) throw new Error('http');
+    var data = await res.json();
+    if (!data || data.ok !== true) throw new Error((data && data.error) || 'rejected');
+    return data;
+  }
+  function preserveOriginalText(card) {
+    if (typeof card.originalText !== 'string') return card;
+    var bytes = new TextEncoder().encode(card.originalText); var binary = '';
+    for (var i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    return Object.assign({}, card, { originalTextBase64: btoa(binary) });
+  }
+  function restoreOriginalText(card) {
+    if (typeof card.originalTextBase64 !== 'string') return card;
+    try {
+      var binary = atob(card.originalTextBase64);
+      var bytes = Uint8Array.from(binary, function (c) { return c.charCodeAt(0); });
+      return Object.assign({}, card, { originalText: new TextDecoder('utf-8', { fatal: true }).decode(bytes) });
+    } catch (e) { return card; }
+  }
+  async function getHubCreds() {
+    if (hubCreds && hubCreds.gasUrl && hubCreds.syncToken) return hubCreds;
+    if (!window.HitopHubSync) return null;
+    var s = await window.HitopHubSync.bootstrap(DEFAULT_GAS_URL);
+    hubCreds = { gasUrl: s.gasUrl || DEFAULT_GAS_URL, syncToken: s.syncToken || '' };
+    return hubCreds;
+  }
+  async function readHub() {
+    var c = await getHubCreds();
+    if (!c || !c.syncToken) throw new Error('NO_HUB_KEY');
+    var res = await fetchWithTimeout(syncGetUrl(c.gasUrl, c.syncToken), { cache: 'no-store' }, 25000);
+    var latest = await parseSyncResponse(res);
+    if (latest.initialized !== true || !Array.isArray(latest.cards)) throw new Error('schema');
+    return latest;
+  }
+  async function loadMyKeys() {
+    try {
+      var latest = await readHub();
+      myKeys = new Set(latest.cards.map(function (c) { return A.urlKey(c.sourceUrl); }).filter(Boolean));
+    } catch (e) { /* 내 자료 연결키가 없으면 '이미 있음' 표시만 빠집니다 */ }
+  }
+  async function loadOsKeys() {
+    var keys = new Set();
+    try {
+      var res = await fetchWithTimeout('./data/opensource-daily.json', { cache: 'no-store' }, 15000);
+      var data = await res.json();
+      (data.days || []).forEach(function (d) { (d.items || []).forEach(function (it) { var k = A.urlKey(it.url); if (k) keys.add(k); }); });
+    } catch (e) {}
+    try {
+      var custom = JSON.parse(localStorage.getItem('hitop_opensource_custom_v1') || '[]');
+      (Array.isArray(custom) ? custom : []).forEach(function (it) { var k = A.urlKey(it && it.url); if (k) keys.add(k); });
+    } catch (e) {}
+    osKeys = keys;
+  }
+
+  /* ---------- 내 자료로 옮기기 (앱이 카드를 추가하는 방식 그대로) ---------- */
+  function lines(s) { return String(s || '').split('\n').map(function (x) { return x.replace(/^\s*(?:[-•*·▶▷■□]|\d+[.)])\s*/, '').trim(); }).filter(Boolean); }
+  function buildCard(it) {
+    var parts = [];
+    if (it.summary) parts.push('■ 요약\n' + it.summary);
+    if (it.comments) parts.push('■ 댓글 요점\n' + it.comments);
+    if (it.howToUse) parts.push('■ 활용법\n' + it.howToUse);
+    if (it.caution) parts.push('■ 주의\n' + it.caution);
+    var body = parts.join('\n\n');
+    var original = ['제목: ' + it.title, it.sourceUrl ? '출처: ' + it.sourceUrl : '', it.category ? '분야: ' + it.category : '',
+      it.rating ? '중요도: ' + '★'.repeat(it.rating) : '', '올린 AI: ' + it.agent, '', body].filter(function (x, i) { return x !== '' || i === 5; }).join('\n');
+    var first = lines(it.summary)[0] || '';
+    var now = Date.now();
+    var agentTag = String(it.agent || '').replace(/\s+/g, '');
+    return {
+      id: 'card-' + now + '-' + Math.random().toString(36).slice(2, 6),
+      title: it.title || '새 자료',
+      category: A.categoryId(it.category) || 'prompt',
+      rating: it.rating >= 1 && it.rating <= 5 ? it.rating : 3,
+      referenceFormat: true,
+      originalText: original,
+      memo: 'AI 수집함에서 옮김 · ' + it.agent + '이(가) 정리',
+      tags: ['AI수집함'].concat(agentTag ? [agentTag] : []),
+      oneLiner: first.length > 140 ? first.slice(0, 139) + '…' : first,
+      visualSummary: '',
+      ideas: lines(it.howToUse),
+      channels: [],
+      draft: body,
+      sourceUrl: it.sourceUrl || '',
+      status: 'active',
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+      history: []
+    };
+  }
+  async function addCardToHub(newCard) {
+    var c = await getHubCreds();
+    if (!c || !c.syncToken) throw new Error('NO_HUB_KEY');
+    for (var attempt = 0; attempt < 2; attempt++) {
+      var latest = await readHub();
+      if (!Number.isInteger(latest.revision) || latest.revision < 0) throw new Error('schema');
+      var remoteCards = latest.cards.map(restoreOriginalText);
+      var nextCards = [newCard].concat(remoteCards.filter(function (x) { return x.id !== newCard.id; })).map(preserveOriginalText);
+      try {
+        var postRes = await fetchWithTimeout(c.gasUrl, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'syncAll', token: c.syncToken, baseRevision: latest.revision,
+            cards: nextCards,
+            proposals: Array.isArray(latest.proposals) ? latest.proposals : [],
+            settings: latest.settings || {}
+          })
+        }, 30000);
+        await parseSyncResponse(postRes);
+        return true;
+      } catch (err) {
+        if (err.message === 'conflict' && attempt === 0) continue;
+        throw err;
+      }
+    }
+  }
+
+  /* ---------- 화면 ---------- */
+  function isMoved(s) { return s === 'moved_my' || s === 'moved_os'; }
+  function statusLabel(s) { return { new: '검토 대기', moved_my: '내 자료로 옮김', moved_os: '오픈소스로 옮김', discarded: '버림' }[s] || s; }
+  function fmt(iso) { var d = new Date(iso); if (isNaN(d)) return ''; return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+
+  function fillFilters() {
+    var agents = Array.from(new Set(items.map(function (x) { return x.agent; }).filter(Boolean))).sort();
+    var cur = $('fAgent').value;
+    $('fAgent').innerHTML = '<option value="">모든 AI</option>' + agents.map(function (a) { return '<option>' + A.esc(a) + '</option>'; }).join('');
+    $('fAgent').value = agents.indexOf(cur) >= 0 ? cur : '';
+    if ($('fCat').options.length <= 1) {
+      A.CATEGORIES.forEach(function (c) { var o = document.createElement('option'); o.value = c.label; o.textContent = c.icon + ' ' + c.label; $('fCat').appendChild(o); });
+    }
+  }
+  function counts() {
+    var n = items.filter(function (x) { return x.status === 'new'; }).length;
+    var m = items.filter(function (x) { return isMoved(x.status); }).length;
+    var d = items.filter(function (x) { return x.status === 'discarded'; }).length;
+    $('stNew').textContent = n; $('stMoved').textContent = m; $('stAll').textContent = items.length;
+    $('nNew').textContent = n; $('nMoved').textContent = m; $('nDisc').textContent = d;
+  }
+  function render() {
+    counts();
+    var ag = $('fAgent').value, cat = $('fCat').value, q = $('fQ').value.trim().toLowerCase().replace(/\s+/g, '');
+    var shown = items.filter(function (x) {
+      if (tab === 'new' && x.status !== 'new') return false;
+      if (tab === 'moved' && !isMoved(x.status)) return false;
+      if (tab === 'discarded' && x.status !== 'discarded') return false;
+      if (ag && x.agent !== ag) return false;
+      if (cat && x.category !== cat) return false;
+      if (q) { var hay = [x.title, x.summary, x.comments, x.howToUse, x.caution, x.sourceUrl].join(' ').toLowerCase().replace(/\s+/g, ''); if (hay.indexOf(q) < 0) return false; }
+      return true;
+    });
+    var list = $('list');
+    list.innerHTML = shown.map(cardHtml).join('');
+    $('empty').hidden = shown.length > 0;
+    $('empty').textContent = items.length ? '이 조건에 맞는 글이 없어요.' : (window.HITOP_AI_INBOX_URL ? '아직 올라온 글이 없어요.' : '');
+  }
+  function sec(label, text, cls) { return text ? '<div class="sec ' + (cls || '') + '"><b>' + label + '</b>' + A.esc(text) + '</div>' : ''; }
+  function cardHtml(x) {
+    var key = x.sourceKey || A.urlKey(x.sourceUrl);
+    var dupMy = key && myKeys.has(key) && x.status !== 'moved_my';
+    var dupOs = key && osKeys.has(key);
+    var b = busy.has(x.id);
+    var acts = '';
+    if (x.status === 'new') {
+      acts = '<button class="btn primary" data-act="my" data-id="' + A.esc(x.id) + '"' + (b ? ' disabled' : '') + '>내 자료로 옮기기</button>' +
+        '<button class="btn" data-act="os" data-id="' + A.esc(x.id) + '"' + (OPEN_SOURCE_READY && !b ? '' : ' disabled') + ' title="' + (OPEN_SOURCE_READY ? '' : '오픈소스 게시판을 드라이브로 옮기는 중이라 곧 연결돼요') + '">오픈소스로 옮기기' + (OPEN_SOURCE_READY ? '' : ' (준비 중)') + '</button>' +
+        '<button class="btn danger" data-act="discard" data-id="' + A.esc(x.id) + '"' + (b ? ' disabled' : '') + '>버리기</button>';
+    } else {
+      acts = '<button class="btn" data-act="restore" data-id="' + A.esc(x.id) + '"' + (b ? ' disabled' : '') + '>검토 대기로 되돌리기</button>';
+      if (x.status === 'discarded') acts += '<button class="btn danger" data-act="delete" data-id="' + A.esc(x.id) + '"' + (b ? ' disabled' : '') + '>완전히 지우기</button>';
+    }
+    var long = (x.summary + x.comments + x.howToUse + x.caution).length > 260;
+    return '<article class="item' + (x.status === 'new' ? '' : ' done') + '" data-id="' + A.esc(x.id) + '">' +
+      '<div class="meta"><span class="pill agent">' + A.esc(x.agent) + '</span>' +
+      (x.category ? '<span class="pill">' + A.esc(x.category) + '</span>' : '') +
+      (x.platform ? '<span>' + A.esc(x.platform) + '</span>' : '') +
+      '<span>' + A.esc(fmt(x.createdAt)) + '</span>' +
+      (x.status !== 'new' ? '<span class="pill st-' + A.esc(x.status) + '">' + A.esc(statusLabel(x.status)) + '</span>' : '') +
+      (dupMy ? '<span class="pill dup">이미 있음 · 내 자료</span>' : '') +
+      (dupOs ? '<span class="pill dup">이미 있음 · 오픈소스</span>' : '') + '</div>' +
+      '<h3>' + A.esc(x.title) + '</h3>' +
+      (x.rating ? '<div class="stars" aria-label="중요도 ' + x.rating + '">' + '★'.repeat(x.rating) + '<span style="color:#CBD2E1">' + '★'.repeat(5 - x.rating) + '</span></div>' : '') +
+      (x.sourceUrl ? '<a class="src" href="' + A.safeHref(x.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + A.esc(x.sourceUrl) + '</a>' : '') +
+      '<div class="body"' + (long ? ' data-long="1" style="max-height:170px;overflow:hidden"' : '') + '>' +
+      sec('요약', x.summary) + sec('댓글 요점', x.comments) + sec('활용법', x.howToUse) + sec('주의', x.caution, 'warnbox') + '</div>' +
+      (long ? '<button class="more" data-act="more">전체 보기</button>' : '') +
+      '<div class="actions">' + acts + '</div></article>';
+  }
+
+  async function load() {
+    if (!window.HITOP_AI_INBOX_URL) { note('수집함 서버가 아직 연결되지 않았어요. 구글 Apps Script 설치를 마치면 여기에 글이 보여요.'); render(); return; }
+    $('reloadBtn').disabled = true;
+    try {
+      var r = await adminCall({ action: 'list' });
+      items = r.items || [];
+      note('');
+      fillFilters(); render();
+    } catch (e) {
+      note(A.errorText(e.message), 'err');
+    } finally { $('reloadBtn').disabled = false; }
+  }
+
+  async function setStatus(it, status, msg) {
+    await adminCall({ action: 'setStatus', id: it.id, status: status });
+    it.status = status; it.reviewedAt = new Date().toISOString();
+    if (msg) toast(msg);
+  }
+
+  $('list').addEventListener('click', async function (ev) {
+    var btn = ev.target.closest('button[data-act]');
+    if (!btn) return;
+    var act = btn.dataset.act;
+    if (act === 'more') {
+      var body = btn.parentElement.querySelector('.body'); body.style.maxHeight = ''; body.style.overflow = ''; btn.remove(); return;
+    }
+    var it = items.find(function (x) { return x.id === btn.dataset.id; });
+    if (!it || busy.has(it.id)) return;
+    busy.add(it.id); render();
+    try {
+      if (act === 'my') {
+        var key = it.sourceKey || A.urlKey(it.sourceUrl);
+        var markOnly = false;
+        if (key && myKeys.has(key)) {
+          markOnly = !confirm('내 자료에 같은 링크가 이미 있어요.\n\n[확인] 그래도 새 카드로 하나 더 넣기\n[취소] 카드는 넣지 않고 "옮김"으로만 표시');
+        }
+        if (!markOnly) {
+          await addCardToHub(buildCard(it));
+          if (key) myKeys.add(key);
+        }
+        await setStatus(it, 'moved_my', markOnly ? '옮김으로 표시했어요' : '내 자료에 넣었어요');
+      } else if (act === 'os') {
+        toast('오픈소스 게시판 연결은 준비 중이에요');
+      } else if (act === 'discard') {
+        await setStatus(it, 'discarded', '버린 글로 옮겼어요. 되돌릴 수 있어요');
+      } else if (act === 'restore') {
+        await setStatus(it, 'new', '검토 대기로 되돌렸어요');
+      } else if (act === 'delete') {
+        if (!confirm('이 글을 수집함 시트에서 완전히 지울까요? 되돌릴 수 없어요.')) return;
+        await adminCall({ action: 'delete', id: it.id });
+        items = items.filter(function (x) { return x.id !== it.id; });
+        toast('완전히 지웠어요');
+      }
+    } catch (e) {
+      var m = e.message === 'NO_HUB_KEY' ? '내 자료 연결키를 찾지 못했어요. 내 자료 화면에서 한 번 연결해 주세요.' :
+        e.message === 'conflict' ? '내 자료가 동시에 바뀌어 저장하지 못했어요. 다시 눌러 주세요.' : A.errorText(e.message);
+      toast(m);
+    } finally {
+      busy.delete(it.id); render();
+    }
+  });
+
+  document.querySelectorAll('#tabs .mode-tab').forEach(function (b) {
+    b.onclick = function () { tab = b.dataset.tab; document.querySelectorAll('#tabs .mode-tab').forEach(function (x) { x.classList.toggle('active', x === b); }); render(); };
+  });
+  ['fAgent', 'fCat'].forEach(function (id) { $(id).onchange = render; });
+  $('fQ').oninput = render;
+  $('reloadBtn').onclick = function () { load(); loadMyKeys().then(render); };
+
+  /* ---------- 붙여넣기로 넣기 ---------- */
+  function previewPaste() {
+    var p = A.parseTemplate($('pasteText').value);
+    var rows = [['제목', p.title], ['출처', p.sourceUrl], ['분야', p.category], ['중요도', p.rating ? '★'.repeat(p.rating) : ''], ['요약', p.summary], ['댓글 요점', p.comments], ['활용법', p.howToUse], ['주의', p.caution]];
+    $('pastePreview').innerHTML = rows.map(function (r) { return '<div><b style="display:inline;margin-right:6px">' + r[0] + '</b>' + (r[1] ? A.esc(String(r[1]).slice(0, 160)) : '<span style="color:#DC2626">비어 있음</span>') + '</div>'; }).join('');
+    return p;
+  }
+  $('pasteCheck').onclick = previewPaste;
+  $('pasteSave').onclick = async function () {
+    var p = previewPaste();
+    if (!p.title) { toast('제목: 줄을 찾지 못했어요'); return; }
+    var b = $('pasteSave'); b.disabled = true;
+    try {
+      var r = await adminCall({ action: 'paste', agent: '소장님', item: p, requestId: 'paste-' + Date.now() });
+      toast(r.duplicate ? '같은 링크가 이미 수집함에 있어요' : '수집함에 넣었어요');
+      if (!r.duplicate) { $('pasteText').value = ''; $('pastePreview').innerHTML = ''; }
+      load();
+    } catch (e) { toast(A.errorText(e.message)); } finally { b.disabled = false; }
+  };
+
+  /* ---------- AI 비밀 코드 ---------- */
+  async function loadAgents() {
+    var ul = $('agents');
+    if (!window.HITOP_AI_INBOX_URL) { ul.innerHTML = '<li><span class="n" style="color:var(--mist);font-weight:600">서버 연결 후 사용할 수 있어요.</span></li>'; return; }
+    try {
+      var r = await adminCall({ action: 'agents' });
+      if (!r.agents.length) { ul.innerHTML = '<li><span class="n" style="color:var(--mist);font-weight:600">아직 만든 코드가 없어요.</span></li>'; return; }
+      ul.innerHTML = r.agents.map(function (a) {
+        return '<li><span class="n">' + A.esc(a.agent) + '</span><span style="font-size:12px;color:var(--mist)">' + A.esc(fmt(a.createdAt)) + ' 만듦</span>' +
+          '<button class="btn danger" data-rm="' + A.esc(a.agent) + '">코드 끄기</button></li>';
+      }).join('');
+    } catch (e) { ul.innerHTML = '<li><span class="n" style="color:var(--danger)">' + A.esc(A.errorText(e.message)) + '</span></li>'; }
+  }
+  $('codeTool').addEventListener('toggle', function () { if ($('codeTool').open) loadAgents(); });
+  $('agents').addEventListener('click', async function (ev) {
+    var b = ev.target.closest('button[data-rm]'); if (!b) return;
+    if (!confirm(b.dataset.rm + '의 코드를 끌까요? 그 AI는 더 이상 올릴 수 없어요.')) return;
+    try { await adminCall({ action: 'removeCode', agent: b.dataset.rm }); toast('코드를 껐어요'); loadAgents(); } catch (e) { toast(A.errorText(e.message)); }
+  });
+  function postUrl() { return location.href.replace(/[^\/]*([?#].*)?$/, '') + 'ai-inbox-post.html'; }
+  function guideText(agent, code) {
+    return [
+      '[하이탑 AI 수집함 · ' + agent + ' 안내]',
+      '정리한 자료는 아래 수집함에 올려 주세요. 수집함은 추가만 되고, 소장님이 검토한 뒤 내 자료로 옮겨요.',
+      '',
+      '1) 올리기 화면 (PC·폰 어디서나): ' + postUrl() + '#code=' + code,
+      '   위 링크로 열면 비밀 코드가 자동으로 들어가요. 직접 열면 비밀 코드 칸에 아래 코드를 넣으세요.',
+      '2) 비밀 코드: ' + code,
+      '   이 코드는 ' + agent + ' 전용이에요. 다른 사람이나 공개된 곳에 적지 마세요.',
+      '3) HTTP로 바로 보낼 수 있으면: POST ' + window.HITOP_AI_INBOX_URL,
+      '   본문(JSON): {"action":"create","via":"api","code":"(비밀 코드)","title":"…","sourceUrl":"https://…","category":"AI·자동화","rating":4,"summary":"…","comments":"…","howToUse":"…","caution":"…"}',
+      '',
+      '양식 (칸 이름 그대로 써 주세요)',
+      '제목: 한 줄 제목',
+      '출처: 원문 링크 (https://…)',
+      '분야: AI·자동화 / 숏폼·쇼츠 / 영상·편집 / 이미지·디자인 / 음성·BGM / 마케팅·SNS / 부동산·법령 / 프롬프트·문서 / 운영·메모 중 하나',
+      '중요도: ★1~5개 (하이탑에 얼마나 쓸모 있는지)',
+      '요약: 본문 핵심',
+      '댓글 요점: 댓글 중 쓸 만한 내용',
+      '활용법: 하이탑부동산(블로그·쇼츠·상담·업무)에 어떻게 쓸지',
+      '주의: 광고·과장·확인 필요한 점',
+      '',
+      '같은 링크는 한 번만 저장돼요. 결과에 "duplicate"가 나오면 이미 있다는 뜻이에요. 이미지·파일은 넣지 말고 글자만 올려 주세요.'
+    ].join('\n');
+  }
+  $('issueBtn').onclick = async function () {
+    var name = $('agentName').value.trim();
+    if (!name) { toast('AI 이름을 먼저 적어 주세요'); return; }
+    if (!confirm(name + '의 비밀 코드를 만들까요? 예전 코드가 있으면 바로 못 쓰게 돼요.')) return;
+    var b = $('issueBtn'); b.disabled = true;
+    try {
+      var r = await adminCall({ action: 'issueCode', agent: name });
+      var out = $('codeOut'); out.hidden = false;
+      var g = guideText(r.agent, r.code);
+      out.innerHTML = '<div style="font-size:13px;font-weight:800">' + A.esc(r.agent) + ' 코드가 만들어졌어요. 이 창을 닫으면 다시 볼 수 없으니 지금 복사해 전달해 주세요.</div>' +
+        '<pre id="guideOut"></pre><div class="toolbar"><button class="btn gold" id="copyGuide" type="button">안내문 통째로 복사</button><button class="btn" id="copyCode" type="button">코드만 복사</button><button class="btn" id="hideCode" type="button">닫기</button></div>';
+      $('guideOut').textContent = g;
+      $('copyGuide').onclick = function () { navigator.clipboard.writeText(g).then(function () { toast('안내문을 복사했어요'); }, function () { toast('복사가 안 돼요. 글을 길게 눌러 복사해 주세요'); }); };
+      $('copyCode').onclick = function () { navigator.clipboard.writeText(r.code).then(function () { toast('코드를 복사했어요'); }, function () { toast('복사가 안 돼요'); }); };
+      $('hideCode').onclick = function () { out.hidden = true; out.innerHTML = ''; };
+      $('agentName').value = '';
+      loadAgents();
+    } catch (e) { toast(A.errorText(e.message)); } finally { b.disabled = false; }
+  };
+
+  load();
+  loadOsKeys().then(render);
+  loadMyKeys().then(render);
+})();
+</script>
+</body>
+</html>

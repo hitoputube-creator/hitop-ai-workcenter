@@ -323,6 +323,7 @@ h2.hero-label:before{
 #contentStudioTile .ai-portal-mark{background:linear-gradient(135deg,#F43F5E 0%,#E11D48 100%);box-shadow:0 8px 16px -5px rgba(225,29,72,.45),inset 0 1px 0 rgba(255,255,255,.32)}
 #imageStudioTile .ai-portal-mark{background:linear-gradient(135deg,#F59E0B 0%,#D97706 100%);box-shadow:0 8px 16px -5px rgba(217,119,6,.45),inset 0 1px 0 rgba(255,255,255,.34)}
 #opensourceHubTile .ai-portal-mark{background:linear-gradient(135deg,#0EA5E9 0%,#0284C7 100%);box-shadow:0 8px 16px -5px rgba(2,132,199,.45),inset 0 1px 0 rgba(255,255,255,.32)}
+#aiInboxTile .ai-portal-mark{background:linear-gradient(135deg,#8B5CF6 0%,#6D28D9 100%);box-shadow:0 8px 16px -5px rgba(109,40,217,.45),inset 0 1px 0 rgba(255,255,255,.32)}
 .ai-portal-mark svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ai-portal-info{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
 .ai-portal-title{font-size:14.5px;font-weight:800;letter-spacing:-.025em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -601,6 +602,14 @@ h2.hero-label:before{
             <span class="ai-portal-info">
               <span class="ai-portal-title-row"><span class="ai-portal-title">오픈소스 자료실</span><span class="private-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>비공개</span></span>
               <span class="ai-portal-desc">GitHub·Hugging Face 매일 5선 자동 수집</span>
+            </span>
+            <span class="ext" aria-hidden="true"></span>
+          </a>
+          <a class="ai-portal-tile" id="aiInboxTile" href="./ai-inbox.html" title="뮤즈·하크·피클 등 AI가 정리해 올린 자료 검토 (비공개 · 로그인 필요)">
+            <span class="ai-portal-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg></span>
+            <span class="ai-portal-info">
+              <span class="ai-portal-title-row"><span class="ai-portal-title">AI 수집함</span><span class="private-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>비공개</span></span>
+              <span class="ai-portal-desc">AI가 정리해 올린 자료 검토 후 옮기기</span>
             </span>
             <span class="ext" aria-hidden="true"></span>
           </a>

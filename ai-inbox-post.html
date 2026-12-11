@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081840">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>AI 수집함 올리기 · 하이탑 업무센터</title>
+<link rel="icon" href="./hitop-logo.png?v=20261201" type="image/png">
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<script src="ai-inbox-config.js?v=20261211"></script>
+<script src="ai-inbox-shared.js?v=20261211"></script>
+<style>
+:root{
+  --navy-deep:#081840;--navy:#0A1F5C;--gold:#C9A84C;--gold-tint:#FBF5E6;
+  --bg:#EEF1F7;--surface:#fff;--surface-2:#F6F8FC;--line:#E2E6F0;--line-strong:#CBD2E1;
+  --ink:#141E3C;--ink-2:#334155;--mist:#64748B;--mist-2:#94A3B8;
+  --ok:#059669;--ok-bg:#ECFDF5;--ok-line:#A7F3D0;--warn:#B45309;--warn-bg:#FFFBEB;--warn-line:#FDE68A;
+  --danger:#DC2626;--danger-bg:#FEF2F2;--danger-line:#FECACA;
+  --r-m:12px;--r-l:16px;--shadow-sm:0 1px 2px rgba(8,24,64,.04);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,"Noto Sans KR","Malgun Gothic",-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+.topbar{position:sticky;top:0;z-index:20;background:var(--navy-deep);border-bottom:2px solid var(--gold);color:#fff;padding-top:env(safe-area-inset-top)}
+.topbar-inner{max-width:760px;margin:0 auto;padding:0 16px;min-height:54px;display:flex;align-items:center;gap:10px}
+.brand-mark{width:32px;height:32px;border-radius:9px;overflow:hidden;flex:none;background:#fff}
+.brand-mark img{width:100%;height:100%;object-fit:cover;display:block}
+.brand-title{font-size:15px;font-weight:800}
+.brand-badge{font-size:11px;font-weight:700;color:#FDE68A;background:rgba(201,168,76,.16);border:1px solid rgba(201,168,76,.35);padding:2px 8px;border-radius:999px}
+.shell{max-width:760px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:16px 18px;box-shadow:var(--shadow-sm)}
+h1{margin:0;font-size:19px;font-weight:900;letter-spacing:-.02em}
+h2{margin:0 0 10px;font-size:15px;font-weight:850}
+.lead{margin:6px 0 0;font-size:13px;color:var(--mist);line-height:1.6}
+label{display:block;font-size:12.5px;font-weight:800;color:var(--ink-2);margin:12px 0 6px}
+label .req{color:var(--danger)}
+input[type=text],input[type=url],input[type=password],select,textarea{width:100%;border:1px solid var(--line-strong);border-radius:10px;background:#fff;padding:10px 12px;font-size:14px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(10,31,92,.12)}
+textarea{min-height:84px;resize:vertical;line-height:1.55}
+.paste{min-height:120px;background:var(--surface-2)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row > *{flex:1;min-width:140px}
+.btn{height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line-strong);background:#fff;font-size:13.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.primary:hover{background:#16317D}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#1b1404}
+.btn:disabled{opacity:.55;cursor:default}
+.stars{display:flex;gap:4px}
+.star{width:40px;height:40px;border-radius:10px;border:1px solid var(--line-strong);background:#fff;font-size:20px;color:#CBD2E1;cursor:pointer;flex:none}
+.star.on{color:var(--gold);border-color:var(--gold);background:var(--gold-tint)}
+.note{font-size:12.5px;line-height:1.55;border-radius:10px;padding:10px 12px;margin-top:12px}
+.note.ok{background:var(--ok-bg);border:1px solid var(--ok-line);color:#065F46}
+.note.warn{background:var(--warn-bg);border:1px solid var(--warn-line);color:#92400E}
+.note.err{background:var(--danger-bg);border:1px solid var(--danger-line);color:#991B1B}
+.who{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);font-weight:700}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mist-2);flex:none}
+.dot.on{background:var(--ok)}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.list li{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.list li .t{flex:1;min-width:0;word-break:break-all}
+.pill{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap;background:#EEF2FA;color:var(--navy)}
+.pill.moved_my,.pill.moved_os{background:var(--ok-bg);color:var(--ok)}
+.pill.discarded{background:#F1F5F9;color:var(--mist)}
+details summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--navy)}
+pre{white-space:pre-wrap;word-break:break-all;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.55;margin:8px 0 0}
+.foot{font-size:11.5px;color:var(--mist);text-align:center}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <span class="brand-mark"><img src="./hitop-logo.png?v=20261201" alt=""></span>
+  <span class="brand-title">AI 수집함</span><span class="brand-badge">올리기 전용</span>
+</div></header>
+
+<main class="shell">
+  <section class="card">
+    <h1>자료 올리기</h1>
+    <p class="lead">스레드·인스타·유튜브 자료를 정리해서 하이탑 AI 수집함에 올리는 화면입니다. 여기서는 <b>새 글을 추가만</b> 할 수 있고, 다른 게시판이나 다른 자료는 보이지 않습니다. 소장님이 검토한 뒤 '내 자료'로 옮깁니다.</p>
+    <div id="serverNote" class="note warn" hidden></div>
+  </section>
+
+  <section class="card">
+    <h2>1. 비밀 코드</h2>
+    <div class="row">
+      <input id="code" type="password" autocomplete="off" spellcheck="false" placeholder="소장님께 받은 AI별 비밀 코드">
+      <button class="btn" id="checkBtn" type="button">확인</button>
+    </div>
+    <div class="who" style="margin-top:10px"><span class="dot" id="whoDot"></span><span id="whoText">코드를 넣고 확인을 누르면 누구로 올라가는지 보여요.</span></div>
+    <p class="lead" style="font-size:12px">코드는 이 창(탭)에만 잠시 기억되고, 창을 닫으면 지워집니다.</p>
+  </section>
+
+  <section class="card">
+    <h2>2. 양식 글 붙여넣기 <span style="font-weight:600;color:var(--mist);font-size:12px">(선택)</span></h2>
+    <textarea id="paste" class="paste" placeholder="제목: …&#10;출처: https://…&#10;분야: AI·자동화&#10;중요도: ★★★★☆&#10;요약: …&#10;댓글 요점: …&#10;활용법: …&#10;주의: …"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn gold" id="splitBtn" type="button">칸 나누기</button><span id="splitMsg" style="font-size:12.5px;color:var(--mist)"></span></div>
+  </section>
+
+  <form class="card" id="form" autocomplete="off">
+    <h2>3. 내용 확인 후 올리기</h2>
+    <label for="title">제목 <span class="req">*</span></label>
+    <input id="title" type="text" maxlength="200" required>
+    <label for="sourceUrl">출처 (원문 링크)</label>
+    <input id="sourceUrl" type="url" inputmode="url" placeholder="https://www.threads.com/@…/post/…">
+    <label for="category">분야</label>
+    <select id="category"></select>
+    <label>중요도</label>
+    <div class="stars" id="stars"></div>
+    <label for="summary">요약</label>
+    <textarea id="summary" maxlength="8000"></textarea>
+    <label for="comments">댓글 요점</label>
+    <textarea id="comments" maxlength="6000"></textarea>
+    <label for="howToUse">활용법 (하이탑에 어떻게 쓸지)</label>
+    <textarea id="howToUse" maxlength="6000"></textarea>
+    <label for="caution">주의</label>
+    <textarea id="caution" maxlength="3000" style="min-height:60px"></textarea>
+    <div class="row" style="margin-top:14px">
+      <button class="btn primary" id="submitBtn" type="submit" style="flex:1">수집함에 올리기</button>
+      <button class="btn" id="clearBtn" type="button">비우기</button>
+    </div>
+    <div id="result" class="note" hidden></div>
+  </form>
+
+  <section class="card">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0;flex:1">내가 최근 올린 글</h2><button class="btn" id="recentBtn" type="button">새로고침</button></div>
+    <ul class="list" id="recent" style="margin-top:10px"><li><span class="t" style="color:var(--mist)">코드를 확인하면 보여요.</span></li></ul>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>AI가 직접 주소로 보낼 때 (선택)</summary>
+      <p class="lead">화면 대신 HTTP로 바로 보낼 수 있는 AI는 아래 주소에 POST 하면 됩니다. 결과에 <code>"ok":true</code>가 오면 저장된 것이고, <code>"duplicate":true</code>면 같은 링크가 이미 있다는 뜻입니다.</p>
+      <pre id="apiHelp"></pre>
+    </details>
+  </section>
+  <p class="foot">하이탑부동산 031-949-8969 · AI 수집함</p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var A = window.HitopAiInbox;
+  var $ = function (id) { return document.getElementById(id); };
+  var CODE_KEY = 'hitop_ai_inbox_code';
+  var rating = 0;
+
+  // 링크 끝 #code=… 로 받은 코드는 탭 기억에만 넣고 주소창에서 바로 지웁니다.
+  (function takeCodeFromHash() {
+    var m = location.hash.match(/(?:^#|&)code=([^&]+)/);
+    if (!m) return;
+    try { sessionStorage.setItem(CODE_KEY, decodeURIComponent(m[1])); } catch (e) {}
+    history.replaceState(null, '', location.pathname + location.search);
+  })();
+  try { $('code').value = sessionStorage.getItem(CODE_KEY) || ''; } catch (e) {}
+
+  if (!window.HITOP_AI_INBOX_URL) {
+    $('serverNote').hidden = false;
+    $('serverNote').textContent = A.errorText('NOT_CONNECTED');
+  }
+
+  A.CATEGORIES.forEach(function (c) {
+    var o = document.createElement('option'); o.value = c.label; o.textContent = c.icon + ' ' + c.label; $('category').appendChild(o);
+  });
+  var blank = document.createElement('option'); blank.value = ''; blank.textContent = '고르기'; $('category').insertBefore(blank, $('category').firstChild); $('category').value = '';
+
+  function drawStars() {
+    $('stars').innerHTML = '';
+    for (var i = 1; i <= 5; i++) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'star' + (i <= rating ? ' on' : ''); b.textContent = '★';
+      b.setAttribute('aria-label', '중요도 ' + i);
+      b.onclick = (function (n) { return function () { rating = rating === n ? 0 : n; drawStars(); }; })(i);
+      $('stars').appendChild(b);
+    }
+  }
+  drawStars();
+
+  function code() { var v = $('code').value.trim(); try { sessionStorage.setItem(CODE_KEY, v); } catch (e) {} return v; }
+
+  function statusLabel(s) { return { new: '검토 대기', moved_my: '내 자료로 옮김', moved_os: '오픈소스로 옮김', discarded: '버림' }[s] || s; }
+
+  async function loadRecent() {
+    var c = code();
+    if (!c) return;
+    try {
+      var r = await A.call({ action: 'recent', code: c }, 25000);
+      if (!r.ok) throw new Error(r.error);
+      $('whoDot').className = 'dot on';
+      $('whoText').textContent = r.agent + '(으)로 올라갑니다.';
+      var ul = $('recent'); ul.innerHTML = '';
+      if (!r.items.length) { ul.innerHTML = '<li><span class="t" style="color:var(--mist)">아직 올린 글이 없어요.</span></li>'; return; }
+      r.items.forEach(function (it) {
+        var li = document.createElement('li');
+        li.innerHTML = '<span class="pill ' + A.esc(it.status) + '">' + A.esc(statusLabel(it.status)) + '</span><span class="t">' + A.esc(it.title) +
+          (it.sourceUrl ? '<br><a href="' + A.safeHref(it.sourceUrl) + '" target="_blank" rel="noopener noreferrer" style="color:var(--mist);font-size:12px">' + A.esc(it.sourceUrl) + '</a>' : '') + '</span>';
+        ul.appendChild(li);
+      });
+    } catch (err) {
+      $('whoDot').className = 'dot';
+      $('whoText').textContent = A.errorText(err.message);
+    }
+  }
+  $('checkBtn').onclick = loadRecent;
+  $('recentBtn').onclick = loadRecent;
+  if ($('code').value) loadRecent();
+
+  $('splitBtn').onclick = function () {
+    var p = A.parseTemplate($('paste').value);
+    var n = 0;
+    ['title', 'sourceUrl', 'summary', 'comments', 'howToUse', 'caution'].forEach(function (k) { if (p[k]) { $(k).value = p[k]; n++; } });
+    if (p.category && A.categoryId(p.category)) { $('category').value = A.labelOf(A.categoryId(p.category)); n++; }
+    if (p.rating) { rating = p.rating; drawStars(); n++; }
+    $('splitMsg').textContent = n ? n + '칸을 채웠어요. 확인 후 올려 주세요.' : '양식 이름(제목:, 출처:, 요약: …)을 찾지 못했어요.';
+  };
+
+  $('clearBtn').onclick = function () {
+    ['title', 'sourceUrl', 'summary', 'comments', 'howToUse', 'caution', 'paste'].forEach(function (k) { $(k).value = ''; });
+    $('category').value = ''; rating = 0; drawStars(); $('result').hidden = true; $('splitMsg').textContent = '';
+  };
+
+  $('form').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var out = $('result');
+    var c = code();
+    if (!c) { out.hidden = false; out.className = 'note err'; out.textContent = '비밀 코드를 먼저 넣어 주세요.'; return; }
+    var btn = $('submitBtn'); btn.disabled = true; btn.textContent = '올리는 중…';
+    try {
+      var r = await A.call({
+        action: 'create', code: c, via: 'page',
+        requestId: 'p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+        title: $('title').value.trim(), sourceUrl: $('sourceUrl').value.trim(), category: $('category').value,
+        rating: rating || '', summary: $('summary').value, comments: $('comments').value,
+        howToUse: $('howToUse').value, caution: $('caution').value
+      }, 40000);
+      out.hidden = false;
+      if (!r.ok) { out.className = 'note err'; out.textContent = A.errorText(r.error); return; }
+      if (r.duplicate) { out.className = 'note warn'; out.textContent = '같은 링크가 이미 수집함에 있어요 (' + statusLabel(r.status) + '). 새로 저장하지 않았어요.'; }
+      else { out.className = 'note ok'; out.textContent = '저장됐어요. 소장님 검토를 기다립니다.'; $('clearBtn').click(); out.hidden = false; out.className = 'note ok'; out.textContent = '저장됐어요. 소장님 검토를 기다립니다.'; }
+      loadRecent();
+    } catch (err) {
+      out.hidden = false; out.className = 'note err'; out.textContent = A.errorText(err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = '수집함에 올리기';
+    }
+  });
+
+  $('apiHelp').textContent =
+    'POST ' + (window.HITOP_AI_INBOX_URL || '(연결 후 주소가 여기에 표시됩니다)') + '\n' +
+    'Content-Type: text/plain\n\n' +
+    JSON.stringify({ action: 'create', code: '소장님께 받은 비밀 코드', via: 'api', title: '제목', sourceUrl: 'https://…', category: 'AI·자동화', rating: 4, summary: '요약', comments: '댓글 요점', howToUse: '활용법', caution: '주의' }, null, 2);
+})();
+</script>
+</body>
+</html>
