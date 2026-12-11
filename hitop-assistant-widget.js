@@ -9,6 +9,18 @@
   if (window.__hitopDuetLoaded) return;
   window.__hitopDuetLoaded = true;
 
+  // 공통 아래 메뉴 줄(hitop-nav.js)도 이 파일이 함께 불러온다. 업무센터·매물관리·업무일지 모두 여기서 받는다.
+  (function loadHitopNav() {
+    if (document.getElementById("hitop-nav-loader") || window.__hitopNavLoaded) return;
+    var me = document.currentScript && document.currentScript.src;
+    var base = me ? me.replace(/[^\/]*(\?.*)?$/, "") : "https://hitoputube-creator.github.io/hitop-ai-workcenter/";
+    var n = document.createElement("script");
+    n.id = "hitop-nav-loader";
+    n.src = base + "hitop-nav.js?v=20261211-nav1";
+    n.defer = true;
+    (document.head || document.documentElement).appendChild(n);
+  })();
+
   var DUET_URL = "https://claude.ai/messages";
   var SKIP_PATH = /(login|reset-password|print-listing|property-print|scheduler)\.html$/i;
   if (SKIP_PATH.test(location.pathname)) return;
