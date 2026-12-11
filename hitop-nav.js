@@ -18,6 +18,8 @@
   var WC = GH + "/hitop-ai-workcenter/";
   var RS = GH + "/haitop-realty-system/";
   var DIARY = "https://haitop-realestate-diary.vercel.app/";
+  // 스케줄러 탭 = 소장님이 메인으로 쓰는 구글 스케줄러(Apps Script). 승인함(관제탑)은 더보기에.
+  var OLD_SCHED = "https://script.google.com/macros/s/AKfycbyW-46izBbi9sLT9jZmu15nXyZFTSYNb6lDSFLfJqqWvLtDInl7TBSIj99Ik4ZfEYA/exec?authuser=hh720403@gmail.com";
 
   var SKIP = /(login|reset-password|print-listing|property-print|scheduler-app|storage-admin)\.html$/i;
   if (SKIP.test(location.pathname)) return;
@@ -25,7 +27,7 @@
   if (typeof window.OfficeConfig !== "undefined" && window.OfficeConfig && window.OfficeConfig.id && window.OfficeConfig.id !== "hitop") return;
 
   var TABS = [
-    { key: "sched", name: "스케줄러", url: WC + "scheduler.html", icon: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M9 14.5l2 2 4-4"/>' },
+    { key: "sched", name: "스케줄러", url: OLD_SCHED, icon: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M9 14.5l2 2 4-4"/>' },
     { key: "prop", name: "매물관리", url: RS + "property-main.html", icon: '<path d="M4 10.5L12 4l8 6.5"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>' },
     { key: "diary", name: "업무일지", url: DIARY, sso: true, icon: '<path d="M7 4h8l3 3v13H7z"/><path d="M14 4v4h4"/><path d="M9.5 12h5M9.5 16h5"/>' },
     { key: "content", name: "콘텐츠 보드", url: WC + "content-board.html", icon: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/>' },
@@ -35,6 +37,7 @@
   var MORE = [
     { group: "업무", items: [
       { name: "업무센터", url: WC + "index.html" },
+      { name: "승인함", url: WC + "scheduler.html" },
       { name: "고객관리", url: RS + "customers.html?office=hitop" },
       { name: "계약관리", url: RS + "contracts.html?office=hitop" },
       { name: "광고관리", url: RS + "ad-manager.html?office=hitop" },
@@ -60,7 +63,6 @@
 
   function activeKey() {
     if (location.host === "haitop-realestate-diary.vercel.app") return "diary";
-    if (/\/hitop-ai-workcenter\/scheduler\.html$/.test(location.pathname)) return "sched";
     if (/\/hitop-ai-workcenter\/content-board\.html$/.test(location.pathname)) return "content";
     for (var g = 0; g < MORE.length; g++) for (var i = 0; i < MORE[g].items.length; i++) if (pathOf(MORE[g].items[i].url) === here) return "more";
     if (/\/haitop-realty-system\//.test(location.pathname)) return "prop";
