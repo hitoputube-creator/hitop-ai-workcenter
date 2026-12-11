@@ -306,6 +306,7 @@ function doPost(e) {
     }
 
     if (body.action === 'assistantBridge') return habcDispatch_(body);
+    if (/^topic[A-Z]/.test(String(body.action || ''))) return topicDispatch_(body);
 
     var action = String(body.action || '').trim();
     if (!action) throw new Error('INVALID_ACTION');

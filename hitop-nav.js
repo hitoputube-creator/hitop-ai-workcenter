@@ -50,6 +50,7 @@
     { group: "홈페이지·콘텐츠", items: [
       { name: "홈페이지", url: GH + "/hitop-property-platform/", sso: true },
       { name: "매물광고", url: GH + "/hitop-property-platform/listings.html", sso: true },
+      { name: "소재 게시판", url: WC + "topic-board.html" },
       { name: "AI 수집함", url: WC + "ai-inbox.html" },
       { name: "하이탑 자료실", url: WC + "action-hub.html" },
       { name: "AI 드림팀", url: WC + "ai-dreamteam.html" },
@@ -63,7 +64,7 @@
 
   function activeKey() {
     if (location.host === "haitop-realestate-diary.vercel.app") return "diary";
-    if (/\/hitop-ai-workcenter\/content-board\.html$/.test(location.pathname)) return "content";
+    if (/\/hitop-ai-workcenter\/(content-board|topic-board)\.html$/.test(location.pathname)) return "content";
     for (var g = 0; g < MORE.length; g++) for (var i = 0; i < MORE[g].items.length; i++) if (pathOf(MORE[g].items[i].url) === here) return "more";
     if (/\/haitop-realty-system\//.test(location.pathname)) return "prop";
     return "more";
