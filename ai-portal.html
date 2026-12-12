@@ -121,22 +121,17 @@ h1{font-size:24px}
 /* 하이탑 로고 이미지 */
 .logo{background:transparent!important;overflow:hidden;padding:0}.logo img{width:100%;height:100%;display:block;object-fit:cover}
 </style>
+<link rel="stylesheet" href="hitop-header.css?v=20261212-hh1">
 </head>
 <body>
+<header class="hh-bar" id="commonHeader">
+  <a class="hh-brand" href="./index.html" title="업무센터 홈"><span class="hh-mark" aria-hidden="true"></span><span class="hh-text"><span class="hh-name">AI 포털</span><span class="hh-sub">매일 쓰는 도구를 한곳에서 바로 엽니다</span></span></a>
+  <nav class="hh-actions" aria-label="상단 메뉴">
+    <a class="hh-btn" href="./index.html">업무센터</a>
+    <button class="hh-btn" id="editModeBtn" type="button">편집 모드</button>
+  </nav>
+</header>
 <div class="shell" id="app">
-  <header class="top">
-    <div class="brand">
-      <div class="logo"><img src="hitop-logo.png?v=20261201" alt="하이탑"></div>
-      <div>
-        <h1>AI 포털</h1>
-        <div class="sub">매일 쓰는 도구를 한곳에서 바로 엽니다</div>
-      </div>
-    </div>
-    <div class="top-actions">
-      <a class="btn" href="./index.html">← 업무센터</a>
-      <button class="btn primary" id="editModeBtn">편집 모드</button>
-    </div>
-  </header>
 
   <div class="edit-toolbar">
     <button class="btn" id="catAddBtn">카테고리 추가</button>

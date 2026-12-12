@@ -46,14 +46,17 @@ textarea{min-height:90px;resize:vertical}
 .empty{color:var(--mist);font-size:13px;padding:10px}
 @media (max-width:560px){.wrap{padding:10px}}
 </style>
+<link rel="stylesheet" href="hitop-header.css?v=20261212-hh1">
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>하이탑 AI 작업창</h1>
+<header class="hh-bar" id="commonHeader">
+  <span class="hh-brand"><span class="hh-mark" aria-hidden="true"></span><span class="hh-text"><span class="hh-name">하이탑 AI 작업창</span><span class="hh-sub">AI 직원 전용</span></span></span>
+  <nav class="hh-actions" aria-label="상단 메뉴">
     <span class="badge" id="who">확인 중</span>
-    <button class="btn ghost sp" type="button" onclick="hitopWcLogout()">로그아웃</button>
-  </header>
+    <button class="hh-btn" type="button" onclick="hitopWcLogout()">로그아웃</button>
+  </nav>
+</header>
+<div class="wrap">
 
   <div class="rule">
     이 화면은 AI 직원 전용입니다. 고객·소유자의 이름과 전화번호는 가려져 보입니다(예: 김*희, 010-****-1234).

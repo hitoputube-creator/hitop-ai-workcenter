@@ -366,6 +366,7 @@ dialog .hint.warn{color:var(--amberink);font-weight:500}
   .pubrow{grid-template-columns:minmax(0,1fr)}
 }
 </style>
+<link rel="stylesheet" href="hitop-header.css?v=20261212-hh1">
 </head>
 <body>
 
@@ -378,11 +379,15 @@ dialog .hint.warn{color:var(--amberink);font-weight:500}
 </div>
 
 <div id="app" hidden>
+<header class="hh-bar" id="commonHeader">
+  <a class="hh-brand" href="./index.html" aria-label="업무센터로 돌아가기"><span class="hh-mark" aria-hidden="true"></span><span class="hh-text"><span class="hh-name">AI 드림팀</span><span class="hh-sub">AI 직원 진행 현황</span></span></a>
+  <nav class="hh-actions" aria-label="상단 메뉴">
+    <span class="hh-note" id="stamp"><span id="stampTxt">불러오는 중…</span></span>
+    <a class="hh-btn" href="./index.html">업무센터</a>
+    <button class="hh-btn" id="rf" type="button">새로고침</button>
+  </nav>
+</header>
 <div class="band" style="padding-bottom:8px"><div class="wrap">
-  <div class="top">
-    <a class="back" href="./index.html" aria-label="업무센터로 돌아가기"><span aria-hidden="true">←</span> 업무센터 <b>· AI 드림팀</b></a>
-    <div class="stamp" id="stamp"><span id="stampTxt">불러오는 중…</span><button class="rf" id="rf" type="button">새로고침</button></div>
-  </div>
   <div class="viewbar">
     <div class="views" role="tablist" aria-label="화면 선택">
       <button class="view" role="tab" id="vt-status" data-v="status" aria-selected="true" aria-controls="viewStatus">진행 현황</button>

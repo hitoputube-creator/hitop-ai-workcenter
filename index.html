@@ -334,8 +334,8 @@ h2.hero-label:before{
 .ai-portal-tile .ext{flex-shrink:0}
 
 /* ── 사이드바 (우측 2열 리소스 패널) ── */
-.side{position:sticky;top:16px;max-height:calc(100vh - 32px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;min-width:0}
-.side-card{min-height:0;max-height:calc(100vh - 32px);padding:16px 15px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.side{position:sticky;top:72px;max-height:calc(100vh - 88px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;min-width:0}
+.side-card{min-height:0;max-height:calc(100vh - 88px);padding:16px 15px;display:flex;flex-direction:column;position:relative;overflow:hidden}
 .side-card:before{
   content:"";position:absolute;left:16px;right:16px;top:0;height:2px;border-radius:99px;
   background:linear-gradient(90deg,rgba(37,99,235,.45),rgba(212,167,63,.45),transparent);
@@ -463,33 +463,26 @@ h2.hero-label:before{
 .note-legend{display:inline-flex;align-items:center;gap:5px;margin-left:8px;vertical-align:middle}
 @media(max-width:720px){.tile.major .private-badge{top:13px;right:42px;padding:2px 6px;font-size:10px}}
 </style>
+<link rel="stylesheet" href="hitop-header.css?v=20261212-hh1">
 <link rel="manifest" href="workcenter.webmanifest?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/app/workcenter-apple-180.png?v=2">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/app/workcenter-192.png?v=2">
 <meta name="apple-mobile-web-app-title" content="업무센터">
-<meta name="theme-color" content="#0C2A5C">
+<meta name="theme-color" content="#123F3C">
 <script src="hitop-install.js?v=20261212-nopop" data-app="workcenter" data-name="업무센터" data-manifest="workcenter.webmanifest?v=2" data-icon="icons/app/workcenter-192.png?v=2" data-apple-icon="icons/app/workcenter-apple-180.png?v=2" data-color="#C8871F" data-sw="action-hub-sw.js" data-catalog="1" defer></script>
 </head>
 <body>
+<header class="hh-bar" id="commonHeader">
+  <a class="hh-brand" href="./index.html" aria-label="업무센터 홈"><span class="hh-mark" aria-hidden="true"></span><span class="hh-text"><span class="hh-name">하이탑 AI 부동산 업무센터</span><span class="hh-sub">부동산 업무 통합 대시보드</span></span></a>
+  <nav class="hh-actions" aria-label="상단 메뉴">
+    <span class="hh-slot" data-hitop-install-slot></span>
+    <button class="hh-btn hh-date hh-wide" id="dateBtn" type="button" title="구글 캘린더 열기"><b id="d1">--</b><span id="d2">--</span></button>
+    <a class="hh-btn" href="./scheduler.html">승인함 · 오늘 할 일</a>
+    <button class="hh-btn" id="setBtn" type="button">설정</button>
+    <button class="hh-btn" id="logoutBtn" type="button">로그아웃</button>
+  </nav>
+</header>
 <div class="shell" id="app">
-  <header class="top">
-    <div class="brand">
-      <div class="logo"><img src="hitop-logo.png?v=20261201" alt="하이탑"></div>
-      <div>
-        <h1>하이탑 AI 부동산 업무센터</h1>
-        <div class="sub">부동산 업무 통합 대시보드</div>
-      </div>
-    </div>
-    <div class="top-actions">
-      <div class="today">
-        <button class="date" id="dateBtn"><b id="d1">--</b><span id="d2">--</span></button>
-        <div class="today-summary"><a href="./scheduler.html" style="color:inherit;text-decoration:none">승인함 · 오늘 할 일 확인 →</a></div>
-      </div>
-      <span data-hitop-install-slot style="display:contents"></span>
-      <button class="btn" id="setBtn">설정</button>
-      <button class="btn" id="logoutBtn">로그아웃</button>
-    </div>
-  </header>
 
   <section class="search-row">
     <div class="search">

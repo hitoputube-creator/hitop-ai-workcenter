@@ -693,7 +693,7 @@ a{color:inherit;text-decoration:none}
   .shell{padding:12px 12px calc(36px + env(safe-area-inset-bottom))}
   .hero{padding:13px 14px}
   .hero-left h1{font-size:16.5px}
-  .mobile-stage-tabs{display:flex;top:6px;z-index:25}
+  .mobile-stage-tabs{display:flex;top:62px;z-index:25}
   .move-btn{height:30px;padding:0 10px;font-size:12px}
   .kanban{display:block}
   .col{display:none;min-height:300px}
@@ -709,32 +709,22 @@ a{color:inherit;text-decoration:none}
 }
 </style>
 <style>.ig-auto-box{flex-basis:100%;width:100%;display:flex;flex-direction:column;gap:6px}.ig-auto-box[hidden]{display:none}.ig-alt-row{display:flex;gap:6px;align-items:center}.ig-alt-row .input{flex:1}</style>
+<link rel="stylesheet" href="hitop-header.css?v=20261212-hh1">
 </head>
 <body>
 
-<header class="topbar">
-  <div class="topbar-inner">
-    <div class="brand">
-      <a class="brand-mark" href="./index.html" title="업무센터 홈"><img src="./hitop-logo.png?v=20261201" alt="하이탑"></a>
-      <span id="syncDot" class="status-dot" title="연결 상태"></span>
-      <span class="brand-title">하이탑 콘텐츠 보드</span>
-      <span class="brand-badge">구글 시트 · 드라이브 실시간 연동</span>
-    </div>
-    <div class="top-right">
-      <nav class="top-nav" aria-label="주요 메뉴">
-        <a class="nav-link" href="./index.html">업무센터 홈</a>
-        <a class="nav-link" href="https://haitop-realestate-diary.vercel.app/" target="_blank" rel="noopener" data-wc-sso>업무일지</a>
-        <a class="nav-link" href="https://hitoputube-creator.github.io/haitop-realty-system/property-main.html?office=hitop" target="_blank" rel="noopener">매물관리</a>
-        <a class="nav-link" href="https://hitoputube-creator.github.io/hitop-property-platform/" target="_blank" rel="noopener" data-wc-sso>홈페이지</a>
-        <a class="nav-link" href="./action-hub-list.html">자료실</a>
-        <a class="nav-link" href="./scheduler.html" target="_blank" rel="noopener">승인함</a>
-      </nav>
-      <div style="display:flex;align-items:center;gap:6px">
-        <button id="refreshBtn" type="button" class="icon-btn" title="새로고침" aria-label="새로고침">🔄</button>
-        <button id="openSettingsBtn" type="button" class="icon-btn" title="연결 설정" aria-label="설정">⚙️</button>
-      </div>
-    </div>
-  </div>
+<header class="hh-bar" id="commonHeader">
+  <a class="hh-brand" href="./index.html" title="업무센터 홈"><span class="hh-mark" aria-hidden="true"></span><span class="hh-text"><span class="hh-name"><span id="syncDot" class="status-dot" title="연결 상태"></span>하이탑 콘텐츠 보드</span><span class="hh-sub">구글 시트 · 드라이브 실시간 연동</span></span></a>
+  <nav class="hh-actions" aria-label="주요 메뉴">
+    <a class="hh-btn" href="./index.html">업무센터</a>
+    <a class="hh-btn" href="https://haitop-realestate-diary.vercel.app/" target="_blank" rel="noopener" data-wc-sso>업무일지</a>
+    <a class="hh-btn" href="https://hitoputube-creator.github.io/haitop-realty-system/property-main.html?office=hitop" target="_blank" rel="noopener">매물관리</a>
+    <a class="hh-btn" href="https://hitoputube-creator.github.io/hitop-property-platform/" target="_blank" rel="noopener" data-wc-sso>홈페이지</a>
+    <a class="hh-btn" href="./action-hub-list.html">자료실</a>
+    <a class="hh-btn" href="./scheduler.html" target="_blank" rel="noopener">승인함</a>
+    <button id="refreshBtn" type="button" class="hh-btn" title="새로고침">새로고침</button>
+    <button id="openSettingsBtn" type="button" class="hh-btn" title="연결 설정">설정</button>
+  </nav>
 </header>
 
 <main class="shell">
@@ -4062,7 +4052,7 @@ a{color:inherit;text-decoration:none}
 <script>
 // 상단 업무 바로가기: 업무센터의 기존 로그인 연결을 재사용합니다.
 (function(){
-  document.querySelectorAll('.top-nav a[data-wc-sso]').forEach(function(link){
+  document.querySelectorAll('#commonHeader a[data-wc-sso]').forEach(function(link){
     link.addEventListener('click',function(event){
       if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||typeof window.hitopWcSsoUrl!=='function')return;
       event.preventDefault();

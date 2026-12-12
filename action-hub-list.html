@@ -489,6 +489,7 @@
         border-bottom: 1px solid var(--border); box-shadow: none; padding: 12px 28px;
       }
       body.lib-wide .topbar-inner { max-width: none; }
+      body.lib-wide #commonHeader { grid-area: top; }
       body.lib-wide .title-wrap h1 { font-size: 19px; font-weight: 900; }
       body.lib-wide .count-badge { background: #E3F1ED; color: #0E4F45; font-size: 12.5px; padding: 2px 9px; }
       body.lib-wide .back-link, body.lib-wide .icon-btn {
@@ -500,7 +501,7 @@
 
       body.lib-wide .lib-side { display: block; grid-area: side; background: #123F38; color: #E6F1EE; }
       .lib-side-in {
-        position: sticky; top: var(--hl-top, 65px); max-height: calc(100dvh - var(--hl-top, 65px)); overflow-y: auto;
+        position: sticky; top: var(--hl-top, 56px); max-height: calc(100dvh - var(--hl-top, 56px)); overflow-y: auto;
         padding: 22px 14px 28px; display: flex; flex-direction: column; gap: 2px;
       }
       .ls-label { font-size: 13px; font-weight: 700; color: #9EC7BD; padding: 0 12px 8px; }
@@ -556,8 +557,8 @@
       body.lib-wide .item-row-date { font-size: 13px; min-width: 44px; text-align: right; }
 
       body.lib-wide #detailModal {
-        grid-area: detail; position: sticky; top: var(--hl-top, 65px); inset: auto; z-index: auto;
-        height: calc(100dvh - var(--hl-top, 65px)); display: flex; align-items: stretch; justify-content: stretch;
+        grid-area: detail; position: sticky; top: var(--hl-top, 56px); inset: auto; z-index: auto;
+        height: calc(100dvh - var(--hl-top, 56px)); display: flex; align-items: stretch; justify-content: stretch;
         padding: 0; background: #fff; border-left: 1px solid var(--border);
       }
       body.lib-wide #detailModal .sheet {
@@ -582,24 +583,16 @@
       body.lib-wide { grid-template-columns: 252px minmax(0, 1fr) 480px; }
     }
   </style>
+<link rel="stylesheet" href="hitop-header.css?v=20261212-hh1">
 </head>
 <body class="lib-wide">
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="left-group">
-        <a href="./index.html" class="back-link">← 업무센터</a>
-        <div class="title-wrap">
-          <span class="brand-logo"><img src="./hitop-logo.png?v=20261201" alt="하이탑"></span>
-          <span id="syncDot" class="status-dot"></span>
-          <h1>내 자료</h1>
-          <span id="totalBadge" class="count-badge">0</span>
-        </div>
-      </div>
-      <div class="nav-actions">
-        <button id="refreshBtn" type="button" class="icon-btn" aria-label="새로고침">🔄</button>
-        <button id="openSettingsBtn" type="button" class="icon-btn" aria-label="설정">⚙️</button>
-      </div>
-    </div>
+  <header class="hh-bar" id="commonHeader">
+    <a class="hh-brand" href="./index.html" title="업무센터 홈"><span class="hh-mark" aria-hidden="true"></span><span class="hh-text"><span class="hh-name"><span id="syncDot" class="status-dot"></span><span>내 자료</span><span id="totalBadge" class="hh-count">0</span></span><span class="hh-sub">자료실</span></span></a>
+    <nav class="hh-actions" aria-label="상단 메뉴">
+      <a href="./index.html" class="hh-btn">업무센터</a>
+      <button id="refreshBtn" type="button" class="hh-btn" aria-label="새로고침">새로고침</button>
+      <button id="openSettingsBtn" type="button" class="hh-btn" aria-label="설정">설정</button>
+    </nav>
   </header>
 
   <aside class="lib-side" aria-label="자료실 메뉴">

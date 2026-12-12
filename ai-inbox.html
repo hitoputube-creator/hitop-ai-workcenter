@@ -119,16 +119,18 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navy-deep);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:700;box-shadow:var(--shadow);z-index:60;max-width:92vw}
 @media (max-width:640px){.grid{grid-template-columns:1fr}.top-nav .nav-link.opt{display:none}}
 </style>
+<link rel="stylesheet" href="hitop-header.css?v=20261212-hh1">
 </head>
 <body>
-<header class="topbar"><div class="topbar-inner">
-  <a class="brand" href="./index.html"><span class="brand-mark"><img src="./hitop-logo.png?v=20261201" alt=""></span><span class="brand-title">AI가 올린 자료</span><span class="brand-badge">자료실</span></a>
-  <nav class="top-nav">
-    <a class="nav-link" href="./index.html">업무센터</a>
-    <a class="nav-link opt" href="./topic-board.html">소재 게시판</a>
-    <a class="nav-link opt" href="./ai-inbox-post.html" target="_blank" rel="noopener">올리기 화면</a>
+<header class="hh-bar" id="commonHeader">
+  <a class="hh-brand" href="./index.html" title="업무센터 홈"><span class="hh-mark" aria-hidden="true"></span><span class="hh-text"><span class="hh-name">AI가 올린 자료</span><span class="hh-sub">자료실</span></span></a>
+  <nav class="hh-actions" aria-label="상단 메뉴">
+    <a class="hh-btn" href="./index.html">업무센터</a>
+    <a class="hh-btn" href="./action-hub-list.html">자료실</a>
+    <a class="hh-btn" href="./topic-board.html">소재 게시판</a>
+    <a class="hh-btn" href="./ai-inbox-post.html" target="_blank" rel="noopener">올리기 화면</a>
   </nav>
-</div></header>
+</header>
 
 <main class="shell">
   <section class="panel hero">

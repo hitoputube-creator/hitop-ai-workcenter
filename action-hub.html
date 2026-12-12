@@ -325,22 +325,16 @@
     #toast.show { display: block; }
     [hidden] { display: none !important; }
   </style>
+<link rel="stylesheet" href="hitop-header.css?v=20261212-hh1">
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <span id="syncDot" class="status-dot" title="연결 상태"></span>
-        <h1>자료 넣기</h1>
-      </div>
-      <div class="nav-actions">
-        <a href="./action-hub-list.html" class="nav-link">
-          <span>자료 보기</span>
-          <span id="cardCountBadge" class="count-badge">0</span>
-        </a>
-        <button id="openSettingsBtn" type="button" class="icon-btn" aria-label="설정">⚙️</button>
-      </div>
-    </div>
+  <header class="hh-bar" id="commonHeader">
+    <a class="hh-brand" href="./index.html" title="업무센터 홈"><span class="hh-mark" aria-hidden="true"></span><span class="hh-text"><span class="hh-name"><span id="syncDot" class="status-dot" title="연결 상태"></span><span>자료 넣기</span></span><span class="hh-sub">자료실</span></span></a>
+    <nav class="hh-actions" aria-label="상단 메뉴">
+      <a href="./index.html" class="hh-btn">업무센터</a>
+      <a href="./action-hub-list.html" class="hh-btn"><span>자료 보기</span><span id="cardCountBadge" class="hh-count">0</span></a>
+      <button id="openSettingsBtn" type="button" class="hh-btn" aria-label="설정">설정</button>
+    </nav>
   </header>
 
   <main id="captureComposer">
