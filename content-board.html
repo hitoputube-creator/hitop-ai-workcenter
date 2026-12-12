@@ -4021,6 +4021,9 @@ a{color:inherit;text-decoration:none}
     else if (appliedFromCloud) showToast('업무센터 계정에서 콘텐츠 보드 연결 설정을 불러왔습니다');
 
     await loadBoard(false);
+    // 소재 게시판에서 '콘텐츠 보드에서 보기'로 넘어온 경우 그 카드를 엶
+    const cardHash = (location.hash || '').match(/(?:^#|&)card=([A-Za-z0-9_-]{1,80})/);
+    if (cardHash && cards.some(c => c.id === cardHash[1])) openDetailModal(cardHash[1]);
     // 클로드 공부 페이지에서 '정보함' 탭으로 넘어온 경우
     if (/(^|[#&])mode=info(&|$)/.test(location.hash || '')) switchMainMode('info');
     // 정보함 배지 카운트 갱신 (백그라운드)

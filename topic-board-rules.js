@@ -111,7 +111,9 @@
       var ai = aiName(info.source);
       var baseDate = normDate(info.date) || normDate(info.createdAt);
       var links = Array.isArray(info.linkedCardIds) ? info.linkedCardIds : [];
-      var cardIdx = links.filter(function (x) { return x && (x.mode || 'card') === 'card'; }).map(function (x) { return Number(x.itemIndex); });
+      var cardLinks = links.filter(function (x) { return x && (x.mode || 'card') === 'card'; });
+      var cardIdx = cardLinks.map(function (x) { return Number(x.itemIndex); });
+      var cardIdOf = function (idx) { var l = cardLinks.find(function (x) { return Number(x.itemIndex) === idx; }) || cardLinks.find(function (x) { return Number(x.itemIndex) === -1; }); return l ? String(l.cardId || '') : ''; };
       var common = { origin: 'info', originLabel: '정보함 (' + (info.type || '자료') + ')', ai: ai, infoId: info.id, infoStatus: info.status || '활성', parentTitle: info.title || '', questions: Array.isArray(info.questions) ? info.questions.map(String) : [], createdAt: info.createdAt || '' };
       var items = Array.isArray(info.items) ? info.items : [];
       if (items.length) {
@@ -122,7 +124,7 @@
             key: 'info:' + safeKeyPart(info.id) + '#' + idx, itemIndex: idx,
             title: String(it.title), summary: String(it.summary || ''), sourceUrl: String(it.sourceUrl || ''),
             unverified: it.unverified ? String(it.unverified) : '', date: date,
-            carded: cardIdx.indexOf(idx) >= 0 || cardIdx.indexOf(-1) >= 0,
+            carded: cardIdx.indexOf(idx) >= 0 || cardIdx.indexOf(-1) >= 0, cardId: cardIdOf(idx),
             autoCategory: classify(it.title, it.summary, ai)
           }));
         });
@@ -131,7 +133,7 @@
         out.push(Object.assign({}, common, {
           key: 'info:' + safeKeyPart(info.id), itemIndex: -1,
           title: String(info.title || '(제목 없음)'), summary: String(info.summary || clip(info.body, 400)), sourceUrl: url,
-          unverified: '', date: baseDate, carded: cardIdx.length > 0,
+          unverified: '', date: baseDate, carded: cardIdx.length > 0, cardId: cardLinks.length ? String(cardLinks[0].cardId || '') : '',
           autoCategory: classify(info.title, info.summary, ai)
         }));
       }
@@ -157,7 +159,7 @@
     return (list || []).filter(function (x) { return x && x.title; }).map(function (x) {
       return {
         key: 'news:' + safeKeyPart(x.id || x.url || x.title), origin: 'news', originLabel: '자동뉴스' + (x.source ? ' (' + x.source + ')' : ''),
-        ai: '자동뉴스', title: String(x.title), summary: '', sourceUrl: String(x.url || ''), questions: [], parentTitle: '',
+        ai: '자동뉴스', newsId: String(x.id || ''), title: String(x.title), summary: '', sourceUrl: String(x.url || ''), questions: [], parentTitle: '',
         unverified: '', date: normDate(x.date), createdAt: '', autoCategory: classify(x.title, '', '')
       };
     });
@@ -187,6 +189,7 @@
       if (t.carded) return { status: '선택됨', why: '콘텐츠 보드 카드로 만들었어요', auto: true };
       if (t.infoStatus === '보관') return { status: '지난 소재', why: '정보함에서 보관함', auto: true };
     }
+    if (t.carded) return { status: '선택됨', why: '콘텐츠 보드 카드로 만들었어요', auto: true };
     if (t.origin === 'inbox' && t.inboxStatus === 'discarded') return { status: '숨김', why: 'AI 수집함에서 버림', auto: true };
     var limit = STALE_DAYS[cat] || 30;
     if (t.date && daysAgo(t.date) > limit) return { status: '지난 소재', why: limit + '일 넘게 지나 자동으로 내려갔어요', auto: true };

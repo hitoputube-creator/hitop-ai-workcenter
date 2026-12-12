@@ -13,7 +13,7 @@
 <script src="auth.js?v=20261209-ai1"></script>
 <script src="ai-inbox-config.js?v=20261211"></script>
 <script src="ai-inbox-shared.js?v=20261211"></script>
-<script src="topic-board-rules.js?v=20261212"></script>
+<script src="topic-board-rules.js?v=20261212-make"></script>
 <style>
 :root{
   --bg:#F3F5F4;--surface:#FFFFFF;--surface-2:#F7F9F8;--line:#E1E7E4;--line-strong:#C9D3CF;
@@ -114,7 +114,17 @@ a{color:inherit;text-decoration:none}
 .st.hide{background:#FDE2E2;color:#9F1239}
 .card-title{font-size:13.5px;font-weight:800;line-height:1.45;color:var(--ink)}
 .card-sum{font-size:12.5px;color:var(--mist);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.card-foot{font-size:11.5px;color:var(--mist-2);display:flex;gap:8px;flex-wrap:wrap}
+.card-foot{font-size:11.5px;color:var(--mist-2);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.make{margin-left:auto;height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--accent);background:#fff;color:var(--accent);font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
+.make:hover{background:var(--accent-soft)}
+.make.big{height:38px;padding:0 16px;font-size:13.5px;margin-left:0;background:var(--accent);color:#fff}
+.make.big:hover{background:#0B5F58}
+.make.big.done{background:#fff;color:var(--accent);border-color:var(--accent)}
+.make.done{border-color:var(--line-strong);color:var(--mist)}
+.make:disabled{opacity:.5;cursor:wait}
+.makebox{border:1px solid var(--accent-line);background:var(--accent-soft);border-radius:12px;padding:12px}
+.makebox p{margin:0 0 8px;font-size:12.5px;color:#0B4F49;line-height:1.5}
 .more{height:34px;border-radius:10px;border:1px dashed var(--line-strong);background:var(--surface-2);font-size:12.5px;font-weight:800;color:var(--ink-2);cursor:pointer;margin-top:4px}
 
 .loading{font-size:13px;font-weight:700;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:12px;padding:10px 14px}
@@ -316,7 +326,7 @@ textarea.memo{min-height:72px;resize:vertical}
     } else {
       marksReady = false;
       note('noteMarks', mk && (mk.error === 'INVALID_ACTION' || mk.error === 'SERVER_ERROR')
-        ? '지금은 <b>보기만</b> 돼요. 선택됨·지난 소재 표시를 저장하려면 구글 스크립트에 소재 게시판 코드를 한 번 넣어야 해요 (Claude가 안내드린 아침 단계).'
+        ? '선택됨·지난 소재 표시 저장과 AI 수집함 소재의 <b>콘텐츠로 만들기</b>는 구글 스크립트에 소재 게시판 코드를 넣은 뒤에 돼요 (Claude가 안내드린 단계). 정보함 소재의 콘텐츠로 만들기는 지금도 돼요.'
         : (hasCfg ? '표시 저장 상태를 확인하지 못했어요 (' + esc(mk && mk.error || '오류') + '). 지금은 보기만 돼요.' : ''));
     }
 
@@ -407,13 +417,13 @@ textarea.memo{min-height:72px;resize:vertical}
     var stCls = { '대기': 'wait', '선택됨': 'sel', '지난 소재': 'past', '숨김': 'hide' }[st.status] || 'wait';
     var host = '';
     try { host = t.sourceUrl ? new URL(t.sourceUrl).host.replace(/^www\./, '') : ''; } catch (e) {}
-    return '<button type="button" class="card' + cls + '" data-key="' + esc(t.key) + '">' +
+    return '<div class="card' + cls + '" role="button" tabindex="0" data-key="' + esc(t.key) + '">' +
       '<div class="card-top"><span class="ai" style="color:' + c.fg + ';background:' + c.bg + ';border-color:' + c.line + '">' + esc(t.ai) + '</span>' +
       '<span class="st ' + stCls + '">' + esc(st.status) + (st.auto ? ' (자동)' : '') + '</span></div>' +
       '<div class="card-title">' + esc(t.title) + '</div>' +
       (t.summary ? '<div class="card-sum">' + esc(t.summary) + '</div>' : '') +
-      '<div class="card-foot">' + (host ? '<span>' + esc(host) + '</span>' : '') + (t.origin === 'inbox' ? '<span>AI 수집함</span>' : t.origin === 'news' ? '<span>자동뉴스</span>' : '<span>정보함</span>') + '</div>' +
-      '</button>';
+      '<div class="card-foot">' + (host ? '<span>' + esc(host) + '</span>' : '') + (t.origin === 'inbox' ? '<span>AI 수집함</span>' : t.origin === 'news' ? '<span>자동뉴스</span>' : '<span>정보함</span>') + makeBtn(t, true) + '</div>' +
+      '</div>';
   }
 
   function laneHtml(cat, list, single) {
@@ -448,6 +458,65 @@ textarea.memo{min-height:72px;resize:vertical}
     $('lanes').innerHTML = cats.map(function (c) { return laneHtml(c, by[c], cats.length === 1); }).join('');
   }
 
+  /* ---------- 콘텐츠로 만들기 ---------- */
+  var making = {};
+  function cardIdOf(t) { var m = marks[t.key]; return (m && m.cardId) || t.cardId || ''; }
+  // 스크립트를 넣기 전에도 되는 것: 정보함 소재(정보함 연결 기록), 자동뉴스(newsId로 중복 막음). AI 수집함은 스크립트 필요.
+  function canMakeNow(t) { return marksReady || t.origin === 'info' || (t.origin === 'news' && t.newsId); }
+  function makeBtn(t, small) {
+    var id = cardIdOf(t);
+    if (id) return '<a class="make done' + (small ? '' : ' big') + '" href="./content-board.html#card=' + encodeURIComponent(id) + '" data-open-card="1">콘텐츠 보드에서 보기 ↗</a>';
+    if (t.carded) return '<a class="make done" href="./content-board.html" data-open-card="1">콘텐츠 보드에 있어요 ↗</a>';
+    if (statusOf(t).status === '숨김' && small) return '';
+    return '<button type="button" class="make' + (small ? '' : ' big') + '" data-make="' + esc(t.key) + '"' + (making[t.key] ? ' disabled' : '') + '>' + (making[t.key] ? '만드는 중…' : '✍️ 콘텐츠로 만들기') + '</button>';
+  }
+  function cardPayload(t) {
+    var m = marks[t.key] || {};
+    var ext = ['소장님', '홈페이지', '자동뉴스', '알 수 없음'].indexOf(t.ai) < 0;
+    var orig = [];
+    if (t.summary) orig.push(t.summary);
+    if (t.howToUse) orig.push('활용법: ' + t.howToUse);
+    if (t.parentTitle && t.parentTitle !== t.title) orig.push('묶음 제목: ' + t.parentTitle);
+    var p = {
+      '소재제목': t.title, '출처링크': /^https:\/\//i.test(t.sourceUrl || '') ? t.sourceUrl : '', '분류': catOf(t),
+      '한줄코멘트': '소재 게시판에서 가져옴 (' + t.ai + (t.date ? ', ' + t.date : '') + ')' + (m.memo ? ' · 메모: ' + m.memo : ''),
+      '채널': '블로그', '형식': '글', '상태': '소재 대기', '등록자': '나',
+      '확인포인트': t.unverified ? '- ⚠️ 제보 AI 미확인: ' + t.unverified : '',
+      '제보AI': ext ? t.ai : '', '제보원문': orig.join('\n\n'), 'FAQ질문': (t.questions || []).join('\n')
+    };
+    if (t.origin === 'info') { p.infoId = t.infoId; p.infoItemIndex = t.itemIndex; }
+    if (t.origin === 'news' && t.newsId) p.newsId = t.newsId;
+    return p;
+  }
+  async function makeContent(key) {
+    var t = topics.find(function (x) { return x.key === key; });
+    if (!t || making[key]) return;
+    if (cardIdOf(t) || t.carded) return toast('이미 콘텐츠 보드에 카드가 있어요');
+    if (!canMakeNow(t)) return toast('AI 수집함 소재는 구글 스크립트 설치 후 사용할 수 있어요 (정보함 소재는 지금도 돼요)');
+    making[key] = true; renderAll();
+    try {
+      var cardId = '', dup = false;
+      if (marksReady) {
+        var r = await boardCall('topicMakeCard', { by: '소장님', topic: {
+          key: t.key, origin: t.origin, title: t.title, summary: t.summary || '', howToUse: t.howToUse || '', sourceUrl: t.sourceUrl || '',
+          category: catOf(t), ai: t.ai, date: t.date || '', unverified: t.unverified || '', questions: t.questions || [], parentTitle: t.parentTitle || '',
+          infoId: t.infoId || '', itemIndex: t.itemIndex, newsId: t.newsId || ''
+        } });
+        if (r.mark) marks[key] = r.mark;
+        cardId = r.cardId || ''; dup = !!r.duplicate;
+      } else {
+        var c = await boardCall('create', cardPayload(t));
+        cardId = (c.card && c.card.id) || c.existingCardId || ''; dup = !!c.duplicate;
+      }
+      t.carded = true; if (cardId) t.cardId = cardId;
+      toast(dup ? '이미 콘텐츠 보드에 카드가 있었어요' : '콘텐츠 보드 \'소재 대기\' 칸에 카드를 만들었어요. Claude가 원고를 채워요');
+    } catch (e) {
+      toast('카드를 만들지 못했어요: ' + e.message);
+    } finally {
+      delete making[key]; renderAll();
+    }
+  }
+
   /* ---------- 상세 ---------- */
   function openTopic(key) {
     var t = topics.find(function (x) { return x.key === key; });
@@ -460,6 +529,9 @@ textarea.memo{min-height:72px;resize:vertical}
     $('dTitle').textContent = t.title;
     var dis = marksReady ? '' : ' disabled';
     var h = '';
+    h += '<div class="sec"><h4>콘텐츠로 만들기</h4><div class="makebox"><p>' + (cardIdOf(t) || t.carded
+      ? '이 소재는 콘텐츠 보드에 카드가 있어요. Claude가 그 카드에 블로그·쇼츠 원고를 채워요.'
+      : '누르면 콘텐츠 보드 \'소재 대기\' 칸에 이 소재로 새 카드가 생기고, 여기서는 \'선택됨\'으로 바뀌어요. Claude가 그 카드를 보고 원고를 채워요.') + '</p>' + makeBtn(t, false) + '</div></div>';
     h += '<div class="sec"><h4>상태 바꾸기</h4><div class="actions">' + ['대기', '선택됨', '지난 소재', '숨김'].map(function (s) {
       return '<button class="btn' + (st.status === s ? ' on' : '') + '" data-setst="' + esc(s) + '"' + dis + '>' + esc(s) + '</button>';
     }).join('') + (marks[key] && marks[key].status ? '<button class="btn" data-setst=""' + dis + '>자동으로 되돌리기</button>' : '') + '</div>' + (marksReady ? '' : '<p class="meta-line" style="margin-top:6px">구글 스크립트 업데이트 후 저장할 수 있어요.</p>') +
@@ -516,12 +588,18 @@ textarea.memo{min-height:72px;resize:vertical}
   $('autoNewsToggle').addEventListener('change', function () { view.autoNews = this.checked; shown = {}; renderAll(); });
   $('lanes').addEventListener('click', function (e) {
     var m = e.target.closest('[data-more]'); if (m) { shown[m.dataset.more] = (shown[m.dataset.more] || PAGE) + PAGE; renderLanes(); return; }
+    if (e.target.closest('[data-open-card]')) return;
+    var mk = e.target.closest('[data-make]'); if (mk) { e.stopPropagation(); makeContent(mk.dataset.make); return; }
     var c = e.target.closest('[data-key]'); if (c) openTopic(c.dataset.key);
+  });
+  $('lanes').addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('card')) { e.preventDefault(); openTopic(e.target.dataset.key); }
   });
   $('dClose').addEventListener('click', closeTopic);
   $('drawer').addEventListener('click', function (e) { if (e.target === $('drawer')) closeTopic(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('drawer').hidden) closeTopic(); });
   $('dBody').addEventListener('click', function (e) {
+    var mk = e.target.closest('[data-make]'); if (mk) return makeContent(mk.dataset.make);
     var b = e.target.closest('[data-setst]'); if (b && openKey) return saveMark(openKey, { status: b.dataset.setst });
     if (e.target.id === 'dSaveMemo' && openKey) return saveMark(openKey, { memo: $('dMemo').value });
   });

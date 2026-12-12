@@ -7,7 +7,8 @@
  *   doPost 안, assistantBridge 줄 바로 아래:
  *   if (/^topic[A-Z]/.test(String(body.action || ''))) return topicDispatch_(body);
  *
- * - 하는 일: 소재 게시판(topic-board.html)에서 소재마다 붙이는 표시만 저장합니다.
+ * - 하는 일: 소재 게시판(topic-board.html)에서 소재마다 붙이는 표시를 저장하고,
+ *   '콘텐츠로 만들기' 버튼을 누르면 콘텐츠 보드에 새 카드를 만들고 그 소재를 '선택됨'으로 바꿉니다.
  *   상태(대기 / 선택됨 / 지난 소재 / 숨김), 칸(파주시 뉴스 / 법령 정보 / 부동산 소식 / 공고 / 기타),
  *   메모, 선택한 날, 누가 바꿨는지.
  * - 저장 위치: 같은 '하이탑 콘텐츠 보드 DB' 시트의 새 탭 '소재게시판' (처음 부를 때 자동으로 만듭니다).
@@ -18,7 +19,7 @@
 
 var TB_SHEET_NAME = '소재게시판';
 // 열 순서 절대 변경 금지 (Claude가 열 위치로 읽고 씁니다)
-var TB_HEADERS = ['topicKey', '상태', '분류', '메모', '선택일', '수정일', '수정자'];
+var TB_HEADERS = ['topicKey', '상태', '분류', '메모', '선택일', '수정일', '수정자', 'cardId'];
 var TB_STATUSES = ['대기', '선택됨', '지난 소재', '숨김'];
 var TB_CATEGORIES = ['', '파주시 뉴스', '법령 정보', '부동산 소식', '공고', '기타'];
 var TB_EDITORS = ['소장님', 'Claude'];
@@ -31,11 +32,11 @@ function topicDispatch_(body) {
     var action = String(body.action || '');
     if (action === 'topicPing') return jsonOut_({ ok: true, service: 'hitop-topic-board', version: 1 });
     if (action === 'topicMarks') return jsonOut_(tbList_());
-    if (action === 'topicSetMark') {
+    if (action === 'topicSetMark' || action === 'topicMakeCard') {
       var lock = LockService.getScriptLock();
       if (!lock.tryLock(20000)) throw new Error('BUSY');
       try {
-        return jsonOut_(tbSet_(body));
+        return jsonOut_(action === 'topicSetMark' ? tbSet_(body) : tbMakeCard_(body));
       } finally {
         lock.releaseLock();
       }
@@ -55,6 +56,9 @@ function tbSheet_() {
     head.setValues([TB_HEADERS]).setFontWeight('bold');
     sh.setFrozenRows(1);
     sh.getRange(1, 1, sh.getMaxRows(), TB_HEADERS.length).setNumberFormat('@');
+  } else if (!tbCell_(sh.getRange(1, TB_HEADERS.length).getValue())) {
+    // 예전(7열) 탭이면 맨 뒤에 cardId 머리글만 붙입니다
+    sh.getRange(1, TB_HEADERS.length).setValue(TB_HEADERS[TB_HEADERS.length - 1]).setFontWeight('bold');
   }
   return sh;
 }
@@ -72,7 +76,8 @@ function tbRowToMark_(r) {
     memo: tbCell_(r[3]).replace(/^'/, ''),
     selectedAt: tbCell_(r[4]),
     updatedAt: tbCell_(r[5]),
-    by: tbCell_(r[6])
+    by: tbCell_(r[6]),
+    cardId: tbCell_(r[7])
   };
 }
 
@@ -121,7 +126,7 @@ function tbSet_(body) {
     var rowIdx = rowOf[key];
     var cur = rowIdx
       ? tbRowToMark_(sh.getRange(rowIdx, 1, 1, TB_HEADERS.length).getValues()[0])
-      : { key: key, status: '', category: '', memo: '', selectedAt: '', updatedAt: '', by: '' };
+      : { key: key, status: '', category: '', memo: '', selectedAt: '', updatedAt: '', by: '', cardId: '' };
 
     if (hasStatus) {
       var next = strVal_(p.status);
@@ -134,7 +139,7 @@ function tbSet_(body) {
     cur.updatedAt = now;
     cur.by = editor;
 
-    var row = [cur.key, cur.status, cur.category, cur.memo, cur.selectedAt, cur.updatedAt, cur.by];
+    var row = tbMarkToRow_(cur);
     if (rowIdx) {
       cbSafeSetValues_(sh.getRange(rowIdx, 1, 1, TB_HEADERS.length), [row]);
     } else {
@@ -144,6 +149,98 @@ function tbSet_(body) {
     saved.push(cur);
   }
   return { ok: true, marks: saved };
+}
+
+function tbMarkToRow_(m) {
+  return [m.key, m.status, m.category, m.memo, m.selectedAt, m.updatedAt, m.by, m.cardId || ''];
+}
+
+function tbFindMark_(sh, key) {
+  var last = sh.getLastRow();
+  if (last < 2) return null;
+  var keys = sh.getRange(2, 1, last - 1, 1).getValues();
+  for (var i = 0; i < keys.length; i++) {
+    if (tbCell_(keys[i][0]) === key) {
+      return { rowIndex: i + 2, mark: tbRowToMark_(sh.getRange(i + 2, 1, 1, TB_HEADERS.length).getValues()[0]) };
+    }
+  }
+  return null;
+}
+
+/**
+ * '콘텐츠로 만들기': 소재 하나로 콘텐츠 보드 카드를 만들고, 소재를 '선택됨'으로 표시합니다.
+ * - 카드는 기존 handleCreate_ 로 만듭니다 (정보함 소재면 정보함 연결 기록, 자동뉴스면 newsId 중복 막기를 그대로 씀).
+ * - 같은 소재로 이미 만든 카드가 있으면 새로 만들지 않고 그 카드 번호를 돌려줍니다.
+ * - 카드 상태는 '소재 대기', 초안상태는 빈칸(제미나이 자동 초안을 부르지 않음). 원고는 Claude가 채웁니다.
+ */
+function tbMakeCard_(body) {
+  var t = (body && body.topic && typeof body.topic === 'object') ? body.topic : null;
+  if (!t) throw new Error('INVALID_REQUEST');
+  var key = strVal_(t.key);
+  if (!TB_KEY_RE.test(key)) throw new Error('MISSING_ID');
+  var title = strVal_(t.title);
+  if (!title) throw new Error('MISSING_TITLE');
+  var editor = TB_EDITORS.indexOf(strVal_(body.by)) >= 0 ? strVal_(body.by) : '소장님';
+
+  var ctx = openContext_();
+  var sheets = ensureSheets_(ctx.ss);
+  var sh = tbSheet_();
+  var found = tbFindMark_(sh, key);
+  var cur = found ? found.mark : { key: key, status: '', category: '', memo: '', selectedAt: '', updatedAt: '', by: '', cardId: '' };
+
+  // 이미 만든 카드가 아직 있으면 그대로 알려 줌
+  if (cur.cardId && findCardRow_(sheets.main, cur.cardId)) {
+    return { ok: true, duplicate: true, cardId: cur.cardId, mark: cur };
+  }
+
+  var category = TB_CATEGORIES.indexOf(strVal_(t.category)) > 0 ? strVal_(t.category) : '';
+  var ai = limitStr_(strVal_(t.ai), 40);
+  var external = ai && ['소장님', '직접', '홈페이지', '홈페이지 뉴스', '자동뉴스', '알 수 없음'].indexOf(ai) < 0;
+  var questions = Array.isArray(t.questions) ? t.questions.map(strVal_).filter(Boolean).slice(0, 20) : [];
+  var unverified = limitStr_(strVal_(t.unverified), 2000);
+  var orig = [];
+  if (strVal_(t.summary)) orig.push(strVal_(t.summary));
+  if (strVal_(t.howToUse)) orig.push('활용법: ' + strVal_(t.howToUse));
+  if (strVal_(t.parentTitle) && strVal_(t.parentTitle) !== title) orig.push('묶음 제목: ' + strVal_(t.parentTitle));
+  var memo = strVal_(cur.memo || t.memo);
+  var comment = '소재 게시판에서 가져옴 (' + (ai || '-') + (strVal_(t.date) ? ', ' + strVal_(t.date) : '') + ')' + (memo ? ' · 메모: ' + memo : '');
+
+  var payload = {
+    '소재제목': limitStr_(title, 300),
+    '출처링크': sanitizeHttpsUrl_(t.sourceUrl),
+    '분류': category,
+    '한줄코멘트': limitStr_(comment, 1000),
+    '채널': '블로그',
+    '형식': '글',
+    '상태': '소재 대기',
+    '확인포인트': unverified ? '- ⚠️ 제보 AI 미확인: ' + unverified : '',
+    '등록자': '나',
+    '제보AI': external ? ai : '',
+    '제보원문': limitStr_(orig.join('\n\n'), 45000),
+    'FAQ질문': questions.join('\n')
+  };
+  var origin = strVal_(t.origin);
+  var req = { card: payload };
+  if (origin === 'info' && strVal_(t.infoId)) {
+    req.infoId = strVal_(t.infoId);
+    var idx = Number(t.itemIndex);
+    req.infoItemIndex = isNaN(idx) ? -1 : idx;
+  }
+  if (origin === 'news' && strVal_(t.newsId)) payload.newsId = limitStr_(strVal_(t.newsId), 120);
+
+  var res = handleCreate_(req);
+  var cardId = res.card ? res.card.id : strVal_(res.existingCardId);
+  var now = kstNowString_();
+  if (cur.status !== '선택됨') cur.selectedAt = now;
+  cur.status = '선택됨';
+  if (!cur.category && category) cur.category = category;
+  cur.cardId = cardId;
+  cur.updatedAt = now;
+  cur.by = editor;
+  if (found) cbSafeSetValues_(sh.getRange(found.rowIndex, 1, 1, TB_HEADERS.length), [tbMarkToRow_(cur)]);
+  else cbAppendRow_(sh, tbMarkToRow_(cur));
+
+  return { ok: true, duplicate: !res.card, cardId: cardId, card: res.card || null, info: res.info || null, mark: cur };
 }
 
 // 편집기에서 실행해 보는 확인용 (탭을 만들고 개수만 로그에 남깁니다. 기존 자료는 바꾸지 않습니다)
