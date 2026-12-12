@@ -1,4 +1,4 @@
-/* 하이탑 앱 설치 버튼 (리퀴드 글래스) — 2026-12-08
+/* 하이탑 앱 설치 버튼 (리퀴드 글래스) — 2026-12-08 (12-12: 자동 팝업 없음, 상단 버튼만)
  * 사용법: <script src="hitop-install.js" data-app="customers" data-name="고객관리"
  *          data-manifest="customers.webmanifest" data-icon="assets/app-icons/customers-192.png"
  *          data-apple-icon="assets/app-icons/customers-apple-180.png" data-color="#993C1D"
@@ -188,10 +188,9 @@
     if (shown) return; shown = true;
     makePill();
     var delay = params.get('install') === '1' ? 300 : 1600;
-    setTimeout(function () {
-      if (params.get('install') === '1' && !deferred) openSheet();
-      else makeBanner();
-    }, delay);
+    /* 2026-12-12 소장님 요청: 열 때마다 뜨던 설치 안내 팝업(배너)은 없애고, 상단 바의 '앱 설치' 버튼만 둔다.
+       주소에 ?install=1 을 붙여 연 경우에만 설치 방법 안내를 띄운다. */
+    if (params.get('install') === '1' && !deferred) setTimeout(openSheet, delay);
   }
 
   function install() {
