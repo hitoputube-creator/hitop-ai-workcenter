@@ -459,9 +459,127 @@
     }
     #toast.show { display: block; }
     [hidden] { display: none !important; }
+
+    /* ===== PC 넓은 화면 (1100px 이상) : 왼쪽 파트 메뉴 · 가운데 목록 · 오른쪽 상세 ===== */
+    .lib-side, .lib-head, .lib-empty-detail { display: none; }
+    .item-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .item-row-main .item-row-title { flex: none; }
+    .item-row-desc { display: none; }
+    @media (min-width: 1100px) {
+      :root {
+        --navy: #0E6B5C; --navy-light: #0E4F45; --gold: #F7C08A;
+        --bg: #F4F3EF; --border: #E4E2DC; --text: #1F2421; --muted: #5B635F;
+      }
+      body.lib-wide {
+        display: grid; min-height: 100dvh;
+        grid-template-columns: 240px minmax(0, 1fr) 420px;
+        grid-template-rows: auto 1fr;
+        grid-template-areas: "top top top" "side main detail";
+        font-size: 15px;
+      }
+      body.lib-wide #hitopNav, body.lib-wide .hn-spacer, body.lib-wide .fab { display: none !important; }
+      body.lib-wide.hitop-has-nav #toast, body.lib-wide #toast { bottom: 28px !important; }
+
+      body.lib-wide .topbar {
+        grid-area: top; background: #fff; color: var(--text);
+        border-bottom: 1px solid var(--border); box-shadow: none; padding: 12px 28px;
+      }
+      body.lib-wide .topbar-inner { max-width: none; }
+      body.lib-wide .title-wrap h1 { font-size: 19px; font-weight: 900; }
+      body.lib-wide .count-badge { background: #E3F1ED; color: #0E4F45; font-size: 12.5px; padding: 2px 9px; }
+      body.lib-wide .back-link, body.lib-wide .icon-btn {
+        background: #fff; color: var(--text); border: 1px solid var(--border); height: 40px;
+      }
+      body.lib-wide .back-link { font-size: 14px; padding: 0 14px; }
+      body.lib-wide .icon-btn { width: 40px; }
+      body.lib-wide .back-link:hover, body.lib-wide .icon-btn:hover { background: #F4F3EF; }
+
+      body.lib-wide .lib-side { display: block; grid-area: side; background: #123F38; color: #E6F1EE; }
+      .lib-side-in {
+        position: sticky; top: 65px; max-height: calc(100dvh - 65px); overflow-y: auto;
+        padding: 22px 14px 28px; display: flex; flex-direction: column; gap: 2px;
+      }
+      .ls-label { font-size: 13px; font-weight: 700; color: #9EC7BD; padding: 0 12px 8px; }
+      .ls-label.gap { padding-top: 22px; }
+      .ls-cat {
+        display: flex; align-items: center; gap: 10px; width: 100%; height: 42px; padding: 0 12px;
+        border: 0; border-radius: 11px; background: transparent; color: #E6F1EE;
+        font-family: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer;
+      }
+      .ls-cat:hover { background: rgba(255, 255, 255, 0.08); }
+      .ls-cat.on { background: #fff; color: #0E4F45; font-weight: 700; }
+      .ls-cat .n { margin-left: auto; font-size: 13px; font-weight: 700; color: #9EC7BD; }
+      .ls-cat.on .n { color: #0E6B5C; }
+      .lib-side a, .lib-side .ls-link {
+        display: flex; align-items: center; height: 38px; padding: 0 12px; border-radius: 10px;
+        color: #CFE3DD; font-family: inherit; font-size: 14.5px; text-decoration: none;
+        background: none; border: 0; cursor: pointer; text-align: left; width: 100%;
+      }
+      .lib-side a:hover, .lib-side .ls-link:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+      .lib-side :focus-visible { outline: 3px solid #7FC4B5; outline-offset: 2px; }
+
+      body.lib-wide main { grid-area: main; max-width: none; margin: 0; padding: 24px 30px 40px; gap: 14px; }
+      body.lib-wide .lib-head { display: flex; flex-direction: column; gap: 2px; }
+      .lib-head span { font-size: 14px; font-weight: 700; color: var(--muted); }
+      .lib-head h2 { margin: 0; font-size: 28px; font-weight: 900; line-height: 1.25; color: var(--text); }
+      .lib-head h2 b { color: #0E6B5C; }
+      body.lib-wide #categoryFilterBar { display: none; }
+      body.lib-wide .search-input { height: 46px; font-size: 15px; background: #FAF9F6; }
+      body.lib-wide .ai-btn { height: 46px; padding: 0 18px; font-size: 14.5px; }
+      body.lib-wide .chips.sub-chips .chip { height: 34px; padding: 0 13px; font-size: 13.5px; background: #fff; }
+      body.lib-wide .sort-btn { height: 34px; padding: 0 13px; font-size: 13px; }
+      body.lib-wide .sort-btn.active { background: #E3F1ED; border-color: #0E6B5C; color: #0E4F45; }
+
+      body.lib-wide .list.compact {
+        gap: 0; background: #fff; border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+      }
+      body.lib-wide .list.compact .empty-box { border: 0; border-radius: 0; }
+      body.lib-wide .item-row {
+        border: 0; border-radius: 0; border-top: 1px solid #EEECE6; border-left: 4px solid transparent;
+        padding: 13px 20px 13px 16px; gap: 14px;
+      }
+      body.lib-wide .item-row:first-child { border-top: 0; }
+      body.lib-wide .item-row:hover { background: #FAF9F6; }
+      body.lib-wide .item-row.current { background: #E9F4F0; border-left-color: #0E6B5C; }
+      body.lib-wide .item-row.selected { background: #FEF2F2; border-left-color: var(--danger); }
+      body.lib-wide .item-row-title { font-size: 15.5px; }
+      body.lib-wide .item-row-desc {
+        display: block; font-size: 13.5px; color: var(--muted); font-weight: 400;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      body.lib-wide .item-row-cat { background: #E3F1ED; color: #0E4F45; border-color: #CFE6DF; font-size: 12px; }
+      body.lib-wide .item-row-star { font-size: 12.5px; }
+      body.lib-wide .item-row-date { font-size: 13px; min-width: 44px; text-align: right; }
+
+      body.lib-wide #detailModal {
+        grid-area: detail; position: sticky; top: 65px; inset: auto; z-index: auto;
+        height: calc(100dvh - 65px); display: flex; align-items: stretch; justify-content: stretch;
+        padding: 0; background: #fff; border-left: 1px solid var(--border);
+      }
+      body.lib-wide #detailModal .sheet {
+        width: 100%; max-width: none; height: 100%; max-height: none !important;
+        border-radius: 0 !important; box-shadow: none;
+      }
+      body.lib-wide #detailModal:not(.open) .sheet { display: none; }
+      body.lib-wide .lib-empty-detail {
+        display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center;
+        gap: 8px; padding: 30px; text-align: center; color: var(--muted); font-size: 15px; line-height: 1.6;
+      }
+      .lib-empty-detail b { color: var(--text); font-size: 16px; }
+      body.lib-wide #detailModal.open .lib-empty-detail { display: none; }
+      body.lib-wide .sheet-head { padding: 22px 24px 14px; }
+      body.lib-wide .sheet-head h2 { font-size: 20px; line-height: 1.4; color: var(--text); }
+      body.lib-wide .sheet-body { padding: 16px 24px; font-size: 15px; }
+      body.lib-wide .sheet-foot { padding: 14px 24px; background: #fff; }
+      body.lib-wide .md-body { font-size: 14.5px; }
+      body.lib-wide .settings-head { background: #123F38; }
+    }
+    @media (min-width: 1440px) {
+      body.lib-wide { grid-template-columns: 252px minmax(0, 1fr) 480px; }
+    }
   </style>
 </head>
-<body>
+<body class="lib-wide">
   <header class="topbar">
     <div class="topbar-inner">
       <div class="left-group">
@@ -482,7 +600,27 @@
     </div>
   </header>
 
+  <aside class="lib-side" aria-label="자료실 메뉴">
+    <div class="lib-side-in">
+      <span class="ls-label">파트</span>
+      <div id="libSideCats" role="group" aria-label="파트 고르기"></div>
+      <span class="ls-label gap">바로가기</span>
+      <a href="./action-hub.html">자료 입력</a>
+      <a href="./scheduler.html">관제탑</a>
+      <a href="./content-board.html">콘텐츠 보드</a>
+      <a href="./topic-board.html">소재 게시판</a>
+      <a href="./opensource-hub.html">오픈소스 3선</a>
+      <a href="./claude-study.html">클로드 공부방</a>
+      <a href="./index.html">업무센터 홈</a>
+      <button type="button" id="libSideMore" class="ls-link">전체 메뉴</button>
+    </div>
+  </aside>
+
   <main>
+    <div class="lib-head">
+      <span>파트</span>
+      <h2><span id="libHeadName">전체</span> <b id="libHeadCount">0개</b></h2>
+    </div>
     <div class="search-row">
       <input id="searchInput" class="search-input" type="search" placeholder="검색..." aria-label="자료 검색">
       <button id="aiFindBtn" type="button" class="ai-btn">AI 검색</button>
@@ -528,6 +666,7 @@
 
   <!-- 상세 보기 시트 -->
   <div id="detailModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="자료 상세">
+    <div class="lib-empty-detail"><b>자료를 골라 주세요</b><span>가운데 목록에서 자료를 누르면<br>여기에 요약과 원본 링크가 바로 보여요.</span></div>
     <div class="sheet">
       <div class="sheet-head">
         <h2 id="sheetTitle"></h2>
@@ -982,6 +1121,14 @@
         `<button type="button" class="chip${selectedCategory === cat.id ? ' active' : ''}" data-category="${cat.id}">${escapeHtml(cat.label)} <span class="chip-cnt">${counts[cat.id] || 0}</span></button>`
       ).join('');
       bar.innerHTML = allBtn + catBtns;
+
+      const side = $('libSideCats');
+      if (side) {
+        const sideBtn = (id, name, n) =>
+          `<button type="button" class="ls-cat${selectedCategory === id ? ' on' : ''}" data-category="${id}"${selectedCategory === id ? ' aria-current="true"' : ''}><span>${escapeHtml(name)}</span><span class="n">${n}</span></button>`;
+        side.innerHTML = sideBtn('ALL', '전체', cards.length) +
+          CATEGORIES.map(cat => sideBtn(cat.id, cat.label.replace(/^\S+\s/, ''), counts[cat.id] || 0)).join('');
+      }
     }
 
     function renderList() {
@@ -1003,6 +1150,12 @@
         filtered.sort((a, b) => (cardRating(b) - cardRating(a)) || ((b.createdAt || 0) - (a.createdAt || 0)));
       }
 
+      const headCat = CATEGORY_MAP[selectedCategory];
+      if ($('libHeadName')) {
+        $('libHeadName').textContent = headCat ? headCat.label.replace(/^\S+\s/, '') : '전체';
+        $('libHeadCount').textContent = `${filtered.length}개`;
+      }
+
       const container = $('cardsList');
       container.classList.add('compact');
       lastVisibleIds = filtered.map(c => c.id);
@@ -1022,11 +1175,13 @@
         const rating = cardRating(c);
         const dateShort = formatDate(c.createdAt).split(' ')[0];
         const isSel = selectMode && selectedIds.has(c.id);
+        const isCur = !selectMode && c.id === currentCardId;
+        const desc = String(c.oneLiner && c.oneLiner !== title ? c.oneLiner : (c.summary || '')).replace(/\s+/g, ' ').trim().slice(0, 140);
         return `
-          <button type="button" class="item-row${isSel ? ' selected' : ''}" data-open-id="${escapeHtml(c.id)}">
+          <button type="button" class="item-row${isSel ? ' selected' : ''}${isCur ? ' current' : ''}" data-open-id="${escapeHtml(c.id)}">
             ${selectMode ? `<span class="row-chk">${isSel ? '✓' : ''}</span>` : ''}
             ${shortCat ? `<span class="item-row-cat" title="${escapeHtml(catMeta.label)}">${escapeHtml(shortCat)}</span>` : ''}
-            <span class="item-row-title">${escapeHtml(title)}</span>
+            <span class="item-row-main"><span class="item-row-title">${escapeHtml(title)}</span>${desc ? `<span class="item-row-desc">${escapeHtml(desc)}</span>` : ''}</span>
             ${c.deepResearchedAt ? '<span class="item-row-dr">리서치</span>' : ''}
             <span class="item-row-star">★${rating}</span>
             <span class="item-row-date">${escapeHtml(dateShort)}</span>
@@ -1133,11 +1288,18 @@
       }
 
       $('detailModal').classList.add('open');
+      markCurrentRow();
+    }
+
+    function markCurrentRow() {
+      document.querySelectorAll('#cardsList [data-open-id]').forEach(b =>
+        b.classList.toggle('current', !selectMode && b.dataset.openId === currentCardId));
     }
 
     function closeDetail() {
       $('detailModal').classList.remove('open');
       currentCardId = null;
+      markCurrentRow();
     }
 
     async function runDeepResearch(cardId) {
@@ -1347,6 +1509,19 @@
         aiFoundIds = null;
         $('aiAnswerBox').hidden = true;
         renderList();
+      });
+
+      $('libSideCats').addEventListener('click', e => {
+        const btn = e.target.closest('[data-category]');
+        if (!btn) return;
+        selectedCategory = btn.dataset.category;
+        aiFoundIds = null;
+        $('aiAnswerBox').hidden = true;
+        renderList();
+      });
+      $('libSideMore').addEventListener('click', () => {
+        const more = document.querySelector('#hitopNav .hn-more');
+        if (more) more.click(); else location.href = './index.html';
       });
 
       $('categoryFilterBar').addEventListener('click', e => {
