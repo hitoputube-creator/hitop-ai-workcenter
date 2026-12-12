@@ -483,7 +483,7 @@ h2.hero-label:before{
     <div class="top-actions">
       <div class="today">
         <button class="date" id="dateBtn"><b id="d1">--</b><span id="d2">--</span></button>
-        <div class="today-summary"><a href="./scheduler.html" style="color:inherit;text-decoration:none">오늘 일정 · 콘텐츠 할 일 확인 →</a></div>
+        <div class="today-summary"><a href="./scheduler.html" style="color:inherit;text-decoration:none">승인함 · 오늘 할 일 확인 →</a></div>
       </div>
       <span data-hitop-install-slot style="display:contents"></span>
       <button class="btn" id="setBtn">설정</button>
@@ -718,8 +718,14 @@ var gov=[
   ['gov-11','국토교통부','https://www.molit.go.kr']
 ].map(function(x){return{id:x[0],name:x[1],url:x[2],desc:'',newTab:true,icon:''}});
 function row(x){return{id:x[0],name:x[1],url:x[2],newTab:x[3],icon:'',desc:''}}
+var OLD_SCHED_URL='https://script.google.com/macros/s/AKfycbyW-46izBbi9sLT9jZmu15nXyZFTSYNb6lDSFLfJqqWvLtDInl7TBSIj99Ik4ZfEYA/exec?authuser=hh720403@gmail.com';
+// 스케줄러(예전 구글 스케줄러)와 승인함(scheduler.html) 이름 맞추기 (2026-12-12). 바뀌었으면 true.
+function fixSchedNames(list){var changed=false,ai=-1;list.forEach(function(l,i){if(/(^|\/)scheduler\.html/.test(l.url)){ai=i;if(l.name!=='승인함'){l.name='승인함';changed=true}}});
+  if(ai>-1&&!list.some(function(l){return/script\.google\.com\/macros\/s\/AKfycbyW-46/.test(l.url)})){list.splice(ai,0,clean({id:'bsched-google',name:'스케줄러',url:OLD_SCHED_URL,newTab:true}));changed=true}
+  return changed}
 function bizSeed(){return[
-  ['bscheduler','하이탑 스케줄러','./scheduler.html',false],
+  ['bsched-google','스케줄러',OLD_SCHED_URL,true],
+  ['bscheduler','승인함','./scheduler.html',false],
   ['b0','홈페이지','https://hitoputube-creator.github.io/hitop-property-platform/',false],
   ['b1','매물관리',PROPERTY_MAIN_URL,true],
   ['b2','구글캘린더','https://calendar.google.com/calendar/u/0/r',false],
@@ -737,8 +743,7 @@ function conSeed(){return[
   ['c2','부부경매일기','https://www.youtube.com/@auction_couple-h4r',true],
   ['c3','하이탑블로그','https://blog.naver.com/newpajucity',true],
   ['c4','하이탑카페','https://cafe.naver.com/pajujjang',true],
-  ['c5','하이탑 Threads','https://www.threads.com/?hl=ko',true],
-  ['c6','콘텐츠 보드 · 제작실','./content-board.html',false]
+  ['c5','하이탑 Threads','https://www.threads.com/?hl=ko',true]
 ].map(row)}
 function catsSeed(){return{cats:[{id:'default-gov-sites',name:'공공사이트',links:gov.slice()}],catOrder:['default-gov-sites']}}
 function id(){return'u-'+Date.now()+'-'+Math.random().toString(36).slice(2,6)}
@@ -969,11 +974,13 @@ function syncBizLinks(opts){
           try{localStorage.setItem(KB_LOCAL_BACKUP,JSON.stringify(st.biz))}catch(e){}
         }
         st.biz=cloudItems;
+        var schedFixed=fixSchedNames(st.biz);
         sv(KB,st.biz);
         localStorage.setItem(KB_SYNC_AT,String(meta.updatedAt||Date.now()));
         render();
         setBizSyncInfo('동기화 완료 ('+st.biz.length+'개)');
         if(opts.notify)toast('클라우드에서 핵심 업무를 불러왔습니다');
+        if(schedFixed)saveBizToCloud(st.biz,{notify:false});
         return true;
       }
       if(!isDefaultBizList(st.biz)){
@@ -1015,9 +1022,9 @@ function initData(){
   st.biz=st.biz.filter(function(l){return l.name!=='저장공간 관리'});
   var savedContent=js(KC,null);
   st.content=(Array.isArray(savedContent)?savedContent:conSeed()).map(clean);
-  // 제작실 입구는 콘텐츠 보드 하나로 합침 (2026-12-10): 저장 목록의 제작실·쇼츠 제작실 링크를 콘텐츠 보드 하나로 바꾼다.
-  (function(){var had=false;st.content=st.content.filter(function(l){if(/hitop-content-studio/.test(l.url)){had=true;return false}return true});
-    if(had&&!st.content.some(function(l){return/content-board\.html/.test(l.url)}))st.content.push(clean({id:'c6',name:'콘텐츠 보드 · 제작실',url:'./content-board.html',newTab:false}));})();
+  // 제작실 입구는 콘텐츠 보드 하나로 합침 (2026-12-10). 콘텐츠 보드는 위 큰 버튼 하나만 두고 아래 목록에서는 뺀다 (2026-12-12).
+  st.content=st.content.filter(function(l){return!/hitop-content-studio|content-board\.html/.test(l.url)});
+  fixSchedNames(st.biz);
   st.other=(js(KO,null)||[]).map(clean);
   var d=restoreCats(js(KU,null));
   st.cats=d.cats;
@@ -1033,7 +1040,8 @@ function move(arr,i,d){var j=i+d;if(i<0||j<0||j>=arr.length)return false;var x=a
 function icon(){return'<span class="ext"></span>'}
 function workIcon(n,markCls){
   var p={
-    '하이탑 스케줄러':'<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3v6M16 3v6M4 11h16M8 15h3M14 15h2"/>',
+    '스케줄러':'<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3v6M16 3v6M4 11h16M8 15h3M14 15h2"/>',
+    '승인함':'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12.5 3 3 5-6"/>',
     '매물관리':'<path d="M4 10.5 12 4l8 6.5"/><path d="M6.5 9.5V20h11V9.5"/><path d="M10 20v-6h4v6"/>',
     '업무일지':'<path d="M7 4h8l3 3v13H7z"/><path d="M14 4v4h4"/><path d="M9.5 12h5"/><path d="M9.5 16h5"/>',
     '홈페이지':'<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4a12 12 0 0 1 0 16M12 4a12 12 0 0 0 0 16"/>',
@@ -1048,9 +1056,9 @@ function workIcon(n,markCls){
   };
   return'<span class="'+(markCls||'work-mark')+'" aria-hidden="true"><svg viewBox="0 0 24 24">'+(p[n]||'<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>')+'</svg></span>';
 }
-function desc(l){if(l&&l.desc)return l.desc;var m={'하이탑 스케줄러':'부동산·콘텐츠 일정 관리','매물관리':'매물 등록과 현장 운영 관리','업무일지':'상담과 처리 내역 기록','홈페이지':'하이탑 매물 홈페이지','계약문자':'계약 안내 문자 작성','매물광고':'홈페이지 광고 매물 관리','구글캘린더':'일정과 예약 확인','상가견적서':'수익률·상가 견적 계산','중개보수':'법정 중개보수 계산','부동산포스':'외부 매물 광고 관리','서식모음':'계약서·필수 부동산 서식','하이탑 계산기':'수익률·취득세·대출 계산'};return m[l.name]||'업무 링크 바로가기'}
-function isMajor(l){return ['매물관리','업무일지','홈페이지','하이탑 스케줄러'].indexOf(l.name)>-1}
-function coreList(){var rank={'매물관리':0,'업무일지':1,'홈페이지':2,'하이탑 스케줄러':3,'계약문자':4};return st.biz.slice().sort(function(a,b){var ra=rank[a.name],rb=rank[b.name];ra=ra==null?99:ra;rb=rb==null?99:rb;return ra-rb})}
+function desc(l){if(l&&l.desc)return l.desc;var m={'스케줄러':'달력·체크리스트·업무일지 일정','승인함':'AI가 만든 것 확인·승인, 발행 대기','매물관리':'매물 등록과 현장 운영 관리','업무일지':'상담과 처리 내역 기록','홈페이지':'하이탑 매물 홈페이지','계약문자':'계약 안내 문자 작성','매물광고':'홈페이지 광고 매물 관리','구글캘린더':'일정과 예약 확인','상가견적서':'수익률·상가 견적 계산','중개보수':'법정 중개보수 계산','부동산포스':'외부 매물 광고 관리','서식모음':'계약서·필수 부동산 서식','하이탑 계산기':'수익률·취득세·대출 계산'};return m[l.name]||'업무 링크 바로가기'}
+function isMajor(l){return ['매물관리','업무일지','홈페이지','스케줄러'].indexOf(l.name)>-1}
+function coreList(){var rank={'매물관리':0,'업무일지':1,'홈페이지':2,'스케줄러':3,'승인함':4,'계약문자':5};return st.biz.slice().sort(function(a,b){var ra=rank[a.name],rb=rank[b.name];ra=ra==null?99:ra;rb=rb==null?99:rb;return ra-rb})}
 function tile(cls,l,at,major){var maj=major?' major':'',pb=privateBadge(l),body;if(major){body='<span class="major-top">'+workIcon(l.name,'work-mark')+'<span class="tbody"><span class="name">'+esc(l.name)+'</span><span class="desc">'+esc(desc(l))+'</span></span></span>'+pb}else if(cls.indexOf('secondary')>-1){body=workIcon(l.name,'sec-mark')+'<span class="tbody"><span class="name-row"><span class="name">'+esc(l.name)+'</span>'+pb+'</span><span class="sec-desc">'+esc(desc(l))+'</span></span>'}else{body='<span class="tbody"><span class="name-row"><span class="name">'+esc(l.name)+'</span>'+pb+'</span></span>'}return'<button class="'+cls+maj+'" '+at+'>'+body+icon()+'</button>'}
 function editBtns(type,idv,cid){
   var cat=cid?' data-cat="'+esc(cid)+'"':'';

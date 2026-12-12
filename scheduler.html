@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0E6B5C">
 <meta name="robots" content="noindex,nofollow">
-<title>하이탑 스케줄러 · 관제탑</title>
+<title>승인함 · 하이탑 업무센터</title>
 <link rel="icon" href="icons/app/scheduler-192.png?v=2">
 <link rel="apple-touch-icon" href="icons/app/scheduler-apple-180.png?v=2">
 <script>
@@ -211,12 +211,12 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
 <div id="app" hidden>
   <div class="wrap">
     <div class="top">
-      <a class="brand" href="https://hitoputube-creator.github.io/hitop-ai-workcenter/index.html" title="업무센터 홈으로" aria-label="업무센터 홈으로 가기"><img src="icons/app/scheduler-192.png?v=2" alt=""><span style="display:flex;flex-direction:column;min-width:0"><b>하이탑 스케줄러</b><span class="top-date" id="topDate"></span></span></a>
+      <a class="brand" href="https://hitoputube-creator.github.io/hitop-ai-workcenter/index.html" title="업무센터 홈으로" aria-label="업무센터 홈으로 가기"><img src="icons/app/scheduler-192.png?v=2" alt=""><span style="display:flex;flex-direction:column;min-width:0"><b>승인함</b><span class="top-date" id="topDate"></span></span></a>
       <div style="display:flex;gap:8px;align-items:center"><a class="duet" href="https://claude.ai/messages" target="_blank" rel="noopener" aria-label="Claude 듀엣 열기 (새 탭)"><span class="hd-dot"></span>Claude 듀엣 열기</a><a class="icon-btn home" href="https://hitoputube-creator.github.io/hitop-ai-workcenter/index.html" title="업무센터 홈" aria-label="업무센터 홈">🏠</a><button class="icon-btn" type="button" id="refreshBtn" title="새로고침">↻</button></div>
     </div>
 
-    <aside class="side" aria-label="관제탑 메뉴"><div class="side-in">
-      <h5>관제탑</h5>
+    <aside class="side" aria-label="승인함 메뉴"><div class="side-in">
+      <h5>승인함</h5>
       <button type="button" data-tab="approve" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/></svg>승인함<span class="sbadge" id="sideBadge" hidden>0</span></button>
       <button type="button" data-tab="cal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>일정</button>
       <button type="button" data-tab="content"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg>콘텐츠</button>
@@ -821,7 +821,7 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
     if (!$('railPay')) return;
     var t = kstToday(), end = addDays(t, 14), d = new Date(t + 'T00:00:00Z');
     var dow = '일월화수목금토'[d.getUTCDay()];
-    $('topDate').textContent = '관제탑 · ' + d.getUTCFullYear() + '년 ' + (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일 ' + dow + '요일';
+    $('topDate').textContent = '승인함 · ' + d.getUTCFullYear() + '년 ' + (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일 ' + dow + '요일';
     $('railToday').textContent = (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일 ' + dow + '요일';
     var pays = [], seen = {};
     function add(p) { var k = p.day + '|' + p.title; if (seen[k]) return; seen[k] = 1; pays.push(p); }
