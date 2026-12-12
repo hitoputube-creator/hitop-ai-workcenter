@@ -248,7 +248,7 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
       <div class="tiles">
         <div class="tile" data-jump="skillCard"><b id="tSkill">-</b><span>스킬 저장</span></div>
         <div class="tile" data-jump="styleCard"><b id="tStyle">-</b><span>작업방식</span></div>
-        <div class="tile" data-jump="inboxCard"><b id="tInbox">-</b><span>AI 수집함</span></div>
+        <div class="tile" data-jump="inboxCard"><b id="tInbox">-</b><span>AI 새 자료</span></div>
         <div class="tile" data-jump="pubCard"><b id="tPub">-</b><span>발행 대기</span></div>
       </div>
 
@@ -265,7 +265,7 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
       </div>
 
       <div class="card" id="inboxCard">
-        <div class="card-h"><h2>📥 AI 수집함 검토 대기 <span class="count" id="cInbox">0</span></h2></div>
+        <div class="card-h"><h2>📥 AI가 올린 새 자료 · 검토 없이 자료실로 <span class="count" id="cInbox">0</span></h2></div>
         <div id="inboxList"><div class="loading">불러오는 중…</div></div>
       </div>
 
@@ -522,9 +522,9 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
     var pub = pubCards();
     $('tSkill').textContent = props.length; $('tStyle').textContent = styles.length;
     $('tInbox').textContent = state.inbox ? inboxN : '–'; $('tPub').textContent = state.cards ? pub.length : '–';
-    [['tSkill', props.length], ['tStyle', styles.length], ['tInbox', inboxN], ['tPub', pub.length]].forEach(function (p) { $(p[0]).parentNode.classList.toggle('hot', p[1] > 0); });
+    [['tSkill', props.length], ['tStyle', styles.length], ['tInbox', 0], ['tPub', pub.length]].forEach(function (p) { $(p[0]).parentNode.classList.toggle('hot', p[1] > 0); });
     setCount('cSkill', props.length); setCount('cStyle', styles.length); setCount('cInbox', inboxN); setCount('cPub', pub.length);
-    var total = props.length + styles.length + inboxN + pub.length;
+    var total = props.length + styles.length + pub.length;  // AI 자료는 검토 없이 자료실로 가므로 확인할 일에서 뺌 (2026-12-12)
     $('approveTitle').textContent = total ? '오늘 확인할 일 ' + total + '건' : '오늘 확인할 일 없음';
     $('approveSub').textContent = total ? '눌러서 바로 승인하거나 보류하면 돼요.' : '승인 기다리는 일이 없어요. 편하게 일 보세요.';
     var b = $('navBadge'); b.textContent = total; b.hidden = !total;
@@ -553,14 +553,14 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
         '<div class="row"><button class="btn go" data-style="' + esc(s.id) + '" data-st="승인">승인</button><button class="btn" data-style="' + esc(s.id) + '" data-st="보류">보류</button></div></div>';
     }).join('');
 
-    if (state.inboxErr === 'NOT_CONNECTED') $('inboxList').innerHTML = '<div class="empty">수집함 서버 설치가 끝나면 여기에 검토 대기 자료가 보여요.</div><div class="row"><a class="btn" href="ai-inbox.html">AI가 올린 자료 열기</a></div>';
+    if (state.inboxErr === 'NOT_CONNECTED') $('inboxList').innerHTML = '<div class="empty">수집함 서버 설치가 끝나면 여기에 AI가 올린 새 자료가 보여요.</div><div class="row"><a class="btn" href="ai-inbox.html">AI가 올린 자료 열기</a></div>';
     else if (state.inboxErr) $('inboxList').innerHTML = '<div class="empty">수집함을 불러오지 못했어요. (' + esc(state.inboxErr) + ')</div><div class="row"><a class="btn" href="ai-inbox.html">AI가 올린 자료 열기</a></div>';
     else if (!state.inbox) $('inboxList').innerHTML = '<div class="loading">불러오는 중…</div>';
-    else if (!inboxN) $('inboxList').innerHTML = '<div class="empty">검토 기다리는 자료가 없어요.</div>';
+    else if (!inboxN) $('inboxList').innerHTML = '<div class="empty">새로 올라온 AI 자료가 없어요. 올라오면 자료실(내 자료)에 저절로 들어가요.</div>';
     else $('inboxList').innerHTML = state.inbox.slice(0, 4).map(function (x) {
       var stars = Math.max(0, Math.min(5, Number(x.rating) || 0));
       return '<div class="item"><div class="t">' + esc(x.title) + '</div><div class="m">' + esc(x.agent) + (x.category ? ' · ' + esc(x.category) : '') + (stars ? ' · ' + '★'.repeat(stars) : '') + '</div></div>';
-    }).join('') + '<div class="row"><a class="btn go" href="ai-inbox.html">수집함에서 검토하기' + (inboxN > 4 ? ' (' + inboxN + '건)' : '') + '</a></div>';
+    }).join('') + '<div class="row"><a class="btn go" href="action-hub-list.html">자료실에서 보기' + (inboxN > 4 ? ' (' + inboxN + '건)' : '') + '</a></div>';
 
     if (!state.cards) $('pubList').innerHTML = '<div class="empty">' + esc(state.boardErr || '불러오는 중…') + '</div>';
     else if (!pub.length) $('pubList').innerHTML = '<div class="empty">발행 기다리는 콘텐츠가 없어요.</div>';

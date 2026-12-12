@@ -16,6 +16,7 @@
 <script src="opensource-store.js"></script>
 <script src="ai-inbox-config.js?v=20261211"></script>
 <script src="ai-inbox-shared.js?v=20261211"></script>
+<script src="ai-inbox-automove.js?v=20261212-am1"></script>
 <script src="topic-board-rules.js?v=20261212-lib1"></script>
 <style>
 :root{
@@ -133,12 +134,11 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
   <section class="panel hero">
     <div>
       <h1>AI가 올린 자료</h1>
-      <p>뮤즈·하크·피클 같은 AI가 올린 자료를 한곳에서 봐요. AI 수집함 글과 콘텐츠 보드 정보함 글이 함께 보이고, 글은 원래 자리에 그대로 저장돼 있어요. 좋은 자료는 '내 자료'로 옮기고, 블로그·쇼츠에 쓸 건 '소재로 쓰기'를 누르세요.</p>
+      <p>뮤즈·하크·피클 같은 AI가 올린 자료를 AI별로 모아 봐요. AI 수집함 글은 검토 없이 바로 '내 자료'에 들어가고, 정보함 글은 여기서 바로 볼 수 있어요. 블로그·쇼츠에 쓸 건 '소재로 쓰기'를 누르세요.</p>
     </div>
     <div class="stats">
-      <div class="stat"><b id="stNew">-</b><span>검토 대기</span></div>
-      <div class="stat"><b id="stMoved">-</b><span>옮김</span></div>
       <div class="stat"><b id="stAll">-</b><span>전체</span></div>
+      <div class="stat"><b id="stMoved">-</b><span>내 자료에 있음</span></div>
     </div>
   </section>
 
@@ -157,12 +157,6 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
     <span class="go">열기 ↗</span>
   </a>
 
-  <div class="mode-tabs" id="tabs">
-    <button class="mode-tab active" data-tab="new">검토 대기 <span class="n" id="nNew"></span></button>
-    <button class="mode-tab" data-tab="moved">옮긴 글 <span class="n" id="nMoved"></span></button>
-    <button class="mode-tab" data-tab="discarded">버린 글 <span class="n" id="nDisc"></span></button>
-    <button class="mode-tab" data-tab="all">전체</button>
-  </div>
 
   <div class="toolbar">
     <select id="fAgent"><option value="">모든 AI</option></select>
@@ -209,7 +203,7 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
   var OS = window.HitopOpenSourceStore || null;
   var OPEN_SOURCE_READY = !!(OS && OS.isConfigured()); // 오픈소스 게시판의 드라이브 주소가 연결되면 켜집니다.
   var items = [];
-  var tab = 'new';
+  var tab = 'all';   // 검토 단계 없음 (2026-12-12): 버린 글만 빼고 모두 보여요
   var myKeys = new Set();       // 내 자료에 있는 링크
   var osKeys = new Set();       // 오픈소스 자료실에 있는 링크
   var hubCreds = null;
@@ -450,7 +444,7 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
 
   /* ---------- 화면 ---------- */
   function isMoved(s) { return s === 'moved_my' || s === 'moved_os' || s === 'carded'; }
-  function statusLabel(s) { return { new: '검토 대기', moved_my: '내 자료로 옮김', moved_os: '오픈소스로 옮김', carded: '콘텐츠로 만듦', discarded: '버림', old: '지난 글' }[s] || s; }
+  function statusLabel(s) { return { new: '올라옴', moved_my: '내 자료로 옮김', moved_os: '오픈소스로 옮김', carded: '콘텐츠로 만듦', discarded: '버림', old: '지난 글' }[s] || s; }
   function fmt(iso) { var d = new Date(iso); if (isNaN(d)) return ''; return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 
   function fillFilters() {
@@ -464,21 +458,18 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
   }
   function counts() {
     var pool = allItems().filter(function (x) { return !src || x.src === src; });
-    var n = pool.filter(function (x) { return x.status === 'new'; }).length;
-    var m = pool.filter(function (x) { return isMoved(x.status); }).length;
-    var d = pool.filter(function (x) { return x.status === 'discarded'; }).length;
-    $('stNew').textContent = n; $('stMoved').textContent = m; $('stAll').textContent = pool.length;
-    $('sAll').textContent = allItems().length; $('sInbox').textContent = items.length; $('sInfo').textContent = infoItems.length;
-    $('nNew').textContent = n; $('nMoved').textContent = m; $('nDisc').textContent = d;
+    pool = pool.filter(function (x) { return x.status !== 'discarded'; });
+    var m = pool.filter(function (x) { return x.status === 'moved_my'; }).length;
+    $('stMoved').textContent = m; $('stAll').textContent = pool.length;
+    $('sAll').textContent = allItems().filter(function (x) { return x.status !== 'discarded'; }).length;
+    $('sInbox').textContent = items.filter(function (x) { return x.status !== 'discarded'; }).length; $('sInfo').textContent = infoItems.length;
   }
   function render() {
     counts();
     var ag = $('fAgent').value, cat = $('fCat').value, q = $('fQ').value.trim().toLowerCase().replace(/\s+/g, '');
     var shown = allItems().filter(function (x) {
       if (src && x.src !== src) return false;
-      if (tab === 'new' && x.status !== 'new') return false;
-      if (tab === 'moved' && !isMoved(x.status)) return false;
-      if (tab === 'discarded' && x.status !== 'discarded') return false;
+      if (x.status === 'discarded') return false;
       if (ag && x.agent !== ag) return false;
       if (cat && x.category !== cat) return false;
       if (q) { var hay = [x.title, x.summary, x.comments, x.howToUse, x.caution, x.sourceUrl].join(' ').toLowerCase().replace(/\s+/g, ''); if (hay.indexOf(q) < 0) return false; }
@@ -504,8 +495,9 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
     var tk = topicKey(x);
     var topicBtn = tk ? '<button class="btn" data-act="topic" data-id="' + A.esc(x.id) + '">소재로 쓰기</button>' : '';
     if (x.src === 'info') {
-      if (x.status !== 'moved_my') acts += '<button class="btn primary" data-act="my" data-id="' + A.esc(x.id) + '"' + (b ? ' disabled' : '') + '>내 자료로 옮기기</button>';
       acts += topicBtn + '<a class="btn" href="./content-board.html#mode=info">정보함에서 보기</a>';
+    } else if (true) {
+      acts = topicBtn + '<a class="btn" href="./action-hub-list.html">내 자료에서 보기</a>';
     } else if (x.status === 'new') {
       acts = '<button class="btn primary" data-act="my" data-id="' + A.esc(x.id) + '"' + (b ? ' disabled' : '') + '>내 자료로 옮기기</button>' +
         '<button class="btn" data-act="os" data-id="' + A.esc(x.id) + '"' + (OPEN_SOURCE_READY && !b ? '' : ' disabled') + ' title="' + (OPEN_SOURCE_READY ? '' : '오픈소스 게시판의 드라이브 연결이 끝나면 켜져요') + '">오픈소스로 옮기기' + (OPEN_SOURCE_READY ? '' : ' (준비 중)') + '</button>' +
@@ -516,15 +508,13 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
       if (x.status === 'discarded') acts += '<button class="btn danger" data-act="delete" data-id="' + A.esc(x.id) + '"' + (b ? ' disabled' : '') + '>완전히 지우기</button>';
     }
     var long = (x.summary + x.comments + x.howToUse + x.caution).length > 260;
-    return '<article class="item' + (x.status === 'new' ? '' : ' done') + '" data-id="' + A.esc(x.id) + '">' +
+    return '<article class="item" data-id="' + A.esc(x.id) + '">' +
       '<div class="meta"><span class="pill agent"' + agentStyle(x.agent) + '>' + A.esc(x.agent) + '</span>' +
       '<span class="pill src-' + (x.src === 'info' ? 'info' : 'inbox') + '">' + (x.src === 'info' ? '정보함' : 'AI 수집함') + '</span>' +
       (x.category ? '<span class="pill">' + A.esc(x.category) + '</span>' : '') +
       (x.platform ? '<span>' + A.esc(x.platform) + '</span>' : '') +
       '<span>' + A.esc(fmt(x.createdAt)) + '</span>' +
-      (x.status !== 'new' ? '<span class="pill st-' + A.esc(x.status) + '">' + A.esc(statusLabel(x.status)) + '</span>' : '') +
-      (dupMy ? '<span class="pill dup">이미 있음 · 내 자료</span>' : '') +
-      (dupOs ? '<span class="pill dup">이미 있음 · 오픈소스</span>' : '') + '</div>' +
+      (x.status === 'moved_my' ? '<span class="pill st-moved_my">내 자료에 있음</span>' : (x.status === 'moved_os' || x.status === 'carded') ? '<span class="pill st-' + A.esc(x.status) + '">' + A.esc(statusLabel(x.status)) + '</span>' : '') + '</div>' +
       '<h3>' + A.esc(x.title) + '</h3>' +
       (x.rating ? '<div class="stars" aria-label="중요도 ' + x.rating + '">' + '★'.repeat(x.rating) + '<span style="color:#CBD2E1">' + '★'.repeat(5 - x.rating) + '</span></div>' : '') +
       (x.sourceUrl ? '<a class="src" href="' + A.safeHref(x.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + A.esc(x.sourceUrl) + '</a>' : '') +
@@ -538,7 +528,16 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
     if (!window.HITOP_AI_INBOX_URL) { note('수집함 서버가 아직 연결되지 않았어요. 구글 Apps Script 설치를 마치면 여기에 글이 보여요.'); render(); return; }
     $('reloadBtn').disabled = true;
     try {
-      var r = await adminCall({ action: 'list' });
+      var r = null;
+      // AI가 올린 자료는 검토 없이 바로 내 자료로 (2026-12-12)
+      if (window.HitopAiAutoMove) {
+        try {
+          var am = await window.HitopAiAutoMove.run({ creds: await getHubCreds() });
+          if (am && am.items) r = { items: am.items };
+          if (am && am.added) toast('새 AI 자료 ' + am.added + '건을 내 자료에 넣었어요');
+        } catch (e) { console.warn('[ai-automove]', e && e.message); }
+      }
+      if (!r) r = await adminCall({ action: 'list' });
       items = r.items || [];
       note('');
       fillFilters(); render();
@@ -675,7 +674,7 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
   function guideText(agent, code) {
     return [
       '[하이탑 AI 수집함 · ' + agent + ' 안내]',
-      '정리한 자료는 아래 수집함에 올려 주세요. 수집함은 추가만 되고, 소장님이 검토한 뒤 내 자료로 옮겨요.',
+      '정리한 자료는 아래 수집함에 올려 주세요. 올린 자료는 검토 없이 하이탑 자료실(내 자료)에 바로 들어가요. 추가만 되고 지우거나 고칠 수는 없어요.',
       '',
       '1) 올리기 화면 (PC·폰 어디서나): ' + postUrl() + '#code=' + code,
       '   위 링크로 열면 비밀 코드가 자동으로 들어가요. 직접 열면 비밀 코드 칸에 아래 코드를 넣으세요.',

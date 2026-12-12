@@ -79,7 +79,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--surface-2);border
 <main class="shell">
   <section class="card">
     <h1>자료 올리기</h1>
-    <p class="lead">스레드·인스타·유튜브 자료를 정리해서 하이탑 AI 수집함에 올리는 화면입니다. 여기서는 <b>새 글을 추가만</b> 할 수 있고, 다른 게시판이나 다른 자료는 보이지 않습니다. 소장님이 검토한 뒤 '내 자료'로 옮깁니다.</p>
+    <p class="lead">스레드·인스타·유튜브 자료를 정리해서 하이탑 AI 수집함에 올리는 화면입니다. 여기서는 <b>새 글을 추가만</b> 할 수 있고, 다른 게시판이나 다른 자료는 보이지 않습니다. 올린 글은 검토 없이 하이탑 자료실의 '내 자료'에 바로 들어갑니다.</p>
     <div id="serverNote" class="note warn" hidden></div>
   </section>
 
@@ -179,7 +179,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--surface-2);border
 
   function code() { var v = $('code').value.trim(); try { sessionStorage.setItem(CODE_KEY, v); } catch (e) {} return v; }
 
-  function statusLabel(s) { return { new: '검토 대기', moved_my: '내 자료로 옮김', moved_os: '오픈소스로 옮김', discarded: '버림' }[s] || s; }
+  function statusLabel(s) { return { new: '자료실에 올라감', moved_my: '내 자료에 들어감', moved_os: '오픈소스로 옮김', discarded: '버림' }[s] || s; }
 
   async function loadRecent() {
     var c = code();
@@ -237,7 +237,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--surface-2);border
       out.hidden = false;
       if (!r.ok) { out.className = 'note err'; out.textContent = A.errorText(r.error); return; }
       if (r.duplicate) { out.className = 'note warn'; out.textContent = '같은 링크가 이미 수집함에 있어요 (' + statusLabel(r.status) + '). 새로 저장하지 않았어요.'; }
-      else { out.className = 'note ok'; out.textContent = '저장됐어요. 소장님 검토를 기다립니다.'; $('clearBtn').click(); out.hidden = false; out.className = 'note ok'; out.textContent = '저장됐어요. 소장님 검토를 기다립니다.'; }
+      else { out.className = 'note ok'; out.textContent = '저장됐어요. 하이탑 자료실에 바로 들어갑니다.'; $('clearBtn').click(); out.hidden = false; out.className = 'note ok'; out.textContent = '저장됐어요. 하이탑 자료실에 바로 들어갑니다.'; }
       loadRecent();
     } catch (err) {
       out.hidden = false; out.className = 'note err'; out.textContent = A.errorText(err.message);

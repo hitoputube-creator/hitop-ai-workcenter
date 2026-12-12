@@ -14,6 +14,9 @@
   <link rel="apple-touch-icon" href="./hitop-logo.png?v=20261201">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="./action-hub-auth-sync.js?v=20261207-sync2"></script>
+  <script src="./ai-inbox-config.js?v=20261211"></script>
+  <script src="./ai-inbox-shared.js?v=20261211"></script>
+  <script src="./ai-inbox-automove.js?v=20261212-am1"></script>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
 
   <style>
@@ -1836,6 +1839,16 @@
           } catch {
             updateCloudSyncUi();
           }
+        }
+        // AI가 올린 자료는 검토 없이 바로 내 자료로 (2026-12-12). 실패해도 화면은 그대로 열린다.
+        if (window.HitopAiAutoMove && gasUrl && syncToken) {
+          try {
+            const r = await Promise.race([
+              window.HitopAiAutoMove.run({ creds: { gasUrl, syncToken } }),
+              new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 60000))
+            ]);
+            if (r && r.added) { revision = null; showToast('AI가 올린 자료 ' + r.added + '건이 내 자료에 들어왔어요'); }
+          } catch (e) { console.warn('[ai-automove]', e && e.message); }
         }
         await pullSheet(false);
       })();
