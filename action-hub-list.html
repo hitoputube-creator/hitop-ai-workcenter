@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="하이탑자료실">
-  <title>내 자료 · 하이탑 자료실</title>
+  <title>내 자료 · 자료실</title>
 
   <link rel="manifest" href="./action-hub.webmanifest">
   <link rel="icon" href="./hitop-logo.png?v=20261201" type="image/png">
@@ -496,7 +496,7 @@
 
       body.lib-wide .lib-side { display: block; grid-area: side; background: #123F38; color: #E6F1EE; }
       .lib-side-in {
-        position: sticky; top: 65px; max-height: calc(100dvh - 65px); overflow-y: auto;
+        position: sticky; top: var(--hl-top, 65px); max-height: calc(100dvh - var(--hl-top, 65px)); overflow-y: auto;
         padding: 22px 14px 28px; display: flex; flex-direction: column; gap: 2px;
       }
       .ls-label { font-size: 13px; font-weight: 700; color: #9EC7BD; padding: 0 12px 8px; }
@@ -552,8 +552,8 @@
       body.lib-wide .item-row-date { font-size: 13px; min-width: 44px; text-align: right; }
 
       body.lib-wide #detailModal {
-        grid-area: detail; position: sticky; top: 65px; inset: auto; z-index: auto;
-        height: calc(100dvh - 65px); display: flex; align-items: stretch; justify-content: stretch;
+        grid-area: detail; position: sticky; top: var(--hl-top, 65px); inset: auto; z-index: auto;
+        height: calc(100dvh - var(--hl-top, 65px)); display: flex; align-items: stretch; justify-content: stretch;
         padding: 0; background: #fff; border-left: 1px solid var(--border);
       }
       body.lib-wide #detailModal .sheet {
@@ -583,7 +583,7 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="left-group">
-        <a href="./action-hub.html" class="back-link">← 입력</a>
+        <a href="./index.html" class="back-link">← 업무센터</a>
         <div class="title-wrap">
           <span class="brand-logo"><img src="./hitop-logo.png?v=20261201" alt="하이탑"></span>
           <span id="syncDot" class="status-dot"></span>
@@ -592,8 +592,6 @@
         </div>
       </div>
       <div class="nav-actions">
-        <a href="./opensource-hub.html" class="back-link">오픈소스 3선</a>
-        <a href="./index.html" class="back-link">업무센터</a>
         <button id="refreshBtn" type="button" class="icon-btn" aria-label="새로고침">🔄</button>
         <button id="openSettingsBtn" type="button" class="icon-btn" aria-label="설정">⚙️</button>
       </div>
@@ -605,12 +603,9 @@
       <span class="ls-label">파트</span>
       <div id="libSideCats" role="group" aria-label="파트 고르기"></div>
       <span class="ls-label gap">바로가기</span>
-      <a href="./action-hub.html">자료 입력</a>
       <a href="./scheduler.html">관제탑</a>
       <a href="./content-board.html">콘텐츠 보드</a>
       <a href="./topic-board.html">소재 게시판</a>
-      <a href="./opensource-hub.html">오픈소스 3선</a>
-      <a href="./claude-study.html">클로드 공부방</a>
       <a href="./index.html">업무센터 홈</a>
       <button type="button" id="libSideMore" class="ls-link">전체 메뉴</button>
     </div>
@@ -675,6 +670,7 @@
       <div id="sheetBody" class="sheet-body"></div>
       <div class="sheet-foot">
         <button id="copyCardBtn" type="button" class="btn-outline">복사</button>
+        <button id="sendTopicBtn" type="button" class="btn-outline" title="콘텐츠 보드에 '소재 대기' 카드로 보내요">소재로 보내기</button>
         <a id="openSourceBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn-outline" hidden>원본 열기</a>
         <button id="deleteCardBtn" type="button" class="btn-danger">삭제</button>
       </div>
@@ -1673,6 +1669,62 @@
         copyText(txt);
       });
 
+      // 소재로 보내기: 콘텐츠 보드에 '소재 대기' 카드를 만들어요 (클로드 공부 화면과 같은 방식)
+      const topicNorm = s => String(s || '').toLowerCase().replace(/[\s·\-—:,.()\[\]'"!?~]/g, '');
+      const topicSimilar = (a, b) => {
+        const x = topicNorm(a), y = topicNorm(b); if (!x || !y) return false;
+        if (x.includes(y) || y.includes(x)) return true;
+        const grams = s => { const g = new Set(); for (let k = 0; k < s.length - 1; k++) g.add(s.slice(k, k + 2)); return g; };
+        const A = grams(x), B = grams(y); let inter = 0; A.forEach(g => { if (B.has(g)) inter++; });
+        return inter / Math.max(1, Math.min(A.size, B.size)) >= 0.6;
+      };
+      async function topicBoardCall(action, payload) {
+        let url = '', token = '';
+        try { url = (localStorage.getItem('hitop_cb_gas_url_v1') || '').trim(); token = (localStorage.getItem('hitop_cb_token_v1') || '').trim(); } catch (e) {}
+        if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url) || !token) throw new Error('NO_CONFIG');
+        const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 30000);
+        try {
+          const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...payload, action, token }), signal: ctrl.signal });
+          const data = await res.json();
+          if (!data || data.ok !== true) throw new Error(data && data.error ? data.error : 'SERVER_ERROR');
+          return data;
+        } finally { clearTimeout(t); }
+      }
+      $('sendTopicBtn').addEventListener('click', async () => {
+        const card = cards.find(c => c.id === currentCardId);
+        if (!card) return;
+        const btn = $('sendTopicBtn');
+        const reset = () => { btn.disabled = false; btn.textContent = '소재로 보내기'; };
+        btn.disabled = true; btn.textContent = '확인 중...';
+        try {
+          const list = await topicBoardCall('list', {});
+          const boardCards = Array.isArray(list.cards) ? list.cards : [];
+          const hits = boardCards.filter(c => topicSimilar(c['소재제목'], card.title));
+          if (hits.length) {
+            const names = hits.slice(0, 3).map(c => `· ${c['소재제목']} (${c['상태']})`).join('\n');
+            if (!confirm(`콘텐츠 보드에 비슷한 주제가 이미 있어요.\n\n${names}\n\n그래도 새 소재로 보낼까요?`)) { reset(); return; }
+          }
+          btn.textContent = '보내는 중...';
+          const cat = CATEGORY_MAP[card.category];
+          const one = String(card.oneLiner || card.summary || '').trim();
+          const link = card.sourceUrl || card.notionUrl || '';
+          const r = await topicBoardCall('create', { card: {
+            '소재제목': card.title || '자료실 자료',
+            '분류': cat ? cat.label : '',
+            '한줄코멘트': ('자료실에서 보냄' + (one ? ' · ' + one : '')).slice(0, 300),
+            '출처링크': /^https:\/\//.test(link) ? link : '',
+            '추천이유': valuesOf(card.ideas).join('\n').slice(0, 2000),
+            '상태': '소재 대기', '채널': '블로그', '형식': '글', '등록자': '나', newsId: 'library:' + card.id
+          } });
+          showToast(r.duplicate ? '이미 콘텐츠 보드에 보낸 자료예요' : '콘텐츠 보드 소재 대기에 올렸어요');
+          reset();
+        } catch (e) {
+          reset();
+          if (e.message === 'NO_CONFIG') alert('이 브라우저에 콘텐츠 보드 연결 정보가 없어요.\n콘텐츠 보드를 한 번 연 뒤 다시 눌러 주세요.');
+          else showToast('보내기 실패: ' + e.message);
+        }
+      });
+
       $('deleteCardBtn').addEventListener('click', async () => {
         if (!currentCardId) return;
         if (!confirm('이 자료를 삭제할까요?')) return;
@@ -1789,6 +1841,7 @@
       })();
     });
   </script>
-<script defer src="./hitop-nav.js?v=20261212-topic"></script>
+<script defer src="./hitop-nav.js?v=20261212-lib1"></script>
+<script defer src="./hitop-library.js?v=20261212-lib1"></script>
 </body>
 </html>

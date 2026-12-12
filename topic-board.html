@@ -164,7 +164,7 @@ textarea.memo{min-height:72px;resize:vertical}
     </div>
     <div class="top-actions">
       <a class="nav-link" href="./index.html">업무센터 홈</a>
-      <a class="nav-link" href="./ai-inbox.html">AI 수집함 검토</a>
+      <a class="nav-link" href="./ai-inbox.html">AI가 올린 자료</a>
       <button id="refreshBtn" type="button" class="icon-btn" title="새로고침" aria-label="새로고침">🔄</button>
     </div>
   </div>
@@ -608,7 +608,17 @@ textarea.memo{min-height:72px;resize:vertical}
 
   var hm = (location.hash || '').match(/cat=([^&]+)/);
   if (hm) { var hc = decodeURIComponent(hm[1]); if (R.CATEGORIES.indexOf(hc) >= 0) view.cat = hc; }
-  loadAll();
+  // 자료실(AI가 올린 자료)에서 '소재로 쓰기'로 들어오면 그 소재를 바로 열어 줍니다. #open=키&u=원문링크
+  function hashParam(name) { var m = (location.hash || '').match(new RegExp('[#&]' + name + '=([^&]*)')); if (!m) return ''; try { return decodeURIComponent(m[1]); } catch (e) { return ''; } }
+  function normLink(u) { return String(u || '').trim().replace(/^https?:\/\/(www\.)?/i, '').replace(/[?#].*$/, '').replace(/\/+$/, '').toLowerCase(); }
+  loadAll().then(function () {
+    var want = hashParam('open'); if (!want) return;
+    var t = topics.find(function (x) { return x.key === want; });
+    var wu = normLink(hashParam('u'));
+    if (!t && wu) t = topics.find(function (x) { return normLink(x.sourceUrl) === wu; });
+    if (t) openTopic(t.key); else toast('그 소재를 게시판에서 찾지 못했어요. 숨김·지난 소재 칸도 확인해 주세요.');
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  });
 })();
 </script>
 </body>

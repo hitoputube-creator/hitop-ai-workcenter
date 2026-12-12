@@ -228,7 +228,7 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
       <a href="#" id="sideDiary">업무일지</a>
       <a href="content-board.html">콘텐츠 보드</a>
       <a href="topic-board.html">소재 게시판</a>
-      <a href="ai-inbox.html">AI 수집함</a>
+      <a href="action-hub-list.html">자료실</a>
       <a href="https://hitoputube-creator.github.io/hitop-ai-workcenter/index.html">업무센터 홈</a>
       <button type="button" id="sideMore">더보기</button>
     </div></aside>
@@ -346,7 +346,7 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
         <a href="#" id="diaryLink">업무일지 <span>›</span></a>
         <a href="content-board.html">콘텐츠 보드 <span>›</span></a>
         <a href="claude-study.html">클로드 공부 보고 <span>›</span></a>
-        <a href="ai-inbox.html">AI 수집함 <span>›</span></a>
+        <a href="action-hub-list.html">자료실 <span>›</span></a>
         <a href="https://script.google.com/macros/s/AKfycbyW-46izBbi9sLT9jZmu15nXyZFTSYNb6lDSFLfJqqWvLtDInl7TBSIj99Ik4ZfEYA/exec?authuser=hh720403@gmail.com" target="_blank" rel="noopener">옛 구글 스케줄러 <span>↗</span></a>
       </div>
       </div>
@@ -553,8 +553,8 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
         '<div class="row"><button class="btn go" data-style="' + esc(s.id) + '" data-st="승인">승인</button><button class="btn" data-style="' + esc(s.id) + '" data-st="보류">보류</button></div></div>';
     }).join('');
 
-    if (state.inboxErr === 'NOT_CONNECTED') $('inboxList').innerHTML = '<div class="empty">수집함 서버 설치가 끝나면 여기에 검토 대기 자료가 보여요.</div><div class="row"><a class="btn" href="ai-inbox.html">AI 수집함 열기</a></div>';
-    else if (state.inboxErr) $('inboxList').innerHTML = '<div class="empty">수집함을 불러오지 못했어요. (' + esc(state.inboxErr) + ')</div><div class="row"><a class="btn" href="ai-inbox.html">AI 수집함 열기</a></div>';
+    if (state.inboxErr === 'NOT_CONNECTED') $('inboxList').innerHTML = '<div class="empty">수집함 서버 설치가 끝나면 여기에 검토 대기 자료가 보여요.</div><div class="row"><a class="btn" href="ai-inbox.html">AI가 올린 자료 열기</a></div>';
+    else if (state.inboxErr) $('inboxList').innerHTML = '<div class="empty">수집함을 불러오지 못했어요. (' + esc(state.inboxErr) + ')</div><div class="row"><a class="btn" href="ai-inbox.html">AI가 올린 자료 열기</a></div>';
     else if (!state.inbox) $('inboxList').innerHTML = '<div class="loading">불러오는 중…</div>';
     else if (!inboxN) $('inboxList').innerHTML = '<div class="empty">검토 기다리는 자료가 없어요.</div>';
     else $('inboxList').innerHTML = state.inbox.slice(0, 4).map(function (x) {

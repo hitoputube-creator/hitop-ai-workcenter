@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#081840">
 <meta name="robots" content="noindex,nofollow">
-<title>AI 수집함 · 하이탑 업무센터</title>
+<title>AI가 올린 자료 · 자료실</title>
 <link rel="icon" href="./hitop-logo.png?v=20261201" type="image/png">
 <link rel="apple-touch-icon" href="./hitop-logo.png?v=20261201">
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
@@ -16,6 +16,7 @@
 <script src="opensource-store.js"></script>
 <script src="ai-inbox-config.js?v=20261211"></script>
 <script src="ai-inbox-shared.js?v=20261211"></script>
+<script src="topic-board-rules.js?v=20261212-lib1"></script>
 <style>
 :root{
   --navy-deep:#081840;--navy:#0A1F5C;--navy-light:#16317D;--navy-soft:#EEF2FA;
@@ -58,6 +59,17 @@ a{color:inherit;text-decoration:none}
 .mode-tab{height:36px;padding:0 14px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--mist);font-size:13px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .mode-tab:hover{color:var(--navy);background:var(--surface-2)}
 .mode-tab.active{background:var(--navy);color:#fff;box-shadow:0 2px 8px rgba(10,31,92,.2)}
+.src-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.src-chip{height:32px;padding:0 13px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);font-size:12.5px;font-weight:800;cursor:pointer}
+.src-chip.on{background:#E3F1EE;color:#0E6B5C;border-color:#B9DCD4}
+.src-chip .n{font-size:11px;opacity:.8;margin-left:3px}
+.pill.src-inbox{background:#F5F3FF;color:#6D28D9;border-color:#DDD6FE}
+.pill.src-info{background:#E0F2FE;color:#0369A1;border-color:#BAE6FD}
+.pill.st-carded{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-line)}
+.pill.st-old{background:#F1F5F9;color:var(--mist)}
+.rep-link{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:var(--r-l);background:var(--surface);border:1px dashed var(--line-strong);color:var(--ink);font-size:13px;line-height:1.5}
+.rep-link b{font-size:14px}
+.rep-link .go{margin-left:auto;flex:0 0 auto;font-weight:800;color:#0E6B5C;white-space:nowrap}
 .mode-tab .n{font-size:11px;font-weight:800;opacity:.85}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .toolbar select,.toolbar input{height:38px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;padding:0 10px;font-size:13px}
@@ -109,11 +121,10 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
 </head>
 <body>
 <header class="topbar"><div class="topbar-inner">
-  <a class="brand" href="./index.html"><span class="brand-mark"><img src="./hitop-logo.png?v=20261201" alt=""></span><span class="brand-title">AI 수집함</span><span class="brand-badge">검토</span></a>
+  <a class="brand" href="./index.html"><span class="brand-mark"><img src="./hitop-logo.png?v=20261201" alt=""></span><span class="brand-title">AI가 올린 자료</span><span class="brand-badge">자료실</span></a>
   <nav class="top-nav">
     <a class="nav-link" href="./index.html">업무센터</a>
-    <a class="nav-link" href="./action-hub-list.html">내 자료</a>
-    <a class="nav-link opt" href="./opensource-hub.html">오픈소스</a>
+    <a class="nav-link opt" href="./topic-board.html">소재 게시판</a>
     <a class="nav-link opt" href="./ai-inbox-post.html" target="_blank" rel="noopener">올리기 화면</a>
   </nav>
 </div></header>
@@ -121,8 +132,8 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
 <main class="shell">
   <section class="panel hero">
     <div>
-      <h1>AI 수집함</h1>
-      <p>뮤즈·하크·피클 같은 AI가 정리해 올린 자료를 검토하는 곳이에요. 좋은 자료는 '내 자료'로 옮기고, 아니면 버리세요. 저장은 구글 드라이브의 '하이탑_AI수집함_DB' 시트에만 됩니다.</p>
+      <h1>AI가 올린 자료</h1>
+      <p>뮤즈·하크·피클 같은 AI가 올린 자료를 한곳에서 봐요. AI 수집함 글과 콘텐츠 보드 정보함 글이 함께 보이고, 글은 원래 자리에 그대로 저장돼 있어요. 좋은 자료는 '내 자료'로 옮기고, 블로그·쇼츠에 쓸 건 '소재로 쓰기'를 누르세요.</p>
     </div>
     <div class="stats">
       <div class="stat"><b id="stNew">-</b><span>검토 대기</span></div>
@@ -132,6 +143,19 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
   </section>
 
   <div id="topNote" class="note warn" hidden></div>
+  <div id="infoNote" class="note warn" hidden></div>
+
+  <div class="src-row" id="srcRow" role="group" aria-label="어디서 온 자료인지 고르기">
+    <button class="src-chip on" type="button" data-src="">전체<span class="n" id="sAll"></span></button>
+    <button class="src-chip" type="button" data-src="inbox">AI 수집함<span class="n" id="sInbox"></span></button>
+    <button class="src-chip" type="button" data-src="info">정보함<span class="n" id="sInfo"></span></button>
+  </div>
+
+  <a class="rep-link" href="./ai-reports.html" target="_blank" rel="noopener">
+    <span aria-hidden="true" style="font-size:20px">🗒️</span>
+    <span><b>AI 자료·보고 게시판</b><br>큐·키링·부이 같은 AI가 보고를 올리는 구글 게시판이에요. 따로 된 구글 화면이라 새 창으로 열려요.</span>
+    <span class="go">열기 ↗</span>
+  </a>
 
   <div class="mode-tabs" id="tabs">
     <button class="mode-tab active" data-tab="new">검토 대기 <span class="n" id="nNew"></span></button>
@@ -190,6 +214,11 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
   var osKeys = new Set();       // 오픈소스 자료실에 있는 링크
   var hubCreds = null;
   var busy = new Set();
+  var R = window.HitopTopicRules || null;
+  var infoItems = [];           // 콘텐츠 보드 정보함 글 (피클·하크 등)
+  var src = '';                 // '' 전체 / inbox / info
+  var INFO_NEW_DAYS = 14;       // 이 날 수 안의 정보함 글만 '검토 대기'에 보여요
+  var cbCfg = { url: '', token: '' };
 
   function toast(msg) {
     var t = $('toast'); t.textContent = msg; t.hidden = false;
@@ -297,12 +326,12 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
     return {
       id: 'card-' + now + '-' + Math.random().toString(36).slice(2, 6),
       title: it.title || '새 자료',
-      category: A.categoryId(it.category) || 'prompt',
+      category: A.categoryId(it.category) || (it.src === 'info' ? 'realestate' : 'prompt'),
       rating: it.rating >= 1 && it.rating <= 5 ? it.rating : 3,
       referenceFormat: true,
       originalText: original,
-      memo: 'AI 수집함에서 옮김 · ' + it.agent + '이(가) 정리',
-      tags: ['AI수집함'].concat(agentTag ? [agentTag] : []),
+      memo: (it.src === 'info' ? '정보함에서 옮김 · ' : 'AI 수집함에서 옮김 · ') + it.agent + '이(가) 정리',
+      tags: [it.src === 'info' ? '정보함' : 'AI수집함'].concat(agentTag ? [agentTag] : []),
       oneLiner: first.length > 140 ? first.slice(0, 139) + '…' : first,
       visualSummary: '',
       ideas: lines(it.howToUse),
@@ -358,13 +387,74 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
     };
   }
 
+  /* ---------- 정보함 (콘텐츠 보드 시트) 읽기 ---------- */
+  function validGas(u) { return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(String(u || '').trim()); }
+  async function loadBoardConfig() {
+    try { cbCfg.url = (localStorage.getItem('hitop_cb_gas_url_v1') || '').trim(); cbCfg.token = (localStorage.getItem('hitop_cb_token_v1') || '').trim(); } catch (e) {}
+    if (validGas(cbCfg.url) && cbCfg.token) return true;
+    try {
+      var r = await hitopWcAuthClient.auth.getUser();
+      var meta = r && r.data && r.data.user && r.data.user.user_metadata ? r.data.user.user_metadata.content_board : null;
+      if (meta && validGas(meta.gasUrl) && meta.syncToken) {
+        cbCfg.url = meta.gasUrl.trim(); cbCfg.token = String(meta.syncToken).trim();
+        try { localStorage.setItem('hitop_cb_gas_url_v1', cbCfg.url); localStorage.setItem('hitop_cb_token_v1', cbCfg.token); } catch (e) {}
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  async function boardCall(action, payload) {
+    if (!validGas(cbCfg.url) || !cbCfg.token) throw new Error('NO_CONFIG');
+    var res = await fetchWithTimeout(cbCfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({}, payload || {}, { action: action, token: cbCfg.token })) }, 40000);
+    var data = await res.json();
+    if (!data || data.ok !== true) throw new Error(data && data.error ? data.error : 'SERVER_ERROR');
+    return data;
+  }
+  function infoNote(html) { var n = $('infoNote'); if (!html) { n.hidden = true; return; } n.hidden = false; n.innerHTML = html; }
+  function infoDays(d) { if (!d) return 0; var a = new Date(d + 'T00:00:00+09:00').getTime(); return isNaN(a) ? 0 : Math.round((Date.now() - a) / 86400000); }
+  function infoStatus(x) {
+    if (x.movedMy) return 'moved_my';
+    if (x.carded) return 'carded';
+    return infoDays(x.date) > INFO_NEW_DAYS ? 'old' : 'new';
+  }
+  function refreshInfoStatus() {
+    infoItems.forEach(function (x) { var k = A.urlKey(x.sourceUrl); if (k && myKeys.has(k)) x.movedMy = true; x.status = infoStatus(x); });
+  }
+  async function loadInfo() {
+    if (!R) return;
+    var ok = await loadBoardConfig();
+    if (!ok) { infoNote('이 브라우저에 콘텐츠 보드 연결 정보가 없어 정보함 글은 빠져 있어요. <a href="./content-board.html" style="text-decoration:underline">콘텐츠 보드</a>를 한 번 연 뒤 다시 들어와 주세요.'); return; }
+    try {
+      var r = await boardCall('listInfo', {});
+      var active = (r.items || []).filter(function (i) { return !i.status || i.status === '활성'; });
+      infoItems = R.fromInfo(active).map(function (t) {
+        return {
+          id: t.key, key: t.key, src: 'info', infoId: t.infoId, agent: t.ai, title: t.title,
+          summary: t.summary || '', comments: '', howToUse: '', caution: t.unverified || '',
+          sourceUrl: t.sourceUrl || '', category: '부동산·법령', platform: t.originLabel || '정보함',
+          createdAt: t.date ? t.date + 'T09:00:00+09:00' : (t.createdAt || ''), date: t.date || '',
+          carded: !!t.carded, rating: 0
+        };
+      });
+      refreshInfoStatus();
+      infoNote('');
+    } catch (e) {
+      infoNote('정보함 글을 불러오지 못했어요 (' + A.esc(e.message) + '). 수집함 글은 그대로 보여요.');
+    }
+  }
+  function topicKey(x) {
+    if (x.src === 'info') return x.key;
+    try { var t = R && R.fromInbox([x])[0]; return t ? t.key : ''; } catch (e) { return ''; }
+  }
+  function allItems() { return items.map(function (x) { x.src = 'inbox'; return x; }).concat(infoItems); }
+
   /* ---------- 화면 ---------- */
-  function isMoved(s) { return s === 'moved_my' || s === 'moved_os'; }
-  function statusLabel(s) { return { new: '검토 대기', moved_my: '내 자료로 옮김', moved_os: '오픈소스로 옮김', discarded: '버림' }[s] || s; }
+  function isMoved(s) { return s === 'moved_my' || s === 'moved_os' || s === 'carded'; }
+  function statusLabel(s) { return { new: '검토 대기', moved_my: '내 자료로 옮김', moved_os: '오픈소스로 옮김', carded: '콘텐츠로 만듦', discarded: '버림', old: '지난 글' }[s] || s; }
   function fmt(iso) { var d = new Date(iso); if (isNaN(d)) return ''; return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 
   function fillFilters() {
-    var agents = Array.from(new Set(items.map(function (x) { return x.agent; }).filter(Boolean))).sort();
+    var agents = Array.from(new Set(allItems().map(function (x) { return x.agent; }).filter(Boolean))).sort();
     var cur = $('fAgent').value;
     $('fAgent').innerHTML = '<option value="">모든 AI</option>' + agents.map(function (a) { return '<option>' + A.esc(a) + '</option>'; }).join('');
     $('fAgent').value = agents.indexOf(cur) >= 0 ? cur : '';
@@ -373,16 +463,19 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
     }
   }
   function counts() {
-    var n = items.filter(function (x) { return x.status === 'new'; }).length;
-    var m = items.filter(function (x) { return isMoved(x.status); }).length;
-    var d = items.filter(function (x) { return x.status === 'discarded'; }).length;
-    $('stNew').textContent = n; $('stMoved').textContent = m; $('stAll').textContent = items.length;
+    var pool = allItems().filter(function (x) { return !src || x.src === src; });
+    var n = pool.filter(function (x) { return x.status === 'new'; }).length;
+    var m = pool.filter(function (x) { return isMoved(x.status); }).length;
+    var d = pool.filter(function (x) { return x.status === 'discarded'; }).length;
+    $('stNew').textContent = n; $('stMoved').textContent = m; $('stAll').textContent = pool.length;
+    $('sAll').textContent = allItems().length; $('sInbox').textContent = items.length; $('sInfo').textContent = infoItems.length;
     $('nNew').textContent = n; $('nMoved').textContent = m; $('nDisc').textContent = d;
   }
   function render() {
     counts();
     var ag = $('fAgent').value, cat = $('fCat').value, q = $('fQ').value.trim().toLowerCase().replace(/\s+/g, '');
-    var shown = items.filter(function (x) {
+    var shown = allItems().filter(function (x) {
+      if (src && x.src !== src) return false;
       if (tab === 'new' && x.status !== 'new') return false;
       if (tab === 'moved' && !isMoved(x.status)) return false;
       if (tab === 'discarded' && x.status !== 'discarded') return false;
@@ -391,10 +484,15 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
       if (q) { var hay = [x.title, x.summary, x.comments, x.howToUse, x.caution, x.sourceUrl].join(' ').toLowerCase().replace(/\s+/g, ''); if (hay.indexOf(q) < 0) return false; }
       return true;
     });
+    shown.sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
     var list = $('list');
     list.innerHTML = shown.map(cardHtml).join('');
     $('empty').hidden = shown.length > 0;
-    $('empty').textContent = items.length ? '이 조건에 맞는 글이 없어요.' : (window.HITOP_AI_INBOX_URL ? '아직 올라온 글이 없어요.' : '');
+    $('empty').textContent = allItems().length ? '이 조건에 맞는 글이 없어요.' : (window.HITOP_AI_INBOX_URL ? '아직 올라온 글이 없어요.' : '');
+  }
+  function agentStyle(name) {
+    if (!R || !R.aiColor) return '';
+    var c = R.aiColor(name); return ' style="color:' + c.fg + ';background:' + c.bg + ';border-color:' + (c.line || c.bg) + '"';
   }
   function sec(label, text, cls) { return text ? '<div class="sec ' + (cls || '') + '"><b>' + label + '</b>' + A.esc(text) + '</div>' : ''; }
   function cardHtml(x) {
@@ -403,9 +501,15 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
     var dupOs = key && osKeys.has(key);
     var b = busy.has(x.id);
     var acts = '';
-    if (x.status === 'new') {
+    var tk = topicKey(x);
+    var topicBtn = tk ? '<button class="btn" data-act="topic" data-id="' + A.esc(x.id) + '">소재로 쓰기</button>' : '';
+    if (x.src === 'info') {
+      if (x.status !== 'moved_my') acts += '<button class="btn primary" data-act="my" data-id="' + A.esc(x.id) + '"' + (b ? ' disabled' : '') + '>내 자료로 옮기기</button>';
+      acts += topicBtn + '<a class="btn" href="./content-board.html#mode=info">정보함에서 보기</a>';
+    } else if (x.status === 'new') {
       acts = '<button class="btn primary" data-act="my" data-id="' + A.esc(x.id) + '"' + (b ? ' disabled' : '') + '>내 자료로 옮기기</button>' +
         '<button class="btn" data-act="os" data-id="' + A.esc(x.id) + '"' + (OPEN_SOURCE_READY && !b ? '' : ' disabled') + ' title="' + (OPEN_SOURCE_READY ? '' : '오픈소스 게시판의 드라이브 연결이 끝나면 켜져요') + '">오픈소스로 옮기기' + (OPEN_SOURCE_READY ? '' : ' (준비 중)') + '</button>' +
+        topicBtn +
         '<button class="btn danger" data-act="discard" data-id="' + A.esc(x.id) + '"' + (b ? ' disabled' : '') + '>버리기</button>';
     } else {
       acts = '<button class="btn" data-act="restore" data-id="' + A.esc(x.id) + '"' + (b ? ' disabled' : '') + '>검토 대기로 되돌리기</button>';
@@ -413,7 +517,8 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
     }
     var long = (x.summary + x.comments + x.howToUse + x.caution).length > 260;
     return '<article class="item' + (x.status === 'new' ? '' : ' done') + '" data-id="' + A.esc(x.id) + '">' +
-      '<div class="meta"><span class="pill agent">' + A.esc(x.agent) + '</span>' +
+      '<div class="meta"><span class="pill agent"' + agentStyle(x.agent) + '>' + A.esc(x.agent) + '</span>' +
+      '<span class="pill src-' + (x.src === 'info' ? 'info' : 'inbox') + '">' + (x.src === 'info' ? '정보함' : 'AI 수집함') + '</span>' +
       (x.category ? '<span class="pill">' + A.esc(x.category) + '</span>' : '') +
       (x.platform ? '<span>' + A.esc(x.platform) + '</span>' : '') +
       '<span>' + A.esc(fmt(x.createdAt)) + '</span>' +
@@ -455,8 +560,25 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
     if (act === 'more') {
       var body = btn.parentElement.querySelector('.body'); body.style.maxHeight = ''; body.style.overflow = ''; btn.remove(); return;
     }
-    var it = items.find(function (x) { return x.id === btn.dataset.id; });
+    var it = items.find(function (x) { return x.id === btn.dataset.id; }) || infoItems.find(function (x) { return x.id === btn.dataset.id; });
     if (!it || busy.has(it.id)) return;
+    if (act === 'topic') {
+      var tk = topicKey(it);
+      location.href = './topic-board.html#open=' + encodeURIComponent(tk) + (it.sourceUrl ? '&u=' + encodeURIComponent(it.sourceUrl) : '');
+      return;
+    }
+    if (it.src === 'info') {
+      if (act !== 'my') return;
+      busy.add(it.id); render();
+      try {
+        var ik = A.urlKey(it.sourceUrl), skip = false;
+        if (ik && myKeys.has(ik)) skip = !confirm('내 자료에 같은 링크가 이미 있어요.\n\n[확인] 그래도 새 카드로 하나 더 넣기\n[취소] 넣지 않기');
+        if (!skip) { await addCardToHub(buildCard(it)); if (ik) myKeys.add(ik); it.movedMy = true; it.status = 'moved_my'; toast('내 자료에 넣었어요'); }
+      } catch (e) {
+        toast(e.message === 'NO_HUB_KEY' ? '내 자료 연결키를 찾지 못했어요. 내 자료 화면에서 한 번 연결해 주세요.' : e.message === 'conflict' ? '내 자료가 동시에 바뀌어 저장하지 못했어요. 다시 눌러 주세요.' : A.errorText(e.message));
+      } finally { busy.delete(it.id); render(); }
+      return;
+    }
     busy.add(it.id); render();
     try {
       if (act === 'my') {
@@ -475,10 +597,10 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
         var okey = it.sourceKey || A.urlKey(it.sourceUrl);
         var res = await OS.addItems([buildOsItem(it)], 'AI 수집함 · ' + it.agent);
         var dup = (res.skipped || []).some(function (x) { return x.reason === 'DUPLICATE_URL'; });
-        if (dup && !confirm('오픈소스 자료실에 같은 링크가 이미 있어서 새로 넣지 않았어요.\n이 글을 "오픈소스로 옮김"으로 표시할까요?')) return;
+        if (dup && !confirm('오픈소스 5선에 같은 링크가 이미 있어서 새로 넣지 않았어요.\n이 글을 "오픈소스로 옮김"으로 표시할까요?')) return;
         if ((res.added || []).length === 0 && !dup) throw new Error('OS_NOT_ADDED');
         if (okey) osKeys.add(okey);
-        await setStatus(it, 'moved_os', dup ? '옮김으로 표시했어요' : '오픈소스 자료실에 넣었어요');
+        await setStatus(it, 'moved_os', dup ? '옮김으로 표시했어요' : '오픈소스 5선에 넣었어요');
       } else if (act === 'discard') {
         await setStatus(it, 'discarded', '버린 글로 옮겼어요. 되돌릴 수 있어요');
       } else if (act === 'restore') {
@@ -491,7 +613,7 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
       }
     } catch (e) {
       var m = e.message === 'NO_HUB_KEY' ? '내 자료 연결키를 찾지 못했어요. 내 자료 화면에서 한 번 연결해 주세요.' :
-        e.message === 'OS_NOT_ADDED' ? '오픈소스 자료실에 넣지 못했어요. 제목을 확인해 주세요.' :
+        e.message === 'OS_NOT_ADDED' ? '오픈소스 5선에 넣지 못했어요. 제목을 확인해 주세요.' :
         e.message === 'conflict' ? '내 자료가 동시에 바뀌어 저장하지 못했어요. 다시 눌러 주세요.' : A.errorText(e.message);
       toast(m);
     } finally {
@@ -504,7 +626,11 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
   });
   ['fAgent', 'fCat'].forEach(function (id) { $(id).onchange = render; });
   $('fQ').oninput = render;
-  $('reloadBtn').onclick = function () { load(); loadMyKeys().then(render); };
+  $('reloadBtn').onclick = function () { load(); loadMyKeys().then(function () { refreshInfoStatus(); render(); }); loadInfo().then(function () { fillFilters(); render(); }); };
+  document.querySelectorAll('#srcRow .src-chip').forEach(function (b) {
+    b.onclick = function () { src = b.dataset.src; document.querySelectorAll('#srcRow .src-chip').forEach(function (x) { x.classList.toggle('on', x === b); }); render(); };
+  });
+  (function () { var m = (location.hash || '').match(/src=(inbox|info)/); if (m) { var b = document.querySelector('#srcRow .src-chip[data-src="' + m[1] + '"]'); if (b) b.click(); } })();
 
   /* ---------- 붙여넣기로 넣기 ---------- */
   function previewPaste() {
@@ -593,8 +719,11 @@ details.tool textarea{min-height:130px;resize:vertical;line-height:1.55}
 
   load();
   loadOsKeys().then(render);
-  loadMyKeys().then(render);
+  loadMyKeys().then(function () { refreshInfoStatus(); render(); });
+  loadInfo().then(function () { fillFilters(); render(); });
 })();
 </script>
+<script defer src="./hitop-library.js?v=20261212-lib1"></script>
+<script defer src="./hitop-nav.js?v=20261212-lib1"></script>
 </body>
 </html>
