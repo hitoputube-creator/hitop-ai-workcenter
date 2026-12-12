@@ -1,6 +1,131 @@
 {
-  "updatedAt": "2026-12-11T10:47:22.096Z",
+  "updatedAt": "2026-12-12T10:53:35.122Z",
   "days": [
+    {
+      "date": "2026-12-12",
+      "items": [
+        {
+          "id": "2026-12-12_github_1",
+          "date": "2026-12-12",
+          "source": "github",
+          "name": "RitOnchain/awesome-free-ai-apis",
+          "url": "https://github.com/RitOnchain/awesome-free-ai-apis",
+          "stars": 2291,
+          "language": "Python",
+          "topics": [
+            "awesome-list",
+            "free-llm-api"
+          ],
+          "koTitle": "awesome-free-ai-apis — AI · 자동화 인기 오픈소스",
+          "category": "AI · 자동화",
+          "highlight": "",
+          "summary": "Curated factory of every free AI API : 89 verified providers, 458 free models & upto 200,000 free requests a month.",
+          "features": [
+            "커뮤니티 검증: GitHub 별 2,291개 기록",
+            "주요 기술/태그: Python, awesome-list, free-llm-api",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "GitHub/Hugging Face 페이지를 열어 데모나 설치 가이드를 확인하고, 하이탑 업무센터의 반복 작업이나 콘텐츠 제작 파이프라인에 연결해 보세요.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-12_github_2",
+          "date": "2026-12-12",
+          "source": "github",
+          "name": "mrnote-ai/MRNote",
+          "url": "https://github.com/mrnote-ai/MRNote",
+          "stars": 2169,
+          "language": "TypeScript",
+          "topics": [
+            "ai",
+            "app",
+            "crdt",
+            "docx",
+            "editor"
+          ],
+          "koTitle": "MRNote — 영상 · 쇼츠 인기 오픈소스",
+          "category": "영상 · 쇼츠",
+          "highlight": "",
+          "summary": "There can be more than Notion, Miro and Microsoft Office. MRNote is a next-gen AI workspace that brings writing, drawing, planning and real Word, Excel, PowerPoint and PDF editing all together. Built on open-source editors, collaborative and ready to use. MRNote grew out of MR Office (5k+ stars on GitHub).",
+          "features": [
+            "커뮤니티 검증: GitHub 별 2,169개 기록",
+            "주요 기술/태그: TypeScript, ai, app, crdt",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "유튜브 쇼츠·매물 소개 영상의 자막, 모션 그래픽, 컷 편집 자동화에 적용해 제작 시간을 크게 줄일 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-12_github_3",
+          "date": "2026-12-12",
+          "source": "github",
+          "name": "NebuSec/ArtexPot",
+          "url": "https://github.com/NebuSec/ArtexPot",
+          "stars": 1406,
+          "language": "Python",
+          "topics": [],
+          "koTitle": "ArtexPot — 에이전트 · 업무자동화 인기 오픈소스",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "",
+          "summary": "Honeypots that hack the hacking agent back",
+          "features": [
+            "커뮤니티 검증: GitHub 별 1,406개 기록",
+            "주요 기술/태그: Python",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "부동산 시장 자료 수집, 블로그 초안 작성, 일일 보고 자동화 등 AI 드림팀 워크플로우에 연동해 업무를 자동화할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-12_github_4",
+          "date": "2026-12-12",
+          "source": "github",
+          "name": "MeshInfiltratorGuide/Lossless-Scaling-Desktop",
+          "url": "https://github.com/MeshInfiltratorGuide/Lossless-Scaling-Desktop",
+          "stars": 1361,
+          "language": "HTML",
+          "topics": [
+            "lossless-scal-download",
+            "lossless-scaling-patched"
+          ],
+          "koTitle": "Lossless-Scaling-Desktop — 영상 · 쇼츠 인기 오픈소스",
+          "category": "영상 · 쇼츠",
+          "highlight": "",
+          "summary": "Lossless Scaling is a versatile application for resizing images and videos without quality loss, supporting multiple formats and algorithms while ensuring clarity at any resolution across platforms",
+          "features": [
+            "커뮤니티 검증: GitHub 별 1,361개 기록",
+            "주요 기술/태그: HTML, lossless-scal-download, lossless-scaling-patched",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "유튜브 쇼츠·매물 소개 영상의 자막, 모션 그래픽, 컷 편집 자동화에 적용해 제작 시간을 크게 줄일 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-12_huggingface_5",
+          "date": "2026-12-12",
+          "source": "huggingface",
+          "name": "mteb/leaderboard",
+          "url": "https://huggingface.co/spaces/mteb/leaderboard",
+          "stars": 7824,
+          "language": "docker",
+          "topics": [
+            "docker",
+            "leaderboard"
+          ],
+          "koTitle": "leaderboard — AI · 자동화 인기 오픈소스",
+          "category": "AI · 자동화",
+          "highlight": "",
+          "summary": "mteb/leaderboard Hugging Face 인기 AI 스페이스",
+          "features": [
+            "커뮤니티 검증: Hugging Face 좋아요 7,824개 기록",
+            "주요 기술/태그: docker, docker, leaderboard",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "GitHub/Hugging Face 페이지를 열어 데모나 설치 가이드를 확인하고, 하이탑 업무센터의 반복 작업이나 콘텐츠 제작 파이프라인에 연결해 보세요.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        }
+      ]
+    },
     {
       "date": "2026-12-11",
       "items": [
