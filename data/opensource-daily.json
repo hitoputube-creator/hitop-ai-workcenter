@@ -1,6 +1,139 @@
 {
-  "updatedAt": "2026-12-12T10:53:35.122Z",
+  "updatedAt": "2026-12-13T08:59:34.927Z",
   "days": [
+    {
+      "date": "2026-12-13",
+      "items": [
+        {
+          "id": "2026-12-13_github_1",
+          "date": "2026-12-13",
+          "source": "github",
+          "name": "MeshInfiltratorGuide/Lossless-Scaling-2026",
+          "url": "https://github.com/MeshInfiltratorGuide/Lossless-Scaling-2026",
+          "stars": 1452,
+          "language": "HTML",
+          "topics": [
+            "lossless-scal-download",
+            "lossless-scaling-patched"
+          ],
+          "koTitle": "Lossless-Scaling-2026 — 영상 · 쇼츠 인기 오픈소스",
+          "category": "영상 · 쇼츠",
+          "highlight": "",
+          "summary": "Lossless Scaling is a versatile application for resizing images and videos without quality loss, supporting multiple formats and algorithms while ensuring clarity at any resolution across platforms",
+          "features": [
+            "커뮤니티 검증: GitHub 별 1,452개 기록",
+            "주요 기술/태그: HTML, lossless-scal-download, lossless-scaling-patched",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "유튜브 쇼츠·매물 소개 영상의 자막, 모션 그래픽, 컷 편집 자동화에 적용해 제작 시간을 크게 줄일 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-13_github_2",
+          "date": "2026-12-13",
+          "source": "github",
+          "name": "EL4CTEO/rust-blender-mcp",
+          "url": "https://github.com/EL4CTEO/rust-blender-mcp",
+          "stars": 1390,
+          "language": "Rust",
+          "topics": [
+            "3d",
+            "3d-modeling",
+            "ai-agents",
+            "blender",
+            "blender-addon"
+          ],
+          "koTitle": "rust-blender-mcp — 에이전트 · 업무자동화 인기 오픈소스",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "",
+          "summary": "Blender MCP, in Rust. 20x faster tool calls.",
+          "features": [
+            "커뮤니티 검증: GitHub 별 1,390개 기록",
+            "주요 기술/태그: Rust, 3d, 3d-modeling, ai-agents",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "부동산 시장 자료 수집, 블로그 초안 작성, 일일 보고 자동화 등 AI 드림팀 워크플로우에 연동해 업무를 자동화할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-13_github_3",
+          "date": "2026-12-13",
+          "source": "github",
+          "name": "erkamyaman/sleepytoken",
+          "url": "https://github.com/erkamyaman/sleepytoken",
+          "stars": 1112,
+          "language": "Rust",
+          "topics": [
+            "ai",
+            "ai-agents",
+            "automation",
+            "claude-code",
+            "cli"
+          ],
+          "koTitle": "sleepytoken — 에이전트 · 업무자동화 인기 오픈소스",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "",
+          "summary": "Spends your leftover AI tokens while you sleep, turning the ideas in your notes into projects.",
+          "features": [
+            "커뮤니티 검증: GitHub 별 1,112개 기록",
+            "주요 기술/태그: Rust, ai, ai-agents, automation",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "부동산 시장 자료 수집, 블로그 초안 작성, 일일 보고 자동화 등 AI 드림팀 워크플로우에 연동해 업무를 자동화할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-13_github_4",
+          "date": "2026-12-13",
+          "source": "github",
+          "name": "maobao-ai/banana3-25d-parallax",
+          "url": "https://github.com/maobao-ai/banana3-25d-parallax",
+          "stars": 1035,
+          "language": "Python",
+          "topics": [
+            "2-5d",
+            "agent-skills",
+            "ai-video",
+            "antigravity",
+            "ffmpeg"
+          ],
+          "koTitle": "banana3-25d-parallax — 영상 · 쇼츠 인기 오픈소스",
+          "category": "영상 · 쇼츠",
+          "highlight": "",
+          "summary": "Turn ONE flat image into a 60fps 2.5D parallax reel using Nano Banana 3 native RGBA layer decomposition — real 3D depth, auto-inpainted occlusions, zero AI morphing. (Antigravity Agent Skill)",
+          "features": [
+            "커뮤니티 검증: GitHub 별 1,035개 기록",
+            "주요 기술/태그: Python, 2-5d, agent-skills, ai-video",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "유튜브 쇼츠·매물 소개 영상의 자막, 모션 그래픽, 컷 편집 자동화에 적용해 제작 시간을 크게 줄일 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-13_huggingface_5",
+          "date": "2026-12-13",
+          "source": "huggingface",
+          "name": "dalle-mini/dalle-mini",
+          "url": "https://huggingface.co/spaces/dalle-mini/dalle-mini",
+          "stars": 5759,
+          "language": "static",
+          "topics": [
+            "static"
+          ],
+          "koTitle": "dalle-mini — AI · 자동화 인기 오픈소스",
+          "category": "AI · 자동화",
+          "highlight": "",
+          "summary": "dalle-mini/dalle-mini Hugging Face 인기 AI 스페이스",
+          "features": [
+            "커뮤니티 검증: Hugging Face 좋아요 5,759개 기록",
+            "주요 기술/태그: static, static",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "GitHub/Hugging Face 페이지를 열어 데모나 설치 가이드를 확인하고, 하이탑 업무센터의 반복 작업이나 콘텐츠 제작 파이프라인에 연결해 보세요.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        }
+      ]
+    },
     {
       "date": "2026-12-12",
       "items": [
