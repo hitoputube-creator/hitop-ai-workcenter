@@ -167,6 +167,48 @@ button.ai.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
 .op-tx{font-size:14.5px;color:var(--ink-2);white-space:pre-wrap;word-break:break-word;line-height:1.7}
 .concl{background:var(--gold-soft);border-left:4px solid var(--gold);border-radius:4px 10px 10px 4px;padding:12px 14px;font-size:15px;font-weight:600;color:#3D3108;white-space:pre-wrap;word-break:break-word;line-height:1.65}
 .concl.none{background:var(--surface-2);border-left-color:var(--line-2);color:var(--mist);font-weight:500}
+/* 마크다운 보기 */
+.md{white-space:normal}
+.concl.md{font-weight:500}
+.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}
+.md p{margin:0 0 .65em}
+.md .md-h{font-weight:800;color:var(--ink);line-height:1.4;margin:1.1em 0 .45em;letter-spacing:-.01em}
+.md .md-h1{font-size:18px}.md .md-h2{font-size:16.5px;padding-bottom:4px;border-bottom:1px solid var(--line)}.md .md-h3{font-size:15.5px}.md .md-h4,.md .md-h5,.md .md-h6{font-size:14.5px}
+.md ul,.md ol{margin:0 0 .65em;padding-left:1.4em}
+.md li{margin:.15em 0}
+.md li>ul,.md li>ol{margin:.15em 0 0}
+.md li.md-tli{list-style:none;margin-left:-1.2em}
+.md .md-task{display:flex;gap:6px;align-items:flex-start}
+.md .md-task input{margin-top:.35em}
+.md blockquote{margin:0 0 .65em;padding:6px 12px;border-left:3px solid var(--line-2);background:var(--surface-2);border-radius:0 8px 8px 0;color:var(--ink-2)}
+.md hr{border:0;border-top:1px solid var(--line);margin:1em 0}
+.md a{color:var(--brand-2);text-decoration:underline;text-underline-offset:2px;word-break:break-all}
+.md strong{font-weight:800;color:var(--ink)}
+.md .md-ic{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:var(--surface-2);border:1px solid var(--line);border-radius:5px;padding:0 5px}
+.md .md-code{margin:0 0 .8em;border:1px solid var(--line-2);border-radius:10px;overflow:hidden;background:#1F2A24}
+.md .md-code-h{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 12px;background:#2A3830;color:#B9C9BF;font-size:12px;font-weight:700}
+.md .md-code-h span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.md .md-copy{border:1px solid #4C6457;background:#33463B;color:#EAF3EE;font:inherit;font-size:12.5px;font-weight:700;border-radius:7px;padding:4px 12px;cursor:pointer}
+.md .md-copy:hover{background:#3E5648}
+.md .md-copy:focus-visible{outline:2px solid #9FE0BC;outline-offset:2px}
+.md .md-code pre{margin:0;padding:12px 14px;overflow-x:auto;color:#EAF3EE;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.md .md-tbl{overflow-x:auto;margin:0 0 .8em}
+.md table{border-collapse:collapse;font-size:13.5px;min-width:60%}
+.md th,.md td{border:1px solid var(--line);padding:5px 9px;text-align:left;vertical-align:top}
+.md th{background:var(--surface-2);font-weight:700}
+.md .md-fig{margin:0 0 .8em}
+.md .md-img{display:block;max-width:100%;max-height:420px;border-radius:10px;border:1px solid var(--line)}
+.md .md-fig figcaption{font-size:12.5px;color:var(--mist);margin-top:4px}
+.md .md-yt{margin:0 0 .8em;max-width:560px}
+.md .md-yt-frame{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}
+.md .md-yt-short{max-width:300px}
+.md .md-yt-short .md-yt-frame{aspect-ratio:9/16}
+.md .md-yt-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.md .md-yt-link{display:inline-block;margin-top:4px;font-size:12.5px}
+.md .md-card{display:flex;flex-direction:column;gap:1px;margin:0 0 .65em;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);text-decoration:none;max-width:560px}
+.md .md-card:hover{border-color:var(--line-2);background:#fff}
+.md .md-card-h{font-size:11.5px;font-weight:700;color:var(--brand-2)}
+.md .md-card-t{font-size:14px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .todos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 .todos label{display:flex;align-items:flex-start;gap:10px;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:14.5px}
 .todos label:hover{background:var(--surface-2)}
@@ -314,11 +356,17 @@ pre.tpl{margin:0;white-space:pre-wrap;background:var(--surface-2);border:1px sol
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
+<script src="./opinion-md.js?v=20261213-md1"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var MD = window.HitopMD || null;
+  var mdHtml = function (t) { return MD ? MD.render(t) : esc(t); };
+  var mdPlain = function (t) { return MD ? MD.plain(t) : String(t || ''); };
+  var rawText = function (t) { return MD ? MD.unguard(t) : String(t || ''); };
+  var mdCls = MD ? ' md' : '';
   var safeHref = function (u) { return /^https?:\/\/[^\s"'<>]+$/i.test(String(u || '')) ? esc(u) : ''; };
   var DEFAULT_AH_GAS = 'https://script.google.com/macros/s/AKfycby86L-8Eb27X_ahB6gV9Rlh5-gvM9oT04vgPp5HVSvJ-D9N7CFeCy8TAUo16o7E5l2B/exec';
   var README = 'https://github.com/hitoputube-creator/hitop-ai-workcenter/blob/main/reference/opinion-board/README.md';
@@ -508,8 +556,8 @@ pre.tpl{margin:0;white-space:pre-wrap;background:var(--surface-2);border:1px sol
     var ais = aisOf(n);
     var done = (n.todos || []).filter(function (t) { return t.done; }).length, tot = (n.todos || []).length;
     var concl = n.conclusion
-      ? '<p class="row-c"><b>결론</b>' + esc(n.conclusion) + '</p>'
-      : (n.opinions && n.opinions[0] ? '<p class="row-c none">' + esc(n.opinions[0].ai) + ': ' + esc(n.opinions[0].text.slice(0, 140)) + '</p>' : '<p class="row-c none">아직 의견이 없어요</p>');
+      ? '<p class="row-c"><b>결론</b>' + esc(mdPlain(n.conclusion).slice(0, 200)) + '</p>'
+      : (n.opinions && n.opinions[0] ? '<p class="row-c none">' + esc(n.opinions[0].ai) + ': ' + esc(mdPlain(n.opinions[0].text).slice(0, 140)) + '</p>' : '<p class="row-c none">아직 의견이 없어요</p>');
     var meta = [];
     if (ais.length) meta.push('<span class="dots" title="' + esc(ais.join(', ')) + '">' + ais.slice(0, 6).map(function (a) { return '<i style="' + aiStyle(a) + '">' + esc(a.slice(0, 1)) + '</i>'; }).join('') + '</span><span>' + esc(ais.slice(0, 3).join(', ')) + (ais.length > 3 ? ' 외 ' + (ais.length - 3) : '') + '</span>');
     if (tot) meta.push('<span class="prog"><span class="bar"><i style="width:' + Math.round(done / tot * 100) + '%"></i></span>할 일 ' + done + '/' + tot + '</span>');
@@ -548,7 +596,7 @@ pre.tpl{margin:0;white-space:pre-wrap;background:var(--surface-2);border:1px sol
     var i = dayInfo(n.date);
     var ais = aisOf(n);
     var ops = (n.opinions || []).map(function (o) {
-      return '<div class="op" style="' + aiStyle(o.ai) + '"><div class="op-who">' + esc(o.ai) + '</div><div class="op-tx">' + esc(o.text) + '</div></div>';
+      return '<div class="op" style="' + aiStyle(o.ai) + '"><div class="op-who">' + esc(o.ai) + '</div><div class="op-tx' + mdCls + '">' + mdHtml(o.text) + '</div></div>';
     }).join('');
     var todos = (n.todos || []).map(function (t, k) {
       return '<li><label class="' + (t.done ? 'done' : '') + '"><input type="checkbox" data-todo="' + k + '"' + (t.done ? ' checked' : '') + (ready ? '' : ' disabled') + '><span>' + esc(t.text) + '</span></label></li>';
@@ -566,7 +614,7 @@ pre.tpl{margin:0;white-space:pre-wrap;background:var(--surface-2);border:1px sol
         '<div class="sec"><h3 class="sec-h">의견 <span class="c">' + (n.opinions || []).length + '개</span></h3>' + (ops || '<p class="hint">아직 의견이 없어요.</p>') + '</div>' +
         (ready ? '<div class="sec"><div class="add-op"><div class="r"><input class="inp" id="addAi" list="aiNames" placeholder="누구 의견" value="소장님" style="max-width:160px;height:38px" aria-label="의견 낸 사람"><datalist id="aiNames">' + aiOpts + '</datalist><span class="hint">의견 한 칸 더하기</span></div>' +
           '<textarea class="ta" id="addText" rows="3" placeholder="이 자료에 대한 생각을 적어 주세요" style="min-height:70px"></textarea><div class="r"><span style="flex:1"></span><button type="button" class="btn small main" data-act="addop">의견 더하기</button></div></div></div>' : '') +
-        '<div class="sec"><h3 class="sec-h">결론</h3><div class="concl' + (n.conclusion ? '' : ' none') + '">' + (n.conclusion ? esc(n.conclusion) : '아직 결론이 없어요. 고치기에서 적을 수 있어요.') + '</div></div>' +
+        '<div class="sec"><h3 class="sec-h">결론</h3><div class="concl' + (n.conclusion ? mdCls : ' none') + '">' + (n.conclusion ? mdHtml(n.conclusion) : '아직 결론이 없어요. 고치기에서 적을 수 있어요.') + '</div></div>' +
         '<div class="sec"><h3 class="sec-h">다음 할 일 <span class="c">' + ((n.todos || []).filter(function (t) { return t.done; }).length) + '/' + (n.todos || []).length + '</span></h3>' + (todos ? '<ul class="todos">' + todos + '</ul>' : '<p class="hint">정해진 할 일이 없어요.</p>') + '</div>' +
         ((n.tags || []).length ? '<div class="sec"><h3 class="sec-h">태그</h3><div class="tags">' + n.tags.map(function (t) { return '<span class="tag">#' + esc(t) + '</span>'; }).join('') + '</div></div>' : '') +
         '<p class="meta-line">처음 남긴 이: ' + esc(n.by || '-') + ' / 만든 때 ' + esc(n.createdAt || '-') + ' / 고친 때 ' + esc(n.updatedAt || '-') + '</p>' +
@@ -664,6 +712,12 @@ pre.tpl{margin:0;white-space:pre-wrap;background:var(--surface-2);border:1px sol
   }
 
   function onDetailClick(e) {
+    var cp = e.target.closest('.md-copy');
+    if (cp) {
+      var box = cp.closest('.md-code'); var code = box && box.querySelector('pre code');
+      if (code) copyText(code.textContent, '코드를 복사했어요');
+      return;
+    }
     var b = e.target.closest('[data-act]'); if (!b) return;
     var n = curNote(); var act = b.dataset.act;
     if (act === 'close') return closeDetail();
@@ -712,7 +766,7 @@ pre.tpl{margin:0;white-space:pre-wrap;background:var(--surface-2);border:1px sol
 
   function opEdHtml(o, k) {
     return '<div class="op-ed" style="' + aiStyle(o.ai || '소장님') + '" data-k="' + k + '"><div class="r"><input class="inp" data-f="ai" list="aiNames2" value="' + esc(o.ai) + '" placeholder="누구 의견" aria-label="의견 낸 사람"><span style="flex:1"></span><button type="button" class="btn small ghost danger" data-rm-op="' + k + '">이 의견 빼기</button></div>' +
-      '<textarea class="ta" data-f="text" placeholder="의견 내용" aria-label="의견 내용">' + esc(o.text) + '</textarea></div>';
+      '<textarea class="ta" data-f="text" placeholder="의견 내용 (마크다운 그대로 써도 돼요)" aria-label="의견 내용">' + esc(rawText(o.text)) + '</textarea></div>';
   }
   function linkChips() {
     return ed.links.length ? ed.links.map(function (l, k) { return '<span class="lchip" title="' + esc(l.url || '') + '"><b style="font-size:11.5px;color:var(--brand-2)">' + esc(SRC_LABEL[l.src] || '링크') + '</b><span>' + esc(l.title || l.url) + '</span><button type="button" data-rm-link="' + k + '" aria-label="자료 빼기">×</button></span>'; }).join('') : '<span class="hint">아직 붙인 자료가 없어요.</span>';
@@ -730,9 +784,9 @@ pre.tpl{margin:0;white-space:pre-wrap;background:var(--surface-2);border:1px sol
       '<div class="f"><span>상태</span><div class="seg" id="eStatus">' + STATUSES.map(function (s) { return '<button type="button" data-s="' + s + '" class="' + (ed.status === s ? 'on' : '') + '">' + (s === '결론' ? '결론 남' : s) + '</button>'; }).join('') + '</div></div>' +
       '<div class="f"><span>관련 자료 <small>자료실에서 고르거나 링크를 직접 붙여요</small></span><div class="lchips" id="eLinks">' + linkChips() + '</div>' +
         '<div class="r" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn small" data-act="pick">자료실에서 고르기</button><button type="button" class="btn small" data-act="addlink">링크 직접 붙이기</button></div></div>' +
-      '<div class="f"><span>의견 <small>AI마다 한 칸씩</small></span><datalist id="aiNames2">' + KNOWN_AIS.map(function (a) { return '<option value="' + esc(a) + '">'; }).join('') + '</datalist><div id="eOps" style="display:flex;flex-direction:column;gap:10px">' + ops.map(opEdHtml).join('') + '</div>' +
+      '<div class="f"><span>의견 <small>AI마다 한 칸씩. 마크다운을 쓸 수 있어요: ## 제목, - 목록, **굵게**, &gt; 인용, ``` 코드, [이름](링크)</small></span><datalist id="aiNames2">' + KNOWN_AIS.map(function (a) { return '<option value="' + esc(a) + '">'; }).join('') + '</datalist><div id="eOps" style="display:flex;flex-direction:column;gap:10px">' + ops.map(opEdHtml).join('') + '</div>' +
         '<div><button type="button" class="btn small" data-act="addop-ed">의견 칸 더하기</button></div></div>' +
-      '<label class="f"><span>결론</span><textarea class="ta" id="eConcl" placeholder="의견을 모아 정한 것">' + esc(src.conclusion) + '</textarea></label>' +
+      '<label class="f"><span>결론 <small>마크다운 그대로</small></span><textarea class="ta" id="eConcl" placeholder="의견을 모아 정한 것">' + esc(rawText(src.conclusion)) + '</textarea></label>' +
       '<label class="f"><span>다음 할 일 <small>한 줄에 하나, 끝난 일은 앞에 [x]</small></span><textarea class="ta" id="eTodos" placeholder="블로그 원고 쓰기&#10;쇼츠 대본 만들기">' + esc((src.todos || []).map(function (t) { return (t.done ? '[x] ' : '') + t.text; }).join('\n')) + '</textarea></label>' +
       '<label class="f"><span>태그 <small>쉼표로 나눠요</small></span><input class="inp" id="eTags" value="' + esc((src.tags || []).join(', ')) + '" placeholder="블로그, 3호선"></label>';
     var foot = '<button type="button" class="btn ghost" data-x>닫기</button><span class="sp"></span><button type="button" class="btn main" id="eSave"' + (ready ? '' : ' disabled title="구글 스크립트 단계 뒤에 저장돼요"') + '>' + (isNew ? '기록 남기기' : '고친 내용 저장') + '</button>';
@@ -865,9 +919,17 @@ pre.tpl{margin:0;white-space:pre-wrap;background:var(--surface-2);border:1px sol
   /* ---------- AI 답변 붙여넣기 ---------- */
   function parsePaste(text, defaultAi) {
     var out = { date: '', topic: '', links: [], opinions: [], conclusion: '', todos: [], tags: [] };
-    var cur = null;
+    var cur = null; var inFence = false;
     function push() { if (cur && cur.kind === 'op' && cur.text.trim()) out.opinions.push({ ai: cur.ai, text: cur.text.trim() }); }
     String(text || '').replace(/\r\n?/g, '\n').split('\n').forEach(function (raw) {
+      // 코드블록(```) 안의 줄은 항목 이름(결론:, [이름] 등)으로 나누지 않고 그대로 이어 붙여요
+      var isFence = /^\s{0,3}(```|~~~)/.test(raw);
+      if (inFence || (isFence && cur && (cur.kind === 'op' || cur.kind === 'concl'))) {
+        if (isFence) inFence = !inFence;
+        if (cur && cur.kind === 'op') cur.text += '\n' + raw;
+        else if (cur && cur.kind === 'concl') out.conclusion += '\n' + raw;
+        return;
+      }
       var line = raw.replace(/^[\s>*■□▶▷◆●]+/, '').replace(/\*\*/g, '');
       if (/^\[의견정리\]/.test(line.trim())) return;
       var m;
@@ -883,7 +945,7 @@ pre.tpl{margin:0;white-space:pre-wrap;background:var(--surface-2);border:1px sol
         if (/당신|이름|AI 이름/.test(who)) who = '';
         cur = { kind: 'op', ai: who || defaultAi, text: m[3] || '' }; return;
       }
-      if ((m = line.match(/^\[([^\]]{1,30})\]\s*(.*)$/)) && !/^(x|X| )$/.test(m[1])) { push(); cur = { kind: 'op', ai: m[1].trim(), text: m[2] || '' }; return; }
+      if ((m = line.match(/^\[([^\]]{1,30})\](?!\()\s*(.*)$/)) && !/^(x|X| )$/.test(m[1])) { push(); cur = { kind: 'op', ai: m[1].trim(), text: m[2] || '' }; return; }
       if ((m = line.match(/^결론\s*[:：]\s*(.*)$/))) { push(); cur = { kind: 'concl' }; out.conclusion = m[1]; return; }
       if ((m = line.match(/^(?:다음\s*할\s*일|할\s*일|해야\s*할\s*일)\s*[:：]\s*(.*)$/))) { push(); cur = { kind: 'todo' }; if (m[1].trim()) out.todos.push({ text: m[1].trim(), done: false }); return; }
       if ((m = line.match(/^태그\s*[:：]\s*(.*)$/))) { push(); cur = null; out.tags = m[1].split(/[,，#]/).map(function (t) { return t.trim(); }).filter(Boolean).slice(0, 10); return; }
