@@ -401,7 +401,7 @@
     .sheet-foot {
       padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
       border-top: 1px solid var(--border); background: #F8FAFC;
-      display: flex; gap: 8px; align-items: center;
+      display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
     }
     .btn-outline {
       flex: 1; height: 42px; border-radius: 11px; border: 1.5px solid var(--navy);
@@ -477,8 +477,8 @@
       body.lib-wide {
         display: grid; min-height: 100dvh;
         grid-template-columns: 240px minmax(0, 1fr) 420px;
-        grid-template-rows: auto 1fr;
-        grid-template-areas: "top top top" "side main detail";
+        grid-template-rows: auto auto 1fr;
+        grid-template-areas: "top top top" "tabs tabs tabs" "side main detail";
         font-size: 15px;
       }
       body.lib-wide #hitopNav, body.lib-wide .hn-spacer, body.lib-wide .fab { display: none !important; }
@@ -603,6 +603,7 @@
       <a href="./scheduler.html">승인함</a>
       <a href="./content-board.html">콘텐츠 보드</a>
       <a href="./topic-board.html">소재 게시판</a>
+      <a href="./opinion-board.html">의견정리 보드</a>
       <a href="./index.html">업무센터 홈</a>
       <button type="button" id="libSideMore" class="ls-link">전체 메뉴</button>
     </div>
@@ -668,6 +669,7 @@
       <div class="sheet-foot">
         <button id="copyCardBtn" type="button" class="btn-outline">복사</button>
         <button id="sendTopicBtn" type="button" class="btn-outline" title="콘텐츠 보드에 '소재 대기' 카드로 보내요">소재로 보내기</button>
+        <button id="opinionBtn" type="button" class="btn-outline" title="이 자료를 두고 의견정리 보드에 새 기록을 시작해요">의견 정리</button>
         <a id="openSourceBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn-outline" hidden>원본 열기</a>
         <button id="deleteCardBtn" type="button" class="btn-danger">삭제</button>
       </div>
@@ -1687,6 +1689,13 @@
           return data;
         } finally { clearTimeout(t); }
       }
+      // 의견 정리: 이 자료를 붙인 채로 의견정리 보드의 새 기록 화면을 엽니다 (2026-12-13)
+      $('opinionBtn').addEventListener('click', () => {
+        const card = cards.find(c => c.id === currentCardId);
+        if (!card) return;
+        const q = new URLSearchParams({ new: '1', src: 'mine', id: String(card.id || ''), t: String(card.title || '').slice(0, 200), u: /^https?:\/\//i.test(card.sourceUrl || '') ? card.sourceUrl : '' });
+        location.href = './opinion-board.html#' + q.toString();
+      });
       $('sendTopicBtn').addEventListener('click', async () => {
         const card = cards.find(c => c.id === currentCardId);
         if (!card) return;
@@ -1848,7 +1857,7 @@
       })();
     });
   </script>
-<script defer src="./hitop-nav.js?v=20261212-lib1"></script>
-<script defer src="./hitop-library.js?v=20261212-lib1"></script>
+<script defer src="./hitop-nav.js?v=20261213-op1"></script>
+<script defer src="./hitop-library.js?v=20261213-op1"></script>
 </body>
 </html>

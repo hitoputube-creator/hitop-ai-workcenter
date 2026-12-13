@@ -52,6 +52,7 @@
       { name: "매물광고", url: GH + "/hitop-property-platform/listings.html", sso: true },
       { name: "소재 게시판", url: WC + "topic-board.html" },
       { name: "자료실", url: WC + "action-hub-list.html" },
+      { name: "의견정리 보드", url: WC + "opinion-board.html" },
       { name: "AI 드림팀", url: WC + "ai-dreamteam.html" },
       { name: "AI 포털", url: WC + "ai-portal.html" },
       { name: "Claude 듀엣", url: "https://claude.ai/messages", newTab: true }

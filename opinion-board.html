@@ -1,0 +1,978 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123F3C">
+<title>의견정리 보드 · 자료실</title>
+<link rel="icon" href="./hitop-logo.png?v=20261201" type="image/png">
+<link rel="apple-touch-icon" href="./hitop-logo.png?v=20261201">
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<script src="admin-guard.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="auth.js?v=20261209-ai1"></script>
+<script src="action-hub-auth-sync.js?v=20261207-sync2"></script>
+<script src="ai-inbox-config.js?v=20261211"></script>
+<script src="ai-inbox-shared.js?v=20261211"></script>
+<style>
+/* 의견정리 보드 (2026-12-13)
+ * 자료실 자료를 두고 소장님·Claude·다른 AI가 낸 의견을 날짜별 회의록처럼 쌓아 두는 화면.
+ * 색: 업무센터 공통 진녹색(#123F3C)과 금색(#C9A84C). 결론에만 금색을 써서 눈이 먼저 가게 함.
+ * 각 AI는 정해진 색 이름표를 가짐 (아래 AI_COLORS). */
+:root{
+  --page:#F1F4F2;--surface:#FFFFFF;--surface-2:#F7F9F8;
+  --line:#DCE3DF;--line-2:#C8D2CD;
+  --ink:#17211E;--ink-2:#33413D;--mist:#5C6A66;--mist-2:#8E9C97;
+  --brand:#123F3C;--brand-2:#0E6B5C;--brand-soft:#E4F1EC;
+  --gold:#C9A84C;--gold-soft:#FBF5E3;--gold-ink:#7A5D12;
+  --warn:#9A5B00;--warn-bg:#FFF7E6;--warn-line:#F2D59B;
+  --bad:#B42318;
+  --r:12px;--r-s:8px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%;background:var(--page);color:var(--ink);
+  font-family:Pretendard,"Pretendard Variable","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;font-size:15px;line-height:1.55;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+a{color:var(--brand-2)}
+:focus-visible{outline:3px solid #7FC4B5;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---------- 큰 틀 ---------- */
+.ob{display:block}
+.side{display:none}
+.list-col{padding:14px 14px 120px;max-width:760px;margin:0 auto}
+.detail-col{display:none}
+
+/* ---------- 왼쪽 (PC) ---------- */
+.side-in{padding:20px 14px 28px;display:flex;flex-direction:column;gap:4px}
+.side h2{margin:0 10px 2px;font-size:13px;font-weight:600;color:#9EC7BD}
+.side .count-big{margin:0 10px 14px;font-size:26px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;line-height:1.2}
+.side .count-big small{font-size:14px;font-weight:600;color:#CFE3DD;margin-left:4px}
+.side .new-btn{margin:0 6px 18px}
+.side-sec{margin-top:14px}
+.side-sec > b{display:block;font-size:13px;font-weight:600;color:#9EC7BD;padding:0 10px 6px}
+.s-item{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:0 10px;border:0;border-radius:9px;background:none;color:#E1EEEA;cursor:pointer;text-align:left;font-size:14.5px}
+.s-item:hover{background:rgba(255,255,255,.08)}
+.s-item.on{background:#fff;color:var(--brand);font-weight:700}
+.s-item .n{margin-left:auto;font-size:12.5px;font-weight:700;color:#9EC7BD;font-variant-numeric:tabular-nums}
+.s-item.on .n{color:var(--brand-2)}
+.s-item .wd{font-size:12px;color:#9EC7BD;font-weight:500}
+.s-item.on .wd{color:var(--mist)}
+.s-dates{max-height:340px;overflow-y:auto;scrollbar-width:thin}
+.s-ai{display:flex;flex-wrap:wrap;gap:6px;padding:0 8px}
+
+/* ---------- 버튼 ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 15px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink-2);font-weight:650;font-size:14px;cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn:hover{background:var(--surface-2)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.main{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.main:hover{background:#0B312E}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#1E1A0C;font-weight:800;height:44px;width:calc(100% - 12px)}
+.btn.gold:hover{background:#D7B862}
+.btn.small{height:32px;padding:0 11px;font-size:13px;border-radius:8px}
+.btn.ghost{background:none;border-color:transparent;color:var(--mist)}
+.btn.ghost:hover{background:var(--surface-2);color:var(--ink)}
+.btn.danger{color:var(--bad)}
+.icon-x{width:36px;height:36px;border:0;border-radius:9px;background:none;font-size:22px;line-height:1;color:var(--mist);cursor:pointer}
+.icon-x:hover{background:var(--surface-2);color:var(--ink)}
+
+/* ---------- 위쪽 줄 (검색·필터) ---------- */
+.top{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.top-row{display:flex;gap:8px;align-items:center}
+.search{flex:1;min-width:0;height:44px;padding:0 14px;border:1px solid var(--line-2);border-radius:11px;background:var(--surface);font-size:15px}
+.search:focus{outline:none;border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(14,107,92,.15)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);font-size:13px;font-weight:600;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.chip .n{font-size:11.5px;opacity:.75;font-variant-numeric:tabular-nums}
+.m-only{}
+.intro{margin:0;color:var(--mist);font-size:14px}
+.intro b{color:var(--ink-2)}
+
+/* ---------- 알림 ---------- */
+.note{border-radius:var(--r);padding:12px 14px;font-size:14px;line-height:1.6;margin-bottom:12px}
+.note.warn{background:var(--warn-bg);border:1px solid var(--warn-line);color:#5B3A00}
+.note.info{background:var(--brand-soft);border:1px solid #BFDCD3;color:#134A40}
+.note a{font-weight:700}
+
+/* ---------- AI 이름표 ---------- */
+.ai{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px 0 7px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap;background:var(--c-bg);color:var(--c)}
+.ai::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+button.ai{border:1px solid transparent;cursor:pointer;height:28px;font-size:13px}
+button.ai.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.side button.ai{background:rgba(255,255,255,.08);color:#E1EEEA}
+.side button.ai::before{background:var(--c-dot)}
+.side button.ai.on{background:#fff;color:var(--c);border-color:#fff;box-shadow:none}
+.dots{display:inline-flex;align-items:center}
+.dots i{width:18px;height:18px;border-radius:50%;background:var(--c);border:2px solid var(--surface);margin-left:-5px;display:inline-block;color:#fff;font-style:normal;font-size:9.5px;font-weight:800;line-height:14px;text-align:center}
+.dots i:first-child{margin-left:0}
+
+/* ---------- 목록 ---------- */
+.day{margin-bottom:18px}
+.day-h{display:flex;align-items:baseline;gap:10px;padding:2px 4px 8px}
+.day-h .d{font-size:19px;font-weight:800;color:var(--brand);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.day-h .w{font-size:13.5px;color:var(--mist);font-weight:600}
+.day-h .rel{font-size:12px;font-weight:700;color:var(--gold-ink);background:var(--gold-soft);border-radius:6px;padding:1px 7px}
+.day-h .n{margin-left:auto;font-size:12.5px;color:var(--mist-2);font-weight:600}
+.rows{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:block;width:100%;text-align:left;border:0;border-top:1px solid #EBEFED;border-left:4px solid transparent;background:none;padding:13px 16px 13px 14px;cursor:pointer}
+.row:first-child{border-top:0}
+.row:hover{background:var(--surface-2)}
+.row.cur{background:#EAF4F0;border-left-color:var(--brand-2)}
+.row-t{display:flex;align-items:flex-start;gap:10px}
+.row-t h3{margin:0;flex:1;min-width:0;font-size:15.5px;font-weight:700;line-height:1.45;color:var(--ink)}
+.row-c{margin:5px 0 0;font-size:13.5px;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row-c b{color:var(--gold-ink);font-weight:700;margin-right:4px}
+.row-c.none{color:var(--mist-2)}
+.row-m{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:12.5px;color:var(--mist)}
+.st{flex:0 0 auto;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:700}
+.st-논의중{background:#E8F0FB;color:#1F4E8C}
+.st-결론{background:var(--gold-soft);color:var(--gold-ink)}
+.st-보류{background:#F1F1F3;color:#52525B}
+.st-보관{background:#F1F1F3;color:#8B8B93}
+.prog{display:inline-flex;align-items:center;gap:6px}
+.prog .bar{width:46px;height:5px;border-radius:3px;background:#E3E8E6;overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--brand-2)}
+.empty{background:var(--surface);border:1px dashed var(--line-2);border-radius:14px;padding:34px 20px;text-align:center;color:var(--mist)}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
+.empty .btn{margin-top:14px}
+.loading{padding:30px 10px;text-align:center;color:var(--mist)}
+
+/* ---------- 회의록 (상세) ---------- */
+.rec{display:flex;flex-direction:column;height:100%}
+.rec-head{padding:22px 24px 16px;border-bottom:1px solid var(--line)}
+.rec-date{display:flex;align-items:baseline;gap:10px}
+.rec-date .big{font-size:34px;font-weight:800;color:var(--brand);letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.rec-date .yw{font-size:13.5px;color:var(--mist);font-weight:600}
+.rec-date .sp{flex:1}
+.rec-head h2{margin:12px 0 0;font-size:21px;line-height:1.4;font-weight:800;color:var(--ink);word-break:keep-all}
+.rec-ais{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.rec-body{flex:1;overflow-y:auto;padding:6px 24px 24px}
+.sec{padding-top:18px}
+.sec-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:14px;font-weight:800;color:var(--ink-2)}
+.sec-h .c{font-size:12.5px;font-weight:600;color:var(--mist-2)}
+.sec-h .sp{flex:1}
+.links{display:flex;flex-direction:column;gap:6px}
+.lk{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);text-decoration:none;color:var(--ink)}
+.lk:hover{border-color:var(--line-2);background:#fff}
+.lk .src{flex:0 0 auto;font-size:11.5px;font-weight:700;color:var(--brand-2);background:var(--brand-soft);border-radius:5px;padding:1px 6px}
+.lk .tt{flex:1;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk .go{flex:0 0 auto;font-size:12px;color:var(--mist)}
+.op{position:relative;padding:2px 0 14px 16px;border-left:3px solid var(--c);margin-bottom:12px}
+.op:last-child{margin-bottom:0}
+.op-who{font-size:13.5px;font-weight:800;color:var(--c);margin-bottom:3px}
+.op-tx{font-size:14.5px;color:var(--ink-2);white-space:pre-wrap;word-break:break-word;line-height:1.7}
+.concl{background:var(--gold-soft);border-left:4px solid var(--gold);border-radius:4px 10px 10px 4px;padding:12px 14px;font-size:15px;font-weight:600;color:#3D3108;white-space:pre-wrap;word-break:break-word;line-height:1.65}
+.concl.none{background:var(--surface-2);border-left-color:var(--line-2);color:var(--mist);font-weight:500}
+.todos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.todos label{display:flex;align-items:flex-start;gap:10px;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:14.5px}
+.todos label:hover{background:var(--surface-2)}
+.todos input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--brand-2);flex:0 0 auto}
+.todos .done span{color:var(--mist-2);text-decoration:line-through}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12.5px;color:var(--mist);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:1px 8px}
+.add-op{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.add-op .r{display:flex;gap:8px;align-items:center}
+.rec-foot{display:flex;flex-wrap:wrap;gap:8px;padding:12px 24px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface)}
+.rec-foot .sp{flex:1}
+.meta-line{font-size:12.5px;color:var(--mist-2);margin-top:18px}
+.pick-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:100%;padding:30px;text-align:center;color:var(--mist);font-size:15px}
+.pick-empty b{color:var(--ink);font-size:16px}
+
+/* ---------- 입력칸 ---------- */
+.f{display:flex;flex-direction:column;gap:6px}
+.f > span{font-size:13.5px;font-weight:700;color:var(--ink-2)}
+.f > span small{font-weight:500;color:var(--mist-2);margin-left:4px}
+.inp,.ta,.sel{width:100%;border:1px solid var(--line-2);border-radius:10px;background:#fff;padding:10px 12px;font-size:15px}
+.inp,.sel{height:44px;padding-top:0;padding-bottom:0}
+.ta{min-height:96px;resize:vertical;line-height:1.6}
+.inp:focus,.ta:focus,.sel:focus{outline:none;border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(14,107,92,.15)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{height:36px;padding:0 13px;border-radius:9px;border:1px solid var(--line-2);background:#fff;font-size:13.5px;font-weight:650;cursor:pointer}
+.seg button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.op-ed{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-left:4px solid var(--c,var(--line-2));border-radius:10px;background:var(--surface-2)}
+.op-ed .r{display:flex;gap:8px;align-items:center}
+.op-ed .inp{height:38px;max-width:180px}
+.op-ed .ta{min-height:80px}
+.lchips{display:flex;flex-wrap:wrap;gap:6px}
+.lchip{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:5px 6px 5px 10px;border:1px solid var(--line-2);border-radius:9px;background:#fff;font-size:13.5px}
+.lchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:320px}
+.lchip button{border:0;background:none;color:var(--mist);font-size:16px;line-height:1;cursor:pointer;padding:0 4px}
+
+/* ---------- 덮는 창 (편집·자료 고르기·붙여넣기, 모바일 상세) ---------- */
+.ov{position:fixed;inset:0;z-index:1200;background:rgba(10,26,23,.45);display:flex;align-items:flex-end;justify-content:center}
+.ov-box{width:100%;max-width:720px;max-height:94dvh;background:var(--surface);border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -10px 40px rgba(0,0,0,.2)}
+.ov-head{display:flex;align-items:center;gap:10px;padding:14px 16px 12px 20px;border-bottom:1px solid var(--line)}
+.ov-head h3{margin:0;flex:1;font-size:17px;font-weight:800}
+.ov-body{flex:1;overflow-y:auto;padding:16px 20px 20px;display:flex;flex-direction:column;gap:16px}
+.ov-foot{display:flex;gap:8px;align-items:center;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.ov-foot .sp{flex:1}
+.ov.detail-ov .ov-box{height:94dvh}
+.ov.detail-ov .rec{height:100%;min-height:0}
+@media (prefers-reduced-motion:no-preference){
+  .ov .ov-box{animation:up .22s ease-out}
+  @keyframes up{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
+}
+.ptabs{display:flex;gap:6px;flex-wrap:wrap}
+.plist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:120px}
+.pitem{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-top:1px solid #EEF1EF;cursor:pointer}
+.pitem:first-child{border-top:0}
+.pitem:hover{background:var(--surface-2)}
+.pitem input{margin-top:3px;width:18px;height:18px;accent-color:var(--brand-2);flex:0 0 auto}
+.pitem .t{font-size:14.5px;font-weight:650;line-height:1.45}
+.pitem .s{font-size:12.5px;color:var(--mist);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pmsg{padding:24px 14px;text-align:center;color:var(--mist);font-size:14px}
+.hint{font-size:13px;color:var(--mist);margin:0}
+pre.tpl{margin:0;white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px;font:13.5px/1.6 Pretendard,system-ui,sans-serif;color:var(--ink-2);max-height:220px;overflow:auto}
+
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1500;background:#17211E;color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:calc(100vw - 32px)}
+
+/* ---------- PC 3단 ---------- */
+@media (min-width:1100px){
+  body{display:grid;min-height:100dvh;grid-template-columns:248px minmax(0,1fr) 500px;grid-template-rows:auto auto 1fr;
+    grid-template-areas:"top top top" "tabs tabs tabs" "side main detail"}
+  #commonHeader{grid-area:top}
+  .side{display:block;grid-area:side;background:#123F38;color:#E6F1EE}
+  .side-in{position:sticky;top:var(--hl-top,56px);max-height:calc(100dvh - var(--hl-top,56px));overflow-y:auto}
+  .list-col{grid-area:main;max-width:none;width:100%;margin:0;padding:22px 28px 60px}
+  .detail-col{display:block;grid-area:detail;position:sticky;top:var(--hl-top,56px);height:calc(100dvh - var(--hl-top,56px));background:var(--surface);border-left:1px solid var(--line)}
+  .m-only{display:none!important}
+  #hitopNav,.hn-spacer{display:none!important}
+  .toast{bottom:28px}
+  .ov{align-items:center;padding:24px}
+  .ov-box{border-radius:18px;max-height:90vh}
+  .ov.detail-ov{display:none!important}
+}
+@media (min-width:1440px){ body{grid-template-columns:260px minmax(0,1fr) 560px} }
+@media (max-width:560px){
+  .list-col{padding:12px 10px 120px}
+  .rec-head{padding:18px 18px 14px}
+  .rec-body{padding:4px 18px 20px}
+  .rec-foot{padding-left:18px;padding-right:18px}
+  .rec-date .big{font-size:30px}
+  .ov-body{padding:14px 16px 18px}
+  .ov-foot{padding-left:16px;padding-right:16px}
+}
+@media print{.side,.list-col,.rec-foot,#commonHeader,.hl-bar{display:none!important}.detail-col{display:block!important;position:static;height:auto;border:0}.rec-body{overflow:visible}}
+</style>
+<link rel="stylesheet" href="hitop-header.css?v=20261212-hh1">
+</head>
+<body>
+<header class="hh-bar" id="commonHeader">
+  <a class="hh-brand" href="./index.html" title="업무센터 홈"><span class="hh-mark" aria-hidden="true"></span><span class="hh-text"><span class="hh-name">의견정리 보드</span><span class="hh-sub">자료실</span></span></a>
+  <nav class="hh-actions" aria-label="상단 메뉴">
+    <a class="hh-btn" href="./index.html">업무센터</a>
+    <button id="pasteBtnTop" type="button" class="hh-btn hh-wide">AI 답변 붙여넣기</button>
+    <button id="refreshBtn" type="button" class="hh-btn">새로고침</button>
+  </nav>
+</header>
+
+<aside class="side" aria-label="의견정리 메뉴">
+  <div class="side-in">
+    <h2>쌓인 기록</h2>
+    <div class="count-big"><span id="sideTotal">0</span><small>개</small></div>
+    <button type="button" class="btn gold new-btn" data-act="new">새 의견 정리</button>
+    <div class="side-sec">
+      <b>상태</b>
+      <div id="sideStatus"></div>
+    </div>
+    <div class="side-sec">
+      <b>날짜</b>
+      <div id="sideDates" class="s-dates"></div>
+    </div>
+    <div class="side-sec">
+      <b>의견 낸 AI</b>
+      <div id="sideAis" class="s-ai"></div>
+    </div>
+  </div>
+</aside>
+
+<main class="list-col" id="main">
+  <div id="noteSetup" class="note warn" hidden></div>
+  <div id="noteErr" class="note warn" hidden></div>
+
+  <div class="top">
+    <p class="intro">자료실 자료를 두고 <b>소장님·Claude·다른 AI</b>가 낸 의견을 날짜별로 쌓아 두는 곳이에요. 기록마다 관련 자료, AI별 의견, 결론, 다음 할 일이 함께 남아요.</p>
+    <div class="top-row">
+      <input id="search" class="search" type="search" autocomplete="off" placeholder="주제·의견·결론·자료 검색" aria-label="기록 검색">
+      <button type="button" class="btn main m-only" data-act="new">새 기록</button>
+    </div>
+    <div class="top-row m-only"><button type="button" class="btn small" id="pasteBtnM">AI 답변 붙여넣기</button></div>
+    <div class="chips m-only" id="mStatus" role="group" aria-label="상태 고르기"></div>
+    <div class="chips m-only" id="mDates" role="group" aria-label="날짜 고르기"></div>
+    <div class="chips m-only" id="mAis" role="group" aria-label="AI 고르기"></div>
+  </div>
+
+  <div id="loading" class="loading">기록을 불러오는 중이에요…</div>
+  <section id="list" aria-label="의견 기록 목록"></section>
+</main>
+
+<aside class="detail-col" id="detailCol" aria-label="기록 보기"></aside>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var safeHref = function (u) { return /^https?:\/\/[^\s"'<>]+$/i.test(String(u || '')) ? esc(u) : ''; };
+  var DEFAULT_AH_GAS = 'https://script.google.com/macros/s/AKfycby86L-8Eb27X_ahB6gV9Rlh5-gvM9oT04vgPp5HVSvJ-D9N7CFeCy8TAUo16o7E5l2B/exec';
+  var README = 'https://github.com/hitoputube-creator/hitop-ai-workcenter/blob/main/reference/opinion-board/README.md';
+  var STATUSES = ['논의중', '결론', '보류', '보관'];
+  var SRC_LABEL = { mine: '내 자료', inbox: 'AI 수집함', os: '오픈소스', info: '정보함', topic: '소재', link: '링크' };
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+
+  /* AI 이름표 색. 이름이 없으면 이름으로 색을 골라 줌 */
+  var AI_COLORS = {
+    '소장님': ['#123F3C', '#E4F1EC', '#7FC4B5'],
+    'Claude': ['#8A4B2A', '#F6ECE5', '#E3B497'],
+    '피클': ['#2F7D32', '#E9F5EA', '#9FD3A2'],
+    '하크': ['#6D28D9', '#F1EBFD', '#C4B0F5'],
+    '뮤즈': ['#BE185D', '#FCEAF2', '#F3A6C8'],
+    '부이': ['#0369A1', '#E5F2FA', '#93CDEE'],
+    '키링': ['#C2410C', '#FDEEE6', '#F5B48F'],
+    '닷츠': ['#0F766E', '#E3F4F1', '#8FD5CB'],
+    '팔리': ['#4338CA', '#ECEBFC', '#B3AEF3'],
+    '인스팅크트': ['#A16207', '#FBF3DE', '#E7CB86'],
+    '큐': ['#475569', '#EEF1F5', '#B7C1CF'],
+    '제미나이': ['#1D4ED8', '#E8EEFD', '#A8BEF4'],
+    'GPT': ['#047857', '#E6F5EF', '#93D7BC']
+  };
+  var KNOWN_AIS = ['소장님', 'Claude', '피클', '하크', '뮤즈', '부이', '키링', '닷츠', '팔리', '인스팅크트', '큐', '제미나이', 'GPT'];
+  var SPARE = [['#9F1239', '#FDEBEF', '#F2A7B8'], ['#0E7490', '#E4F4F8', '#92D3E3'], ['#65A30D', '#F0F8E4', '#BEE08A'], ['#7C2D12', '#F8ECE6', '#DFAF96']];
+  function aiColor(name) {
+    if (AI_COLORS[name]) return AI_COLORS[name];
+    var h = 0; String(name).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; });
+    return SPARE[h % SPARE.length];
+  }
+  function aiStyle(name) { var c = aiColor(name); return '--c:' + c[0] + ';--c-bg:' + c[1] + ';--c-dot:' + c[2]; }
+  function aiTag(name) { return '<span class="ai" style="' + aiStyle(name) + '">' + esc(name) + '</span>'; }
+
+  /* ---------- 상태 ---------- */
+  var cfg = { url: '', token: '' };
+  var notes = [];
+  var ready = false;     // 구글 스크립트에 의견정리 코드가 들어가 있는지
+  var view = { status: 'open', date: '', ai: '', q: '' };   // open = 보관 뺀 전체
+  var curId = '';
+  var isWide = window.matchMedia('(min-width:1100px)');
+
+  function toast(msg) { var t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, 2800); }
+  function note(id, html) { var n = $(id); if (!html) { n.hidden = true; n.innerHTML = ''; return; } n.innerHTML = html; n.hidden = false; }
+  function todayStr() { var d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); }
+  function dayInfo(ds) {
+    var p = String(ds || '').split('-'); if (p.length < 3) return { md: ds || '날짜 없음', wd: '', y: '' };
+    var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+    var t = todayStr(); var diff = Math.round((Date.parse(t) - Date.parse(ds)) / 864e5);
+    return { md: (+p[1]) + '월 ' + (+p[2]) + '일', short: p[1] + '.' + p[2], wd: WD[d.getUTCDay()] + '요일', y: p[0] + '년', rel: diff === 0 ? '오늘' : (diff === 1 ? '어제' : '') };
+  }
+
+  /* ---------- 연결 (콘텐츠 보드 구글 스크립트와 같은 연결 정보) ---------- */
+  function validUrl(u) { return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(String(u || '').trim()); }
+  async function loadConfig() {
+    try { cfg.url = (localStorage.getItem('hitop_cb_gas_url_v1') || '').trim(); cfg.token = (localStorage.getItem('hitop_cb_token_v1') || '').trim(); } catch (e) {}
+    if (validUrl(cfg.url) && cfg.token) return true;
+    try {
+      var r = await hitopWcAuthClient.auth.getUser();
+      var meta = r && r.data && r.data.user && r.data.user.user_metadata ? r.data.user.user_metadata.content_board : null;
+      if (meta && validUrl(meta.gasUrl) && meta.syncToken) {
+        cfg.url = meta.gasUrl.trim(); cfg.token = String(meta.syncToken).trim();
+        try { localStorage.setItem('hitop_cb_gas_url_v1', cfg.url); localStorage.setItem('hitop_cb_token_v1', cfg.token); localStorage.setItem('hitop_cb_cfg_updated_v1', String(meta.updatedAt || Date.now())); } catch (e) {}
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  async function boardCall(action, payload) {
+    if (!validUrl(cfg.url) || !cfg.token) throw new Error('NO_CONFIG');
+    var ctrl = new AbortController(); var t = setTimeout(function () { ctrl.abort(); }, 40000);
+    try {
+      var res = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({}, payload || {}, { action: action, token: cfg.token })), signal: ctrl.signal });
+      var data = await res.json();
+      if (!data || data.ok !== true) throw new Error(data && data.error ? data.error : 'SERVER_ERROR');
+      return data;
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw new Error('TIMEOUT');
+      throw e;
+    } finally { clearTimeout(t); }
+  }
+  function errText(code) {
+    return ({
+      NO_CONFIG: '이 브라우저에 콘텐츠 보드 연결 정보가 없어요. 콘텐츠 보드를 한 번 연 뒤 다시 들어와 주세요.',
+      TIMEOUT: '구글 시트가 응답하지 않았어요. 잠시 뒤 다시 눌러 주세요.',
+      BUSY: '다른 저장이 진행 중이에요. 잠시 뒤 다시 눌러 주세요.',
+      UNAUTHORIZED: '연결키가 맞지 않아요. 콘텐츠 보드 설정을 확인해 주세요.',
+      SOURCE_CHANGED_CHECK_REQUIRED: '그 사이에 다른 AI가 이 기록에 의견을 더했어요. 새로 불러왔으니 다시 고쳐 주세요.',
+      MISSING_TITLE: '주제를 적어 주세요.',
+      MISSING_TEXT: '의견 내용을 적어 주세요.',
+      INVALID_DATE: '날짜를 확인해 주세요.',
+      CONTENT_TOO_LARGE: '내용이 너무 길어요. 조금 줄여 주세요.',
+      NOT_FOUND: '그 기록을 찾지 못했어요. 새로고침해 주세요.'
+    })[code] || ('저장하지 못했어요 (' + code + ')');
+  }
+
+  /* ---------- 불러오기 ---------- */
+  async function loadAll(keepCur) {
+    $('loading').hidden = false;
+    note('noteErr', '');
+    var hasCfg = await loadConfig();
+    if (!hasCfg) {
+      ready = false;
+      note('noteSetup', '이 브라우저에 콘텐츠 보드 연결 정보가 없어 기록을 못 불러왔어요. <a href="./content-board.html">콘텐츠 보드</a>를 한 번 연 뒤 다시 들어와 주세요.');
+    } else {
+      try {
+        var r = await boardCall('opinionList', {});
+        notes = Array.isArray(r.notes) ? r.notes : [];
+        ready = true;
+        note('noteSetup', '');
+      } catch (e) {
+        ready = false;
+        if (e.message === 'INVALID_ACTION' || e.message === 'SERVER_ERROR') {
+          note('noteSetup', '의견 기록 저장은 구글 스크립트에 <b>의견정리 코드</b>를 넣은 뒤에 켜져요. 한 번만 하면 되는 단계는 <a href="' + README + '" target="_blank" rel="noopener">안내문</a>에 있어요. 그 전에는 화면만 둘러볼 수 있어요.');
+        } else {
+          note('noteSetup', '');
+          note('noteErr', '기록을 불러오지 못했어요. ' + esc(errText(e.message)));
+        }
+      }
+    }
+    $('loading').hidden = true;
+    if (!keepCur || !notes.some(function (n) { return n.id === curId; })) curId = '';
+    renderAll();
+  }
+
+  /* ---------- 거르기 ---------- */
+  function matchQ(n, q) {
+    if (!q) return true;
+    var hay = [n.topic, n.conclusion, (n.tags || []).join(' '), (n.ais || []).join(' ')]
+      .concat((n.opinions || []).map(function (o) { return o.ai + ' ' + o.text; }))
+      .concat((n.todos || []).map(function (t) { return t.text; }))
+      .concat((n.links || []).map(function (l) { return l.title + ' ' + l.url; })).join('\n').toLowerCase();
+    return q.toLowerCase().split(/\s+/).filter(Boolean).every(function (w) { return hay.indexOf(w) >= 0; });
+  }
+  function aisOf(n) {
+    var a = (n.ais && n.ais.length ? n.ais.slice() : []);
+    (n.opinions || []).forEach(function (o) { if (a.indexOf(o.ai) < 0) a.push(o.ai); });
+    return a;
+  }
+  function filtered(skip) {
+    return notes.filter(function (n) {
+      if (skip !== 'status') {
+        if (view.status === 'open' && n.status === '보관') return false;
+        if (view.status !== 'open' && view.status !== 'all' && n.status !== view.status) return false;
+      }
+      if (skip !== 'date' && view.date && n.date !== view.date) return false;
+      if (skip !== 'ai' && view.ai && aisOf(n).indexOf(view.ai) < 0) return false;
+      return matchQ(n, view.q);
+    });
+  }
+
+  /* ---------- 그리기 ---------- */
+  function renderAll() { renderFilters(); renderList(); renderDetail(); }
+
+  function renderFilters() {
+    var base = filtered('status');
+    var cnt = { open: 0, all: base.length };
+    STATUSES.forEach(function (s) { cnt[s] = 0; });
+    base.forEach(function (n) { cnt[n.status] = (cnt[n.status] || 0) + 1; if (n.status !== '보관') cnt.open++; });
+    var stList = [['open', '보관 빼고 전체'], ['논의중', '논의중'], ['결론', '결론 남'], ['보류', '보류'], ['보관', '보관함']];
+    $('sideStatus').innerHTML = stList.map(function (s) {
+      return '<button type="button" class="s-item' + (view.status === s[0] ? ' on' : '') + '" data-st="' + s[0] + '">' + s[1] + '<span class="n">' + (cnt[s[0]] || 0) + '</span></button>';
+    }).join('');
+    $('mStatus').innerHTML = stList.map(function (s) {
+      return '<button type="button" class="chip' + (view.status === s[0] ? ' on' : '') + '" data-st="' + s[0] + '">' + s[1] + ' <span class="n">' + (cnt[s[0]] || 0) + '</span></button>';
+    }).join('');
+
+    var dBase = filtered('date'); var dc = {};
+    dBase.forEach(function (n) { dc[n.date] = (dc[n.date] || 0) + 1; });
+    var dates = Object.keys(dc).sort().reverse();
+    if (view.date && dates.indexOf(view.date) < 0) dates.unshift(view.date);
+    $('sideDates').innerHTML = '<button type="button" class="s-item' + (!view.date ? ' on' : '') + '" data-dt="">모든 날짜<span class="n">' + dBase.length + '</span></button>' +
+      dates.slice(0, 60).map(function (d) { var i = dayInfo(d); return '<button type="button" class="s-item' + (view.date === d ? ' on' : '') + '" data-dt="' + esc(d) + '">' + esc(i.md) + ' <span class="wd">' + esc(i.rel || i.wd) + '</span><span class="n">' + (dc[d] || 0) + '</span></button>'; }).join('');
+    $('mDates').innerHTML = '<button type="button" class="chip' + (!view.date ? ' on' : '') + '" data-dt="">모든 날짜</button>' +
+      dates.slice(0, 30).map(function (d) { var i = dayInfo(d); return '<button type="button" class="chip' + (view.date === d ? ' on' : '') + '" data-dt="' + esc(d) + '">' + esc(i.rel || i.md) + ' <span class="n">' + (dc[d] || 0) + '</span></button>'; }).join('');
+
+    var aBase = filtered('ai'); var ac = {};
+    aBase.forEach(function (n) { aisOf(n).forEach(function (a) { ac[a] = (ac[a] || 0) + 1; }); });
+    var ais = Object.keys(ac).sort(function (a, b) { return ac[b] - ac[a] || a.localeCompare(b); });
+    if (view.ai && ais.indexOf(view.ai) < 0) ais.unshift(view.ai);
+    var aiBtns = ais.map(function (a) { return '<button type="button" class="ai' + (view.ai === a ? ' on' : '') + '" style="' + aiStyle(a) + '" data-ai="' + esc(a) + '" aria-pressed="' + (view.ai === a) + '">' + esc(a) + ' ' + (ac[a] || 0) + '</button>'; }).join('');
+    $('sideAis').innerHTML = aiBtns || '<span class="s-item" style="cursor:default;color:#9EC7BD">아직 없어요</span>';
+    $('mAis').innerHTML = (ais.length ? '<button type="button" class="chip' + (!view.ai ? ' on' : '') + '" data-ai="">모든 AI</button>' : '') + aiBtns;
+    $('sideTotal').textContent = notes.filter(function (n) { return n.status !== '보관'; }).length;
+  }
+
+  function rowHtml(n) {
+    var ais = aisOf(n);
+    var done = (n.todos || []).filter(function (t) { return t.done; }).length, tot = (n.todos || []).length;
+    var concl = n.conclusion
+      ? '<p class="row-c"><b>결론</b>' + esc(n.conclusion) + '</p>'
+      : (n.opinions && n.opinions[0] ? '<p class="row-c none">' + esc(n.opinions[0].ai) + ': ' + esc(n.opinions[0].text.slice(0, 140)) + '</p>' : '<p class="row-c none">아직 의견이 없어요</p>');
+    var meta = [];
+    if (ais.length) meta.push('<span class="dots" title="' + esc(ais.join(', ')) + '">' + ais.slice(0, 6).map(function (a) { return '<i style="' + aiStyle(a) + '">' + esc(a.slice(0, 1)) + '</i>'; }).join('') + '</span><span>' + esc(ais.slice(0, 3).join(', ')) + (ais.length > 3 ? ' 외 ' + (ais.length - 3) : '') + '</span>');
+    if (tot) meta.push('<span class="prog"><span class="bar"><i style="width:' + Math.round(done / tot * 100) + '%"></i></span>할 일 ' + done + '/' + tot + '</span>');
+    if ((n.links || []).length) meta.push('<span>자료 ' + n.links.length + '개</span>');
+    return '<button type="button" class="row' + (n.id === curId ? ' cur' : '') + '" data-id="' + esc(n.id) + '">' +
+      '<div class="row-t"><h3>' + esc(n.topic) + '</h3><span class="st st-' + esc(n.status) + '">' + esc(n.status === '결론' ? '결론 남' : n.status) + '</span></div>' +
+      concl + (meta.length ? '<div class="row-m">' + meta.join('') + '</div>' : '') + '</button>';
+  }
+
+  function renderList() {
+    var list = filtered();
+    if (!list.length) {
+      var anyNotes = notes.length > 0;
+      $('list').innerHTML = '<div class="empty">' + (anyNotes
+        ? '<b>맞는 기록이 없어요</b>검색어나 상태·날짜·AI 고르기를 풀어 보세요.'
+        : '<b>첫 의견 기록을 남겨 보세요</b>자료실에서 자료를 열고 <b>의견 정리</b>를 누르거나, 여기서 새 기록을 만들면 돼요.<br>다른 AI의 답은 <b>AI 답변 붙여넣기</b>로 바로 넣을 수 있어요.<br><button type="button" class="btn main" data-act="new">새 의견 정리</button>') + '</div>';
+      return;
+    }
+    var groups = {}; var order = [];
+    list.forEach(function (n) { if (!groups[n.date]) { groups[n.date] = []; order.push(n.date); } groups[n.date].push(n); });
+    order.sort().reverse();
+    $('list').innerHTML = order.map(function (d) {
+      var i = dayInfo(d);
+      return '<section class="day"><div class="day-h"><span class="d">' + esc(i.md) + '</span><span class="w">' + esc(i.wd) + '</span>' + (i.rel ? '<span class="rel">' + i.rel + '</span>' : '') + '<span class="n">' + groups[d].length + '개</span></div>' +
+        '<div class="rows">' + groups[d].map(rowHtml).join('') + '</div></section>';
+    }).join('');
+  }
+
+  function linkHtml(l) {
+    var href = safeHref(l.url);
+    var inner = '<span class="src">' + esc(SRC_LABEL[l.src] || '링크') + '</span><span class="tt">' + esc(l.title || l.url) + '</span>';
+    return href ? '<a class="lk" href="' + href + '" target="_blank" rel="noopener noreferrer">' + inner + '<span class="go">원본 열기</span></a>' : '<div class="lk">' + inner + '</div>';
+  }
+
+  function recHtml(n) {
+    var i = dayInfo(n.date);
+    var ais = aisOf(n);
+    var ops = (n.opinions || []).map(function (o) {
+      return '<div class="op" style="' + aiStyle(o.ai) + '"><div class="op-who">' + esc(o.ai) + '</div><div class="op-tx">' + esc(o.text) + '</div></div>';
+    }).join('');
+    var todos = (n.todos || []).map(function (t, k) {
+      return '<li><label class="' + (t.done ? 'done' : '') + '"><input type="checkbox" data-todo="' + k + '"' + (t.done ? ' checked' : '') + (ready ? '' : ' disabled') + '><span>' + esc(t.text) + '</span></label></li>';
+    }).join('');
+    var aiOpts = KNOWN_AIS.map(function (a) { return '<option value="' + esc(a) + '">'; }).join('');
+    return '<div class="rec">' +
+      '<div class="rec-head">' +
+        '<div class="rec-date"><span class="big">' + esc(i.short || n.date) + '</span><span class="yw">' + esc(i.y + ' ' + i.wd) + (i.rel ? ' · ' + i.rel : '') + '</span><span class="sp"></span>' +
+          '<button type="button" class="icon-x m-only" data-act="close" aria-label="닫기">×</button></div>' +
+        '<h2>' + esc(n.topic) + '</h2>' +
+        '<div class="rec-ais">' + ais.map(aiTag).join('') + '<span class="st st-' + esc(n.status) + '">' + esc(n.status === '결론' ? '결론 남' : n.status) + '</span></div>' +
+      '</div>' +
+      '<div class="rec-body">' +
+        ((n.links || []).length ? '<div class="sec"><h3 class="sec-h">관련 자료 <span class="c">' + n.links.length + '개</span></h3><div class="links">' + n.links.map(linkHtml).join('') + '</div></div>' : '') +
+        '<div class="sec"><h3 class="sec-h">의견 <span class="c">' + (n.opinions || []).length + '개</span></h3>' + (ops || '<p class="hint">아직 의견이 없어요.</p>') + '</div>' +
+        (ready ? '<div class="sec"><div class="add-op"><div class="r"><input class="inp" id="addAi" list="aiNames" placeholder="누구 의견" value="소장님" style="max-width:160px;height:38px" aria-label="의견 낸 사람"><datalist id="aiNames">' + aiOpts + '</datalist><span class="hint">의견 한 칸 더하기</span></div>' +
+          '<textarea class="ta" id="addText" rows="3" placeholder="이 자료에 대한 생각을 적어 주세요" style="min-height:70px"></textarea><div class="r"><span style="flex:1"></span><button type="button" class="btn small main" data-act="addop">의견 더하기</button></div></div></div>' : '') +
+        '<div class="sec"><h3 class="sec-h">결론</h3><div class="concl' + (n.conclusion ? '' : ' none') + '">' + (n.conclusion ? esc(n.conclusion) : '아직 결론이 없어요. 고치기에서 적을 수 있어요.') + '</div></div>' +
+        '<div class="sec"><h3 class="sec-h">다음 할 일 <span class="c">' + ((n.todos || []).filter(function (t) { return t.done; }).length) + '/' + (n.todos || []).length + '</span></h3>' + (todos ? '<ul class="todos">' + todos + '</ul>' : '<p class="hint">정해진 할 일이 없어요.</p>') + '</div>' +
+        ((n.tags || []).length ? '<div class="sec"><h3 class="sec-h">태그</h3><div class="tags">' + n.tags.map(function (t) { return '<span class="tag">#' + esc(t) + '</span>'; }).join('') + '</div></div>' : '') +
+        '<p class="meta-line">처음 남긴 이: ' + esc(n.by || '-') + ' / 만든 때 ' + esc(n.createdAt || '-') + ' / 고친 때 ' + esc(n.updatedAt || '-') + '</p>' +
+      '</div>' +
+      '<div class="rec-foot">' +
+        '<button type="button" class="btn small main" data-act="edit"' + (ready ? '' : ' disabled') + '>고치기</button>' +
+        '<button type="button" class="btn small" data-act="askai">다른 AI에게 물을 글 복사</button>' +
+        '<button type="button" class="btn small" data-act="copy">기록 복사</button>' +
+        '<span class="sp"></span>' +
+        (n.status === '보관'
+          ? '<button type="button" class="btn small ghost" data-act="unarchive"' + (ready ? '' : ' disabled') + '>보관 풀기</button>'
+          : '<button type="button" class="btn small ghost" data-act="archive"' + (ready ? '' : ' disabled') + '>보관</button>') +
+      '</div></div>';
+  }
+
+  var mobileOv = null;
+  function renderDetail() {
+    var n = notes.find(function (x) { return x.id === curId; });
+    $('detailCol').innerHTML = n ? recHtml(n) : '<div class="pick-empty"><b>기록을 골라 주세요</b><span>가운데 목록에서 기록을 누르면<br>여기에 의견과 결론이 회의록처럼 보여요.</span></div>';
+    if (!isWide.matches) {
+      if (n) {
+        if (!mobileOv) {
+          mobileOv = document.createElement('div');
+          mobileOv.className = 'ov detail-ov';
+          mobileOv.setAttribute('role', 'dialog'); mobileOv.setAttribute('aria-modal', 'true'); mobileOv.setAttribute('aria-label', '기록 보기');
+          mobileOv.innerHTML = '<div class="ov-box" id="mDetail"></div>';
+          mobileOv.addEventListener('click', function (e) { if (e.target === mobileOv) closeDetail(); });
+          mobileOv.addEventListener('click', onDetailClick);
+          mobileOv.addEventListener('change', onDetailChange);
+          document.body.appendChild(mobileOv);
+        }
+        $('mDetail').innerHTML = recHtml(n);
+      } else if (mobileOv) { mobileOv.remove(); mobileOv = null; }
+    }
+  }
+  function openDetail(id) { curId = id; renderList(); renderDetail(); }
+  function closeDetail() { curId = ''; renderList(); renderDetail(); }
+
+  /* ---------- 저장 ---------- */
+  function upsert(n) {
+    var i = notes.findIndex(function (x) { return x.id === n.id; });
+    if (i >= 0) notes[i] = n; else notes.unshift(n);
+  }
+  async function guarded(fn, okMsg) {
+    if (!ready) { toast('구글 스크립트 단계를 마친 뒤에 저장할 수 있어요'); return false; }
+    try { var r = await fn(); if (r && r.note) upsert(r.note); renderAll(); if (okMsg) toast(okMsg); return true; }
+    catch (e) {
+      toast(errText(e.message));
+      if (e.message === 'SOURCE_CHANGED_CHECK_REQUIRED') await loadAll(true);
+      return false;
+    }
+  }
+
+  function curNote() { return notes.find(function (x) { return x.id === curId; }); }
+
+  function noteText(n) {
+    var out = ['[의견정리] ' + n.date + ' ' + n.topic, ''];
+    if ((n.links || []).length) { out.push('관련 자료:'); n.links.forEach(function (l) { out.push('- ' + (l.title || '') + (l.url ? ' | ' + l.url : '')); }); out.push(''); }
+    (n.opinions || []).forEach(function (o) { out.push('의견(' + o.ai + '): ' + o.text); out.push(''); });
+    out.push('결론: ' + (n.conclusion || '(아직 없음)'));
+    if ((n.todos || []).length) { out.push('', '다음 할 일:'); n.todos.forEach(function (t) { out.push('- ' + (t.done ? '[x] ' : '[ ] ') + t.text); }); }
+    if ((n.tags || []).length) out.push('', '태그: ' + n.tags.join(', '));
+    return out.join('\n');
+  }
+  function askText(n) {
+    var lines = [
+      '아래 자료를 보고 하이탑부동산 소장님께 의견을 정리해 주세요. 답은 꼭 아래 [의견정리] 양식 그대로 써 주세요.',
+      '사실과 숫자는 원본에서 확인한 것만 쓰고, 확인 못 한 것은 "확인 필요"라고 적어 주세요.',
+      ''
+    ];
+    if (n && (n.opinions || []).length) {
+      lines.push('지금까지 나온 의견:');
+      n.opinions.forEach(function (o) { lines.push('- ' + o.ai + ': ' + o.text.replace(/\n+/g, ' ').slice(0, 300)); });
+      lines.push('');
+    }
+    lines.push('[의견정리]');
+    lines.push('날짜: ' + (n ? n.date : todayStr()));
+    lines.push('주제: ' + (n ? n.topic : '(한 줄로)'));
+    if (n && (n.links || []).length) n.links.forEach(function (l) { lines.push('관련 자료: ' + (l.title || '') + (l.url ? ' | ' + l.url : '')); });
+    else lines.push('관련 자료: (제목) | (링크)');
+    lines.push('의견(당신 이름): (이 자료를 하이탑 콘텐츠·영업에 어떻게 쓸지, 좋은 점, 주의할 점)');
+    lines.push('결론: (한두 줄)');
+    lines.push('다음 할 일:');
+    lines.push('- (할 일)');
+    lines.push('태그: (쉼표로)');
+    return lines.join('\n');
+  }
+  async function copyText(t, msg) {
+    try { await navigator.clipboard.writeText(t); toast(msg); }
+    catch (e) {
+      var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast(msg); } catch (e2) { toast('복사하지 못했어요'); }
+      ta.remove();
+    }
+  }
+
+  function onDetailClick(e) {
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var n = curNote(); var act = b.dataset.act;
+    if (act === 'close') return closeDetail();
+    if (!n) return;
+    if (act === 'edit') return openEditor(n);
+    if (act === 'copy') return copyText(noteText(n), '기록을 복사했어요');
+    if (act === 'askai') return copyText(askText(n), '다른 AI에게 붙여 넣을 글을 복사했어요. 받은 답은 AI 답변 붙여넣기로 넣어 주세요');
+    if (act === 'archive' || act === 'unarchive') {
+      b.disabled = true;
+      return guarded(function () { return boardCall('opinionStatus', { id: n.id, status: act === 'archive' ? '보관' : '논의중' }); }, act === 'archive' ? '보관함으로 옮겼어요' : '보관을 풀었어요');
+    }
+    if (act === 'addop') {
+      var box = b.closest('.rec');
+      var who = box.querySelector('#addAi').value.trim() || '소장님';
+      var text = box.querySelector('#addText').value.trim();
+      if (!text) { toast('의견 내용을 적어 주세요'); return; }
+      b.disabled = true; b.textContent = '저장 중…';
+      return guarded(function () { return boardCall('opinionAdd', { id: n.id, ai: who, text: text, by: '소장님' }); }, '의견을 더했어요').then(function () { b.disabled = false; b.textContent = '의견 더하기'; });
+    }
+  }
+  function onDetailChange(e) {
+    var cb = e.target.closest('[data-todo]'); if (!cb) return;
+    var n = curNote(); if (!n) return;
+    var idx = Number(cb.dataset.todo), done = cb.checked;
+    cb.disabled = true;
+    guarded(function () { return boardCall('opinionTodo', { id: n.id, index: idx, done: done }); }, done ? '할 일을 끝냈어요' : '할 일을 다시 열었어요').then(function (ok) { if (!ok) { cb.checked = !done; cb.disabled = false; } });
+  }
+
+  /* ---------- 편집 창 ---------- */
+  var ed = null; // {id, base, links:[], opinions:[]}
+  function overlay(title, bodyHtml, footHtml, label) {
+    var ov = document.createElement('div');
+    ov.className = 'ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', label || title);
+    ov.innerHTML = '<div class="ov-box"><div class="ov-head"><h3>' + esc(title) + '</h3><button type="button" class="icon-x" data-x aria-label="닫기">×</button></div><div class="ov-body">' + bodyHtml + '</div><div class="ov-foot">' + footHtml + '</div></div>';
+    ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('[data-x]')) ov.remove(); });
+    document.body.appendChild(ov);
+    var first = ov.querySelector('input,textarea,select'); if (first) setTimeout(function () { try { first.focus(); } catch (er) {} }, 30);
+    return ov;
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var ovs = document.querySelectorAll('.ov:not(.detail-ov)');
+    if (ovs.length) { ovs[ovs.length - 1].remove(); return; }
+    if (mobileOv) closeDetail();
+  });
+
+  function opEdHtml(o, k) {
+    return '<div class="op-ed" style="' + aiStyle(o.ai || '소장님') + '" data-k="' + k + '"><div class="r"><input class="inp" data-f="ai" list="aiNames2" value="' + esc(o.ai) + '" placeholder="누구 의견" aria-label="의견 낸 사람"><span style="flex:1"></span><button type="button" class="btn small ghost danger" data-rm-op="' + k + '">이 의견 빼기</button></div>' +
+      '<textarea class="ta" data-f="text" placeholder="의견 내용" aria-label="의견 내용">' + esc(o.text) + '</textarea></div>';
+  }
+  function linkChips() {
+    return ed.links.length ? ed.links.map(function (l, k) { return '<span class="lchip" title="' + esc(l.url || '') + '"><b style="font-size:11.5px;color:var(--brand-2)">' + esc(SRC_LABEL[l.src] || '링크') + '</b><span>' + esc(l.title || l.url) + '</span><button type="button" data-rm-link="' + k + '" aria-label="자료 빼기">×</button></span>'; }).join('') : '<span class="hint">아직 붙인 자료가 없어요.</span>';
+  }
+  function openEditor(n, preset) {
+    var isNew = !n;
+    var src = n || Object.assign({ date: todayStr(), topic: '', opinions: [], conclusion: '', todos: [], links: [], status: '논의중', tags: [] }, preset || {});
+    ed = { id: isNew ? '' : n.id, base: isNew ? '' : n.updatedAt, links: (src.links || []).map(function (l) { return Object.assign({}, l); }), status: src.status || '논의중' };
+    var ops = (src.opinions && src.opinions.length ? src.opinions : [{ ai: '소장님', text: '' }]);
+    var body =
+      '<div class="r" style="display:grid;grid-template-columns:160px 1fr;gap:10px">' +
+        '<label class="f"><span>날짜</span><input class="inp" type="date" id="eDate" value="' + esc(src.date) + '"></label>' +
+        '<label class="f"><span>주제</span><input class="inp" id="eTopic" maxlength="200" value="' + esc(src.topic) + '" placeholder="예) 3호선 파주 연장 자료, 블로그로 쓸까"></label>' +
+      '</div>' +
+      '<div class="f"><span>상태</span><div class="seg" id="eStatus">' + STATUSES.map(function (s) { return '<button type="button" data-s="' + s + '" class="' + (ed.status === s ? 'on' : '') + '">' + (s === '결론' ? '결론 남' : s) + '</button>'; }).join('') + '</div></div>' +
+      '<div class="f"><span>관련 자료 <small>자료실에서 고르거나 링크를 직접 붙여요</small></span><div class="lchips" id="eLinks">' + linkChips() + '</div>' +
+        '<div class="r" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn small" data-act="pick">자료실에서 고르기</button><button type="button" class="btn small" data-act="addlink">링크 직접 붙이기</button></div></div>' +
+      '<div class="f"><span>의견 <small>AI마다 한 칸씩</small></span><datalist id="aiNames2">' + KNOWN_AIS.map(function (a) { return '<option value="' + esc(a) + '">'; }).join('') + '</datalist><div id="eOps" style="display:flex;flex-direction:column;gap:10px">' + ops.map(opEdHtml).join('') + '</div>' +
+        '<div><button type="button" class="btn small" data-act="addop-ed">의견 칸 더하기</button></div></div>' +
+      '<label class="f"><span>결론</span><textarea class="ta" id="eConcl" placeholder="의견을 모아 정한 것">' + esc(src.conclusion) + '</textarea></label>' +
+      '<label class="f"><span>다음 할 일 <small>한 줄에 하나, 끝난 일은 앞에 [x]</small></span><textarea class="ta" id="eTodos" placeholder="블로그 원고 쓰기&#10;쇼츠 대본 만들기">' + esc((src.todos || []).map(function (t) { return (t.done ? '[x] ' : '') + t.text; }).join('\n')) + '</textarea></label>' +
+      '<label class="f"><span>태그 <small>쉼표로 나눠요</small></span><input class="inp" id="eTags" value="' + esc((src.tags || []).join(', ')) + '" placeholder="블로그, 3호선"></label>';
+    var foot = '<button type="button" class="btn ghost" data-x>닫기</button><span class="sp"></span><button type="button" class="btn main" id="eSave"' + (ready ? '' : ' disabled title="구글 스크립트 단계 뒤에 저장돼요"') + '>' + (isNew ? '기록 남기기' : '고친 내용 저장') + '</button>';
+    var ov = overlay(isNew ? '새 의견 정리' : '의견 기록 고치기', body, foot);
+    ov.addEventListener('click', function (e) {
+      var s = e.target.closest('#eStatus [data-s]');
+      if (s) { ed.status = s.dataset.s; ov.querySelectorAll('#eStatus button').forEach(function (x) { x.classList.toggle('on', x === s); }); return; }
+      var rl = e.target.closest('[data-rm-link]');
+      if (rl) { ed.links.splice(Number(rl.dataset.rmLink), 1); $('eLinks').innerHTML = linkChips(); return; }
+      var ro = e.target.closest('[data-rm-op]');
+      if (ro) { var el = ro.closest('.op-ed'); el.remove(); return; }
+      var a = e.target.closest('[data-act]'); if (!a) return;
+      if (a.dataset.act === 'addop-ed') { var wrap = $('eOps'); wrap.insertAdjacentHTML('beforeend', opEdHtml({ ai: '', text: '' }, wrap.children.length + Date.now())); wrap.lastElementChild.querySelector('input').focus(); }
+      if (a.dataset.act === 'pick') openPicker(function (picked) { picked.forEach(addLink); $('eLinks').innerHTML = linkChips(); });
+      if (a.dataset.act === 'addlink') {
+        var u = prompt('붙일 링크(https://…)를 넣어 주세요');
+        if (!u) return; u = u.trim();
+        if (!/^https?:\/\/\S+$/i.test(u)) { toast('https:// 로 시작하는 링크만 붙일 수 있어요'); return; }
+        var t = prompt('이 자료를 뭐라고 부를까요? (비워 두면 링크 그대로)') || '';
+        addLink({ src: 'link', id: '', title: t.trim() || u, url: u }); $('eLinks').innerHTML = linkChips();
+      }
+    });
+    ov.addEventListener('input', function (e) {
+      if (e.target.dataset && e.target.dataset.f === 'ai') { var box = e.target.closest('.op-ed'); box.setAttribute('style', aiStyle(e.target.value.trim() || '소장님')); }
+    });
+    $('eSave').addEventListener('click', async function () {
+      var btn = this;
+      var payload = {
+        id: ed.id || undefined, baseUpdatedAt: ed.base || undefined,
+        date: $('eDate').value || todayStr(), topic: $('eTopic').value.trim(), status: ed.status,
+        opinions: Array.prototype.map.call(ov.querySelectorAll('.op-ed'), function (b) { return { ai: b.querySelector('[data-f="ai"]').value.trim() || '소장님', text: b.querySelector('[data-f="text"]').value.trim() }; }).filter(function (o) { return o.text; }),
+        conclusion: $('eConcl').value.trim(),
+        todos: $('eTodos').value.split('\n').map(function (l) { var m = l.trim().match(/^(?:[-*•]\s*)?\[(x|X| )\]\s*(.*)$/); return m ? { text: m[2].trim(), done: m[1] !== ' ' } : { text: l.trim().replace(/^[-*•]\s*/, ''), done: false }; }).filter(function (t) { return t.text; }),
+        links: ed.links, tags: $('eTags').value.split(',').map(function (t) { return t.trim(); }).filter(Boolean)
+      };
+      if (!payload.topic) { toast('주제를 적어 주세요'); $('eTopic').focus(); return; }
+      btn.disabled = true; btn.textContent = '저장 중…';
+      var saved = null;
+      var ok = await guarded(async function () { var r = await boardCall('opinionSave', { note: payload, by: '소장님' }); saved = r.note; return r; }, ed.id ? '고친 내용을 저장했어요' : '의견 기록을 남겼어요');
+      if (ok) { ov.remove(); if (saved) openDetail(saved.id); }
+      else { btn.disabled = false; btn.textContent = ed.id ? '고친 내용 저장' : '기록 남기기'; }
+    });
+  }
+  function addLink(l) {
+    if (!ed) return;
+    var key = (l.src + ':' + (l.id || '')) + '|' + (l.url || '');
+    if (ed.links.some(function (x) { return (x.src + ':' + (x.id || '')) + '|' + (x.url || '') === key || (l.url && x.url === l.url); })) return;
+    if (ed.links.length >= 20) { toast('자료는 20개까지 붙일 수 있어요'); return; }
+    ed.links.push({ src: l.src, id: l.id || '', title: String(l.title || '').slice(0, 300), url: l.url || '' });
+  }
+
+  /* ---------- 자료 고르기 ---------- */
+  var mats = { mine: null, inbox: null, os: null };
+  async function loadMine() {
+    var url = '', tok = '';
+    try { url = localStorage.getItem('hitop_gas_url') || DEFAULT_AH_GAS; tok = localStorage.getItem('hitop_action_sync_token_v1') || ''; } catch (e) {}
+    if (!tok && window.HitopHubSync) {
+      try { var st = await window.HitopHubSync.bootstrap(DEFAULT_AH_GAS); url = st.gasUrl || url; tok = st.syncToken || ''; } catch (e) {}
+    }
+    if (!tok) {
+      try { var cached = JSON.parse(localStorage.getItem('hitop_cards_v2') || 'null'); if (Array.isArray(cached)) return { items: cached }; } catch (e) {}
+      return { error: '자료실 연결키가 없어요. 자료실(내 자료)을 한 번 연 뒤 다시 시도해 주세요.' };
+    }
+    try {
+      var u = new URL(url); u.searchParams.set('token', tok);
+      var res = await fetch(u.toString(), { cache: 'no-store' });
+      var d = await res.json();
+      if (!d || d.ok !== true || !Array.isArray(d.cards)) throw new Error((d && d.error) || 'FAILED');
+      return { items: d.cards };
+    } catch (e) { return { error: '내 자료를 불러오지 못했어요 (' + esc(e.message) + ')' }; }
+  }
+  async function loadInbox() {
+    var A = window.HitopAiInbox;
+    if (!A || !window.HITOP_AI_INBOX_URL) return { error: 'AI 수집함 연결이 없어요.' };
+    try {
+      var s = await hitopWcAuthClient.auth.getSession();
+      var r = await A.call({ action: 'list', auth: s && s.data && s.data.session ? s.data.session.access_token : '' }, 40000);
+      if (!r || !r.ok) throw new Error((r && r.error) || 'FAILED');
+      return { items: r.items || [] };
+    } catch (e) { return { error: e.message === 'NOT_ADMIN' ? 'AI 수집함은 관리자 로그인 상태에서만 보여요.' : 'AI 수집함을 불러오지 못했어요 (' + esc(e.message) + ')' }; }
+  }
+  async function loadOs() {
+    try {
+      var res = await fetch('./data/opensource-daily.json', { cache: 'no-store' });
+      var d = await res.json(); var out = [];
+      (d.days || []).forEach(function (day) { (day.items || []).forEach(function (it) { out.push(Object.assign({ _date: day.date }, it)); }); });
+      return { items: out };
+    } catch (e) { return { error: '오픈소스 5선을 불러오지 못했어요.' }; }
+  }
+  function normMat(kind, x) {
+    if (kind === 'mine') return { src: 'mine', id: String(x.id || ''), title: String(x.title || '제목 없는 자료'), url: /^https?:\/\//i.test(x.sourceUrl || '') ? x.sourceUrl : '', sub: String(x.oneLiner || x.summary || '').slice(0, 160), date: String(x.createdAt || x.savedAt || '').slice(0, 10) };
+    if (kind === 'inbox') return { src: 'inbox', id: String(x.id || ''), title: String(x.title || ''), url: /^https?:\/\//i.test(x.sourceUrl || '') ? x.sourceUrl : '', sub: (x.agent ? x.agent + ' · ' : '') + String(x.summary || '').slice(0, 150), date: String(x.createdAt || '').slice(0, 10) };
+    return { src: 'os', id: String(x.id || ''), title: String(x.koTitle || x.name || ''), url: /^https?:\/\//i.test(x.url || '') ? x.url : '', sub: String(x.summary || '').slice(0, 160), date: String(x._date || '') };
+  }
+  function openPicker(onDone) {
+    var tab = 'mine', chosen = {}, q = '';
+    var body = '<div class="ptabs" id="pTabs"><button type="button" class="chip on" data-t="mine">내 자료</button><button type="button" class="chip" data-t="inbox">AI가 올린 자료</button><button type="button" class="chip" data-t="os">오픈소스 5선</button></div>' +
+      '<input class="search" id="pSearch" type="search" placeholder="자료 제목·내용 검색" aria-label="자료 검색">' +
+      '<div class="plist" id="pList"><div class="pmsg">불러오는 중이에요…</div></div>';
+    var foot = '<span class="hint" id="pCount">0개 골랐어요</span><span class="sp"></span><button type="button" class="btn ghost" data-x>닫기</button><button type="button" class="btn main" id="pOk">고른 자료 붙이기</button>';
+    var ov = overlay('자료실에서 고르기', body, foot);
+    async function show() {
+      var key = tab;
+      if (!mats[key]) { $('pList').innerHTML = '<div class="pmsg">불러오는 중이에요…</div>'; mats[key] = await (key === 'mine' ? loadMine() : key === 'inbox' ? loadInbox() : loadOs()); if (mats[key].error) { var err = mats[key]; mats[key] = null; if (tab === key) $('pList').innerHTML = '<div class="pmsg">' + err.error + '</div>'; return; } }
+      if (tab !== key) return;
+      var items = mats[key].items.map(function (x) { return normMat(key, x); }).filter(function (m) { return m.title; });
+      if (q) { var ql = q.toLowerCase(); items = items.filter(function (m) { return (m.title + ' ' + m.sub).toLowerCase().indexOf(ql) >= 0; }); }
+      items = items.slice(0, 150);
+      $('pList').innerHTML = items.length ? items.map(function (m) {
+        var k = m.src + ':' + m.id + '|' + m.url;
+        return '<label class="pitem"><input type="checkbox" data-k="' + esc(k) + '"' + (chosen[k] ? ' checked' : '') + '><div><div class="t">' + esc(m.title) + '</div>' + (m.sub || m.date ? '<div class="s">' + esc((m.date ? m.date + ' ' : '') + m.sub) + '</div>' : '') + '</div></label>';
+      }).join('') : '<div class="pmsg">맞는 자료가 없어요.</div>';
+      $('pList')._items = items;
+    }
+    ov.addEventListener('click', function (e) {
+      var t = e.target.closest('#pTabs [data-t]');
+      if (t) { tab = t.dataset.t; ov.querySelectorAll('#pTabs .chip').forEach(function (c) { c.classList.toggle('on', c === t); }); show(); }
+    });
+    ov.addEventListener('change', function (e) {
+      var cb = e.target.closest('[data-k]'); if (!cb) return;
+      var m = ($('pList')._items || []).find(function (x) { return (x.src + ':' + x.id + '|' + x.url) === cb.dataset.k; });
+      if (cb.checked && m) chosen[cb.dataset.k] = m; else delete chosen[cb.dataset.k];
+      $('pCount').textContent = Object.keys(chosen).length + '개 골랐어요';
+    });
+    $('pSearch').addEventListener('input', function () { q = this.value.trim(); show(); });
+    $('pOk').addEventListener('click', function () { var list = Object.keys(chosen).map(function (k) { return chosen[k]; }); ov.remove(); onDone(list); if (list.length) toast(list.length + '개 자료를 붙였어요'); });
+    show();
+  }
+
+  /* ---------- AI 답변 붙여넣기 ---------- */
+  function parsePaste(text, defaultAi) {
+    var out = { date: '', topic: '', links: [], opinions: [], conclusion: '', todos: [], tags: [] };
+    var cur = null;
+    function push() { if (cur && cur.kind === 'op' && cur.text.trim()) out.opinions.push({ ai: cur.ai, text: cur.text.trim() }); }
+    String(text || '').replace(/\r\n?/g, '\n').split('\n').forEach(function (raw) {
+      var line = raw.replace(/^[\s>*■□▶▷◆●]+/, '').replace(/\*\*/g, '');
+      if (/^\[의견정리\]/.test(line.trim())) return;
+      var m;
+      if ((m = line.match(/^날짜\s*[:：]\s*(.*)$/))) { push(); cur = null; var dm = m[1].match(/(\d{4})[-.\/년\s]+(\d{1,2})[-.\/월\s]+(\d{1,2})/); if (dm) out.date = dm[1] + '-' + ('0' + dm[2]).slice(-2) + '-' + ('0' + dm[3]).slice(-2); return; }
+      if ((m = line.match(/^(?:주제|제목)\s*[:：]\s*(.*)$/))) { push(); cur = null; out.topic = m[1].trim(); return; }
+      if ((m = line.match(/^(?:관련\s*자료|자료|출처)\s*[:：]\s*(.*)$/))) {
+        push(); cur = { kind: 'link' };
+        if (m[1].trim()) addPasteLink(m[1]);
+        return;
+      }
+      if ((m = line.match(/^의견\s*(?:[(（]\s*([^)）]{1,30})\s*[)）]|[-–]\s*([^:：]{1,30}))?\s*[:：]\s*(.*)$/))) {
+        push(); var who = (m[1] || m[2] || '').trim();
+        if (/당신|이름|AI 이름/.test(who)) who = '';
+        cur = { kind: 'op', ai: who || defaultAi, text: m[3] || '' }; return;
+      }
+      if ((m = line.match(/^\[([^\]]{1,30})\]\s*(.*)$/)) && !/^(x|X| )$/.test(m[1])) { push(); cur = { kind: 'op', ai: m[1].trim(), text: m[2] || '' }; return; }
+      if ((m = line.match(/^결론\s*[:：]\s*(.*)$/))) { push(); cur = { kind: 'concl' }; out.conclusion = m[1]; return; }
+      if ((m = line.match(/^(?:다음\s*할\s*일|할\s*일|해야\s*할\s*일)\s*[:：]\s*(.*)$/))) { push(); cur = { kind: 'todo' }; if (m[1].trim()) out.todos.push({ text: m[1].trim(), done: false }); return; }
+      if ((m = line.match(/^태그\s*[:：]\s*(.*)$/))) { push(); cur = null; out.tags = m[1].split(/[,，#]/).map(function (t) { return t.trim(); }).filter(Boolean).slice(0, 10); return; }
+      if (!cur) return;
+      if (cur.kind === 'op') cur.text += '\n' + raw;
+      else if (cur.kind === 'concl') out.conclusion += '\n' + raw;
+      else if (cur.kind === 'todo') { var t = raw.trim().replace(/^[-*•\d.)\s]+/, '').replace(/^\[( |x|X)\]\s*/, ''); if (t) out.todos.push({ text: t, done: /^\s*[-*•]?\s*\[(x|X)\]/.test(raw) }); }
+      else if (cur.kind === 'link') { if (raw.trim()) addPasteLink(raw.replace(/^\s*[-*•\d.)]+\s*/, '')); }
+    });
+    push();
+    out.conclusion = out.conclusion.trim();
+    function addPasteLink(s) {
+      var u = (s.match(/https?:\/\/[^\s|)]+/) || [''])[0];
+      var title = s.split('|')[0].replace(/https?:\/\/\S+/, '').replace(/[()]/g, '').trim();
+      if (/^\(?제목\)?$/.test(title)) title = '';
+      if (u || title) out.links.push({ src: 'link', id: '', title: title || u, url: u });
+    }
+    // 양식 없이 그냥 붙여 넣은 글은 통째로 의견 한 칸
+    if (!out.opinions.length && !out.topic && !out.conclusion && String(text || '').trim()) out.opinions.push({ ai: defaultAi, text: String(text).trim() });
+    return out;
+  }
+  function openPaste() {
+    var n = curNote();
+    var body = '<p class="hint">GPT·제미나이 등 다른 AI에게 받은 답을 그대로 붙여 넣으면 날짜·주제·관련 자료·의견·결론·할 일로 나눠서 기록 칸에 채워 드려요. 양식을 안 지킨 글은 통째로 의견 한 칸이 돼요.</p>' +
+      '<div class="r" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn small" id="cpTpl">AI에게 보낼 양식 복사</button><span class="hint">' + (n ? '지금 연 기록(' + esc(n.topic.slice(0, 30)) + ')의 주제·자료가 들어가요' : '빈 양식이에요') + '</span></div>' +
+      '<label class="f"><span>누구의 답인가요</span><input class="inp" id="pAi" list="aiNames3" placeholder="예) 제미나이" value=""><datalist id="aiNames3">' + KNOWN_AIS.map(function (a) { return '<option value="' + esc(a) + '">'; }).join('') + '</datalist></label>' +
+      '<label class="f"><span>받은 답</span><textarea class="ta" id="pText" style="min-height:220px" placeholder="[의견정리]&#10;날짜: ' + todayStr() + '&#10;주제: …&#10;의견(제미나이): …&#10;결론: …"></textarea></label>';
+    var foot = '<button type="button" class="btn ghost" data-x>닫기</button><span class="sp"></span>' +
+      (n && ready ? '<button type="button" class="btn" id="pAppend">지금 연 기록에 의견으로 더하기</button>' : '') +
+      '<button type="button" class="btn main" id="pNew">새 기록으로 채우기</button>';
+    var ov = overlay('AI 답변 붙여넣기', body, foot);
+    $('cpTpl').addEventListener('click', function () { copyText(askText(n), 'AI에게 보낼 양식을 복사했어요'); });
+    function parsed() { var ai = $('pAi').value.trim() || '기타 AI'; return parsePaste($('pText').value, ai); }
+    $('pNew').addEventListener('click', function () {
+      if (!$('pText').value.trim()) { toast('받은 답을 붙여 넣어 주세요'); return; }
+      var p = parsed(); ov.remove();
+      openEditor(null, { date: p.date || todayStr(), topic: p.topic || (n ? n.topic : ''), opinions: p.opinions, conclusion: p.conclusion, todos: p.todos, links: p.links.length ? p.links : (n && !p.topic ? n.links : []), tags: p.tags });
+    });
+    if ($('pAppend')) $('pAppend').addEventListener('click', async function () {
+      if (!$('pText').value.trim()) { toast('받은 답을 붙여 넣어 주세요'); return; }
+      var p = parsed(); var btn = this; btn.disabled = true; btn.textContent = '저장 중…';
+      var ops = p.opinions.slice();
+      if (p.conclusion) { if (ops.length) ops[ops.length - 1] = { ai: ops[ops.length - 1].ai, text: ops[ops.length - 1].text + '\n(결론 제안) ' + p.conclusion }; else ops.push({ ai: $('pAi').value.trim() || '기타 AI', text: '(결론 제안) ' + p.conclusion }); }
+      if (p.todos.length && ops.length) ops[ops.length - 1].text += '\n(할 일 제안) ' + p.todos.map(function (t) { return t.text; }).join(' / ');
+      var okAll = true;
+      for (var i = 0; i < ops.length; i++) {
+        var o = ops[i];
+        var ok = await guarded(function () { return boardCall('opinionAdd', { id: n.id, ai: o.ai, text: o.text, by: '소장님' }); }, '');
+        if (!ok) { okAll = false; break; }
+      }
+      if (okAll) { ov.remove(); toast(ops.length + '개 의견을 더했어요'); } else { btn.disabled = false; btn.textContent = '지금 연 기록에 의견으로 더하기'; }
+    });
+  }
+
+  /* ---------- 이벤트 ---------- */
+  document.addEventListener('click', function (e) {
+    var nb = e.target.closest('[data-act="new"]'); if (nb) { openEditor(null); return; }
+    var row = e.target.closest('.row[data-id]'); if (row) { openDetail(row.dataset.id); return; }
+    var st = e.target.closest('[data-st]'); if (st && !e.target.closest('.ov')) { view.status = st.dataset.st; renderAll(); return; }
+    var dt = e.target.closest('[data-dt]'); if (dt && !e.target.closest('.ov')) { view.date = dt.dataset.dt; renderAll(); return; }
+    var ai = e.target.closest('[data-ai]'); if (ai && !e.target.closest('.ov')) { view.ai = (view.ai === ai.dataset.ai ? '' : ai.dataset.ai); renderAll(); return; }
+  });
+  $('detailCol').addEventListener('click', onDetailClick);
+  $('detailCol').addEventListener('change', onDetailChange);
+  $('search').addEventListener('input', function () { view.q = this.value.trim(); renderFilters(); renderList(); });
+  $('refreshBtn').addEventListener('click', async function () { await loadAll(true); toast('새로고침 했어요'); });
+  $('pasteBtnTop').addEventListener('click', openPaste);
+  $('pasteBtnM').addEventListener('click', openPaste);
+  isWide.addEventListener ? isWide.addEventListener('change', renderDetail) : isWide.addListener(renderDetail);
+
+  // 자료실에서 '의견 정리'로 들어오면 그 자료를 붙인 새 기록 창을 엽니다.  #new=1&src=mine&id=…&t=제목&u=링크
+  function fromHash() {
+    var h = (location.hash || '').replace(/^#/, ''); if (!h) return;
+    var p = new URLSearchParams(h);
+    if (p.get('new') === '1') {
+      var src = ['mine', 'inbox', 'os', 'info', 'topic', 'link'].indexOf(p.get('src')) >= 0 ? p.get('src') : 'link';
+      var t = (p.get('t') || '').slice(0, 200), u = /^https?:\/\/\S+$/i.test(p.get('u') || '') ? p.get('u') : '';
+      var links = (t || u) ? [{ src: src, id: (p.get('id') || '').slice(0, 200), title: t || u, url: u }] : [];
+      openEditor(null, { topic: t, links: links });
+    } else if (p.get('open')) {
+      var id = p.get('open'); if (notes.some(function (n) { return n.id === id; })) openDetail(id);
+    }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  }
+  renderAll();
+  loadAll().then(fromHash);
+})();
+</script>
+<script defer src="./hitop-library.js?v=20261213-op1"></script>
+<script defer src="./hitop-nav.js?v=20261213-op1"></script>
+</body>
+</html>

@@ -16,7 +16,7 @@
     var base = me ? me.replace(/[^\/]*(\?.*)?$/, "") : "https://hitoputube-creator.github.io/hitop-ai-workcenter/";
     var n = document.createElement("script");
     n.id = "hitop-nav-loader";
-    n.src = base + "hitop-nav.js?v=20261212-topic";
+    n.src = base + "hitop-nav.js?v=20261213-op1";
     n.defer = true;
     (document.head || document.documentElement).appendChild(n);
   })();

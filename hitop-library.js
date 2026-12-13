@@ -1,6 +1,8 @@
 /* 하이탑 자료실 공통 탭 줄
- * 내 자료 · AI가 올린 자료 · 오픈소스 5선 · 클로드 공부 를 한 자료실로 묶어 보여줍니다.
- * 각 페이지의 header.topbar 안 맨 아래에 탭 줄을 붙이고, 머리 높이를 --hl-top 변수로 알려줍니다.
+ * 내 자료 · AI가 올린 자료 · 오픈소스 5선 · 클로드 공부 · 의견정리 를 한 자료실로 묶어 보여줍니다.
+ * 예전 화면(header.topbar)은 머리 안 맨 아래에, 새 공통 상단 바(header.hh-bar, 2026-12-12~) 화면은
+ * 상단 바 바로 아래에 탭 줄을 붙입니다. 상단 바에 붙어 있는 높이를 --hl-top 변수로 알려줍니다.
+ * (2026-12-13) 상단 바가 hh-bar로 바뀐 뒤 탭 줄이 안 보이던 것을 고치고 '의견정리' 탭을 더했습니다.
  * 저장된 자료는 원래 자리 그대로이고, 화면만 서로 이어줍니다.
  */
 (function(){
@@ -11,7 +13,8 @@
     { key: 'mine',   label: '내 자료',        icon: '🗂️', href: './action-hub-list.html', match: ['action-hub-list.html'] },
     { key: 'ai',     label: 'AI가 올린 자료', icon: '🤖', href: './ai-inbox.html',        match: ['ai-inbox.html'] },
     { key: 'os',     label: '오픈소스 5선',   icon: '🧩', href: './opensource-hub.html',  match: ['opensource-hub.html'] },
-    { key: 'study',  label: '클로드 공부',    icon: '📘', href: './claude-study.html',    match: ['claude-study.html'] }
+    { key: 'study',  label: '클로드 공부',    icon: '📘', href: './claude-study.html',    match: ['claude-study.html'] },
+    { key: 'talk',   label: '의견정리',       icon: '🗣️', href: './opinion-board.html',   match: ['opinion-board.html'] }
   ];
   var ADD = { label: '+ 자료 넣기', href: './action-hub.html', match: ['action-hub.html'] };
 
@@ -29,11 +32,15 @@
     + '.hl-add{flex:0 0 auto;padding:7px 12px;border-radius:999px;font-size:13px;font-weight:800;color:#fff;background:#0E6B5C;text-decoration:none;white-space:nowrap}'
     + '.hl-add.on{background:#0B5549}'
     + '.hl-bar.in-pad{border-radius:12px;margin-top:10px;border-top:0;max-width:none}'
+    + '.hl-bar.under-hh{max-width:none;border-top:0;border-bottom:1px solid #E1E7E4;padding:8px clamp(12px,2vw,24px) 9px;grid-area:tabs;position:relative;z-index:5}'
+    + '.hl-bar.under-hh .hl-name{color:#123F3C}'
     + '@media (max-width:560px){.hl-bar{padding:6px 10px 8px;gap:5px}.hl-name{display:none}.hl-tab{padding:6px 10px;font-size:13px}.hl-ico{display:none}}';
 
   function build(){
     var head = document.querySelector('header.topbar');
-    if (!head || head.querySelector('.hl-bar')) return;
+    var hh = head ? null : document.querySelector('header.hh-bar');
+    if (!head && !hh) return;
+    if (document.querySelector('.hl-bar')) return;
     var st = document.createElement('style');
     st.textContent = css;
     document.head.appendChild(st);
@@ -50,19 +57,27 @@
     html += '<span class="hl-sp"></span>';
     html += '<a class="hl-add' + (isOn(ADD.match) ? ' on' : '') + '" href="' + ADD.href + '">' + ADD.label + '</a>';
     bar.innerHTML = html;
-    try { if (parseFloat(getComputedStyle(head).paddingLeft) > 4) bar.classList.add('in-pad'); } catch (e) {}
-    head.appendChild(bar);
+    if (hh) {
+      // 새 공통 상단 바는 높이가 정해져 있어서 안에 넣지 않고 바로 아래에 붙입니다 (스크롤하면 함께 올라감).
+      bar.classList.add('under-hh');
+      hh.parentNode.insertBefore(bar, hh.nextSibling);
+      document.documentElement.classList.add('hl-has-tabs');
+    } else {
+      try { if (parseFloat(getComputedStyle(head).paddingLeft) > 4) bar.classList.add('in-pad'); } catch (e) {}
+      head.appendChild(bar);
+    }
 
     var onTab = bar.querySelector('.hl-tab.on');
     if (onTab && onTab.scrollIntoView) { try { onTab.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
 
+    var stickyHead = head || hh;
     function setTop(){
-      var h = Math.round(head.getBoundingClientRect().height) || 65;
+      var h = Math.round(stickyHead.getBoundingClientRect().height) || (hh ? 56 : 65);
       document.documentElement.style.setProperty('--hl-top', h + 'px');
     }
     setTop();
     window.addEventListener('resize', setTop);
-    if (window.ResizeObserver) { try { new ResizeObserver(setTop).observe(head); } catch (e) {} }
+    if (window.ResizeObserver) { try { new ResizeObserver(setTop).observe(stickyHead); } catch (e) {} }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
