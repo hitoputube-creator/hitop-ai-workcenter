@@ -2228,12 +2228,17 @@ a{color:inherit;text-decoration:none}
    * ========================================================================== */
   const IMPORT_AUTO_FORMAT = { '블로그': '글', '네이버카페': '글', '스레드': '글', '페이스북': '글', '인스타': '카드뉴스', '유튜브': '모션그래픽' };
 
+  // 제작실에서 보낸 채널별 형식 힌트(예: 인스타동영상 → 인스타·모션그래픽). 창을 새로 열면 비워진다.
+  let importFormatHints = {};
+  const IMPORT_HANDOFF_KEY = 'hitop_cb_import_handoff_v1';
+
   function openImportModal() {
     if (!isValidGasUrl(gasUrl) || !syncToken) {
       showToast('먼저 설정(⚙️)에서 구글 시트를 연결해 주세요');
       openSettingsModal();
       return;
     }
+    importFormatHints = {};
     $('importForm').reset();
     const wanted = filterChannel !== 'ALL' ? filterChannel : '블로그';
     $('importChannels').innerHTML = CHANNELS.map(ch =>
@@ -2243,6 +2248,43 @@ a{color:inherit;text-decoration:none}
     $('importNote').textContent = '';
     $('importModal').classList.add('open');
     setTimeout(() => $('importText').focus(), 60);
+  }
+
+  /* 콘텐츠 제작실의 [콘텐츠 보드로 보내기]가 같은 사이트(localStorage)에 남긴 의뢰를 받아
+   * 자료 가져오기 창을 미리 채워 연다. 자동으로 카드를 만들지는 않고, 확인 후 누르게 한다. */
+  function applyImportHandoff() {
+    let raw = null;
+    try { raw = localStorage.getItem(IMPORT_HANDOFF_KEY); } catch (e) { return; }
+    if (!raw) return;
+    const drop = () => { try { localStorage.removeItem(IMPORT_HANDOFF_KEY); } catch (e) {} };
+    let d = null;
+    try { d = JSON.parse(raw); } catch (e) { d = null; }
+    if (!d || typeof d !== 'object' || !(Date.now() - Number(d.ts || 0) < 10 * 60 * 1000)) { drop(); return; }
+    // 아직 연결 전이면 지우지 않고 둔다(10분 안에 연결하고 새로고침하면 이어서 열림)
+    if (!isValidGasUrl(gasUrl) || !syncToken) return;
+    drop();
+
+    openImportModal();
+    const text = String(d.text || '').slice(0, 40000);
+    $('importText').value = text;
+    $('importTextCount').textContent = `${text.length.toLocaleString('ko-KR')} / 40,000자`;
+    const mine = document.querySelector('input[name="importKind"][value="mine"]');
+    if (mine) mine.checked = true;
+
+    const wanted = Array.isArray(d.channels) ? d.channels.filter(ch => CHANNELS.includes(ch)) : [];
+    if (wanted.length) {
+      document.querySelectorAll('#importChannels input').forEach(i => { i.checked = wanted.includes(i.value); });
+    }
+    const hints = {};
+    if (d.formats && typeof d.formats === 'object') {
+      Object.keys(d.formats).forEach(ch => {
+        if (CHANNELS.includes(ch) && ['글', '인포그래픽', '카드뉴스', '모션그래픽'].includes(d.formats[ch])) hints[ch] = d.formats[ch];
+      });
+    }
+    importFormatHints = hints;
+    if (d.type === '매물소개') $('importCategory').value = '매물소개';
+    $('importNote').textContent = '콘텐츠 제작실에서 보낸 의뢰입니다. 내용을 확인하고 [소재 대기 칸에 카드 만들기]를 누르세요.';
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
   }
 
   function deriveImportTitle(text, url) {
@@ -2302,7 +2344,7 @@ a{color:inherit;text-decoration:none}
     const failed = [];
     try {
       for (const ch of channels) {
-        const fmt = fmtChoice === 'auto' ? (IMPORT_AUTO_FORMAT[ch] || '글') : fmtChoice;
+        const fmt = fmtChoice === 'auto' ? (importFormatHints[ch] || IMPORT_AUTO_FORMAT[ch] || '글') : fmtChoice;
         if (urlKey && cards.some(c => normalizeCompareUrl(c['출처링크']) === urlKey && c['채널'] === ch && c['형식'] === fmt)) {
           skipped.push(ch);
           continue;
@@ -4240,6 +4282,8 @@ a{color:inherit;text-decoration:none}
     if (/(^|[#&])mode=info(&|$)/.test(location.hash || '')) switchMainMode('info');
     // 정보함 배지 카운트 갱신 (백그라운드)
     loadInfoInbox(false);
+    // 콘텐츠 제작실에서 [콘텐츠 보드로 보내기]로 넘어온 의뢰가 있으면 자료 가져오기 창을 채워 엶
+    applyImportHandoff();
   }
 
 
