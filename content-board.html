@@ -411,6 +411,12 @@ a{color:inherit;text-decoration:none}
   box-shadow:0 24px 60px rgba(8,24,64,.3);margin:auto;
 }
 .modal-box.wide{width:min(820px,100%)}
+.import-opt{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer;padding:7px 11px;border:1px solid var(--line-strong);border-radius:10px;background:#fff}
+.import-opt input{accent-color:var(--navy)}
+.import-opt:has(input:checked){border-color:var(--navy);background:#EEF2FF}
+.import-ch{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer;padding:7px 12px;border:1px solid var(--line-strong);border-radius:999px;background:#fff}
+.import-ch input{accent-color:var(--navy)}
+.import-ch:has(input:checked){border-color:var(--navy);background:var(--navy);color:#fff}
 .modal-head{
   background:var(--navy-deep);color:#fff;
   border-bottom:2px solid var(--gold);
@@ -767,6 +773,7 @@ a{color:inherit;text-decoration:none}
       <span id="boardSummaryMeta" class="hero-meta">전체 0건</span>
       <a id="driveFolderLink" class="drive-link-btn" href="#" target="_blank" rel="noopener noreferrer" hidden>📁 드라이브 폴더</a>
       <a id="sheetLink" class="drive-link-btn" href="#" target="_blank" rel="noopener noreferrer" hidden>📊 구글 시트</a>
+      <button id="openImportModalBtn" type="button" class="btn-sm btn-md" title="블로그 글·기사·메모를 붙여넣어 채널별 소재 카드로 만듭니다">📥 자료 가져오기</button>
       <button id="openAddModalBtn" type="button" class="btn-primary">+ 소재 추가</button>
     </div>
   </section>
@@ -892,6 +899,72 @@ a{color:inherit;text-decoration:none}
     <div class="modal-foot end">
       <button type="button" class="btn-sm btn-md" data-close="addModal">취소</button>
       <button id="submitAddBtn" type="submit" form="addCardForm" class="btn-primary">소재 대기 칸에 추가</button>
+    </div>
+  </div>
+</div>
+
+<!-- 1-2. [📥 자료 가져오기] 모달: 기존 글·기사를 붙여넣어 채널별 소재 카드로 만든다 -->
+<div id="importModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <h3 id="importModalTitle">📥 자료 가져오기</h3>
+      <button type="button" class="modal-close" data-close="importModal" aria-label="닫기">×</button>
+    </div>
+    <form id="importForm" class="modal-body">
+      <p style="margin:0;font-size:12.5px;color:var(--mist);line-height:1.55">
+        블로그 글·기사·메모를 붙여넣고 만들 채널을 고르면, 채널마다 <strong>소재 카드</strong>가 생겨 보드의 제작 과정(초안 → 이미지 → 저장 → 발행)으로 이어집니다.
+      </p>
+      <div class="field">
+        <label>자료 종류</label>
+        <div class="chip-group" role="radiogroup" aria-label="자료 종류">
+          <label class="import-opt"><input type="radio" name="importKind" value="other" checked> 남의 글·기사 <span class="field-hint">(사실만 뽑아 새로 쓰고 출처 표기)</span></label>
+          <label class="import-opt"><input type="radio" name="importKind" value="mine"> 내가 쓴 글 <span class="field-hint">(내 관점 유지, 채널에 맞게 변환)</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <label for="importText">원문 붙여넣기</label>
+        <textarea id="importText" class="textarea tall" maxlength="40000" placeholder="글 전체를 붙여넣으세요. 링크만 있어도 됩니다(아래 출처 링크 칸)."></textarea>
+        <span id="importTextCount" class="field-hint">0 / 40,000자</span>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="importUrl">출처 링크</label>
+          <input id="importUrl" class="input" type="text" maxlength="2000" placeholder="https://... (기사·블로그 주소)">
+        </div>
+        <div class="field">
+          <label for="importTitle">소재 제목 <span class="field-hint">(비우면 첫 줄로 자동)</span></label>
+          <input id="importTitle" class="input" type="text" maxlength="300" placeholder="예: 운정 GTX-A 개통 후 상가 흐름">
+        </div>
+      </div>
+      <div class="field">
+        <label>만들 채널 <span class="field-hint">(여러 개 선택하면 채널마다 카드가 생깁니다)</span></label>
+        <div id="importChannels" class="chip-group" role="group" aria-label="만들 채널"></div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="importFormat">콘텐츠 형식 <span class="field-hint">(자동: 블로그·카페·스레드=글, 인스타=카드뉴스, 유튜브=모션)</span></label>
+          <select id="importFormat" class="select">
+            <option value="auto">자동 (채널별 추천)</option>
+            <option value="글">글</option>
+            <option value="인포그래픽">인포그래픽</option>
+            <option value="카드뉴스">카드뉴스</option>
+            <option value="모션그래픽">모션그래픽</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="importCategory">분류</label>
+          <input id="importCategory" class="input" type="text" maxlength="80" placeholder="예: 파주·운정 호재">
+        </div>
+      </div>
+      <div class="field">
+        <label for="importComment">내 한 줄 코멘트</label>
+        <textarea id="importComment" class="textarea" rows="2" maxlength="1000" placeholder="23년 현장 시각으로 강조할 점을 적으면 글에 반영됩니다"></textarea>
+      </div>
+      <p id="importNote" class="field-hint" style="margin:0;line-height:1.55"></p>
+    </form>
+    <div class="modal-foot end">
+      <button type="button" class="btn-sm btn-md" data-close="importModal">취소</button>
+      <button id="submitImportBtn" type="submit" form="importForm" class="btn-primary">소재 대기 칸에 카드 만들기</button>
     </div>
   </div>
 </div>
@@ -2144,6 +2217,138 @@ a{color:inherit;text-decoration:none}
     } finally {
       btn.disabled = false;
       btn.textContent = '소재 대기 칸에 추가';
+    }
+  }
+
+  /* ==========================================================================
+   * [📥 자료 가져오기] — 기존 글·기사를 붙여넣어 채널별 소재 카드로 만든다
+   *  - 서버(Apps Script) 수정 없이 기존 'create' 액션만 사용한다.
+   *  - 원문은 카드의 [리서치자료]에 들어가 초안 작성 시 1순위 근거가 된다.
+   *  - 현재 서버의 자동 초안(Gemini)은 블로그 글만 지원하므로 블로그·글 카드만 초안 대기로 만든다.
+   * ========================================================================== */
+  const IMPORT_AUTO_FORMAT = { '블로그': '글', '네이버카페': '글', '스레드': '글', '페이스북': '글', '인스타': '카드뉴스', '유튜브': '모션그래픽' };
+
+  function openImportModal() {
+    if (!isValidGasUrl(gasUrl) || !syncToken) {
+      showToast('먼저 설정(⚙️)에서 구글 시트를 연결해 주세요');
+      openSettingsModal();
+      return;
+    }
+    $('importForm').reset();
+    const wanted = filterChannel !== 'ALL' ? filterChannel : '블로그';
+    $('importChannels').innerHTML = CHANNELS.map(ch =>
+      `<label class="import-ch"><input type="checkbox" name="importChannel" value="${esc(ch)}"${ch === wanted ? ' checked' : ''}> ${esc(ch)}</label>`
+    ).join('');
+    $('importTextCount').textContent = '0 / 40,000자';
+    $('importNote').textContent = '';
+    $('importModal').classList.add('open');
+    setTimeout(() => $('importText').focus(), 60);
+  }
+
+  function deriveImportTitle(text, url) {
+    const lines = String(text || '').split('\n').map(s => s.replace(/^[#>*\-\s•·]+/, '').trim());
+    const first = lines.find(s => s.length >= 4);
+    if (first) return first.slice(0, 80);
+    try {
+      return '가져온 자료 · ' + new URL(normalizeUserUrl(url)).hostname.replace(/^www\./, '');
+    } catch (e) {
+      return '가져온 자료';
+    }
+  }
+
+  function buildImportResearch(text, kind) {
+    const today = kstToday();
+    const head = kind === 'mine'
+      ? `=== 가져온 자료 (내가 쓴 글 · ${today}) ===\n※ 글쓴이의 관점·주장은 유지하고, 채널 형식에 맞게 새로 구성할 것.`
+      : `=== 가져온 자료 (남의 글·기사 · ${today}) ===\n※ 숫자·날짜·지명·기관·법령 같은 사실만 근거로 쓰고, 문장은 절대 그대로 옮기지 말 것. 새 문장으로 쓰고 출처를 밝힐 것.`;
+    return text ? `${head}\n\n${text}` : '';
+  }
+
+  function normalizeCompareUrl(u) {
+    return String(u || '').trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[#?].*$/, '').replace(/\/+$/, '');
+  }
+
+  async function handleImportSubmit(e) {
+    e.preventDefault();
+    const text = $('importText').value.trim();
+    const url = normalizeUserUrl($('importUrl').value);
+    if (!text && !url) {
+      showToast('원문을 붙여넣거나 출처 링크를 입력하세요');
+      $('importText').focus();
+      return;
+    }
+    const channels = Array.from(document.querySelectorAll('#importChannels input:checked')).map(i => i.value).filter(ch => CHANNELS.includes(ch));
+    if (!channels.length) {
+      showToast('만들 채널을 하나 이상 선택하세요');
+      return;
+    }
+
+    const kind = (document.querySelector('input[name="importKind"]:checked') || {}).value === 'mine' ? 'mine' : 'other';
+    const title = $('importTitle').value.trim() || deriveImportTitle(text, url);
+    const fmtChoice = $('importFormat').value;
+    const research = buildImportResearch(text, kind);
+    const warn = kind === 'other'
+      ? '⚠️ 제보 AI 미확인: 가져온 자료(남의 글·기사)의 숫자·날짜·법령은 다른 출처로 재확인 필요 — 직접 확인 필요'
+      : '';
+    const urlKey = normalizeCompareUrl(url);
+
+    const btn = $('submitImportBtn');
+    btn.disabled = true;
+    btn.textContent = '카드 만드는 중...';
+    setSyncDot('syncing');
+
+    const made = [];
+    const skipped = [];
+    const failed = [];
+    try {
+      for (const ch of channels) {
+        const fmt = fmtChoice === 'auto' ? (IMPORT_AUTO_FORMAT[ch] || '글') : fmtChoice;
+        if (urlKey && cards.some(c => normalizeCompareUrl(c['출처링크']) === urlKey && c['채널'] === ch && c['형식'] === fmt)) {
+          skipped.push(ch);
+          continue;
+        }
+        const blogDraft = ch === '블로그' && fmt === '글';
+        try {
+          const res = await apiCall('create', {
+            '소재제목': title,
+            '출처링크': url,
+            '분류': $('importCategory').value.trim(),
+            '한줄코멘트': $('importComment').value.trim(),
+            '채널': ch,
+            '형식': fmt,
+            '상태': '소재 대기',
+            '리서치자료': research,
+            '확인포인트': warn,
+            '초안상태': blogDraft && (text || url) ? '대기' : ''
+          });
+          if (res && res.card) {
+            replaceCardInMemory(res.card);
+            made.push(ch);
+          }
+        } catch (err) {
+          failed.push(`${ch}(${err.message || '실패'})`);
+        }
+      }
+      mobileActiveStatus = '소재 대기';
+      setSyncDot(failed.length && !made.length ? 'error' : 'connected');
+      renderAll();
+      if (made.length) {
+        closeModal('importModal');
+        const extra = made.includes('블로그') ? ' · 블로그 초안은 10분 안에 자동 작성됩니다' : '';
+        showToast(`${made.length}개 채널 카드를 소재 대기 칸에 만들었습니다${extra}`);
+      }
+      const notes = [];
+      if (skipped.length) notes.push(`이미 같은 링크 카드가 있어 건너뜀: ${skipped.join(', ')}`);
+      if (failed.length) notes.push(`실패: ${failed.join(', ')}`);
+      if (!made.length) {
+        $('importNote').textContent = notes.join(' / ') || '만든 카드가 없습니다';
+        if (!notes.length) showToast('만든 카드가 없습니다');
+      } else if (notes.length) {
+        showToast(notes.join(' / '));
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '소재 대기 칸에 카드 만들기';
     }
   }
 
@@ -3607,6 +3812,11 @@ a{color:inherit;text-decoration:none}
     $('openSettingsBtn').addEventListener('click', openSettingsModal);
     $('syncBannerBtn').addEventListener('click', openSettingsModal);
     $('openAddModalBtn').addEventListener('click', openAddModal);
+    $('openImportModalBtn').addEventListener('click', openImportModal);
+    $('importForm').addEventListener('submit', handleImportSubmit);
+    $('importText').addEventListener('input', e => {
+      $('importTextCount').textContent = `${e.target.value.length.toLocaleString('ko-KR')} / 40,000자`;
+    });
 
     // 정보함 버튼 & 필터
     $('refreshInfoBtn').addEventListener('click', () => loadInfoInbox(true));
@@ -3817,7 +4027,7 @@ a{color:inherit;text-decoration:none}
     document.querySelectorAll('[data-close]').forEach(btn => {
       btn.addEventListener('click', () => closeModal(btn.dataset.close));
     });
-    ['addModal', 'workStartModal', 'publishModal', 'settingsModal', 'lightboxModal', 'infoDetailModal', 'pasteInfoModal', 'attachResearchModal'].forEach(id => {
+    ['addModal', 'importModal', 'workStartModal', 'publishModal', 'settingsModal', 'lightboxModal', 'infoDetailModal', 'pasteInfoModal', 'attachResearchModal'].forEach(id => {
       $(id).addEventListener('click', e => { if (e.target === $(id)) closeModal(id); });
     });
 
@@ -3997,6 +4207,7 @@ a{color:inherit;text-decoration:none}
       else if ($('workStartModal').classList.contains('open')) closeModal('workStartModal');
       else if ($('publishModal').classList.contains('open')) closeModal('publishModal');
       else if ($('settingsModal').classList.contains('open')) closeModal('settingsModal');
+      else if ($('importModal').classList.contains('open')) closeModal('importModal');
       else if ($('addModal').classList.contains('open')) closeModal('addModal');
       else if ($('detailModal').classList.contains('open')) requestCloseDetail();
     });
