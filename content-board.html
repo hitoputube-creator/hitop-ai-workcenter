@@ -774,7 +774,7 @@ a{color:inherit;text-decoration:none}
   <!-- 검색 & 필터 툴바 -->
   <section class="toolbar" aria-label="필터 및 검색">
     <div class="toolbar-top">
-      <input id="searchInput" type="search" autocomplete="off" class="search-input" placeholder="소재 제목, 제목 후보, 본문, 태그, 분류, 코멘트 검색..." aria-label="카드 검색">
+      <input id="searchInput" name="card-search-q" type="search" autocomplete="off" data-lpignore="true" data-form-type="other" readonly class="search-input" placeholder="소재 제목, 제목 후보, 본문, 태그, 분류, 코멘트 검색..." aria-label="카드 검색">
       <button id="resetFilterBtn" type="button" class="btn-sm" hidden>필터 초기화</button>
     </div>
     <div class="filter-rows">
@@ -813,7 +813,7 @@ a{color:inherit;text-decoration:none}
 
     <section class="toolbar" aria-label="정보함 필터 및 검색">
       <div class="toolbar-top">
-        <input id="infoSearchInput" type="search" class="search-input" placeholder="보고 제목, 요약, 본문, 출처 검색..." aria-label="정보함 검색">
+        <input id="infoSearchInput" name="info-search-q" type="search" autocomplete="off" data-lpignore="true" data-form-type="other" readonly class="search-input" placeholder="보고 제목, 요약, 본문, 출처 검색..." aria-label="정보함 검색">
         <button id="resetInfoFilterBtn" type="button" class="btn-sm" hidden>필터 초기화</button>
       </div>
       <div class="filter-rows">
@@ -1204,7 +1204,7 @@ a{color:inherit;text-decoration:none}
       <div class="field">
         <label for="cfgToken">연결키 (BOARD_TOKEN)</label>
         <div class="url-row">
-          <input id="cfgToken" class="input" type="password" autocomplete="off" placeholder="Apps Script 스크립트 속성의 BOARD_TOKEN">
+          <input id="cfgToken" class="input" type="password" autocomplete="new-password" data-lpignore="true" data-form-type="other" readonly placeholder="Apps Script 스크립트 속성의 BOARD_TOKEN">
           <button id="toggleTokenVisBtn" type="button" class="btn-sm">보기</button>
         </div>
       </div>
@@ -1325,7 +1325,7 @@ a{color:inherit;text-decoration:none}
       <p style="margin:0;font-size:12.5px;color:var(--mist);line-height:1.5">
         선택한 카드의 <strong>리서치자료</strong>·<strong>FAQ질문</strong>·<strong>확인포인트(미확인 항목)</strong>에 이 보고가 첨부됩니다.
       </p>
-      <input id="attachCardSearch" class="input" type="search" placeholder="카드 제목 검색...">
+      <input id="attachCardSearch" name="attach-search-q" class="input" type="search" autocomplete="off" data-lpignore="true" data-form-type="other" readonly placeholder="카드 제목 검색...">
       <div id="attachCardList" class="attach-card-list"></div>
     </div>
     <div class="modal-foot end">
@@ -3695,6 +3695,15 @@ a{color:inherit;text-decoration:none}
       ['dBody', 'dTags'].forEach(id => $(id).dispatchEvent(new Event('input', { bubbles: true })));
       showToast(copy.warnings.length ? '초안을 채웠습니다. 확인: ' + copy.warnings.join(', ') : '초안을 채웠습니다. 확인 후 저장해 주세요.');
     });
+    // 브라우저 자동완성(이메일 등)이 검색창·토큰창에 들어가지 않도록 사용자 입력 시점에만 readonly 해제
+    ['searchInput', 'infoSearchInput', 'attachCardSearch', 'cfgToken'].forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      const unlock = () => { if (el.hasAttribute('readonly')) el.removeAttribute('readonly'); };
+      el.addEventListener('pointerdown', unlock);
+      el.addEventListener('touchstart', unlock, { passive: true });
+      el.addEventListener('focus', unlock);
+    });
     $('searchInput').addEventListener('input', e => {
       searchQuery = e.target.value;
       renderAll();
@@ -3994,6 +4003,8 @@ a{color:inherit;text-decoration:none}
   }
 
   async function init() {
+    if (!searchQuery && $('searchInput')) $('searchInput').value = '';
+    if (!infoSearchQuery && $('infoSearchInput')) $('infoSearchInput').value = '';
     $('categoryDatalist').innerHTML = CATEGORY_PRESETS.map(c => `<option value="${esc(c)}"></option>`).join('');
     bindEvents();
 
