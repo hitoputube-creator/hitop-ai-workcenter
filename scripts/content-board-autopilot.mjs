@@ -313,9 +313,9 @@ JSON만 반환: {"line1":"...","line2":"..."}`;
   }
 }
 
-async function geminiImage(prompt, aspectRatio) {
+async function geminiImage(prompt, aspectRatio, topic = '') {
   if (!GEMINI_API_KEY) throw new Error('GEMINI_API_KEY 시크릿이 없습니다.');
-  const fullPrompt = `${prompt}
+  const fullPrompt = `${topic ? `Blog post topic (Korean): "${topic}". The image must clearly show something directly related to this topic, not a generic apartment interior.\n` : ''}${prompt}
 
 Style: natural, high-quality editorial photograph for a Korean real-estate blog in Paju / Unjeong New Town, South Korea. Warm natural light, clean and trustworthy mood. Avoid navy-and-gold color schemes.
 Absolutely no text, no letters, no numbers, no signage text, no logo, no watermark, no typography.`;
@@ -392,10 +392,16 @@ function drawFooter(ctx, w, h, barH) {
   ctx.font = `${nameSize}px PretendardXB`;
   ctx.textAlign = 'left';
   ctx.fillText(BRAND_NAME, Math.round(w * 0.05), cy);
+  // ☎ 기호는 폰트에 없어 깨지므로 'TEL' 글자로 표기
   ctx.textAlign = 'right';
   ctx.font = `${phoneSize}px PretendardBold`;
   ctx.fillStyle = '#F4F1EA';
-  ctx.fillText(`☎ ${BRAND_PHONE}`, Math.round(w * 0.95), cy);
+  const right = Math.round(w * 0.95);
+  ctx.fillText(BRAND_PHONE, right, cy);
+  const numW = ctx.measureText(BRAND_PHONE).width;
+  ctx.font = `${Math.round(phoneSize * 0.62)}px PretendardMed`;
+  ctx.fillStyle = '#FF9B80';
+  ctx.fillText('TEL', right - numW - Math.round(phoneSize * 0.35), cy + 1);
 }
 
 export async function composeImage(photo, { width, height, headline = null }) {
@@ -526,7 +532,7 @@ async function stepImages(cards) {
     for (let i = 0; i < prompts.length; i++) {
       const isThumb = i === 0;
       try {
-        const photo = await geminiImage(prompts[i].prompt, isThumb ? '1:1' : '4:3');
+        const photo = await geminiImage(prompts[i].prompt, isThumb ? '1:1' : '4:3', `${card['소재제목'] || ''} / ${firstTitle(card)}`);
         const jpg = await composeImage(photo, isThumb
           ? { width: 1080, height: 1080, headline }
           : { width: 1200, height: 900 });
