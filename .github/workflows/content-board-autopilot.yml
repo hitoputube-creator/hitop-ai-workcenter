@@ -1,0 +1,39 @@
+name: Content Board Autopilot
+
+# 오늘의 글 자동 진행: 발행 감지(네이버 RSS) → 소재 선정·초안 요청 → 이미지 자동 생성
+on:
+  schedule:
+    # 매시 23분 (정각은 GitHub 예약이 몰려 밀리므로 비켜 둠)
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: content-board-autopilot
+  cancel-in-progress: false
+
+jobs:
+  autopilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install image tools (canvas + Pretendard font)
+        run: npm install --no-save --no-package-lock --no-audit --no-fund @napi-rs/canvas@0.1 pretendard@1.3.9
+
+      - name: Run autopilot
+        env:
+          CONTENT_BOARD_URL: ${{ secrets.CONTENT_BOARD_URL }}
+          CONTENT_BOARD_TOKEN: ${{ secrets.CONTENT_BOARD_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL }}
+        run: node scripts/content-board-autopilot.mjs

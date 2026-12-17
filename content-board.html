@@ -713,6 +713,81 @@ a{color:inherit;text-decoration:none}
   .modal-foot{padding:10px 14px calc(12px + env(safe-area-inset-bottom))}
   .ch-tab{min-width:calc(20% - 5px);font-size:11.5px;padding:0 4px}
 }
+/* ── ★ 오늘의 글 ── */
+.today{
+  background:var(--surface);border:1px solid var(--line);border-radius:20px;
+  box-shadow:var(--shadow);padding:22px 22px 20px;
+}
+.today-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.today-kicker{
+  display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:.02em;
+  color:var(--navy);background:var(--navy-soft);padding:4px 10px;border-radius:999px;
+}
+.today-kicker.ready{color:var(--ok);background:var(--ok-bg)}
+.today-kicker.done{color:#fff;background:var(--ok)}
+.today-h1{margin:10px 0 0;font-size:22px;line-height:1.35;font-weight:900;color:var(--ink);letter-spacing:-.02em;word-break:keep-all}
+.today-ghost{
+  flex:none;width:38px;height:38px;border-radius:12px;border:1px solid var(--line-strong);
+  background:#fff;color:var(--navy);font-size:17px;font-weight:800;cursor:pointer;
+}
+.today-grid{display:grid;grid-template-columns:220px 1fr;gap:20px;align-items:start}
+.today-thumb{
+  width:100%;aspect-ratio:1/1;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);
+  overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--mist-2);font-size:12.5px;text-align:center;padding:10px
+}
+.today-thumb:has(img){padding:0}
+.today-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.today-title-row{display:flex;gap:8px;align-items:flex-start;margin-bottom:12px}
+.today-title{flex:1;font-size:16.5px;font-weight:800;line-height:1.45;color:var(--ink);word-break:keep-all}
+.today-mini{
+  flex:none;height:30px;padding:0 10px;border-radius:9px;border:1px solid var(--line-strong);
+  background:#fff;color:var(--navy);font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap
+}
+.today-mini:hover,.today-ghost:hover{background:var(--navy-soft)}
+.today-main-btn{
+  width:100%;min-height:60px;border:0;border-radius:14px;cursor:pointer;
+  background:var(--ok);color:#fff;font-size:17px;font-weight:900;letter-spacing:-.01em;
+  box-shadow:0 6px 16px rgba(5,150,105,.25);display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.today-main-btn:hover{filter:brightness(1.05)}
+.today-main-btn:disabled{opacity:.6;cursor:default}
+.today-sub-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.today-sub-btn{
+  min-height:46px;border-radius:12px;border:1px solid var(--line-strong);background:#fff;
+  color:var(--ink);font-size:14px;font-weight:800;cursor:pointer;
+}
+.today-sub-btn:hover{background:var(--surface-2)}
+.today-sub-btn:disabled{opacity:.55;cursor:default}
+.today-steps{margin:10px 0 0;padding:0;list-style:none;font-size:12.5px;color:var(--mist);line-height:1.7}
+.today-steps b{color:var(--ink-2)}
+.today-note{
+  margin-top:12px;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.55;
+  background:var(--gold-tint);border:1px solid #F3E0A4;color:#7C580F;
+}
+.today-note.ok{background:var(--ok-bg);border-color:var(--ok-line);color:#065F46}
+.today-details{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.today-details summary{cursor:pointer;padding:11px 14px;font-size:13px;font-weight:800;color:var(--ink-2)}
+.today-details .today-pre{
+  margin:0;padding:0 14px 14px;white-space:pre-wrap;word-break:break-word;font-size:13.5px;line-height:1.75;color:var(--ink-2);
+  max-height:420px;overflow:auto
+}
+.today-foot{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12px}
+.today-link{background:none;border:0;padding:0;color:var(--mist);text-decoration:underline;cursor:pointer;font-size:12px}
+.today-wait{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.today-wait p{margin:0;font-size:14.5px;line-height:1.65;color:var(--ink-2)}
+.today-spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ok);animation:tdspin 1s linear infinite;flex:none}
+@keyframes tdspin{to{transform:rotate(360deg)}}
+.full-board-toggle{
+  align-self:center;height:38px;padding:0 16px;border-radius:999px;border:1px dashed var(--line-strong);
+  background:transparent;color:var(--mist);font-size:12.5px;font-weight:800;cursor:pointer;
+}
+.full-board-toggle:hover{background:#fff;color:var(--navy)}
+@media (max-width:720px){
+  .today{padding:18px 16px 16px;border-radius:18px}
+  .today-h1{font-size:19px}
+  .today-grid{grid-template-columns:1fr;gap:14px}
+  .today-thumb{max-width:240px;margin:0 auto}
+}
 </style>
 <style>.ig-auto-box{flex-basis:100%;width:100%;display:flex;flex-direction:column;gap:6px}.ig-auto-box[hidden]{display:none}.ig-alt-row{display:flex;gap:6px;align-items:center}.ig-alt-row .input{flex:1}</style>
 <link rel="stylesheet" href="hitop-header.css?v=20261212-hh1">
@@ -763,6 +838,22 @@ a{color:inherit;text-decoration:none}
 
   <!-- ==================== 1. 콘텐츠 보드 화면 ==================== -->
   <div id="boardView" style="display:flex;flex-direction:column;gap:12px">
+
+  <!-- ★ 오늘의 글: 소장님이 매일 보는 단 하나의 화면 -->
+  <section id="todayPanel" class="today" aria-live="polite">
+    <div class="today-head">
+      <div>
+        <div class="today-kicker" id="todayKicker">오늘의 글</div>
+        <h1 class="today-h1" id="todayHeadline">불러오는 중...</h1>
+      </div>
+      <button id="todayRefreshBtn" type="button" class="today-ghost" title="새로고침">↻</button>
+    </div>
+    <div id="todayBody"></div>
+  </section>
+
+  <button id="toggleFullBoardBtn" type="button" class="full-board-toggle" aria-expanded="false">📋 전체 보드 보기 (소재·진행 카드 전부)</button>
+
+  <div id="fullBoardWrap" style="display:flex;flex-direction:column;gap:12px" hidden>
   <!-- Hero -->
   <section class="hero">
     <div class="hero-left">
@@ -802,6 +893,7 @@ a{color:inherit;text-decoration:none}
   <!-- 칸반 보드 4칸 -->
   <div id="boardLoading" class="loading-bar" hidden>구글 시트에서 콘텐츠 보드를 불러오는 중...</div>
   <section id="kanbanBoard" class="kanban" aria-label="콘텐츠 칸반 보드"></section>
+  </div>
   </div>
 
   <!-- ==================== 2. 비공개 정보함 화면 ==================== -->
@@ -2019,6 +2111,7 @@ a{color:inherit;text-decoration:none}
   function renderAll() {
     renderFilterBars();
     renderBoard();
+    renderToday();
   }
 
   /* ==========================================================================
@@ -4255,11 +4348,353 @@ a{color:inherit;text-decoration:none}
     });
   }
 
+  /* ==========================================================================
+   * ★ 오늘의 글 — 소장님 화면은 이것 하나
+   *   자동 진행(GitHub Actions content-board-autopilot)이 소재 선정·초안·이미지·발행 기록을 맡고,
+   *   여기서는 [본문 복사 → 네이버 열기], [사진 받기], [다시 써줘], [다른 소재로]만 합니다.
+   *   표식: 카드 '추천이유' 맨 앞 "[오늘의 글 YYYY-MM-DD]" / 넘긴 소재 "[넘김 YYYY-MM-DD]"
+   * ========================================================================== */
+  let todayLoaded = false;
+  let todayBusy = false;
+  let todayPollTimer = null;
+  const TD_PICK_RE = /^\[오늘의 글 (\d{4}-\d{2}-\d{2})\]/;
+  const TD_SKIP_RE = /^\[넘김[^\]]*\]/;
+  const tdKstDate = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const tdPickDate = c => ((String(c?.['추천이유'] || '').match(TD_PICK_RE)) || [])[1] || '';
+  const tdStrip = r => String(r || '').replace(/^(\[(?:오늘의 글|넘김)[^\]]*\]\s*)+/, '');
+  const tdImgs = c => Array.isArray(c?.['이미지파일목록']) ? c['이미지파일목록'] : [];
+  const tdTitles = c => String(c?.['제목후보'] || '').split(/\r?\n/)
+    .map(l => l.replace(/^\s*(\d+[.)]|[-*•])\s*/, '').trim()).filter(Boolean);
+  const tdTitle = c => tdTitles(c)[0] || String(c?.['소재제목'] || '').trim();
+
+  function tdCategoryRank(cat) {
+    const c = String(cat || '');
+    if (/파주|운정/.test(c)) return 1;
+    if (/LH|토지/.test(c)) return 2;
+    if (/세금|법|정책|금융|대출/.test(c)) return 3;
+    if (/시장|거래/.test(c)) return 4;
+    return 5;
+  }
+
+  function tdCurrent() {
+    const active = cards.filter(c => tdPickDate(c) && c['상태'] !== '발행 완료')
+      .sort((a, b) => tdPickDate(b).localeCompare(tdPickDate(a)) || String(b['수정일'] || '').localeCompare(String(a['수정일'] || '')));
+    if (active.length) return { card: active[0], kind: 'active' };
+    const done = cards.filter(c => tdPickDate(c) && c['상태'] === '발행 완료')
+      .sort((a, b) => String(b['발행일'] || '').localeCompare(String(a['발행일'] || '')));
+    if (done.length && String(done[0]['발행일'] || '') >= tdKstDate()) return { card: done[0], kind: 'done' };
+    return { card: null, kind: 'none' };
+  }
+
+  function tdChooseNext(excludeId) {
+    const pool = cards.filter(c => c.id !== excludeId && c['상태'] === '소재 대기' &&
+      (c['채널'] || '블로그') === '블로그' && !tdPickDate(c) &&
+      !TD_SKIP_RE.test(String(c['추천이유'] || '')) && String(c['소재제목'] || '').trim());
+    const mine = pool.filter(c => c['등록자'] !== 'AI')
+      .sort((a, b) => String(a['생성일'] || '').localeCompare(String(b['생성일'] || '')));
+    if (mine.length) return mine[0];
+    return pool.filter(c => c['등록자'] === 'AI')
+      .sort((a, b) => (tdCategoryRank(a['분류']) - tdCategoryRank(b['분류'])) ||
+        String(b['생성일'] || '').localeCompare(String(a['생성일'] || '')))[0] || null;
+  }
+
+  function tdSetHead(kicker, headline, cls = '') {
+    $('todayKicker').textContent = kicker;
+    $('todayKicker').className = 'today-kicker' + (cls ? ' ' + cls : '');
+    $('todayHeadline').textContent = headline;
+  }
+
+  function tdWait(html) {
+    return `<div class="today-wait"><div style="display:flex;gap:12px;align-items:center"><span class="today-spin" aria-hidden="true"></span><p>${html}</p></div></div>`;
+  }
+
+  function tdDateLabel(d) {
+    const m = String(d || '').match(/^\d{4}-(\d{2})-(\d{2})/);
+    return m ? `${Number(m[1])}월 ${Number(m[2])}일` : '';
+  }
+
+  function renderToday() {
+    const body = $('todayBody');
+    if (!body) return;
+    if (!isValidGasUrl(gasUrl) || !syncToken) {
+      tdSetHead('오늘의 글', '먼저 연결 설정이 필요해요');
+      body.innerHTML = `<p class="today-steps">오른쪽 위 ⚙️ 설정에서 웹 앱 URL과 연결키를 넣으면 바로 시작됩니다.</p>`;
+      return;
+    }
+    if (!todayLoaded) {
+      tdSetHead('오늘의 글', '불러오는 중...');
+      body.innerHTML = tdWait('구글 시트에서 오늘 올릴 글을 확인하고 있어요.');
+      return;
+    }
+
+    const { card, kind } = tdCurrent();
+
+    if (kind === 'none') {
+      const next = tdChooseNext();
+      tdSetHead('오늘의 글', '지금 준비된 글이 없어요');
+      body.innerHTML = `
+        <div class="today-wait">
+          <p>매일 저녁 AI가 소재를 고르고 밤사이 글과 사진까지 만들어 둡니다.<br>기다리지 않고 지금 하나 만들 수도 있어요.</p>
+          <button type="button" class="today-main-btn" data-td="makeNow" ${next ? '' : 'disabled'}>✨ 지금 바로 하나 만들기</button>
+          ${next ? `<div class="today-steps">다음 소재: <b>${esc(next['소재제목'])}</b></div>` : `<div class="today-steps">고를 소재가 아직 없어요. 오늘 저녁 AI 추천 뒤 자동으로 시작됩니다.</div>`}
+        </div>`;
+      return;
+    }
+
+    if (kind === 'done') {
+      tdSetHead('발행 완료 ✓', tdTitle(card), 'done');
+      const url = String(card['발행URL'] || '');
+      body.innerHTML = `
+        <div class="today-note ok">오늘 글이 블로그에 올라간 걸 확인해서 자동으로 기록했어요. 수고하셨습니다!<br>다음 글은 오늘 밤 자동으로 준비됩니다.</div>
+        <div class="today-foot">
+          ${/^https:\/\//.test(url) ? `<a class="today-link" href="${esc(url)}" target="_blank" rel="noopener">올린 글 보기 ↗</a>` : ''}
+          <button type="button" class="today-link" data-td="makeNow">지금 다음 글 미리 만들기</button>
+        </div>`;
+      return;
+    }
+
+    const draft = String(card['초안상태'] || '');
+    const hasBody = Boolean(String(card['본문'] || '').trim());
+    const imgs = tdImgs(card);
+
+    if (!hasBody && draft !== '실패') {
+      tdSetHead(`오늘의 글 · ${tdDateLabel(tdPickDate(card))}`, card['소재제목'] || '');
+      body.innerHTML = tdWait('AI가 글을 쓰고 있어요. 보통 10~20분 걸리고, 끝나면 사진이 자동으로 붙어요.<br>이 화면은 그냥 두시거나 닫으셔도 됩니다.') +
+        `<div class="today-foot"><button type="button" class="today-link" data-td="skip">이 소재 말고 다른 걸로</button></div>`;
+      tdEnsurePoll(true);
+      return;
+    }
+
+    if (draft === '실패' && !hasBody) {
+      tdSetHead('글쓰기가 잠시 실패했어요', card['소재제목'] || '');
+      body.innerHTML = `
+        <div class="today-note">${esc(card['초안오류'] || 'AI 응답이 불안정했어요.')}</div>
+        <div class="today-sub-btns">
+          <button type="button" class="today-sub-btn" data-td="retry">다시 시도</button>
+          <button type="button" class="today-sub-btn" data-td="skip">다른 소재로</button>
+        </div>`;
+      return;
+    }
+
+    const rewriting = draft === '대기' || draft === '작성중';
+    const ready = imgs.length > 0 && !rewriting;
+    tdSetHead(ready ? `준비 완료 · ${tdDateLabel(tdPickDate(card))}` : `오늘의 글 · ${tdDateLabel(tdPickDate(card))}`,
+      ready ? '네이버에 올리기만 하면 끝이에요' : (rewriting ? '다시 쓰는 중이에요' : '글은 다 됐고, 사진을 만드는 중이에요'),
+      ready ? 'ready' : '');
+
+    const checks = String(card['확인포인트'] || '').trim();
+    const checkCount = checks ? checks.split(/\r?\n/).filter(l => l.trim()).length : 0;
+    const tags = String(card['태그'] || '').trim();
+
+    body.innerHTML = `
+      <div class="today-grid">
+        <div class="today-thumb" id="todayThumb">${imgs.length ? '사진 불러오는 중...' : '사진은 1시간 안에<br>자동으로 붙어요'}</div>
+        <div>
+          <div class="today-title-row">
+            <div class="today-title">${esc(tdTitle(card))}</div>
+            <button type="button" class="today-mini" data-td="copyTitle">제목 복사</button>
+          </div>
+          <button type="button" class="today-main-btn" data-td="copyBody" ${rewriting ? 'disabled' : ''}>📋 본문 복사하고 네이버 열기</button>
+          <div class="today-sub-btns">
+            <button type="button" class="today-sub-btn" data-td="zip" ${imgs.length ? '' : 'disabled'}>🖼 사진 ${imgs.length || ''}장 받기</button>
+            <button type="button" class="today-sub-btn" data-td="copyTags" ${tags ? '' : 'disabled'}># 태그 복사</button>
+          </div>
+          <ol class="today-steps">
+            <li>① 네이버 글쓰기 창 본문에 <b>붙여넣기</b> → ② 받은 <b>사진 끌어다 놓기</b> → ③ 제목·태그 넣고 <b>발행</b></li>
+            <li>발행하면 보드가 자동으로 찾아서 기록해요. 따로 누를 것 없어요.</li>
+          </ol>
+        </div>
+      </div>
+      ${checkCount ? `<details class="today-details"><summary>⚠️ 올리기 전 확인할 것 ${checkCount}개 (숫자·법령·날짜)</summary><pre class="today-pre">${esc(checks)}</pre></details>` : ''}
+      <details class="today-details"><summary>본문 미리보기</summary><pre class="today-pre">${esc(tdPlainBody(card))}</pre></details>
+      <div class="today-sub-btns" style="margin-top:12px">
+        <button type="button" class="today-sub-btn" data-td="redraft" ${rewriting ? 'disabled' : ''}>✍️ 다시 써줘</button>
+        <button type="button" class="today-sub-btn" data-td="skip">↪ 다른 소재로</button>
+      </div>
+      <div class="today-foot">
+        <button type="button" class="today-link" data-td="open">카드 자세히 보기·직접 고치기</button>
+        <button type="button" class="today-link" data-td="manualDone">이미 올렸는데 기록이 안 돼요</button>
+      </div>`;
+
+    if (imgs.length) tdLoadThumb(imgs[0]);
+    tdEnsurePoll(rewriting || !imgs.length);
+  }
+
+  function tdPlainBody(card) {
+    return String(card['본문'] || '')
+      .replace(/^#{1,6}\s*/gm, '')
+      .replace(/\*\*(.+?)\*\*/g, '$1')
+      .replace(/\r\n/g, '\n')
+      .trim();
+  }
+
+  async function tdLoadThumb(img) {
+    const box = $('todayThumb');
+    if (!box || !img?.fileId) return;
+    try {
+      let cached = imageCache.get(img.fileId);
+      if (!cached?.dataUrl) {
+        const r = await apiCall('getImage', { fileId: img.fileId });
+        cached = { dataUrl: r.dataUrl, name: r.name || img.name, mimeType: r.mimeType };
+        imageCache.set(img.fileId, cached);
+      }
+      if ($('todayThumb') === box && /^data:image\//.test(cached.dataUrl)) {
+        box.innerHTML = `<img alt="썸네일 미리보기" src="${cached.dataUrl}">`;
+      }
+    } catch (e) {
+      box.textContent = '미리보기를 못 불러왔어요';
+    }
+  }
+
+  function tdEnsurePoll(on) {
+    if (on && !todayPollTimer) {
+      todayPollTimer = setInterval(() => {
+        if (document.visibilityState === 'visible' && !todayBusy) loadBoard(false);
+      }, 90000);
+    } else if (!on && todayPollTimer) {
+      clearInterval(todayPollTimer);
+      todayPollTimer = null;
+    }
+  }
+
+  async function tdCopy(text, okMsg) {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(okMsg);
+      return true;
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy'); ta.remove();
+      showToast(ok ? okMsg : '복사가 막혔어요. 본문 미리보기에서 직접 복사해 주세요.');
+      return ok;
+    }
+  }
+
+  async function tdStartCard(next, excludeId) {
+    const today = tdKstDate();
+    const reason = `[오늘의 글 ${today}] ${tdStrip(next['추천이유'])}`.trim();
+    await apiCall('update', { id: next.id, '추천이유': reason });
+    await apiCall('move', { id: next.id, '상태': '작업중', requestDraft: true });
+  }
+
+  async function tdZip(card) {
+    if (!window.HitopContentStudio?.createZip) throw new Error('ZIP 기능을 불러오지 못했어요. 새로고침해 주세요.');
+    const imgs = tdImgs(card), files = [], used = new Set();
+    for (let i = 0; i < imgs.length; i++) {
+      showToast(`사진 준비 중... ${i + 1} / ${imgs.length}`);
+      let cached = imageCache.get(imgs[i].fileId);
+      if (!cached?.dataUrl) {
+        const r = await apiCall('getImage', { fileId: imgs[i].fileId });
+        cached = { dataUrl: r.dataUrl, name: r.name || imgs[i].name, mimeType: r.mimeType };
+        imageCache.set(imgs[i].fileId, cached);
+      }
+      const blob = await (await fetch(cached.dataUrl)).blob();
+      files.push({ name: attachmentZipName(imgs[i].name || cached.name, 'image_' + String(i + 1).padStart(2, '0') + '.jpg', used), blob });
+    }
+    const zip = await window.HitopContentStudio.createZip(files);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(zip);
+    a.download = attachmentZipName(tdTitle(card) || '오늘의글', '오늘의글', new Set()).slice(0, 50) + '_사진' + files.length + '장.zip';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    showToast(`사진 ${files.length}장 받기를 시작했어요. 압축을 풀어 네이버에 끌어다 놓으세요.`);
+  }
+
+  async function handleTodayAction(action) {
+    if (todayBusy) return;
+    const { card } = tdCurrent();
+    // 복사를 먼저 끝낸 뒤 네이버 글쓰기 창을 엽니다 (창이 먼저 뜨면 복사가 막힘)
+    if (action === 'copyBody' && card) {
+      await tdCopy(tdPlainBody(card), '본문을 복사했어요. 네이버 글쓰기 본문에 붙여넣으세요 (Ctrl+V)');
+      const tab = window.open('https://blog.naver.com/GoBlogWrite.naver', '_blank');
+      if (tab) { try { tab.opener = null; } catch (e) {} }
+      return;
+    }
+    if (action === 'copyTitle' && card) return void tdCopy(tdTitle(card), '제목을 복사했어요');
+    if (action === 'copyTags' && card) return void tdCopy(String(card['태그'] || ''), '태그를 복사했어요');
+    if (action === 'open' && card) return void openDetailModal(card.id);
+
+    todayBusy = true;
+    try {
+      if (action === 'zip' && card) {
+        await tdZip(card);
+      } else if (action === 'makeNow') {
+        const next = tdChooseNext();
+        if (!next) throw new Error('고를 소재가 없어요. 전체 보드에서 소재를 추가해 주세요.');
+        showToast('오늘의 글을 시작합니다. 10~20분 뒤 글이 준비돼요.');
+        await tdStartCard(next);
+        await loadBoard(false);
+      } else if (action === 'retry' && card) {
+        await apiCall('requestRedraft', { id: card.id });
+        showToast('다시 쓰기를 요청했어요');
+        await loadBoard(false);
+      } else if (action === 'redraft' && card) {
+        const memo = window.prompt('어떻게 고쳐 쓸까요? 한 줄만 적어 주세요 (비우면 그냥 새로 써요)\n예: 상가 임차인 입장에서 더 쉽게', '');
+        if (memo === null) return;
+        const payload = { id: card.id };
+        if (memo.trim()) payload['한줄코멘트'] = memo.trim();
+        await apiCall('requestRedraft', payload);
+        // 새 글에 맞는 사진을 다시 만들도록 기존 자동 사진은 정리
+        for (const img of tdImgs(card)) {
+          try { await apiCall('deleteImage', { id: card.id, fileId: img.fileId }); } catch (e) {}
+        }
+        showToast('다시 쓰기를 요청했어요. 글과 사진이 새로 준비돼요.');
+        await loadBoard(false);
+      } else if (action === 'skip' && card) {
+        if (!window.confirm('이 소재는 넘기고 다른 소재로 새로 만들까요?\n(넘긴 카드는 전체 보드의 소재 대기에 남아 있어요)')) return;
+        await apiCall('update', { id: card.id, '추천이유': `[넘김 ${tdKstDate()}] ${tdStrip(card['추천이유'])}`.trim() });
+        await apiCall('move', { id: card.id, '상태': '소재 대기' });
+        const next = tdChooseNext(card.id);
+        if (next) {
+          await tdStartCard(next);
+          showToast('다른 소재로 바꿨어요. 10~20분 뒤 글이 준비돼요.');
+        } else {
+          showToast('넘겼어요. 지금은 남은 소재가 없어서 오늘 저녁 추천 뒤 자동으로 시작돼요.');
+        }
+        await loadBoard(false);
+      } else if (action === 'manualDone' && card) {
+        const url = window.prompt('올린 글 주소를 붙여넣어 주세요 (모르면 비워도 돼요)', '');
+        if (url === null) return;
+        const payload = { id: card.id, '상태': '발행 완료', '발행일': tdKstDate() };
+        if (/^https?:\/\//.test(url.trim())) payload['발행URL'] = url.trim();
+        await apiCall('move', payload);
+        showToast('발행 완료로 기록했어요');
+        await loadBoard(false);
+      }
+    } catch (err) {
+      showToast(err.message || '처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    } finally {
+      todayBusy = false;
+    }
+  }
+
+  function bindToday() {
+    $('todayBody').addEventListener('click', e => {
+      const btn = e.target.closest('[data-td]');
+      if (btn && !btn.disabled) handleTodayAction(btn.dataset.td);
+    });
+    $('todayRefreshBtn').addEventListener('click', () => loadBoard(true));
+    const toggle = $('toggleFullBoardBtn');
+    const setFull = open => {
+      $('fullBoardWrap').hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.textContent = open ? '▲ 전체 보드 접기' : '📋 전체 보드 보기 (소재·진행 카드 전부)';
+      try { localStorage.setItem('hitopBoardFullOpen', open ? '1' : '0'); } catch (e) {}
+    };
+    toggle.addEventListener('click', () => setFull($('fullBoardWrap').hidden));
+    let saved = '0';
+    try { saved = localStorage.getItem('hitopBoardFullOpen') || '0'; } catch (e) {}
+    if (saved === '1' || /(?:^#|&)card=/.test(location.hash || '')) setFull(true);
+  }
+
   async function init() {
     if (!searchQuery && $('searchInput')) $('searchInput').value = '';
     if (!infoSearchQuery && $('infoSearchInput')) $('infoSearchInput').value = '';
     $('categoryDatalist').innerHTML = CATEGORY_PRESETS.map(c => `<option value="${esc(c)}"></option>`).join('');
     bindEvents();
+    bindToday();
 
     const localCfg = readLocalConfig();
     gasUrl = localCfg.gasUrl;
@@ -4275,6 +4710,8 @@ a{color:inherit;text-decoration:none}
     else if (appliedFromCloud) showToast('업무센터 계정에서 콘텐츠 보드 연결 설정을 불러왔습니다');
 
     await loadBoard(false);
+    todayLoaded = true;
+    renderToday();
     // 소재 게시판에서 '콘텐츠 보드에서 보기'로 넘어온 경우 그 카드를 엶
     const cardHash = (location.hash || '').match(/(?:^#|&)card=([A-Za-z0-9_-]{1,80})/);
     if (cardHash && cards.some(c => c.id === cardHash[1])) openDetailModal(cardHash[1]);
