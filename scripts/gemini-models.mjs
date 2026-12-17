@@ -136,3 +136,14 @@ export async function generateText(apiKey, body, { timeoutMs = 30000 } = {}) {
   }
   throw lastErr || new Error('사용할 수 있는 제미나이 글 모델이 없습니다');
 }
+
+/** 음성(TTS)용 모델 후보 — 이름에 tts가 들어간 모델 중 최신 순 */
+export async function ttsModelCandidates(apiKey) {
+  const available = await listAvailableModels(apiKey);
+  const override = (process.env.GEMINI_TTS_MODEL || '').trim();
+  const fallback = ['gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts'];
+  if (!available) return [...new Set([override, ...fallback].filter(Boolean))];
+  const tts = available.filter(n => /tts/.test(n))
+    .sort((a, b) => (versionScore(b) - versionScore(a)) || (/flash/.test(b) - /flash/.test(a)));
+  return [...new Set([override, ...tts].filter(Boolean))].slice(0, 4);
+}

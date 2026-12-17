@@ -18,6 +18,7 @@
 
 import { pathToFileURL } from 'node:url';
 import { generateText, imageModelCandidates } from './gemini-models.mjs';
+import { stepDerivatives } from './content-board-derivatives.mjs';
 
 export const BLOG_ID = 'newpajucity';
 export const RSS_URL = `https://rss.blog.naver.com/${BLOG_ID}.xml`;
@@ -56,8 +57,14 @@ export function stripMarkers(reason) {
   return String(reason || '').replace(/^(\[(?:오늘의 글|넘김)[^\]]*\]\s*)+/, '');
 }
 
+/** 블로그용 사진 (카드뉴스 '카드_' 파일은 제외) */
+export function blogImages(card) {
+  return (Array.isArray(card?.['이미지파일목록']) ? card['이미지파일목록'] : [])
+    .filter(img => !/^카드_/.test(String(img?.name || '')));
+}
+
 export function hasImages(card) {
-  return Array.isArray(card?.['이미지파일목록']) && card['이미지파일목록'].length > 0;
+  return blogImages(card).length > 0;
 }
 
 /* ==========================================================================
@@ -278,7 +285,7 @@ async function fetchWithTimeout(url, options = {}, ms = 30000) {
   }
 }
 
-async function callBoardApi(action, payload = {}, ms = 45000) {
+export async function callBoardApi(action, payload = {}, ms = 45000) {
   if (!BOARD_URL || !BOARD_TOKEN) throw new Error('CONTENT_BOARD_URL 또는 CONTENT_BOARD_TOKEN 시크릿이 없습니다.');
   const res = await fetchWithTimeout(BOARD_URL, {
     method: 'POST',
@@ -359,7 +366,7 @@ Absolutely no text, no letters, no numbers, no signage text, no logo, no waterma
  * ========================================================================== */
 
 let canvasLib = null;
-async function loadCanvas() {
+export async function loadCanvas() {
   if (canvasLib) return canvasLib;
   const mod = await import('@napi-rs/canvas');
   const { createRequire } = await import('node:module');
@@ -372,13 +379,13 @@ async function loadCanvas() {
   return mod;
 }
 
-function coverDraw(ctx, img, w, h) {
+export function coverDraw(ctx, img, w, h) {
   const scale = Math.max(w / img.width, h / img.height);
   const dw = img.width * scale, dh = img.height * scale;
   ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
 }
 
-function drawFooter(ctx, w, h, barH) {
+export function drawFooter(ctx, w, h, barH) {
   const y = h - barH;
   ctx.fillStyle = 'rgba(22,24,23,0.92)';
   ctx.fillRect(0, y, w, barH);
@@ -461,7 +468,7 @@ export async function composeImage(photo, { width, height, headline = null }) {
   return canvas.encode('jpeg', 88);
 }
 
-function roundRect(ctx, x, y, w, h, r) {
+export function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -575,6 +582,10 @@ async function main() {
   // 이미지 단계는 최신 카드 상태(초안 완료 여부)로 다시 판단
   const fresh = await callBoardApi('list');
   await stepImages(Array.isArray(fresh.cards) ? fresh.cards : cards);
+
+  // 카드뉴스·쇼츠: 블로그 사진이 붙은 오늘의 글에서 같이 뽑아냄
+  const latest = await callBoardApi('list');
+  await stepDerivatives(activePicks(Array.isArray(latest.cards) ? latest.cards : []), { dryRun: DRY_RUN });
   console.log('=== 완료 ===');
 }
 

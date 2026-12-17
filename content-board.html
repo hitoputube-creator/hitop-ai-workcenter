@@ -788,6 +788,18 @@ a{color:inherit;text-decoration:none}
   .today-grid{grid-template-columns:1fr;gap:14px}
   .today-thumb{max-width:240px;margin:0 auto}
 }
+.today-tabs{display:flex;gap:6px;margin:0 0 14px;padding:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:14px}
+.today-tab{flex:1;height:42px;border:0;border-radius:10px;background:transparent;color:var(--mist);font-size:14px;font-weight:800;cursor:pointer}
+.today-tab span{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--line);color:var(--ink-2);font-size:11px;line-height:20px}
+.today-tab.on{background:#fff;color:var(--ink);box-shadow:var(--shadow-sm)}
+.today-tab.on span{background:var(--ok);color:#fff}
+.today-cards{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px}
+.today-card-cell{aspect-ratio:4/5;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--mist-2);font-weight:800}
+.today-card-cell img{width:100%;height:100%;object-fit:cover;display:block}
+.today-video{display:flex;align-items:center;justify-content:center;aspect-ratio:9/16;max-height:440px;margin:0 auto 12px;border-radius:14px;background:#1F2421;overflow:hidden}
+.today-video video{width:100%;height:100%;object-fit:contain;background:#000}
+.today-video .today-sub-btn{background:rgba(255,255,255,.95)}
+@media (max-width:720px){.today-cards{grid-template-columns:repeat(3,1fr)}.today-tab{font-size:13px}}
 </style>
 <style>.ig-auto-box{flex-basis:100%;width:100%;display:flex;flex-direction:column;gap:6px}.ig-auto-box[hidden]{display:none}.ig-alt-row{display:flex;gap:6px;align-items:center}.ig-alt-row .input{flex:1}</style>
 <link rel="stylesheet" href="hitop-header.css?v=20261212-hh1">
@@ -4362,7 +4374,18 @@ a{color:inherit;text-decoration:none}
   const tdKstDate = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const tdPickDate = c => ((String(c?.['추천이유'] || '').match(TD_PICK_RE)) || [])[1] || '';
   const tdStrip = r => String(r || '').replace(/^(\[(?:오늘의 글|넘김)[^\]]*\]\s*)+/, '');
-  const tdImgs = c => Array.isArray(c?.['이미지파일목록']) ? c['이미지파일목록'] : [];
+  const tdAllImgs = c => Array.isArray(c?.['이미지파일목록']) ? c['이미지파일목록'] : [];
+  const tdImgs = c => tdAllImgs(c).filter(img => !/^카드_/.test(String(img?.name || '')));
+  const tdCardImgs = c => tdAllImgs(c).filter(img => /^카드_/.test(String(img?.name || '')))
+    .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  let todayTab = 'blog';
+  function tdMark(c) {
+    const raw = String(c?.['대체텍스트'] || '');
+    if (!raw.startsWith('AUTO:')) return null;
+    const o = {};
+    raw.slice(5).split(';').forEach(kv => { const [k, v] = kv.split('='); if (k) o[k.trim()] = (v || '').trim(); });
+    return o;
+  }
   const tdTitles = c => String(c?.['제목후보'] || '').split(/\r?\n/)
     .map(l => l.replace(/^\s*(\d+[.)]|[-*•])\s*/, '').trim()).filter(Boolean);
   const tdTitle = c => tdTitles(c)[0] || String(c?.['소재제목'] || '').trim();
@@ -4486,7 +4509,36 @@ a{color:inherit;text-decoration:none}
     const checkCount = checks ? checks.split(/\r?\n/).filter(l => l.trim()).length : 0;
     const tags = String(card['태그'] || '').trim();
 
-    body.innerHTML = `
+    const cardImgs = tdCardImgs(card);
+    const mark = tdMark(card);
+    const mp4Id = mark?.mp4 || '';
+    const derivPending = ready && !mark;
+    const tab = todayTab;
+    const tabBtn = (key, label, n) => `<button type="button" class="today-tab${tab === key ? ' on' : ''}" data-td="tab:${key}">${label}${n ? ` <span>${n}</span>` : ''}</button>`;
+
+    let pane = '';
+    if (tab === 'cards') {
+      pane = cardImgs.length ? `
+        <div class="today-cards" id="todayCards">${cardImgs.map((img, i) => `<div class="today-card-cell" data-file="${esc(img.fileId)}">${i + 1}</div>`).join('')}</div>
+        <button type="button" class="today-main-btn" data-td="zipCards">🗂 카드뉴스 ${cardImgs.length}장 받기</button>
+        <div class="today-sub-btns">
+          <button type="button" class="today-sub-btn" data-td="copyInsta">📝 인스타 글 복사</button>
+          <button type="button" class="today-sub-btn" data-td="copyTags" ${tags ? '' : 'disabled'}># 태그 복사</button>
+        </div>
+        <ol class="today-steps"><li>① 받은 카드를 순서대로 인스타에 올리기 → ② 인스타 글 붙여넣기 → ③ 공유</li></ol>`
+        : `<div class="today-wait"><p>${derivPending ? '카드뉴스 6장을 만드는 중이에요. 블로그 사진이 붙은 뒤 1시간 안에 자동으로 생겨요.' : '이번 글은 카드뉴스를 만들지 못했어요. [다시 써줘]를 누르면 새로 만들어요.'}</p></div>`;
+    } else if (tab === 'shorts') {
+      pane = mp4Id ? `
+        <div class="today-video" id="todayVideo"><button type="button" class="today-sub-btn" data-td="loadVideo">▶ 영상 미리보기</button></div>
+        <button type="button" class="today-main-btn" data-td="downloadVideo">🎬 쇼츠 영상 받기</button>
+        <div class="today-sub-btns">
+          <button type="button" class="today-sub-btn" data-td="copyShortsTitle">제목 복사</button>
+          <button type="button" class="today-sub-btn" data-td="copyShortsDesc">설명 복사</button>
+        </div>
+        <ol class="today-steps"><li>① 영상 받기 → ② 유튜브 앱에서 쇼츠 올리기 → ③ 제목·설명 붙여넣기</li></ol>`
+        : `<div class="today-wait"><p>${derivPending ? '쇼츠 영상(약 30초, AI 내레이션)을 만드는 중이에요. 블로그 사진이 붙은 뒤 1시간 안에 자동으로 생겨요.' : '이번 글은 쇼츠를 만들지 못했어요. [다시 써줘]를 누르면 새로 만들어요.'}</p></div>`;
+    } else {
+      pane = `
       <div class="today-grid">
         <div class="today-thumb" id="todayThumb">${imgs.length ? '사진 불러오는 중...' : '사진은 1시간 안에<br>자동으로 붙어요'}</div>
         <div>
@@ -4504,7 +4556,14 @@ a{color:inherit;text-decoration:none}
             <li>발행하면 보드가 자동으로 찾아서 기록해요. 따로 누를 것 없어요.</li>
           </ol>
         </div>
+      </div>`;
+    }
+
+    body.innerHTML = `
+      <div class="today-tabs" role="tablist">
+        ${tabBtn('blog', '📝 블로그')}${tabBtn('cards', '🗂 카드뉴스', cardImgs.length)}${tabBtn('shorts', '🎬 쇼츠', mp4Id ? 1 : 0)}
       </div>
+      ${pane}
       ${checkCount ? `<details class="today-details"><summary>⚠️ 올리기 전 확인할 것 ${checkCount}개 (숫자·법령·날짜)</summary><pre class="today-pre">${esc(checks)}</pre></details>` : ''}
       <details class="today-details"><summary>본문 미리보기</summary><pre class="today-pre">${esc(tdPlainBody(card))}</pre></details>
       <div class="today-sub-btns" style="margin-top:12px">
@@ -4516,8 +4575,9 @@ a{color:inherit;text-decoration:none}
         <button type="button" class="today-link" data-td="manualDone">이미 올렸는데 기록이 안 돼요</button>
       </div>`;
 
-    if (imgs.length) tdLoadThumb(imgs[0]);
-    tdEnsurePoll(rewriting || !imgs.length);
+    if (tab === 'blog' && imgs.length) tdLoadThumb(imgs[0]);
+    if (tab === 'cards') tdLoadCardThumbs();
+    tdEnsurePoll(rewriting || !imgs.length || derivPending);
   }
 
   function tdPlainBody(card) {
@@ -4579,28 +4639,84 @@ a{color:inherit;text-decoration:none}
     await apiCall('move', { id: next.id, '상태': '작업중', requestDraft: true });
   }
 
-  async function tdZip(card) {
+  async function tdImageBlob(img) {
+    let cached = imageCache.get(img.fileId);
+    if (!cached?.dataUrl) {
+      const r = await apiCall('getImage', { fileId: img.fileId });
+      cached = { dataUrl: r.dataUrl, name: r.name || img.name, mimeType: r.mimeType };
+      imageCache.set(img.fileId, cached);
+    }
+    return cached;
+  }
+
+  async function tdZip(card, which = 'blog') {
     if (!window.HitopContentStudio?.createZip) throw new Error('ZIP 기능을 불러오지 못했어요. 새로고침해 주세요.');
-    const imgs = tdImgs(card), files = [], used = new Set();
+    const imgs = which === 'cards' ? tdCardImgs(card) : tdImgs(card), files = [], used = new Set();
+    const label = which === 'cards' ? '카드뉴스' : '사진';
     for (let i = 0; i < imgs.length; i++) {
-      showToast(`사진 준비 중... ${i + 1} / ${imgs.length}`);
-      let cached = imageCache.get(imgs[i].fileId);
-      if (!cached?.dataUrl) {
-        const r = await apiCall('getImage', { fileId: imgs[i].fileId });
-        cached = { dataUrl: r.dataUrl, name: r.name || imgs[i].name, mimeType: r.mimeType };
-        imageCache.set(imgs[i].fileId, cached);
-      }
+      showToast(`${label} 준비 중... ${i + 1} / ${imgs.length}`);
+      const cached = await tdImageBlob(imgs[i]);
       const blob = await (await fetch(cached.dataUrl)).blob();
       files.push({ name: attachmentZipName(imgs[i].name || cached.name, 'image_' + String(i + 1).padStart(2, '0') + '.jpg', used), blob });
     }
     const zip = await window.HitopContentStudio.createZip(files);
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(zip);
-    a.download = attachmentZipName(tdTitle(card) || '오늘의글', '오늘의글', new Set()).slice(0, 50) + '_사진' + files.length + '장.zip';
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-    showToast(`사진 ${files.length}장 받기를 시작했어요. 압축을 풀어 네이버에 끌어다 놓으세요.`);
+    tdSaveBlob(zip, attachmentZipName(tdTitle(card) || '오늘의글', '오늘의글', new Set()).slice(0, 50) + '_' + label + files.length + '장.zip');
+    showToast(which === 'cards'
+      ? `카드뉴스 ${files.length}장 받기를 시작했어요. 순서대로 인스타에 올리세요.`
+      : `사진 ${files.length}장 받기를 시작했어요. 압축을 풀어 네이버에 끌어다 놓으세요.`);
   }
+
+  function tdSaveBlob(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+
+  async function tdLoadCardThumbs() {
+    const box = $('todayCards');
+    if (!box) return;
+    for (const cell of box.querySelectorAll('[data-file]')) {
+      try {
+        const cached = await tdImageBlob({ fileId: cell.dataset.file });
+        if (!cell.isConnected) return;
+        cell.innerHTML = `<img alt="카드 미리보기" src="${cached.dataUrl}">`;
+      } catch (e) { /* 번호만 남김 */ }
+    }
+  }
+
+  let tdVideoCache = { id: '', url: '' };
+  async function tdVideoUrl(card) {
+    const id = tdMark(card)?.mp4;
+    if (!id) throw new Error('쇼츠 영상이 아직 없어요.');
+    if (tdVideoCache.id === id) return tdVideoCache.url;
+    showToast('영상 불러오는 중... (몇 초 걸려요)');
+    const r = await apiCall('studioGetAsset', { id: card.id, fileId: id });
+    const blob = await (await fetch(r.dataUrl)).blob();
+    if (tdVideoCache.url) URL.revokeObjectURL(tdVideoCache.url);
+    tdVideoCache = { id, url: URL.createObjectURL(blob), blob };
+    return tdVideoCache.url;
+  }
+
+  function tdSummary(card, max = 160) {
+    const body = tdPlainBody(card).replace(/\s+/g, ' ');
+    const sents = body.split(/(?<=[.!?])\s+/).filter(x => x.length > 10);
+    let out = '';
+    for (const x of sents) { if ((out + ' ' + x).length > max) break; out = (out + ' ' + x).trim(); }
+    return out || body.slice(0, max);
+  }
+
+  function tdHashtags(card, n = 10) {
+    const raw = String(card['태그'] || '');
+    const tags = (raw.match(/#[^\s#,]+/g) || raw.split(/[,\s]+/).filter(Boolean).map(t => '#' + t.replace(/^#/, '')));
+    return [...new Set(tags)].slice(0, n).join(' ');
+  }
+
+  const tdBrandLines = '하이탑부동산 · 파주 운정 23년\n☎ 031-949-8969\n블로그: blog.naver.com/newpajucity';
+  const tdShortsTitle = card => (tdTitle(card).slice(0, 80) + ' #shorts').trim();
+  const tdShortsDesc = card => `${tdSummary(card)}\n\n자세한 내용은 블로그에서 확인하세요.\n${tdBrandLines}\n\n${tdHashtags(card, 8)}`.trim();
+  const tdInstaText = card => `${tdTitle(card)}\n\n${tdSummary(card, 220)}\n\n📞 상담: 031-949-8969 (하이탑부동산)\n자세한 글은 프로필 링크의 블로그에서!\n\n${tdHashtags(card, 15)}`.trim();
 
   async function handleTodayAction(action) {
     if (todayBusy) return;
@@ -4615,11 +4731,25 @@ a{color:inherit;text-decoration:none}
     if (action === 'copyTitle' && card) return void tdCopy(tdTitle(card), '제목을 복사했어요');
     if (action === 'copyTags' && card) return void tdCopy(String(card['태그'] || ''), '태그를 복사했어요');
     if (action === 'open' && card) return void openDetailModal(card.id);
+    if (action.startsWith('tab:')) { todayTab = action.slice(4); renderToday(); return; }
+    if (action === 'copyInsta' && card) return void tdCopy(tdInstaText(card), '인스타 글을 복사했어요');
+    if (action === 'copyShortsTitle' && card) return void tdCopy(tdShortsTitle(card), '쇼츠 제목을 복사했어요');
+    if (action === 'copyShortsDesc' && card) return void tdCopy(tdShortsDesc(card), '쇼츠 설명을 복사했어요');
 
     todayBusy = true;
     try {
       if (action === 'zip' && card) {
         await tdZip(card);
+      } else if (action === 'zipCards' && card) {
+        await tdZip(card, 'cards');
+      } else if (action === 'loadVideo' && card) {
+        const url = await tdVideoUrl(card);
+        const box = $('todayVideo');
+        if (box) box.innerHTML = `<video src="${url}" controls playsinline autoplay></video>`;
+      } else if (action === 'downloadVideo' && card) {
+        await tdVideoUrl(card);
+        tdSaveBlob(tdVideoCache.blob, attachmentZipName(tdTitle(card) || '쇼츠', '쇼츠', new Set()).slice(0, 50) + '_쇼츠.mp4');
+        showToast('쇼츠 영상 받기를 시작했어요');
       } else if (action === 'makeNow') {
         const next = tdChooseNext();
         if (!next) throw new Error('고를 소재가 없어요. 전체 보드에서 소재를 추가해 주세요.');
@@ -4637,9 +4767,11 @@ a{color:inherit;text-decoration:none}
         if (memo.trim()) payload['한줄코멘트'] = memo.trim();
         await apiCall('requestRedraft', payload);
         // 새 글에 맞는 사진을 다시 만들도록 기존 자동 사진은 정리
-        for (const img of tdImgs(card)) {
+        for (const img of tdAllImgs(card)) {
           try { await apiCall('deleteImage', { id: card.id, fileId: img.fileId }); } catch (e) {}
         }
+        // 카드뉴스·쇼츠도 새 글로 다시 만들도록 표식 지움
+        try { await apiCall('update', { id: card.id, '대체텍스트': '' }); } catch (e) {}
         showToast('다시 쓰기를 요청했어요. 글과 사진이 새로 준비돼요.');
         await loadBoard(false);
       } else if (action === 'skip' && card) {
