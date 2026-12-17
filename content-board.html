@@ -800,6 +800,9 @@ a{color:inherit;text-decoration:none}
 .today-video video{width:100%;height:100%;object-fit:contain;background:#000}
 .today-video .today-sub-btn{background:rgba(255,255,255,.95)}
 .today-video-45{aspect-ratio:4/5;max-height:380px}
+.today-tab b{font-weight:inherit}.today-tab .tl-short{display:none}
+@media (max-width:720px){.today-tab .tl-full{display:none}.today-tab .tl-short{display:inline}.today-tab{font-size:12.5px;padding:0 4px;white-space:nowrap}}
+.today-go{display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--navy);width:100%}
 .today-dest{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2)}
 .today-dest-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:14px;color:var(--ink)}
 .today-dest .today-sub-btns{margin-top:0}
@@ -4527,7 +4530,7 @@ a{color:inherit;text-decoration:none}
     const mp4Id = mark?.mp4 || '';
     const derivPending = ready && !mark;
     const tab = todayTab;
-    const tabBtn = (key, label, n) => `<button type="button" class="today-tab${tab === key ? ' on' : ''}" data-td="tab:${key}">${label}${n ? ` <span>${n}</span>` : ''}</button>`;
+    const tabBtn = (key, label, n, short) => `<button type="button" class="today-tab${tab === key ? ' on' : ''}" data-td="tab:${key}"><b class="tl-full">${label}</b><b class="tl-short">${short || label}</b>${n ? ` <span>${n}</span>` : ''}</button>`;
 
     let pane = '';
     if (tab === 'cards') {
@@ -4541,11 +4544,21 @@ a{color:inherit;text-decoration:none}
         <div class="today-dest-head" style="margin-top:14px"><b>카드뉴스 ${cardImgs.length}장</b></div>
         <div class="today-cards" id="todayCards">${cardImgs.map((img, i) => `<div class="today-card-cell" data-file="${esc(img.fileId)}">${i + 1}</div>`).join('')}</div>
         <button type="button" class="${mark?.reel ? 'today-sub-btn' : 'today-main-btn'}" style="width:100%" data-td="zipCards">🗂 카드뉴스 ${cardImgs.length}장 받기</button>
-        <div class="today-sub-btns">
-          <button type="button" class="today-sub-btn" data-td="copyInsta">📝 인스타 글 복사</button>
-          <button type="button" class="today-sub-btn" data-td="copyTags" ${tags ? '' : 'disabled'}># 태그 복사</button>
+        <div class="today-dest">
+          <div class="today-dest-head"><b>인스타그램</b><span style="font-size:12px;color:var(--mist)">newpajucity</span></div>
+          <div class="today-sub-btns">
+            <button type="button" class="today-sub-btn" data-td="copyInsta">📝 인스타 글 복사</button>
+            <a class="today-sub-btn today-go" href="https://www.instagram.com/newpajucity/" target="_blank" rel="noopener">인스타 열기 ↗</a>
+          </div>
         </div>
-        <ol class="today-steps"><li>릴스 영상 또는 카드뉴스 중 하나(또는 둘 다)를 인스타·페이스북에 올리고 → 인스타 글 붙여넣기</li></ol>`
+        <div class="today-dest">
+          <div class="today-dest-head"><b>페이스북</b><span style="font-size:12px;color:var(--mist)">newpajucity</span></div>
+          <div class="today-sub-btns">
+            <button type="button" class="today-sub-btn" data-td="copyFacebook">📝 페이스북 글 복사</button>
+            <a class="today-sub-btn today-go" href="https://www.facebook.com/newpajucity" target="_blank" rel="noopener">페이스북 열기 ↗</a>
+          </div>
+        </div>
+        <ol class="today-steps"><li>릴스 영상이나 카드뉴스를 받아 → 글 복사 → 열기 눌러서 올리고 붙여넣기. 휴대폰에선 앱으로 바로 열려요.</li></ol>`
         : `<div class="today-wait"><p>${derivPending ? '릴스 영상과 카드뉴스 6장을 만드는 중이에요. 블로그 사진이 붙은 뒤 1시간 안에 자동으로 생겨요.' : '이번 글은 카드뉴스를 만들지 못했어요. [다시 써줘]를 누르면 새로 만들어요.'}</p></div>`;
     } else if (tab === 'shorts') {
       pane = mp4Id ? `
@@ -4557,13 +4570,14 @@ a{color:inherit;text-decoration:none}
             <button type="button" class="today-sub-btn" data-td="copyShortsTitle">유튜브 제목 복사</button>
             <button type="button" class="today-sub-btn" data-td="copyShortsDesc">유튜브 설명 복사</button>
           </div>
+          <a class="today-sub-btn today-go" style="margin-top:8px" href="https://studio.youtube.com/channel/UCzEyJQMtDDpUZHNBLVNTIeQ/videos/upload?d=ud" target="_blank" rel="noopener">유튜브 스튜디오에서 올리기 ↗</a>
           ${mark?.yt ? `<div class="today-steps"><a class="today-link" href="https://youtube.com/shorts/${esc(mark.yt)}" target="_blank" rel="noopener">올린 쇼츠 보기 ↗</a></div>`
-            : `<div class="today-steps">유튜브 앱에서 쇼츠 올리기 → 제목·설명 붙여넣기. 올리면 보드가 자동으로 기록해요.</div>`}
+            : `<div class="today-steps">PC는 스튜디오에서, 휴대폰은 유튜브 앱 + 버튼으로 올리고 제목·설명 붙여넣기. 올리면 보드가 자동으로 기록해요.</div>`}
         </div>
         <div class="today-dest">
           <div class="today-dest-head"><b>네이버 클립</b></div>
           <button type="button" class="today-sub-btn" style="width:100%" data-td="copyClip">📝 클립 문구 복사</button>
-          <div class="today-steps">네이버 앱 → 클립 만들기 → 받은 영상 올리고 문구 붙여넣기. 블로그 올리는 날 같이 올리면 노출에 도움돼요.</div>
+          <div class="today-steps">클립은 <b>PC에서는 못 올려요.</b> 휴대폰 <b>네이버 블로그 앱 → + 버튼 → 클립 만들기</b>에서 받은 영상을 올리고 문구를 붙여넣으세요. 블로그 올리는 날 같이 올리면 노출에 도움돼요.</div>
         </div>`
         : `<div class="today-wait"><p>${derivPending ? '쇼츠·클립 영상(1분 안쪽, AI 내레이션)을 만드는 중이에요. 블로그 사진이 붙은 뒤 1시간 안에 자동으로 생겨요.' : '이번 글은 영상을 만들지 못했어요. [다시 써줘]를 누르면 새로 만들어요.'}</p></div>`;
     } else {
@@ -4590,7 +4604,7 @@ a{color:inherit;text-decoration:none}
 
     body.innerHTML = `
       <div class="today-tabs" role="tablist">
-        ${tabBtn('blog', '📝 네이버 블로그')}${tabBtn('cards', '🗂 인스타·페이스북', cardImgs.length + (mark?.reel ? 1 : 0))}${tabBtn('shorts', '🎬 유튜브·네이버 클립', mp4Id ? 1 : 0)}
+        ${tabBtn('blog', '📝 네이버 블로그', 0, '블로그')}${tabBtn('cards', '🗂 인스타·페이스북', cardImgs.length + (mark?.reel ? 1 : 0), '인스타·페북')}${tabBtn('shorts', '🎬 유튜브·네이버 클립', mp4Id ? 1 : 0, '유튜브·클립')}
       </div>
       ${pane}
       ${checkCount ? `<details class="today-details"><summary>⚠️ 올리기 전 확인할 것 ${checkCount}개 (숫자·법령·날짜)</summary><pre class="today-pre">${esc(checks)}</pre></details>` : ''}
@@ -4750,6 +4764,8 @@ a{color:inherit;text-decoration:none}
     const base = ['#파주부동산', '#운정', '#하이탑부동산'].filter(t => !tags.includes(t)).join(' ');
     return `${tdTitle(card).slice(0, 60)}\n${tdSummary(card, 90)}\n\n📞 하이탑부동산 031-949-8969\n${tags} ${base}`.trim();
   };
+  const tdBlogLink = card => /^https:\/\/blog\.naver\.com\//.test(String(card['발행URL'] || '')) ? card['발행URL'] : 'https://blog.naver.com/newpajucity';
+  const tdFacebookText = card => `${tdTitle(card)}\n\n${tdSummary(card, 260)}\n\n👉 자세한 내용은 블로그에서 확인하세요\n${tdBlogLink(card)}\n\n📞 상담 문의: 하이탑부동산 031-949-8969\n\n${tdHashtags(card, 5)}`.trim();
   const tdInstaText = card => `${tdTitle(card)}\n\n${tdSummary(card, 220)}\n\n📞 상담: 031-949-8969 (하이탑부동산)\n자세한 글은 프로필 링크의 블로그에서!\n\n${tdHashtags(card, 15)}`.trim();
 
   async function handleTodayAction(action) {
@@ -4767,6 +4783,7 @@ a{color:inherit;text-decoration:none}
     if (action === 'open' && card) return void openDetailModal(card.id);
     if (action.startsWith('tab:')) { todayTab = action.slice(4); renderToday(); return; }
     if (action === 'copyInsta' && card) return void tdCopy(tdInstaText(card), '인스타 글을 복사했어요');
+    if (action === 'copyFacebook' && card) return void tdCopy(tdFacebookText(card), '페이스북 글을 복사했어요');
     if (action === 'copyShortsTitle' && card) return void tdCopy(tdShortsTitle(card), '쇼츠 제목을 복사했어요');
     if (action === 'copyShortsDesc' && card) return void tdCopy(tdShortsDesc(card), '쇼츠 설명을 복사했어요');
     if (action === 'copyClip' && card) return void tdCopy(tdClipText(card), '클립 문구를 복사했어요');
