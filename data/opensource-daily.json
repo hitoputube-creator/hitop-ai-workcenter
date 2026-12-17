@@ -1,6 +1,145 @@
 {
-  "updatedAt": "2026-12-15T15:17:26.229Z",
+  "updatedAt": "2026-12-17T01:43:34.568Z",
   "days": [
+    {
+      "date": "2026-12-17",
+      "items": [
+        {
+          "id": "2026-12-17_github_1",
+          "date": "2026-12-17",
+          "source": "github",
+          "name": "saadkamal/opensky",
+          "url": "https://github.com/saadkamal/opensky",
+          "stars": 2987,
+          "language": "JavaScript",
+          "topics": [
+            "ai-agent",
+            "chatgpt",
+            "codex",
+            "computer-use",
+            "desktop-agent"
+          ],
+          "koTitle": "opensky — 음성 · 오디오 인기 오픈소스",
+          "category": "음성 · 오디오",
+          "highlight": "",
+          "summary": "The best open-source alternative to OpenAI Skydive for macOS, Windows and Linux. Control your desktop by voice or text with ChatGPT or Gemini Live, or run offline with Ollama and Whisper.",
+          "features": [
+            "커뮤니티 검증: GitHub 별 2,987개 기록",
+            "주요 기술/태그: JavaScript, ai-agent, chatgpt, codex",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "쇼츠 나레이션 생성, 고객 상담 녹음 요약, 매물 설명 오디오 자동 생성에 바로 적용할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-17_github_2",
+          "date": "2026-12-17",
+          "source": "github",
+          "name": "future-agi/omega",
+          "url": "https://github.com/future-agi/omega",
+          "stars": 1469,
+          "language": "TypeScript",
+          "topics": [
+            "agent-framework",
+            "ai-agents",
+            "autonomous-agents",
+            "mcp",
+            "multi-agent"
+          ],
+          "koTitle": "omega — 에이전트 · 업무자동화 인기 오픈소스",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "",
+          "summary": "Next-generation open-source framework for long-running, self-improving autonomous AI agents and agent teams (Apache-2.0)",
+          "features": [
+            "커뮤니티 검증: GitHub 별 1,469개 기록",
+            "주요 기술/태그: TypeScript, agent-framework, ai-agents, autonomous-agents",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "부동산 시장 자료 수집, 블로그 초안 작성, 일일 보고 자동화 등 AI 드림팀 워크플로우에 연동해 업무를 자동화할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-17_github_3",
+          "date": "2026-12-17",
+          "source": "github",
+          "name": "lymvista/DeskDive",
+          "url": "https://github.com/lymvista/DeskDive",
+          "stars": 1203,
+          "language": "Rust",
+          "topics": [
+            "codex",
+            "computer-use",
+            "computer-use-agent",
+            "deepseek",
+            "desktop-agent"
+          ],
+          "koTitle": "DeskDive — 에이전트 · 업무자동화 인기 오픈소스",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "",
+          "summary": "Open-source 16 MB Rust alternative to OpenAI Skydive for Linux, Windows & macOS. <6 ms capture, DeepSeek / Gemini Live / Ollama / any model + stdio MCP.",
+          "features": [
+            "커뮤니티 검증: GitHub 별 1,203개 기록",
+            "주요 기술/태그: Rust, codex, computer-use, computer-use-agent",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "부동산 시장 자료 수집, 블로그 초안 작성, 일일 보고 자동화 등 AI 드림팀 워크플로우에 연동해 업무를 자동화할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-17_github_4",
+          "date": "2026-12-17",
+          "source": "github",
+          "name": "gogoymh/ontology-anything",
+          "url": "https://github.com/gogoymh/ontology-anything",
+          "stars": 1089,
+          "language": "Rust",
+          "topics": [
+            "ai-agents",
+            "entity-extraction",
+            "grpc",
+            "information-extraction",
+            "json-ld"
+          ],
+          "koTitle": "ontology-anything — 영상 · 쇼츠 인기 오픈소스",
+          "category": "영상 · 쇼츠",
+          "highlight": "",
+          "summary": "Turn any data (text, PDF, Office, HWP, images, audio, video) into a verified, schema-grounded ontology with provenance — stateless Rust CLI, HTTP & gRPC engine.",
+          "features": [
+            "커뮤니티 검증: GitHub 별 1,089개 기록",
+            "주요 기술/태그: Rust, ai-agents, entity-extraction, grpc",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "유튜브 쇼츠·매물 소개 영상의 자막, 모션 그래픽, 컷 편집 자동화에 적용해 제작 시간을 크게 줄일 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-17_huggingface_5",
+          "date": "2026-12-17",
+          "source": "huggingface",
+          "name": "facebook/MusicGen",
+          "url": "https://huggingface.co/spaces/facebook/MusicGen",
+          "stars": 5126,
+          "language": "gradio",
+          "topics": [
+            "gradio",
+            "music generation",
+            "language models",
+            "LLMs"
+          ],
+          "koTitle": "MusicGen — 음성 · 오디오 인기 오픈소스",
+          "category": "음성 · 오디오",
+          "highlight": "",
+          "summary": "facebook/MusicGen Hugging Face 인기 AI 스페이스",
+          "features": [
+            "커뮤니티 검증: Hugging Face 좋아요 5,126개 기록",
+            "주요 기술/태그: gradio, gradio, music generation, language models",
+            "원본 저장소에서 무료 오픈소스 코드 및 실행 가이드를 바로 확인할 수 있습니다."
+          ],
+          "howToUse": "쇼츠 나레이션 생성, 고객 상담 녹음 요약, 매물 설명 오디오 자동 생성에 바로 적용할 수 있습니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        }
+      ]
+    },
     {
       "date": "2026-12-16",
       "items": [
