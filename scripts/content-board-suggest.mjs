@@ -1,3 +1,5 @@
+import { generateText } from './gemini-models.mjs';
+
 /**
  * 하이탑 콘텐츠 보드 2단계 · 매일 밤 소재 자동 추천 스크립트
  * ---------------------------------------------------------------------------
@@ -259,15 +261,7 @@ async function enrichWithGemini(item) {
 }`;
 
   try {
-    const res = await fetchWithTimeout(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': GEMINI_API_KEY
-        },
-        body: JSON.stringify({
+    const data = await generateText(GEMINI_API_KEY, {
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           generationConfig: {
             responseMimeType: 'application/json',
@@ -284,13 +278,8 @@ async function enrichWithGemini(item) {
               required: ['relevant', 'reason', 'channel', 'format', 'keywords']
             }
           }
-        })
-      },
-      30000
-    );
+        });
 
-    if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
-    const data = await res.json();
     const raw = (data?.candidates?.[0]?.content?.parts || [])
       .filter(p => !p.thought && typeof p.text === 'string')
       .map(p => p.text)

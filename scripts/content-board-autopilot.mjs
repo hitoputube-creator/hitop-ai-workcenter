@@ -17,6 +17,7 @@
  */
 
 import { pathToFileURL } from 'node:url';
+import { generateText, imageModelCandidates } from './gemini-models.mjs';
 
 export const BLOG_ID = 'newpajucity';
 export const RSS_URL = `https://rss.blog.naver.com/${BLOG_ID}.xml`;
@@ -29,12 +30,6 @@ const BOARD_URL = (process.env.CONTENT_BOARD_URL || '').trim();
 const BOARD_TOKEN = (process.env.CONTENT_BOARD_TOKEN || '').trim();
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
 const DRY_RUN = process.env.DRY_RUN === '1' || process.env.DRY_RUN === 'true';
-const IMAGE_MODELS = [
-  (process.env.GEMINI_IMAGE_MODEL || '').trim(),
-  'gemini-2.5-flash-image',
-  'gemini-2.5-flash-image-preview'
-].filter((m, i, arr) => m && arr.indexOf(m) === i);
-const TEXT_MODEL = 'gemini-2.5-flash';
 
 /* ==========================================================================
  * 날짜 · 표식 도우미
@@ -304,18 +299,10 @@ async function geminiHeadline(card) {
 규칙: 2줄. 각 줄 4~12자. 핵심 키워드(지역·대상)를 살리고 과장·투자권유 금지. 물음표·느낌표 1개까지 허용.
 JSON만 반환: {"line1":"...","line2":"..."}`;
   try {
-    const res = await fetchWithTimeout(
-      `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0.4 }
-        })
-      }, 30000);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
+    const data = await generateText(GEMINI_API_KEY, {
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0.4 }
+    });
     const raw = (data?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
     const j = JSON.parse(raw);
     const lines = [j.line1, j.line2].map(s => String(s || '').trim()).filter(Boolean).map(s => s.slice(0, 16));
@@ -333,7 +320,9 @@ async function geminiImage(prompt, aspectRatio) {
 Style: natural, high-quality editorial photograph for a Korean real-estate blog in Paju / Unjeong New Town, South Korea. Warm natural light, clean and trustworthy mood. Avoid navy-and-gold color schemes.
 Absolutely no text, no letters, no numbers, no signage text, no logo, no watermark, no typography.`;
   let lastErr = null;
-  for (const model of IMAGE_MODELS) {
+  const models = await imageModelCandidates(GEMINI_API_KEY);
+  console.log(`  (이미지 모델 후보: ${models.join(', ') || '없음'})`);
+  for (const model of models) {
     try {
       const res = await fetchWithTimeout(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
