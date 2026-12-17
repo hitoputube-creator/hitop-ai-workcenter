@@ -334,9 +334,16 @@ Absolutely no text, no letters, no numbers, no signage text, no logo, no waterma
             generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio } }
           })
         }, 120000);
-      if (!res.ok) throw new Error(`${model} HTTP ${res.status}`);
+      if (!res.ok) {
+        let reason = '';
+        try {
+          const e = (await res.json())?.error || {};
+          reason = [e.status, String(e.message || '').replace(/AIza[\w-]+/g, '[key]').slice(0, 200)].filter(Boolean).join(' - ');
+        } catch { /* ignore */ }
+        throw new Error(`${model} HTTP ${res.status}${reason ? ' (' + reason + ')' : ''}`);
+      }
       const data = await res.json();
-      const part = (data?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData?.data);
+      const part =(data?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData?.data);
       if (!part) throw new Error(`${model} 이미지 없음`);
       return Buffer.from(part.inlineData.data, 'base64');
     } catch (err) {
