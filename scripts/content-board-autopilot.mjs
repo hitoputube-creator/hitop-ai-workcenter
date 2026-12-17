@@ -574,6 +574,82 @@ async function stepDetectPublished(cards) {
   return matches.length;
 }
 
+/* ==========================================================================
+ * 소장님이 가져온 링크 → 글 내용 읽어 오기
+ *   링크만 있고 붙여넣은 본문(리서치자료)이 없으면, 초안 요청 전에 페이지 글을 읽어
+ *   '남의 글' 규칙(사실만 쓰고 문장은 새로, 출처 표기)과 함께 리서치자료에 넣는다.
+ * ========================================================================== */
+
+export function needsLinkFetch(card) {
+  return card['등록자'] !== 'AI' &&
+    /^https?:\/\//.test(String(card['출처링크'] || '')) &&
+    !String(card['리서치자료'] || '').trim() &&
+    !String(card['본문'] || '').trim();
+}
+
+function naverBlogPostUrl(url) {
+  const m = String(url).match(/blog\.naver\.com\/([A-Za-z0-9_-]+)\/(\d+)/) || String(url).match(/blogId=([A-Za-z0-9_-]+).*?logNo=(\d+)/);
+  return m ? `https://m.blog.naver.com/PostView.naver?blogId=${m[1]}&logNo=${m[2]}` : url;
+}
+
+export function htmlToArticleText(html) {
+  let h = String(html || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, ' ').replace(/<!--[\s\S]*?-->/g, ' ');
+  const title = decodeEntities(((h.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)/i) || [])[1]) || ((h.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1]) || '').trim();
+  const art = h.match(/<article[\s\S]*?<\/article>/i);
+  if (art && art[0].length > 800) h = art[0];
+  const blocks = [];
+  const re = /<(p|h[1-4]|li|div)[^>]*>([\s\S]*?)<\/\1>/gi;
+  let m;
+  while ((m = re.exec(h))) {
+    const t = decodeEntities(m[2].replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ')).replace(/[ \t]+/g, ' ').trim();
+    if (t.length >= 25 && !/(로그인|구독|저작권|무단 전재|copyright|기자\s*=|댓글|공유하기)/i.test(t)) blocks.push(t);
+  }
+  const seen = new Set();
+  const text = blocks.filter(b => { const k = b.slice(0, 40); if (seen.has(k)) return false; seen.add(k); return true; }).join('\n');
+  return { title, text: text.slice(0, 9000) };
+}
+
+async function fetchArticleText(url) {
+  const res = await fetchWithTimeout(naverBlogPostUrl(url), {
+    headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36', 'Accept-Language': 'ko-KR,ko;q=0.9' },
+    redirect: 'follow'
+  }, 20000);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const { title, text } = htmlToArticleText(await res.text());
+  if (text.length < 200) throw new Error('본문을 찾지 못함');
+  return { title, text };
+}
+
+async function startDraftWithLink(card) {
+  if (needsLinkFetch(card)) {
+    try {
+      const { title, text } = await fetchArticleText(card['출처링크']);
+      const research = `=== 가져온 자료 (남의 글·기사 · ${kstDate()}) ===\n※ 숫자·날짜·지명·기관·법령 같은 사실만 근거로 쓰고, 문장은 절대 그대로 옮기지 말 것. 새 문장으로 쓰고 출처를 밝힐 것.\n원문 링크: ${card['출처링크']}${title ? `\n원문 제목: ${title}` : ''}\n\n${text}`;
+      const patch = { id: card.id, '리서치자료': research };
+      if (title && /^가져온 (자료|소식)/.test(String(card['소재제목'] || ''))) patch['소재제목'] = title.slice(0, 120);
+      if (!DRY_RUN) await callBoardApi('update', patch);
+      console.log(`  링크 글 읽기 성공 (${text.length}자)`);
+    } catch (err) {
+      console.warn(`  링크 글을 읽지 못해 구글 검색으로 대신 확인하게 합니다 (${err.message})`);
+    }
+  }
+  if (!DRY_RUN) {
+    const moved = await callBoardApi('move', { id: card.id, '상태': '작업중', requestDraft: true });
+    Object.assign(card, moved.card || {});
+  }
+}
+
+/** 화면에서 '내 소재로 만들기'로 넣은 링크 카드: 글을 읽어 온 뒤 초안 요청 */
+async function stepLinkDrafts(cards) {
+  const waiting = activePicks(cards).filter(c => !String(c['초안상태'] || '').trim() && !String(c['본문'] || '').trim());
+  for (const card of waiting) {
+    console.log(`[가져온 소재] "${card['소재제목']}" 초안 준비`);
+    await startDraftWithLink(card);
+  }
+}
+
 async function stepPick(cards) {
   const today = kstDate();
   if (!shouldPickToday(cards, today)) {
@@ -589,8 +665,8 @@ async function stepPick(cards) {
   console.log(`[오늘의 글] 선정: ${next['소재제목']}`);
   if (DRY_RUN) return next;
   await callBoardApi('update', { id: next.id, '추천이유': reason });
-  const moved = await callBoardApi('move', { id: next.id, '상태': '작업중', requestDraft: true });
-  Object.assign(next, moved.card || {}, { '추천이유': reason });
+  next['추천이유'] = reason;
+  await startDraftWithLink(next);
   return next;
 }
 
@@ -648,6 +724,7 @@ async function main() {
   await stepDetectPublished(cards);
   await stepDetectYoutube(cards);
   await stepPick(cards);
+  await stepLinkDrafts(cards);
 
   // 이미지 단계는 최신 카드 상태(초안 완료 여부)로 다시 판단
   const fresh = await callBoardApi('list');

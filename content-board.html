@@ -802,6 +802,16 @@ a{color:inherit;text-decoration:none}
 .today-video-45{aspect-ratio:4/5;max-height:380px}
 .today-tab b{font-weight:inherit}.today-tab .tl-short{display:none}
 @media (max-width:720px){.today-tab .tl-full{display:none}.today-tab .tl-short{display:inline}.today-tab{font-size:12.5px;padding:0 4px;white-space:nowrap}}
+.today-mine-btn{height:38px;padding:0 12px;border-radius:12px;border:1px solid var(--line-strong);background:#fff;color:var(--ink-2);font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap}
+.today-mine-btn:hover{background:var(--surface-2)}
+.td-modal{position:fixed;inset:0;z-index:80;background:rgba(15,20,18,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.td-modal-box{width:min(560px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:20px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:12px}
+.td-modal-box h2{margin:0;font-size:19px;font-weight:900}
+.td-modal-sub{margin:0;font-size:13px;color:var(--mist);line-height:1.6}
+.td-modal-box textarea,.td-modal-box input[type=text]{width:100%;border:1px solid var(--line-strong);border-radius:12px;padding:12px;font-size:14px;line-height:1.6;resize:vertical}
+.td-modal-row{display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:var(--ink-2);padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.td-modal-row label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.td-modal-foot{display:grid;grid-template-columns:1fr 2fr;gap:8px}
 .today-go{display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--navy);width:100%}
 .today-dest{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2)}
 .today-dest-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:14px;color:var(--ink)}
@@ -866,10 +876,34 @@ a{color:inherit;text-decoration:none}
         <div class="today-kicker" id="todayKicker">오늘의 글</div>
         <h1 class="today-h1" id="todayHeadline">불러오는 중...</h1>
       </div>
-      <button id="todayRefreshBtn" type="button" class="today-ghost" title="새로고침">↻</button>
+      <div style="display:flex;gap:6px;flex:none">
+        <button id="todayMineBtn" type="button" class="today-mine-btn" title="소장님이 가져온 소식(링크·본문)으로 글 만들기">✏️ 내 소재로</button>
+        <button id="todayRefreshBtn" type="button" class="today-ghost" title="새로고침">↻</button>
+      </div>
     </div>
     <div id="todayBody"></div>
   </section>
+
+  <div id="tdMineModal" class="td-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tdMineTitle">
+    <div class="td-modal-box">
+      <h2 id="tdMineTitle">✏️ 내가 가져온 소식으로 만들기</h2>
+      <p class="td-modal-sub">링크만 붙여넣어도 되고, 글을 통째로 복사해 붙여넣어도 돼요. 블로그·카드뉴스·릴스·쇼츠까지 똑같이 자동으로 만들어져요.</p>
+      <textarea id="tdMineText" rows="7" placeholder="예) https://news.example.com/... 또는 기사·글 본문 붙여넣기"></textarea>
+      <input id="tdMineComment" type="text" maxlength="200" placeholder="한 줄 코멘트 (선택) — 예: 상가 임차인 입장에서 쉽게">
+      <div class="td-modal-row">
+        <label><input type="radio" name="tdMineKind" value="other" checked> 남의 글·기사 (사실만 뽑아 새로 쓰고 출처 표기)</label>
+        <label><input type="radio" name="tdMineKind" value="mine"> 내가 쓴 글 (내 관점 그대로)</label>
+      </div>
+      <div class="td-modal-row">
+        <label><input type="radio" name="tdMineWhen" value="now" checked> <b>지금 바로</b> 오늘의 글로 (지금 글은 뒤로 미룸)</label>
+        <label><input type="radio" name="tdMineWhen" value="next"> 다음 순서로</label>
+      </div>
+      <div class="td-modal-foot">
+        <button type="button" class="today-sub-btn" id="tdMineCancel">취소</button>
+        <button type="button" class="today-main-btn" id="tdMineSubmit" style="min-height:48px;font-size:15px">만들기</button>
+      </div>
+    </div>
+  </div>
 
   <button id="toggleFullBoardBtn" type="button" class="full-board-toggle" aria-expanded="false">📋 전체 보드 보기 (소재·진행 카드 전부)</button>
 
@@ -4498,7 +4532,10 @@ a{color:inherit;text-decoration:none}
 
     if (!hasBody && draft !== '실패') {
       tdSetHead(`오늘의 글 · ${tdDateLabel(tdPickDate(card))}`, card['소재제목'] || '');
-      body.innerHTML = tdWait('AI가 글을 쓰고 있어요. 보통 10~20분 걸리고, 끝나면 사진이 자동으로 붙어요.<br>이 화면은 그냥 두시거나 닫으셔도 됩니다.') +
+      const linkWait = !draft && /^https?:/.test(String(card['출처링크'] || '')) && !String(card['리서치자료'] || '').trim();
+      body.innerHTML = tdWait(linkWait
+        ? '가져오신 링크의 글을 읽어 오는 중이에요. 최대 1시간 안에 글쓰기가 시작되고, 끝나면 사진이 자동으로 붙어요.<br>이 화면은 그냥 두시거나 닫으셔도 됩니다.'
+        : 'AI가 글을 쓰고 있어요. 보통 10~20분 걸리고, 끝나면 사진이 자동으로 붙어요.<br>이 화면은 그냥 두시거나 닫으셔도 됩니다.') +
         `<div class="today-foot"><button type="button" class="today-link" data-td="skip">이 소재 말고 다른 걸로</button></div>`;
       tdEnsurePoll(true);
       return;
@@ -4679,7 +4716,65 @@ a{color:inherit;text-decoration:none}
     const today = tdKstDate();
     const reason = `[오늘의 글 ${today}] ${tdStrip(next['추천이유'])}`.trim();
     await apiCall('update', { id: next.id, '추천이유': reason });
-    await apiCall('move', { id: next.id, '상태': '작업중', requestDraft: true });
+    // 링크만 있는 내 소재는 자동 진행이 링크 글을 먼저 읽어 온 뒤 초안을 요청함
+    const linkOnly = next['등록자'] !== 'AI' && /^https?:/.test(String(next['출처링크'] || '')) && !String(next['리서치자료'] || '').trim();
+    await apiCall('move', linkOnly ? { id: next.id, '상태': '작업중' } : { id: next.id, '상태': '작업중', requestDraft: true });
+  }
+
+  function tdOpenMine() {
+    $('tdMineModal').hidden = false;
+    setTimeout(() => $('tdMineText').focus(), 50);
+  }
+  function tdCloseMine() { $('tdMineModal').hidden = true; }
+
+  async function tdSubmitMine() {
+    if (todayBusy) return;
+    const raw = $('tdMineText').value.trim();
+    if (!raw) { showToast('링크나 글을 붙여넣어 주세요'); return; }
+    const urlMatch = raw.match(/https?:\/\/[^\s<>"']+/);
+    const url = urlMatch ? normalizeUserUrl(urlMatch[0]) : '';
+    const text = (urlMatch ? raw.replace(urlMatch[0], '') : raw).trim();
+    const linkOnly = text.length < 60;
+    if (linkOnly && !url) { showToast('글이 너무 짧아요. 본문을 더 붙여넣거나 링크를 넣어 주세요'); return; }
+    const kind = (document.querySelector('input[name="tdMineKind"]:checked') || {}).value === 'mine' ? 'mine' : 'other';
+    const when = (document.querySelector('input[name="tdMineWhen"]:checked') || {}).value === 'next' ? 'next' : 'now';
+    const research = linkOnly ? '' : buildImportResearch(text, kind) + (url ? `\n원문 링크: ${url}` : '');
+    const title = deriveImportTitle(linkOnly ? '' : text, url) || '가져온 소식';
+    const today = tdKstDate();
+    todayBusy = true;
+    $('tdMineSubmit').disabled = true;
+    try {
+      if (when === 'now') {
+        const { card: cur, kind: curKind } = tdCurrent();
+        if (cur && curKind === 'active') {
+          await apiCall('update', { id: cur.id, '추천이유': tdStrip(cur['추천이유']) });
+          await apiCall('move', { id: cur.id, '상태': '소재 대기' });
+        }
+      }
+      await apiCall('create', {
+        '소재제목': title,
+        '출처링크': url,
+        '분류': '직접 가져온 소식',
+        '한줄코멘트': $('tdMineComment').value.trim(),
+        '채널': '블로그',
+        '형식': '글',
+        '상태': when === 'now' ? '작업중' : '소재 대기',
+        '등록자': '나',
+        '리서치자료': research,
+        '추천이유': when === 'now' ? `[오늘의 글 ${today}] 소장님이 가져온 소식` : '소장님이 가져온 소식',
+        '초안상태': when === 'now' && research ? '대기' : ''
+      });
+      tdCloseMine();
+      $('tdMineText').value = ''; $('tdMineComment').value = '';
+      showToast(when === 'next' ? '다음 순서로 넣어 두었어요. 지금 글을 올리면 그다음에 만들어져요.'
+        : linkOnly ? '링크 글을 읽어 와서 만들어요. 최대 1시간 안에 시작돼요.' : '오늘의 글로 바로 만들기 시작했어요. 10~20분 뒤 글이 준비돼요.');
+      await loadBoard(false);
+    } catch (err) {
+      showToast(err.message || '만들지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    } finally {
+      todayBusy = false;
+      $('tdMineSubmit').disabled = false;
+    }
   }
 
   async function tdImageBlob(img) {
@@ -4868,6 +4963,10 @@ a{color:inherit;text-decoration:none}
       if (btn && !btn.disabled) handleTodayAction(btn.dataset.td);
     });
     $('todayRefreshBtn').addEventListener('click', () => loadBoard(true));
+    $('todayMineBtn').addEventListener('click', tdOpenMine);
+    $('tdMineCancel').addEventListener('click', tdCloseMine);
+    $('tdMineSubmit').addEventListener('click', tdSubmitMine);
+    $('tdMineModal').addEventListener('click', e => { if (e.target === $('tdMineModal')) tdCloseMine(); });
     const toggle = $('toggleFullBoardBtn');
     const setFull = open => {
       $('fullBoardWrap').hidden = !open;
