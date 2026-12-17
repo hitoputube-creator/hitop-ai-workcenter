@@ -22,6 +22,8 @@ import { stepDerivatives } from './content-board-derivatives.mjs';
 
 export const BLOG_ID = 'newpajucity';
 export const RSS_URL = `https://rss.blog.naver.com/${BLOG_ID}.xml`;
+export const YT_CHANNEL_ID = 'UCzEyJQMtDDpUZHNBLVNTIeQ'; // @hitop_ai (AI 중개사 | 하이탑부동산)
+export const YT_FEED_URL = `https://www.youtube.com/feeds/videos.xml?channel_id=${YT_CHANNEL_ID}`;
 export const PICK_TAG = '오늘의 글';
 export const SKIP_TAG = '넘김';
 export const BRAND_NAME = '하이탑부동산';
@@ -482,6 +484,73 @@ export function roundRect(ctx, x, y, w, h, r) {
  * 단계별 실행
  * ========================================================================== */
 
+/* ==========================================================================
+ * 2-1) 유튜브 쇼츠 발행 감지 (채널 새 영상 목록)
+ *      쇼츠가 만들어진 카드(대체텍스트 AUTO:…mp4=)에 ";yt=영상ID"를 덧붙여 기록
+ * ========================================================================== */
+
+export function parseYoutubeFeed(xml) {
+  const out = [];
+  const re = /<entry\b[^>]*>([\s\S]*?)<\/entry>/g;
+  let m;
+  while ((m = re.exec(String(xml || '')))) {
+    const b = m[1];
+    const id = (b.match(/<yt:videoId>([^<]+)<\/yt:videoId>/) || [])[1];
+    const title = decodeEntities((b.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '').trim();
+    const ts = Date.parse((b.match(/<published>([^<]+)<\/published>/) || [])[1] || '');
+    if (id) out.push({ id, title, ts: Number.isFinite(ts) ? ts : 0 });
+  }
+  return out;
+}
+
+function autoMark(card) {
+  const raw = String(card?.['대체텍스트'] || '');
+  if (!raw.startsWith('AUTO:')) return null;
+  const o = {};
+  raw.slice(5).split(';').forEach(kv => { const [k, v] = kv.split('='); if (k) o[k.trim()] = (v || '').trim(); });
+  return o;
+}
+
+export function findYoutubeMatches(videos, cards, nowMs = Date.now()) {
+  const used = new Set(cards.map(c => autoMark(c)?.yt).filter(Boolean));
+  const open = cards.filter(c => { const mk = autoMark(c); return mk && mk.mp4 && !mk.yt; });
+  const results = [], taken = new Set();
+  for (const v of videos.filter(v => !used.has(v.id) && (!v.ts || v.ts > nowMs - 21 * 86400e3)).sort((a, b) => a.ts - b.ts)) {
+    const clean = v.title.replace(/#\S+/g, ' ').trim();
+    let best = null;
+    for (const card of open) {
+      if (taken.has(card.id)) continue;
+      const score = Math.max(0, ...titleCandidates(card).map(t => similarity(t, clean)));
+      if (score >= 0.4 && (!best || score > best.score)) best = { card, score };
+    }
+    if (best) { taken.add(best.card.id); results.push({ card: best.card, video: v, score: best.score }); }
+  }
+  return results;
+}
+
+async function stepDetectYoutube(cards) {
+  let xml = '';
+  try {
+    const res = await fetchWithTimeout(YT_FEED_URL, { headers: { 'User-Agent': 'Mozilla/5.0 hitop-content-board' } }, 20000);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    xml = await res.text();
+  } catch (err) {
+    console.warn(`[유튜브 감지] 채널 목록을 읽지 못해 건너뜁니다 (${err.message})`);
+    return 0;
+  }
+  const videos = parseYoutubeFeed(xml);
+  const matches = findYoutubeMatches(videos, cards);
+  console.log(`[유튜브 감지] 채널 영상 ${videos.length}개, 새로 연결된 쇼츠 ${matches.length}개`);
+  for (const { card, video, score } of matches) {
+    console.log(`  ✓ "${card['소재제목']}" ↔ "${video.title}" (일치도 ${score.toFixed(2)})`);
+    if (DRY_RUN) continue;
+    const mark = `${String(card['대체텍스트'] || '')};yt=${video.id}`.slice(0, 300);
+    await callBoardApi('update', { id: card.id, '대체텍스트': mark });
+    card['대체텍스트'] = mark;
+  }
+  return matches.length;
+}
+
 async function stepDetectPublished(cards) {
   let xml = '';
   try {
@@ -577,6 +646,7 @@ async function main() {
   console.log(`카드 ${cards.length}개 확인`);
 
   await stepDetectPublished(cards);
+  await stepDetectYoutube(cards);
   await stepPick(cards);
 
   // 이미지 단계는 최신 카드 상태(초안 완료 여부)로 다시 판단

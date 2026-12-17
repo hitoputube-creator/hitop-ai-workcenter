@@ -4467,8 +4467,13 @@ a{color:inherit;text-decoration:none}
     if (kind === 'done') {
       tdSetHead('발행 완료 ✓', tdTitle(card), 'done');
       const url = String(card['발행URL'] || '');
+      const mk = tdMark(card);
+      const leftovers = [];
+      if (tdCardImgs(card).length) leftovers.push(`<button type="button" class="today-sub-btn" data-td="zipCards">🗂 카드뉴스 받기</button>`);
+      if (mk?.mp4 && !mk.yt) leftovers.push(`<button type="button" class="today-sub-btn" data-td="downloadVideo">🎬 쇼츠 영상 받기</button>`, `<button type="button" class="today-sub-btn" data-td="copyShortsTitle">쇼츠 제목 복사</button>`, `<button type="button" class="today-sub-btn" data-td="copyShortsDesc">쇼츠 설명 복사</button>`);
       body.innerHTML = `
-        <div class="today-note ok">오늘 글이 블로그에 올라간 걸 확인해서 자동으로 기록했어요. 수고하셨습니다!<br>다음 글은 오늘 밤 자동으로 준비됩니다.</div>
+        <div class="today-note ok">오늘 글이 블로그에 올라간 걸 확인해서 자동으로 기록했어요. 수고하셨습니다!${mk?.yt ? '<br>유튜브 쇼츠도 올라간 걸 확인했어요 ✓' : ''}<br>다음 글은 오늘 밤 자동으로 준비됩니다.</div>
+        ${leftovers.length ? `<div class="today-steps" style="margin-top:12px">${mk?.mp4 && !mk.yt ? '쇼츠·카드뉴스도 올리실 거면 여기서 받으세요' : '카드뉴스도 올리실 거면 여기서 받으세요'}</div><div class="today-sub-btns">${leftovers.join('')}</div>` : ''}
         <div class="today-foot">
           ${/^https:\/\//.test(url) ? `<a class="today-link" href="${esc(url)}" target="_blank" rel="noopener">올린 글 보기 ↗</a>` : ''}
           <button type="button" class="today-link" data-td="makeNow">지금 다음 글 미리 만들기</button>
@@ -4535,7 +4540,8 @@ a{color:inherit;text-decoration:none}
           <button type="button" class="today-sub-btn" data-td="copyShortsTitle">제목 복사</button>
           <button type="button" class="today-sub-btn" data-td="copyShortsDesc">설명 복사</button>
         </div>
-        <ol class="today-steps"><li>① 영상 받기 → ② 유튜브 앱에서 쇼츠 올리기 → ③ 제목·설명 붙여넣기</li></ol>`
+        ${mark?.yt ? `<div class="today-note ok">유튜브에 올라간 걸 확인해서 기록했어요 ✓ <a class="today-link" href="https://youtube.com/shorts/${esc(mark.yt)}" target="_blank" rel="noopener">쇼츠 보기 ↗</a></div>`
+          : `<ol class="today-steps"><li>① 영상 받기 → ② 유튜브 앱에서 쇼츠 올리기 → ③ 제목·설명 붙여넣기</li><li>올리면 보드가 채널을 확인해서 자동으로 기록해요.</li></ol>`}`
         : `<div class="today-wait"><p>${derivPending ? '쇼츠 영상(약 30초, AI 내레이션)을 만드는 중이에요. 블로그 사진이 붙은 뒤 1시간 안에 자동으로 생겨요.' : '이번 글은 쇼츠를 만들지 못했어요. [다시 써줘]를 누르면 새로 만들어요.'}</p></div>`;
     } else {
       pane = `
