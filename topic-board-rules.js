@@ -157,8 +157,7 @@
 
   // AI 수집함: 한 줄이 소재 하나.
   function fromInbox(list) {
-    // 부동산·법령이 아닌 분야(영상·편집, AI 도구, 인테리어 등)는 소재가 아니라 도구 자료라 자료실에서만 봅니다.
-    return (list || []).filter(function (x) { return x && x.id && x.title && (!x.category || x.category === INBOX_TOPIC_CATEGORY); }).map(function (x) {
+    return (list || []).filter(function (x) { return x && x.id && x.title; }).map(function (x) {
       return {
         key: 'inbox:' + safeKeyPart(x.id), origin: 'inbox', originLabel: 'AI 수집함' + (x.category ? ' (' + x.category + ')' : ''),
         ai: String(x.agent || '알 수 없음'), title: String(x.title), summary: String(x.summary || ''), sourceUrl: String(x.sourceUrl || ''),
@@ -168,6 +167,10 @@
       };
     });
   }
+
+  // 소재 게시판에 넣을 AI 수집함 글만 고름: 부동산·법령이 아닌 분야(영상·편집, AI 도구, 인테리어 등)는
+  // 소재가 아니라 도구 자료라 자료실(AI 수집함)에서만 봅니다.
+  function isTopicInbox(x) { return !!x && (!x.category || x.category === INBOX_TOPIC_CATEGORY); }
 
   // 자동뉴스(홈페이지 뉴스 수집): 기본은 숨겨 두고, 켜면 보임.
   function fromAutoNews(list) {
@@ -219,7 +222,7 @@
   window.HitopTopicRules = {
     MAIN_CATEGORIES: MAIN_CATEGORIES, CATEGORIES: CATEGORIES, COLORS: COLORS, STALE_DAYS: STALE_DAYS,
     aiColor: aiColor, today: today, classify: classify,
-    fromInfo: fromInfo, fromInbox: fromInbox, fromAutoNews: fromAutoNews, dedupe: dedupe,
+    fromInfo: fromInfo, fromInbox: fromInbox, isTopicInbox: isTopicInbox, fromAutoNews: fromAutoNews, dedupe: dedupe,
     baseStatus: baseStatus, sortTopics: sortTopics
   };
 })();
