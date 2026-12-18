@@ -4854,11 +4854,21 @@ a{color:inherit;text-decoration:none}
   const tdBrandLines = '하이탑부동산 · 파주 운정 23년\n☎ 031-949-8969\n블로그: blog.naver.com/newpajucity';
   const tdShortsTitle = card => (tdTitle(card).slice(0, 80) + ' #shorts').trim();
   const tdShortsDesc = card => `${tdSummary(card)}\n\n자세한 내용은 블로그에서 확인하세요.\n${tdBrandLines}\n\n${tdHashtags(card, 8)}`.trim();
-  const tdClipText = card => {
-    const tags = tdHashtags(card, 6);
-    const base = ['#파주부동산', '#운정', '#하이탑부동산'].filter(t => !tags.includes(t)).join(' ');
-    return `${tdTitle(card).slice(0, 60)}\n${tdSummary(card, 90)}\n\n📞 하이탑부동산 031-949-8969\n${tags} ${base}`.trim();
+  // 네이버 클립은 태그를 5개까지만 받아요. 주제 태그 3개 + 지역·상호 태그로 채우고 무조건 5개에서 자릅니다.
+  const TD_CLIP_TAG_MAX = 5;
+  const tdClipTags = card => {
+    const topic = tdHashtags(card, 30).split(/\s+/).filter(Boolean);
+    const base = ['#파주부동산', '#하이탑부동산', '#운정'];
+    const picked = [];
+    const add = t => { if (picked.length < TD_CLIP_TAG_MAX && !picked.includes(t)) picked.push(t); };
+    topic.slice(0, 3).forEach(add);
+    base.forEach(add);
+    topic.slice(3).forEach(add);
+    return picked.slice(0, TD_CLIP_TAG_MAX).join(' ');
   };
+  const tdNoHash = s => String(s || '').replace(/#[^\s#]+/g, '').replace(/[ \t]{2,}/g, ' ').trim();
+  const tdClipText = card =>
+    `${tdNoHash(tdTitle(card)).slice(0, 60)}\n${tdNoHash(tdSummary(card, 90))}\n\n📞 하이탑부동산 031-949-8969\n${tdClipTags(card)}`.trim();
   const tdBlogLink = card => /^https:\/\/blog\.naver\.com\//.test(String(card['발행URL'] || '')) ? card['발행URL'] : 'https://blog.naver.com/newpajucity';
   const tdFacebookText = card => `${tdTitle(card)}\n\n${tdSummary(card, 260)}\n\n👉 자세한 내용은 블로그에서 확인하세요\n${tdBlogLink(card)}\n\n📞 상담 문의: 하이탑부동산 031-949-8969\n\n${tdHashtags(card, 5)}`.trim();
   const tdInstaText = card => `${tdTitle(card)}\n\n${tdSummary(card, 220)}\n\n📞 상담: 031-949-8969 (하이탑부동산)\n자세한 글은 프로필 링크의 블로그에서!\n\n${tdHashtags(card, 15)}`.trim();
