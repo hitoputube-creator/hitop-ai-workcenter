@@ -1,6 +1,131 @@
 {
-  "updatedAt": "2026-12-17T01:43:34.568Z",
+  "updatedAt": "2026-12-18T00:13:57.518Z",
   "days": [
+    {
+      "date": "2026-12-18",
+      "items": [
+        {
+          "id": "2026-12-18_github_1",
+          "date": "2026-12-18",
+          "source": "github",
+          "name": "azakhary/humanoit",
+          "url": "https://github.com/azakhary/humanoit",
+          "stars": 1598,
+          "language": "JavaScript",
+          "topics": [],
+          "koTitle": "오픈소스 3D 캐릭터 및 아바타 제작 에디터",
+          "category": "이미지 · 디자인",
+          "highlight": "유튜브 쇼츠용 3D 캐릭터 및 아바타 무료 제작",
+          "summary": "체형, 얼굴 조형, 헤어 스타일링, 의상 디자인 및 애니메이션까지 가능한 오픈소스 3D 캐릭터 에디터입니다.",
+          "features": [
+            "바디 및 페이스 스컬프팅 지원",
+            "가닥 기반 헤어 그루밍 기능",
+            "의상 디자인 및 애니메이션 제작"
+          ],
+          "howToUse": "부동산 유튜브 채널이나 쇼츠 영상에 등장하는 가상 상담원, 인물 캐릭터, 아바타를 직접 커스텀하여 제작할 수 있습니다. 외주 비용 없이 고품질의 3D 시각 콘텐츠를 만들어 블로그나 쇼츠 숏폼 마케팅에 적극 활용해 보세요.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-18_github_2",
+          "date": "2026-12-18",
+          "source": "github",
+          "name": "cayden970207/nb3-pixel-character-craft",
+          "url": "https://github.com/cayden970207/nb3-pixel-character-craft",
+          "stars": 1061,
+          "language": "Python",
+          "topics": [
+            "agent-skill",
+            "cc0",
+            "gamedev",
+            "godot",
+            "indie-game"
+          ],
+          "koTitle": "픽셀 아트 캐릭터 및 2D 스프라이트 자동 생성 도구",
+          "category": "이미지 · 디자인",
+          "highlight": "CC0 무료 픽셀 에셋 및 스프라이트 자동 조립 지원",
+          "summary": "12가지 스타일의 스튜디오 템플릿과 100% 무료(CC0) 마네킹을 활용해 게임 캐릭터나 2D 스프라이트 시트를 자동으로 제작하고 추출해 주는 오픈소스 에이전트 스킬입니다.",
+          "features": [
+            "12가지 스튜디오 스타일 스타터 제공",
+            "100% CC0 라이선스의 2본 IK 8방향 아이소메트릭 및 4방향 탑다운 마네킹",
+            "무손실 그리드 추출기 및 자동 미러 시트 어셈블러 탑재"
+          ],
+          "howToUse": "부동산 유튜브 쇼츠 영상이나 블로그 썸네일에 활용할 독창적인 레트로 감성의 픽셀 아트 캐릭터와 아이콘을 저작권 걱정 없이 빠르고 손쉽게 제작할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-18_github_3",
+          "date": "2026-12-18",
+          "source": "github",
+          "name": "anomalyco/baku",
+          "url": "https://github.com/anomalyco/baku",
+          "stars": 1051,
+          "language": "Rust",
+          "topics": [],
+          "koTitle": "자바스크립트로 조작하는 헤드리스 블렌더 에이전트 baku",
+          "category": "영상 · 쇼츠",
+          "highlight": "파이썬 없이 JS로 3D 자동화 및 쇼츠 제작",
+          "summary": "파이썬 대신 자바스크립트로 Blender를 제어하는 헤드리스 에이전트 도구로, CLI와 MCP를 지원하여 3D 작업을 자동화합니다.",
+          "features": [
+            "블렌더 API를 자바스크립트(Psychoscript)로 실행",
+            "CLI 및 MCP(Model Context Protocol) 기본 지원",
+            "데몬 방식으로 빠르게 구동되는 헤드리스 3D 렌더링"
+          ],
+          "howToUse": "유튜브 쇼츠나 부동산 매물 소개 영상을 제작할 때 3D 그래픽 에셋 생성을 자동화하여 반복적인 영상 콘텐츠 제작 리소스를 크게 줄일 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-18_github_4",
+          "date": "2026-12-18",
+          "source": "github",
+          "name": "nexu-io/opentv",
+          "url": "https://github.com/nexu-io/opentv",
+          "stars": 1023,
+          "language": "TypeScript",
+          "topics": [
+            "agent-skills",
+            "ai-agents",
+            "ai-video",
+            "claude-code",
+            "codex"
+          ],
+          "koTitle": "오픈소스 쇼츠 드라마 및 모션 코믹 제작 솔루션 OpenTV",
+          "category": "영상 · 쇼츠",
+          "highlight": "0원 로컬 AI 기반 바이럴 쇼츠 영상 자동 제작",
+          "summary": "Higgsfield와 LibTV의 오픈소스 대안으로, 200개 이상의 바이럴 쇼츠 드라마 및 모션 코믹 템플릿과 1클릭 리믹스 워크플로우를 제공합니다.",
+          "features": [
+            "200개 이상의 바이럴 쇼츠 드라마 및 모션 코믹 템플릿 제공",
+            "1클릭 리믹스 워크플로우를 통한 간편한 영상 편집",
+            "로컬 AI 모델 및 저비용(1/10 비용) 모델 연동 지원"
+          ],
+          "howToUse": "파주 운정 지역의 아파트, 상가 매물 소개 및 부동산 상가견적서 안내용 쇼츠 콘텐츠를 저비용으로 대량 제작하여 유튜브와 숏폼 마케팅에 즉시 활용할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-18_huggingface_5",
+          "date": "2026-12-18",
+          "source": "huggingface",
+          "name": "lmarena-ai/arena-leaderboard",
+          "url": "https://huggingface.co/spaces/lmarena-ai/arena-leaderboard",
+          "stars": 5058,
+          "language": "static",
+          "topics": [
+            "static",
+            "leaderboard"
+          ],
+          "koTitle": "챗GPT·클로드 등 글로벌 AI 모델 성능 비교 리더보드",
+          "category": "AI · 자동화",
+          "highlight": "세계 최고 성능의 AI 모델 순위 한눈에 확인",
+          "summary": "다양한 글로벌 대형 언어 모델(LLM)들의 실제 사용자 선호도를 블라인드 테스트 방식으로 평가하여 실시간 순위와 성능을 비교해주는 허깅페이스 스페이스입니다.",
+          "features": [
+            "전 세계 사용자들의 블라인드 테스트 기반 AI 모델 실시간 순위 제공",
+            "텍스트, 코딩, 다국어 등 카테고리별 세부 성능 비교",
+            "업무에 가장 적합한 고성능 AI 모델 선정 참고용 데이터 제공"
+          ],
+          "howToUse": "부동산 마케팅 블로그 글 작성이나 유튜브 쇼츠 대본 기획에 가장 성능이 뛰어난 AI 모델이 무엇인지 파악하고, 비용 대비 효율적인 모델을 선택하는 기준으로 활용합니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        }
+      ]
+    },
     {
       "date": "2026-12-17",
       "items": [
