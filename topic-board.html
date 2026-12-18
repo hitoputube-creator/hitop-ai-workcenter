@@ -89,7 +89,7 @@ a{color:inherit;text-decoration:none}
 .cat-tab.on{border-color:var(--ink);background:var(--ink);color:#fff}
 .cat-tab .cnt{font-size:11.5px;font-weight:700;opacity:.75}
 
-.lanes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
+.lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
 .lanes.single{grid-template-columns:minmax(0,1fr)}
 @media (max-width:1100px){.lanes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:700px){.lanes{grid-template-columns:minmax(0,1fr)}}
@@ -179,7 +179,7 @@ textarea.memo{min-height:72px;resize:vertical}
     <div class="hero-top">
       <div>
         <h1>소재 게시판</h1>
-        <p>피클·하크·Claude·뮤즈·닷츠가 올린 소재를 <b>칸별·날짜별</b>로 모았어요. 정보함과 AI 수집함 자료가 함께 보입니다.<br>
+        <p>피클·하크·부이·Claude·뮤즈가 올린 소재를 <b>칸별·날짜별</b>로 모았어요. 정보함과 AI 수집함의 부동산·법령 자료가 함께 보입니다. (AI 도구·영상 같은 다른 분야는 자료실에서 봐요)<br>
         안 쓴 소재는 <b>대기</b>로 남아 며칠 뒤에도 고를 수 있고, 고른 소재는 <b>선택됨</b>으로 표시돼요. 오래된 소식은 <b>지난 소재</b>로 내려가요.</p>
       </div>
       <span id="lastLoaded" class="hero-meta">불러오는 중…</span>
@@ -392,7 +392,8 @@ textarea.memo{min-height:72px;resize:vertical}
     var counts = {};
     topics.forEach(function (t) { if (!visible(t)) return; var c = catOf(t); counts[c] = (counts[c] || 0) + 1; });
     var four = R.MAIN_CATEGORIES.reduce(function (s, c) { return s + (counts[c] || 0); }, 0);
-    var tabs = [{ id: 'ALL4', label: '4칸 한눈에', cnt: four }].concat(R.CATEGORIES.map(function (c) { return { id: c, label: c, cnt: counts[c] || 0, color: R.COLORS[c] }; }));
+    // '기타'는 직접 옮겨 둔 소재가 있을 때만 탭을 보여 줌
+    var tabs = [{ id: 'ALL4', label: R.MAIN_CATEGORIES.length + '칸 한눈에', cnt: four }].concat(R.CATEGORIES.filter(function (c) { return c !== '기타' || counts[c] || view.cat === '기타'; }).map(function (c) { return { id: c, label: c, cnt: counts[c] || 0, color: R.COLORS[c] }; }));
     $('catTabs').innerHTML = tabs.map(function (t) {
       return '<button class="cat-tab' + (view.cat === t.id ? ' on' : '') + '" role="tab" data-cat="' + esc(t.id) + '">' +
         (t.color ? '<span class="dot" style="background:' + t.color.fg + '"></span>' : '') + esc(t.label) + ' <span class="cnt">' + t.cnt + '</span></button>';
