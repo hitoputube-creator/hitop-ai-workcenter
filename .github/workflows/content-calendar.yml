@@ -1,0 +1,44 @@
+name: Content Calendar Feed
+
+# 콘텐츠 달력 자동 기록: 네이버 블로그 RSS·유튜브 채널 피드 → data/content-calendar-feed.json
+on:
+  schedule:
+    # 매시 41분 (정각·23분 오토파일럿과 겹치지 않게)
+    - cron: '41 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: content-calendar-feed
+  cancel-in-progress: false
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Read public feeds
+        run: node scripts/fetch-content-calendar.mjs
+
+      - name: Commit and push updated feed
+        run: |
+          git config user.name "hitop-bot"
+          git config user.email "bot@hitoprealty.com"
+          git add data/content-calendar-feed.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: update content calendar feed"
+            git pull --rebase --autostash origin main || true
+            git push
+          fi
