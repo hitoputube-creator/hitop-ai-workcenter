@@ -1,6 +1,142 @@
 {
-  "updatedAt": "2026-12-18T00:13:57.518Z",
+  "updatedAt": "2026-12-19T00:07:48.595Z",
   "days": [
+    {
+      "date": "2026-12-19",
+      "items": [
+        {
+          "id": "2026-12-19_github_1",
+          "date": "2026-12-19",
+          "source": "github",
+          "name": "O2eg/prompt-and-agent-engineering",
+          "url": "https://github.com/O2eg/prompt-and-agent-engineering",
+          "stars": 1014,
+          "language": "Python",
+          "topics": [
+            "agent-skills",
+            "agentic-coding",
+            "ai-agents",
+            "code-review",
+            "context-engineering"
+          ],
+          "koTitle": "부동산 AI 에이전트와 프롬프트 엔지니어링 실무 가이드",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "AI 코딩과 업무 자동화를 위한 실전 가이드",
+          "summary": "프롬프트 작성부터 코드 리뷰, AI 에이전트 개발까지 실무에 바로 적용할 수 있는 가이드라인과 노하우를 제공하는 오픈소스 프로젝트입니다.",
+          "features": [
+            "효과적인 프롬프트 작성 및 평가 기법 제공",
+            "명세서(Spec)와 프로젝트 지침을 활용한 AI 코딩 에이전트 제어",
+            "코드 리뷰 및 컨텍스트 엔지니어링 최적화 노하우"
+          ],
+          "howToUse": "부동산 통합 계산기나 매물관리 웹앱 고도화 과정에서 AI 코딩 에이전트에게 명확한 지침과 스펙을 전달하여 개발 오류를 줄이고 비용을 절감할 수 있습니다. 또한 반복적인 블로그 콘텐츠 생성과 자동화 스크립트 작성 시 프롬프트 품질을 높여 업무 효율을 극대화하는 데 활용합니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-19_github_2",
+          "date": "2026-12-19",
+          "source": "github",
+          "name": "Jaksenc/icon-design",
+          "url": "https://github.com/Jaksenc/icon-design",
+          "stars": 999,
+          "language": "Python",
+          "topics": [
+            "agent-skills",
+            "claude-code-plugin",
+            "codex-plugin",
+            "cursor-plugin",
+            "design-systems"
+          ],
+          "koTitle": "Claude Code 및 Cursor용 AI 아이콘 디자인 자동화 스킬",
+          "category": "이미지 · 디자인",
+          "highlight": "AI 에이전트로 웹앱 아이콘을 원클릭 맞춤 제작",
+          "summary": "Claude Code, Codex, Cursor 등 AI 에이전트와 연동하여 앱 아이콘을 자동으로 매칭하거나 고품질 커스텀 아이콘 세트를 처음부터 그려주는 디자인 스킬입니다.",
+          "features": [
+            "AI 에이전트(Claude Code, Cursor 등) 연동 아이콘 제작",
+            "기존 앱 UI와 완벽하게 어울리는 아이콘 자동 매칭",
+            "맞춤형 아이콘 세트 드로잉 및 디자인 시스템 통합"
+          ],
+          "howToUse": "부동산 통합 계산기와 상가견적서 웹앱을 자체 운영할 때, 일관성 있고 깔끔한 UI 아이콘을 AI 에이전트로 빠르게 제작하여 개발 효율을 극대화할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-19_github_3",
+          "date": "2026-12-19",
+          "source": "github",
+          "name": "stefaniaeth2/uncensored-ai-photo-video-generator",
+          "url": "https://github.com/stefaniaeth2/uncensored-ai-photo-video-generator",
+          "stars": 958,
+          "language": "Open Source",
+          "topics": [
+            "adult-api",
+            "ai-image-generator-free",
+            "chatbot",
+            "chatbot-development",
+            "chatbots"
+          ],
+          "koTitle": "무료 언센서드 AI 이미지 및 비디오 생성기",
+          "category": "이미지 · 디자인",
+          "highlight": "비용 부담 없는 무료 AI 콘텐츠 생성 도구",
+          "summary": "비용 부담 없이 사실적인 이미지와 비디오를 무료로 생성할 수 있는 오픈소스 기반 AI 도구입니다.",
+          "features": [
+            "무료 AI 이미지 및 비디오 생성",
+            "사실적이고 빠른 결과물 제공",
+            "챗봇 및 다양한 AI 개발 기능 지원"
+          ],
+          "howToUse": "유튜브 쇼츠나 네이버 블로그에 활용할 독창적이고 시선을 사로잡는 마케팅 시각 자료를 별도의 비용 없이 빠르게 제작하여 콘텐츠 제작 효율을 높일 수 있습니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        },
+        {
+          "id": "2026-12-19_github_4",
+          "date": "2026-12-19",
+          "source": "github",
+          "name": "DominikScholz/walzer",
+          "url": "https://github.com/DominikScholz/walzer",
+          "stars": 928,
+          "language": "TypeScript",
+          "topics": [
+            "ai",
+            "audio",
+            "game-audio",
+            "live-coding",
+            "music"
+          ],
+          "koTitle": "자바스크립트와 AI로 배경음악을 만드는 오픈소스 오디오 엔진",
+          "category": "음성 · 오디오",
+          "highlight": "AI 기반 웹 코딩으로 유튜브 배경음악 즉시 제작",
+          "summary": "몇 줄의 자바스크립트 코드와 라이브 에디터를 통해 AI 기반의 음악과 사운드를 직접 작곡하고, 가벼운 러스트/웹어셈블리(Rust/WASM) 엔진으로 웹이나 앱에서 재생할 수 있는 오픈소스 프로젝트입니다.",
+          "features": [
+            "라이브 에디터를 통한 몇 줄의 JS 코드로 간편한 작곡",
+            "가볍고 빠른 Rust/WASM 기반의 오디오 재생 엔진",
+            "AI 퍼스트 설계 및 MIT 라이선스로 상업적 활용 부담 없음"
+          ],
+          "howToUse": "부동산 유튜브 채널이나 숏폼 콘텐츠 제작 시, 저작권 걱정 없는 독창적인 배경음악과 효과음을 직접 코딩이나 AI로 생성하여 영상의 퀄리티를 높이고 차별화하는 데 활용할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-19_huggingface_5",
+          "date": "2026-12-19",
+          "source": "huggingface",
+          "name": "microsoft/TRELLIS",
+          "url": "https://huggingface.co/spaces/microsoft/TRELLIS",
+          "stars": 4771,
+          "language": "gradio",
+          "topics": [
+            "gradio"
+          ],
+          "koTitle": "마이크로소프트 트렐리스(TRELLIS) 3D 생성 AI",
+          "category": "이미지 · 디자인",
+          "highlight": "이미지 한 장으로 고품질 3D 모델 즉시 생성",
+          "summary": "마이크로소프트의 TRELLIS는 단 한 장의 사진이나 텍스트 입력만으로 정교한 3D 에셋을 빠르게 만들어내는 혁신적인 AI 스페이스입니다.",
+          "features": [
+            "단일 이미지 기반 고품질 3D 모델링",
+            "웹 브라우저에서 즉시 테스트 가능한 Gradio 인터페이스",
+            "텍스트 및 이미지 프롬프트 동시 지원"
+          ],
+          "howToUse": "상가 임대차 견적서나 부동산 웹앱에 활용할 맞춤형 3D 공간 그래픽과 인테리어 시뮬레이션 소품을 손쉽게 제작하여 유튜브 쇼츠나 블로그 포스팅의 시각 자료로 적극 활용할 수 있습니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        }
+      ]
+    },
     {
       "date": "2026-12-18",
       "items": [
