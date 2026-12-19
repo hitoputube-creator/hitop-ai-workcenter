@@ -725,6 +725,20 @@ var OLD_SCHED_URL='https://script.google.com/macros/s/AKfycbyW-46izBbi9sLT9jZmu1
 function fixSchedNames(list){var changed=false,ai=-1;list.forEach(function(l,i){if(/(^|\/)scheduler\.html/.test(l.url)){ai=i;if(l.name!=='승인함'){l.name='승인함';changed=true}}});
   if(ai>-1&&!list.some(function(l){return/script\.google\.com\/macros\/s\/AKfycbyW-46/.test(l.url)})){list.splice(ai,0,clean({id:'bsched-google',name:'스케줄러',url:OLD_SCHED_URL,newTab:true}));changed=true}
   return changed}
+// 수익률 계산기·통합 계산기 링크를 핵심 업무에 넣는다 (2026-12-19). 직접 삭제하면 다시 넣지 않는다. 추가했으면 true.
+var CALC_LINKS=[['b11','수익률 계산기','https://hitoputube-creator.github.io/calculator/'],['b12','통합 계산기','https://hitoputube-creator.github.io/hitop-unified-calculator/index.html']];
+function ensureCalcLinks(list){
+  try{if(localStorage.getItem('hitop_calc_links_off')==='1')return false}catch(e){}
+  var changed=false,at=-1;
+  list.forEach(function(l,i){if(/hitoprealty\.com\/calculator\.html/.test(l.url))at=i});
+  CALC_LINKS.forEach(function(c){
+    if(list.some(function(l){return String(l.url||'').indexOf(c[2].replace(/\/index\.html$/,'').replace(/\/$/,''))===0}))return;
+    var item=clean({id:c[0],name:c[1],url:c[2],newTab:true});
+    if(at>-1){list.splice(at+1,0,item);at++}else list.push(item);
+    changed=true;
+  });
+  return changed;
+}
 function bizSeed(){return[
   ['bsched-google','스케줄러',OLD_SCHED_URL,true],
   ['bscheduler','승인함','./scheduler.html',false],
@@ -738,7 +752,9 @@ function bizSeed(){return[
   ['b7','매물광고','https://hitoputube-creator.github.io/hitop-property-platform/listings.html',false],
   ['b8','부동산포스','https://www.rfine.kr/manage/',false],
   ['b9','서식모음','https://hitoprealty.com/forms.html',true],
-  ['b10','하이탑 계산기','https://hitoprealty.com/calculator.html',true]
+  ['b10','하이탑 계산기','https://hitoprealty.com/calculator.html',true],
+  ['b11','수익률 계산기','https://hitoputube-creator.github.io/calculator/',true],
+  ['b12','통합 계산기','https://hitoputube-creator.github.io/hitop-unified-calculator/index.html',true]
 ].map(row)}
 function conSeed(){return[
   ['c1','하이탑부동산TV','https://www.youtube.com/@hitop_ai',true],
@@ -977,6 +993,7 @@ function syncBizLinks(opts){
         }
         st.biz=cloudItems;
         var schedFixed=fixSchedNames(st.biz);
+        if(ensureCalcLinks(st.biz))schedFixed=true;
         sv(KB,st.biz);
         localStorage.setItem(KB_SYNC_AT,String(meta.updatedAt||Date.now()));
         render();
@@ -1027,6 +1044,7 @@ function initData(){
   // 제작실 입구는 콘텐츠 보드 하나로 합침 (2026-12-10). 콘텐츠 보드는 위 큰 버튼 하나만 두고 아래 목록에서는 뺀다 (2026-12-12).
   st.content=st.content.filter(function(l){return!/hitop-content-studio|content-board\.html/.test(l.url)});
   fixSchedNames(st.biz);
+  ensureCalcLinks(st.biz);
   st.other=(js(KO,null)||[]).map(clean);
   var d=restoreCats(js(KU,null));
   st.cats=d.cats;
@@ -1052,13 +1070,15 @@ function workIcon(n,markCls){
     '중개보수':'<circle cx="9" cy="9" r="2"/><circle cx="15" cy="15" r="2"/><path d="M16 8 8 16"/><rect x="3" y="3" width="18" height="18" rx="3"/>',
     '상가견적서':'<path d="M4 20h16"/><path d="M6 20V8l6-4 6 4v12"/><path d="M10 12h4M10 16h4"/>',
     '서식모음':'<path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Z"/><path d="M9 13h6"/>',
+    '수익률 계산기':'<path d="M4 19V5"/><path d="M4 19h16"/><path d="m7 15 4-4 3 3 5-6"/><path d="M15.5 8H19v3.5"/>',
+    '통합 계산기':'<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 7h8M8 11h2M11 11h2M14 11h2M8 15h2M11 15h2M14 15h2M8 18h2M11 18h5"/>',
     '하이탑 계산기':'<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11.5h1.5M12 11.5h1.5M15.5 11.5h.5M8.5 15h1.5M12 15h1.5M15.5 15h.5M8.5 18h4.5"/>',
     '매물광고':'<path d="M4 11v2a2 2 0 0 0 2 2h2l5 4V5L8 9H6a2 2 0 0 0-2 2Z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5M19 7a7 7 0 0 1 0 10"/>',
     '부동산포스':'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M7.5 10.5 10.5 8l3 2.5 3-3"/>'
   };
   return'<span class="'+(markCls||'work-mark')+'" aria-hidden="true"><svg viewBox="0 0 24 24">'+(p[n]||'<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>')+'</svg></span>';
 }
-function desc(l){if(l&&l.desc)return l.desc;var m={'스케줄러':'달력·체크리스트·업무일지 일정','승인함':'AI가 만든 것 확인·승인, 발행 대기','매물관리':'매물 등록과 현장 운영 관리','업무일지':'상담과 처리 내역 기록','홈페이지':'하이탑 매물 홈페이지','계약문자':'계약 안내 문자 작성','매물광고':'홈페이지 광고 매물 관리','구글캘린더':'일정과 예약 확인','상가견적서':'수익률·상가 견적 계산','중개보수':'법정 중개보수 계산','부동산포스':'외부 매물 광고 관리','서식모음':'계약서·필수 부동산 서식','하이탑 계산기':'수익률·취득세·대출 계산'};return m[l.name]||'업무 링크 바로가기'}
+function desc(l){if(l&&l.desc)return l.desc;var m={'스케줄러':'달력·체크리스트·업무일지 일정','승인함':'AI가 만든 것 확인·승인, 발행 대기','매물관리':'매물 등록과 현장 운영 관리','업무일지':'상담과 처리 내역 기록','홈페이지':'하이탑 매물 홈페이지','계약문자':'계약 안내 문자 작성','매물광고':'홈페이지 광고 매물 관리','구글캘린더':'일정과 예약 확인','상가견적서':'수익률·상가 견적 계산','중개보수':'법정 중개보수 계산','부동산포스':'외부 매물 광고 관리','서식모음':'계약서·필수 부동산 서식','하이탑 계산기':'수익률·취득세·대출 계산','수익률 계산기':'상가 수익률·대출 포함 계산','통합 계산기':'임대료·취득세·중개수수료 8종'};return m[l.name]||'업무 링크 바로가기'}
 function isMajor(l){return ['매물관리','업무일지','홈페이지','스케줄러'].indexOf(l.name)>-1}
 function coreList(){var rank={'매물관리':0,'업무일지':1,'홈페이지':2,'스케줄러':3,'승인함':4,'계약문자':5};return st.biz.slice().sort(function(a,b){var ra=rank[a.name],rb=rank[b.name];ra=ra==null?99:ra;rb=rb==null?99:rb;return ra-rb})}
 function tile(cls,l,at,major){var maj=major?' major':'',pb=privateBadge(l),body;if(major){body='<span class="major-top">'+workIcon(l.name,'work-mark')+'<span class="tbody"><span class="name">'+esc(l.name)+'</span><span class="desc">'+esc(desc(l))+'</span></span></span>'+pb}else if(cls.indexOf('secondary')>-1){body=workIcon(l.name,'sec-mark')+'<span class="tbody"><span class="name-row"><span class="name">'+esc(l.name)+'</span>'+pb+'</span><span class="sec-desc">'+esc(desc(l))+'</span></span>'}else{body='<span class="tbody"><span class="name-row"><span class="name">'+esc(l.name)+'</span>'+pb+'</span></span>'}return'<button class="'+cls+maj+'" '+at+'>'+body+icon()+'</button>'}
@@ -1277,7 +1297,7 @@ document.addEventListener('click',function(e){
       if(act==='cat-edit'){openCat('edit',cid);return}
       if(act==='cat-del'&&confirm('이 카테고리와 안의 링크를 삭제하시겠습니까?')){st.cats=st.cats.filter(function(x){return x.id!==cid});st.order=st.order.filter(function(x){return x!==cid});saveCats();render();return}
       if(act==='cat-up'||act==='cat-down'){moveCategory(cid,act==='cat-up'?-1:1);return}
-      if(act.indexOf('biz-')===0){var bi=st.biz.findIndex(function(x){return x.id===idv});if(act==='biz-edit')openLinkModal({store:'biz',mode:'edit',id:idv});if(act==='biz-del'&&confirm('이 링크를 삭제하시겠습니까?'))removeLink(st.biz,idv,function(){bizMutationSeq++;sv(KB,st.biz);saveBizToCloud(st.biz)});if((act==='biz-up'||act==='biz-down')&&move(st.biz,bi,act==='biz-up'?-1:1)){bizMutationSeq++;sv(KB,st.biz);render();scheduleBizCloudSave()}return}
+      if(act.indexOf('biz-')===0){var bi=st.biz.findIndex(function(x){return x.id===idv});if(act==='biz-edit')openLinkModal({store:'biz',mode:'edit',id:idv});if(act==='biz-del'&&confirm('이 링크를 삭제하시겠습니까?'))removeLink(st.biz,idv,function(){if(CALC_LINKS.some(function(c){return c[0]===idv}))try{localStorage.setItem('hitop_calc_links_off','1')}catch(e){}bizMutationSeq++;sv(KB,st.biz);saveBizToCloud(st.biz)});if((act==='biz-up'||act==='biz-down')&&move(st.biz,bi,act==='biz-up'?-1:1)){bizMutationSeq++;sv(KB,st.biz);render();scheduleBizCloudSave()}return}
       if(act.indexOf('content-')===0){var ci=st.content.findIndex(function(x){return x.id===idv});if(act==='content-edit')openLinkModal({store:'content',mode:'edit',id:idv});if(act==='content-del'&&confirm('이 링크를 삭제하시겠습니까?'))removeLink(st.content,idv,function(){sv(KC,st.content)});if((act==='content-up'||act==='content-down')&&move(st.content,ci,act==='content-up'?-1:1)){sv(KC,st.content);render()}return}
       if(act.indexOf('other-')===0){var oi=st.other.findIndex(function(x){return x.id===idv});if(act==='other-edit')openLinkModal({store:'other',mode:'edit',id:idv});if(act==='other-del'&&confirm('이 사이트를 삭제하시겠습니까?')){var od=st.other[oi]||{id:idv};saveSharedLink('other',od,oi<0?0:oi,false).then(function(){toast('삭제되었습니다')}).catch(function(e){alert('Supabase 삭제 실패: '+(e.message||e))})}if((act==='other-up'||act==='other-down')&&move(st.other,oi,act==='other-up'?-1:1)){render();saveSharedOrder('other',st.other).catch(function(e){alert('Supabase 순서 저장 실패: '+(e.message||e))})}return}
       if(act.indexOf('link-')===0){var cat=findCat(cid),li=(cat.links||[]).findIndex(function(x){return x.id===idv});if(act==='link-edit')openLinkModal({store:'cat',mode:'edit',cid:cid,id:idv});if(act==='link-del'&&confirm('이 링크를 삭제하시겠습니까?'))removeLink(cat.links,idv,saveCats);if((act==='link-up'||act==='link-down')&&move(cat.links,li,act==='link-up'?-1:1)){saveCats();render()}return}
