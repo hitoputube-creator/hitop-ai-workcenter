@@ -124,7 +124,9 @@ JSON만 반환:
     {"type": "pin", "caption": [...], "narration": "...", "pin": {"from": "출발 지역(없으면 빈칸)", "to": "도착·대상 지역(2~8자)", "label": "무슨 변화인지(4~14자)"}}
   ] — 숫자가 핵심인 장면은 number, 조건·과제·체크포인트는 list, 지역 이동·위치는 pin, 나머지는 photo. number는 글에 실제로 나온 숫자만, 없으면 쓰지 말 것. 4개 중 photo는 1~2개만.
   "outro": "마무리 한 문장(25~40자, 하이탑부동산 블로그·상담 안내)"
-}`;
+}
+첫 장면(hook) 규칙: 제목이 약속한 핵심을 첫 장면에서 바로 보여준다. 제목에 금액·숫자·지역·기한이 있으면 그 값을 hook.caption에 그대로 넣는다(글에 있는 값만).
+"끝까지 보세요", "알려드릴게요"처럼 핵심을 뒤로 미루는 말, 답 없는 질문만 던지는 첫 장면은 금지.`;
   try {
     const data = await generateText(GEMINI_API_KEY, {
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
