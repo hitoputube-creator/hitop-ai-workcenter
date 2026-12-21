@@ -1,6 +1,131 @@
 {
-  "updatedAt": "2026-12-19T23:44:12.769Z",
+  "updatedAt": "2026-12-21T00:13:31.758Z",
   "days": [
+    {
+      "date": "2026-12-21",
+      "items": [
+        {
+          "id": "2026-12-21_github_1",
+          "date": "2026-12-21",
+          "source": "github",
+          "name": "ChipBeeRegister/Lossless-Scaling-2026",
+          "url": "https://github.com/ChipBeeRegister/Lossless-Scaling-2026",
+          "stars": 1874,
+          "language": "HTML",
+          "topics": [
+            "lossless-scal-download",
+            "lossless-scaling-3-dlss4-unl-2026",
+            "lossless-scaling-git-version",
+            "lossless-scaling-patched"
+          ],
+          "koTitle": "무손실 이미지 및 영상 업스케일링 툴",
+          "category": "영상 · 쇼츠",
+          "highlight": "유튜브 쇼츠 화질 개선 및 고해상도 변환",
+          "summary": "다양한 알고리즘을 지원하여 화질 저하 없이 이미지와 동영상을 확대하고 최적화할 수 있는 다목적 프로그램입니다.",
+          "features": [
+            "화질 저하 없는 무손실 이미지 및 영상 리사이징",
+            "다양한 포맷 및 업스케일링 알고리즘 지원",
+            "모든 해상도에서 선명한 화질 유지 보장"
+          ],
+          "howToUse": "유튜브와 블로그에 업로드할 부동산 매물 사진 및 쇼츠 영상의 해상도를 높여 시각적 완성도를 극대화하는 데 활용할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-21_github_2",
+          "date": "2026-12-21",
+          "source": "github",
+          "name": "IA-pour-adultes/ai-best-video-tool",
+          "url": "https://github.com/IA-pour-adultes/ai-best-video-tool",
+          "stars": 1241,
+          "language": "Open Source",
+          "topics": [
+            "uncensored-ai-image-video-generator"
+          ],
+          "koTitle": "무검열 AI 이미지 및 영상 제작 툴",
+          "category": "영상 · 쇼츠",
+          "highlight": "제한 없는 AI 이미지 및 영상 제작",
+          "summary": "안전장치나 검열 제한 없이 사실적인 AI 사진과 비디오를 빠르게 생성할 수 있도록 지원하는 오픈소스 툴입니다.",
+          "features": [
+            "제한 없는 AI 이미지 생성",
+            "고속 비디오 렌더링",
+            "사실적인 결과물 출력"
+          ],
+          "howToUse": "부동산 유튜브 및 쇼츠 콘텐츠 제작 시 시선을 사로잡는 독창적이고 매력적인 시각 자료와 썸네일 소스를 만드는 데 활용할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-21_github_3",
+          "date": "2026-12-21",
+          "source": "github",
+          "name": "museaigen/awesome-muse-prompts",
+          "url": "https://github.com/museaigen/awesome-muse-prompts",
+          "stars": 1155,
+          "language": "Open Source",
+          "topics": [
+            "ai-image-prompts",
+            "ai-video-prompts",
+            "awesome-list",
+            "muse-ai",
+            "muse-image"
+          ],
+          "koTitle": "뮤즈 AI 이미지 및 비디오 프롬프트 모음집",
+          "category": "영상 · 쇼츠",
+          "highlight": "시각적 미리보기와 원클릭 생성 지원",
+          "summary": "AI 이미지와 비디오 생성을 위한 구조화된 프롬프트와 소스 코드를 제공하는 큐레이션 저장소입니다.",
+          "features": [
+            "시각적 미리보기가 포함된 AI 프롬프트 큐레이션",
+            "구조화된 JSON 데이터셋 제공",
+            "웹에서 원클릭으로 바로 생성 기능 지원"
+          ],
+          "howToUse": "유튜브 쇼츠 및 네이버 블로그 포스팅에 활용할 고품질 부동산 홍보 이미지와 상가 인테리어 시각화 자료를 원클릭으로 빠르게 제작하여 콘텐츠 완성도를 높일 수 있습니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        },
+        {
+          "id": "2026-12-21_github_4",
+          "date": "2026-12-21",
+          "source": "github",
+          "name": "lmdk321321/AI-API-Gateway-Rankings",
+          "url": "https://github.com/lmdk321321/AI-API-Gateway-Rankings",
+          "stars": 1028,
+          "language": "HTML",
+          "topics": [],
+          "koTitle": "글로벌 AI API 게이트웨이 및 리셀러 순위 비교",
+          "category": "AI · 자동화",
+          "highlight": "가장 저렴한 오픈AI·클로드 API 중계 업체 비교",
+          "summary": "OpenAI, Claude 등 대형 언어 모델의 API를 저렴하게 재판매하거나 중계해 주는 글로벌 API 게이트웨이들의 순위와 비교 정보를 제공합니다.",
+          "features": [
+            "AI API 게이트웨이 및 리셀러 순위 제공",
+            "가장 저렴한 OpenAI 및 Claude API 프록시 비교",
+            "제3자 LLM API 제공업체 비교 분석"
+          ],
+          "howToUse": "하이탑부동산에서 자체 운영 중인 로컬 AI 업무 자동화 시스템과 챗봇 구축 시, 비용 부담이 큰 상용 LLM API 비용을 대폭 절감할 수 있는 저렴한 대안 서비스(릴레이 및 게이트웨이)를 탐색하고 비교하는 데 활용할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-21_huggingface_5",
+          "date": "2026-12-21",
+          "source": "huggingface",
+          "name": "nanotron/ultrascale-playbook",
+          "url": "https://huggingface.co/spaces/nanotron/ultrascale-playbook",
+          "stars": 4198,
+          "language": "static",
+          "topics": [
+            "static"
+          ],
+          "koTitle": "울트라스케일 플레이북: 대규모 AI 학습 및 운영 가이드",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "대규모 AI 인프라 구축 및 학습 가이드 제공",
+          "summary": "초대규모 AI 모델 학습과 인프라 확장을 위한 실무 가이드와 최적화 노하우를 제공하는 Hugging Face 스페이스입니다.",
+          "features": [
+            "대규모 언어모델(LLM) 분산 학습 가이드",
+            "AI 인프라 성능 최적화 및 트러블슈팅",
+            "효율적인 자원 관리를 위한 베스트 프랙티스"
+          ],
+          "howToUse": "로컬 AI 비용 절감과 자체 인프라 고도화를 고민하는 중개법인 대표가 대규모 모델 학습 및 파인튜닝 프로세스를 연구하고 인프라 비용을 최적화하는 데 참고할 수 있습니다.",
+          "difficulty": "개발자용"
+        }
+      ]
+    },
     {
       "date": "2026-12-20",
       "items": [
