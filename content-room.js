@@ -221,7 +221,7 @@
   function renderLib() {
     var v = $('view-lib');
     if (!v.firstChild) {
-      v.innerHTML = '<input id="q" class="search" type="search" placeholder="무엇이든 검색 (예: 토허구역, 3호선, 모션)" aria-label="자료 검색"><div id="libBody"></div>';
+      v.innerHTML = '<input id="q" class="search" type="search" placeholder="무엇이든 검색 (예: 토허구역, 3호선, 모션)" aria-label="자료 검색"><a class="link" style="display:inline-block" href="./library-all.html">전체 목록 한 줄씩 보기</a><div id="libBody"></div>';
       $('q').addEventListener('input', function () { ui.q = this.value.trim().toLowerCase(); ui.limit = 30; clearTimeout(renderLib.t); renderLib.t = setTimeout(renderLibBody, 120); });
     }
     renderLibBody();
@@ -458,7 +458,7 @@
   }
   function openMore() {
     openSheet('<h2 id="sheetTitle">더보기</h2><div class="menu">' + [
-      ['./content-calendar.html', '콘텐츠 달력', '채널별 올릴 일정'], ['./claude-study.html', '클로드 공부', '자료를 공부한 기록'], ['./opinion-board.html', '의견정리', 'AI들과 나눈 의견'], ['./shop-research.html', '상가 조사', ''],
+      ['./library-all.html', '자료 전체 목록', '숨김 없이 모두 보기'], ['./content-calendar.html', '콘텐츠 달력', '채널별 올릴 일정'], ['./claude-study.html', '클로드 공부', '자료를 공부한 기록'], ['./opinion-board.html', '의견정리', 'AI들과 나눈 의견'], ['./shop-research.html', '상가 조사', ''],
       ['./content-board.html', '예전 콘텐츠 보드', '카드뉴스·모션 직접 편집, 연결 설정'], ['./topic-board.html', '예전 소재 게시판', ''], ['./action-hub-list.html', '예전 자료실', '자료 수정·삭제'], ['https://claude.ai/messages', 'Claude 듀엣', '']
     ].map(function (x) { return '<a href="' + x[0] + '"' + (/^https/.test(x[0]) ? ' target="_blank" rel="noopener"' : '') + '>' + x[1] + (x[2] ? '<small>' + x[2] + '</small>' : '') + '</a>'; }).join('') + '</div>');
   }

@@ -52,6 +52,7 @@
       { name: "홈페이지", url: GH + "/hitop-property-platform/", sso: true },
       { name: "매물광고", url: GH + "/hitop-property-platform/listings.html", sso: true },
       { name: "콘텐츠실 (새 화면)", url: WC + "content-room.html" },
+      { name: "자료 전체 목록", url: WC + "library-all.html" },
       { name: "콘텐츠 달력", url: WC + "content-calendar.html" },
       { name: "소재 게시판", url: WC + "topic-board.html" },
       { name: "자료실", url: WC + "action-hub-list.html" },

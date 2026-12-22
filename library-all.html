@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123F3C">
+<title>자료 전체 목록 · 하이탑</title>
+<link rel="icon" href="./hitop-logo.png?v=20261201" type="image/png">
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="./hitop-header.css?v=20261212">
+<link rel="stylesheet" href="./content-room.css?v=20261222-2">
+<script src="admin-guard.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="auth.js?v=20261209-ai1"></script>
+<script src="action-hub-auth-sync.js?v=20261207-sync2"></script>
+<script src="ai-inbox-config.js?v=20261211"></script>
+<script src="ai-inbox-shared.js?v=20261211"></script>
+<script src="opensource-store.js"></script>
+<script src="topic-board-rules.js?v=20261218-gemini"></script>
+<style>
+.filters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}
+.filters select{width:100%;height:46px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);padding:0 10px;font:inherit;font-size:15px;color:var(--ink)}
+.day{padding:12px 18px 8px;background:var(--soft);border-bottom:1px solid var(--line);font-size:14px;font-weight:700;color:var(--ink2)}
+.item{padding:11px 18px}
+.item .t{font-size:15.5px}
+.pager{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px}
+.pager select{height:48px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);padding:0 10px;font:inherit}
+@media(max-width:640px){.filters{grid-template-columns:1fr 1fr}.filters>:first-child{grid-column:1/3}}
+</style>
+</head>
+<body>
+<header class="hh-bar" id="commonHeader">
+  <a class="hh-brand" href="./content-room.html" title="콘텐츠실로"><span class="hh-mark" aria-hidden="true"></span><span class="hh-text"><span class="hh-name">자료 전체 목록</span><span class="hh-sub">콘텐츠실</span></span></a>
+  <nav class="hh-actions" aria-label="상단 메뉴">
+    <a class="hh-btn" href="./content-room.html#lib">콘텐츠실로</a>
+    <button id="refreshBtn" type="button" class="hh-btn">새로고침</button>
+  </nav>
+</header>
+<main class="room">
+  <h1>자료 전체 목록</h1>
+  <p class="sub" id="total">불러오는 중이에요</p>
+  <div id="notice" class="notice" role="status" hidden></div>
+  <input id="q" class="search" type="search" placeholder="제목, 내용, 출처로 검색" aria-label="전체 자료 검색">
+  <div class="chips" id="cats" role="group" aria-label="분야로 나눠 보기" style="margin-top:12px"></div>
+  <div class="filters">
+    <select id="fPlace" aria-label="어디에 있는 자료"></select>
+    <select id="fWho" aria-label="올린 사람"></select>
+    <select id="fSort" aria-label="순서"><option value="new">최신순</option><option value="old">오래된순</option><option value="star">별점순</option><option value="name">가나다순</option></select>
+  </div>
+  <div class="countline"><span class="meta" id="count" aria-live="polite"></span></div>
+  <div class="list" id="list"></div>
+  <nav class="pager" id="pager" aria-label="페이지" hidden></nav>
+</main>
+<div id="sheetBg" class="sheet-bg" hidden><aside id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1"></aside></div>
+<script src="./library-all.js?v=20261222-1"></script>
+</body>
+</html>
