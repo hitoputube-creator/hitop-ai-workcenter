@@ -1,6 +1,143 @@
 {
-  "updatedAt": "2026-12-21T00:13:31.758Z",
+  "updatedAt": "2026-12-22T02:34:29.113Z",
   "days": [
+    {
+      "date": "2026-12-22",
+      "items": [
+        {
+          "id": "2026-12-22_github_1",
+          "date": "2026-12-22",
+          "source": "github",
+          "name": "julianpatrick73/Anime-AI-Image-Video-Generator",
+          "url": "https://github.com/julianpatrick73/Anime-AI-Image-Video-Generator",
+          "stars": 2228,
+          "language": "Python",
+          "topics": [
+            "ai-futa-generator",
+            "ai-futanari-generator",
+            "ai-girl",
+            "ai-waifu",
+            "aigirl"
+          ],
+          "koTitle": "브라우저 기반 애니메이션 AI 이미지 및 비디오 생성기",
+          "category": "이미지 · 디자인",
+          "highlight": "웹 브라우저에서 직접 실행하는 AI 캐릭터 생성기",
+          "summary": "브라우저 환경에서 직접 애니메이션 스타일의 캐릭터를 만들고 대화하며 이미지를 생성할 수 있는 AI 도구입니다.",
+          "features": [
+            "브라우저 기반 애니메이션 AI 캐릭터 생성",
+            "AI 캐릭터와의 실시간 대화 기능",
+            "애니메이션 스타일 이미지 및 비디오 즉시 제작"
+          ],
+          "howToUse": "유튜브 및 쇼츠 콘텐츠 제작 시 시선을 사로잡는 독창적인 애니메이션풍 썸네일이나 비주얼 소스를 빠르고 간편하게 제작하는 데 응용할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-22_github_2",
+          "date": "2026-12-22",
+          "source": "github",
+          "name": "kesnsandi/Uncensored-AI-Image-Video-Generator",
+          "url": "https://github.com/kesnsandi/Uncensored-AI-Image-Video-Generator",
+          "stars": 1783,
+          "language": "Open Source",
+          "topics": [
+            "ai-animation-generator",
+            "ai-chatbot",
+            "ai-futa-generator",
+            "ai-futanari-generator",
+            "ai-generated-futa"
+          ],
+          "koTitle": "성인용 AI 이미지 및 비디오 생성 챗봇 서비스",
+          "category": "이미지 · 디자인",
+          "highlight": "GPU 없이 웹에서 바로 실행하는 AI 생성기",
+          "summary": "복잡한 설정이나 고성능 GPU 없이 채팅을 통해 현실적인 캐릭터나 애니메이션 캐릭터의 사진 및 숏폼 비디오를 생성하는 챗봇 서비스입니다.",
+          "features": [
+            "GPU 및 복잡한 설치 과정 불필요",
+            "채팅 인터페이스 기반 캐릭터 디자인",
+            "실사 및 애니메이션 스타일 사진·숏비디오 생성"
+          ],
+          "howToUse": "본 프로젝트는 성인용 엔터테인먼트 콘텐츠에 특화되어 있어, 파주 운정 하이탑부동산의 매물 관리나 부동산 통합 계산기, 유튜브·쇼츠 콘텐츠 제작 등 실무 업무에 직접 적용하기는 부적합합니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        },
+        {
+          "id": "2026-12-22_github_3",
+          "date": "2026-12-22",
+          "source": "github",
+          "name": "jasersandi/AI-Girlfriend-Photo-Video-Generator",
+          "url": "https://github.com/jasersandi/AI-Girlfriend-Photo-Video-Generator",
+          "stars": 1743,
+          "language": "Open Source",
+          "topics": [
+            "9anime",
+            "ai-futa-generator",
+            "ai-girfriend-call",
+            "ai-waifu",
+            "aigirl"
+          ],
+          "koTitle": "AI 캐릭터 사진 및 영상 생성 자동화 툴",
+          "category": "영상 · 쇼츠",
+          "highlight": "AI 기반 맞춤형 이미지 및 영상 콘텐츠 자동 생성",
+          "summary": "인공지능을 활용해 원하는 캐릭터의 사진과 짧은 영상을 생성하고 대화할 수 있는 오픈소스 프로그램입니다.",
+          "features": [
+            "AI 여친·남친 캐릭터 커스텀 생성",
+            "맞춤형 사진 및 숏폼 영상 요청 기능",
+            "실사 및 애니메이션 스타일 지원"
+          ],
+          "howToUse": "부동산 마케팅에 필요한 가상의 인물 모델이나 독창적인 홍보용 숏폼 영상 소스를 제작할 때 시각적 흥미를 높이는 보조 도구로 활용할 수 있습니다. 다만, 부동산 중개 실무와 직접적인 연관성은 낮으므로 가벼운 콘텐츠 소스 제작 아이디어로 참고하는 것이 좋습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-22_github_4",
+          "date": "2026-12-22",
+          "source": "github",
+          "name": "Sudhendra/pretrain-index",
+          "url": "https://github.com/Sudhendra/pretrain-index",
+          "stars": 1661,
+          "language": "TypeScript",
+          "topics": [
+            "ai-agents",
+            "cloudflare-pages",
+            "foundation-models",
+            "knowledge-base",
+            "llm"
+          ],
+          "koTitle": "Markdown 기반 프레이트레이닝 지식 베이스 및 라이트 그래프",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "마크다운 기반 AI 지식 베이스 및 검색",
+          "summary": "마크다운을 우선으로 하는 사전 학습 지식 베이스와 라이트 그래프를 구축하여 문서 및 정보를 체계적으로 관리하고 API를 통해 활용할 수 있는 프로그램입니다.",
+          "features": [
+            "마크다운 중심의 지식 베이스 및 라이트 그래프 구조 제공",
+            "REST 및 Scalar API 지원으로 외부 연동 용이",
+            "검증된 소스 및 프론티어 랩 데이터 통합 관리"
+          ],
+          "howToUse": "파주 운정 지역 부동산 매물 정보, 상가견적서 작성 기준, 블로그 및 유튜브 콘텐츠 대본을 마크다운 문서로 체계화하고 지식 베이스로 구축하여 업무 자동화 및 AI 연동에 활용할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-22_huggingface_5",
+          "date": "2026-12-22",
+          "source": "huggingface",
+          "name": "zerogpu-aoti/wan2-2-fp8da-aoti-faster",
+          "url": "https://huggingface.co/spaces/zerogpu-aoti/wan2-2-fp8da-aoti-faster",
+          "stars": 4050,
+          "language": "gradio",
+          "topics": [
+            "gradio",
+            "mcp-server"
+          ],
+          "koTitle": "Wan2.1 초고속 FP8 영상 생성 AI 스페이스",
+          "category": "영상 · 쇼츠",
+          "highlight": "고품질 AI 영상 생성을 웹에서 초고속으로 활용",
+          "summary": "최신 Wan2.1 영상 생성 모델을 FP8 가속과 AOTI 최적화를 통해 빠르게 실행할 수 있는 허깅페이스 스페이스입니다.",
+          "features": [
+            "FP8 및 AOTI 최적화 기반 초고속 AI 영상 생성",
+            "별도 설치 없이 웹 브라우저에서 즉시 실행 가능",
+            "고품질 텍스트 투 비디오(Text-to-Video) 기능 제공"
+          ],
+          "howToUse": "파주·운정 지역의 특색 있는 아파트 단지 전경, 상가 야경, 홍보용 쇼츠 배경 영상을 고품질로 빠르게 제작하여 유튜브와 네이버 블로그 콘텐츠의 시각적 완성도를 높이는 데 바로 활용할 수 있습니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        }
+      ]
+    },
     {
       "date": "2026-12-21",
       "items": [
