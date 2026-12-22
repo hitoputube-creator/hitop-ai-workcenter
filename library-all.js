@@ -8,7 +8,7 @@
   var isHttp = function (u) { return /^https?:\/\/[^\s]+$/i.test(String(u || '')); };
   var host = function (u) { try { return new URL(u).host.replace(/^www\./, ''); } catch (e) { return ''; } };
   var HUB_URL = 'https://script.google.com/macros/s/AKfycby86L-8Eb27X_ahB6gV9Rlh5-gvM9oT04vgPp5HVSvJ-D9N7CFeCy8TAUo16o7E5l2B/exec';
-  var PER = 100, all = [], view = [], page = 0, lastFocus = null, other = 0, cat = '', mode = location.hash === '#ai' ? 'ai' : 'news';
+  var PER = 100, all = [], view = [], page = 0, lastFocus = null, other = 0, sub = '', cat = '', mode = location.hash === '#ai' ? 'ai' : 'news';
   var R = window.HitopTopicRules, C = window.HitopRoomCore;
   var CATS = window.HitopAiInbox.CATEGORIES;
   function catId(v) { return window.HitopAiInbox.categoryId(v) || 'ops'; }
@@ -41,6 +41,7 @@
     if (C.isToolTopic(t)) return '';
     return C.groupOf(t, category || R.classify(t.title, t.summary, t.ai || '', ''), false);
   }
+  var RE_AI_ITEM = /(AI|GPT|클로드|Claude|제미나이|피클|비서|자동|스킬|skill|kit|GitHub|깃허브|오픈소스|프롬프트|스타일|리소스|홈페이지|콘텐츠|블로그|유튜브|숏츠|쇼츠|영상|도면|평면도|인테리어|프롭테크|빌드모어|반방|MCP|OCR|앱\b)/i;
   function original(c) {
     if (typeof c.originalTextBase64 !== 'string') return c.originalText || '';
     try { return new TextDecoder().decode(Uint8Array.from(atob(c.originalTextBase64), function (x) { return x.charCodeAt(0); })); } catch (e) { return c.originalText || ''; }
@@ -75,9 +76,11 @@
     out.forEach(function (x) {
       if (x.cat !== 'realestate') x.group = '';
       else if (x.topic) x.group = newsGroup(x.topic, x.topic.autoCategory);
+      // 내 자료의 부동산 칸에는 AI 도구·기획 자료가 많이 섞여 있어 AI 파트로 보냅니다
+      else if (x.place === '내 자료' && RE_AI_ITEM.test(x.title)) x.group = '';
       else x.group = newsGroup({ origin: 'inbox', title: String(x.title || ''), summary: String(x.one || ''), sourceUrl: x.url || '', ai: x.who });
     });
-    out.forEach(function (x) { x.title = String(x.title || '(제목 없음)'); x.one = String(x.one || '').replace(/\s+/g, ' ').trim(); x.hay = [x.title, x.text, x.url, x.who].join(' ').toLowerCase(); });
+    out.forEach(function (x) { x.title = String(x.title || '(제목 없음)'); x.one = String(x.one || '').replace(/\s+/g, ' ').trim(); x.sub = window.HitopLibraryCats.subOf(x.group || x.cat, x.title, x.one); x.hay = [x.title, x.text, x.url, x.who].join(' ').toLowerCase(); });
     all = out;
     drawFilters();
     $('total').textContent = '모두 ' + all.length.toLocaleString() + '건이에요. 숨긴 자료 없이 다 보여요.';
@@ -104,7 +107,12 @@
     other = w.length ? pool(mode === 'news' ? 'ai' : 'news').filter(hit).length : 0;
     base.forEach(function (x) { var k = keyOf(x); n[k] = (n[k] || 0) + 1; });
     $('cats').innerHTML = [{ id: '', label: '전체' }].concat(mode === 'news' ? C.GROUPS : CATS.map(function (c) { return c.id === 'realestate' ? { id: c.id, label: '부동산용 도구' } : c; })).map(function (c) { return '<button type="button" class="chip" data-cat="' + c.id + '" aria-pressed="' + (cat === c.id) + '">' + esc(c.label) + ' ' + (c.id ? n[c.id] || 0 : base.length) + '</button>'; }).join('');
-    view = base.filter(function (x) { return !cat || keyOf(x) === cat; });
+    var inCat = base.filter(function (x) { return !cat || keyOf(x) === cat; }), sn = {};
+    inCat.forEach(function (x) { sn[x.sub] = (sn[x.sub] || 0) + 1; });
+    var names = cat ? window.HitopLibraryCats.namesOf(cat).filter(function (k) { return sn[k] || k === sub; }) : [];
+    $('subs').hidden = names.length < 2;
+    $('subs').innerHTML = $('subs').hidden ? '' : [''].concat(names).map(function (k) { return '<button type="button" class="chip" data-sub="' + esc(k) + '" aria-pressed="' + (sub === k) + '">' + esc(k || '모두') + ' ' + (k ? sn[k] || 0 : inCat.length) + '</button>'; }).join('');
+    view = inCat.filter(function (x) { return !sub || x.sub === sub; });
     view.sort(s === 'old' ? function (a, b) { return (a.ts || 9e15) - (b.ts || 9e15); } : s === 'star' ? function (a, b) { return b.star - a.star || b.ts - a.ts; } : s === 'name' ? function (a, b) { return a.title.localeCompare(b.title, 'ko'); } : function (a, b) { return b.ts - a.ts; });
     page = 0; draw();
   }
@@ -112,7 +120,7 @@
     var pages = Math.max(1, Math.ceil(view.length / PER)), from = page * PER, h = '', last = null, byDay = /new|old/.test($('fSort').value);
     view.slice(from, from + PER).forEach(function (x, i) {
       var d = dayOf(x.ts); if (byDay && d !== last) { last = d; h += '<div class="day">' + dayLabel(d) + '</div>'; }
-      h += '<button type="button" class="item" data-i="' + (from + i) + '"><span class="t">' + esc(x.title) + '</span>' + (x.one ? '<span class="s">' + esc(x.one.slice(0, 160)) + '</span>' : '') + '<span class="m">' + esc([x.place, x.who, x.star ? '별 ' + x.star + '개' : '', byDay ? '' : d, host(x.url)].filter(Boolean).join(', ')) + '</span></button>';
+      h += '<button type="button" class="item" data-i="' + (from + i) + '"><span class="t">' + esc(x.title) + '</span>' + (x.one ? '<span class="s">' + esc(x.one.slice(0, 160)) + '</span>' : '') + '<span class="m">' + esc([x.sub && x.sub !== '그 밖' ? x.sub : '', x.place, x.who, x.star ? '별 ' + x.star + '개' : '', byDay ? '' : d, host(x.url)].filter(Boolean).join(', ')) + '</span></button>';
     });
     $('list').innerHTML = h || '<div class="empty">맞는 자료가 없어요. 다른 낱말로 찾아보세요.</div>';
     $('count').textContent = view.length ? view.length.toLocaleString() + '건 중 ' + (from + 1) + '~' + Math.min(from + PER, view.length) + '번째' : '0건';
@@ -133,10 +141,11 @@
   $('pager').addEventListener('change', function (e) { go(Number(e.target.value)); });
   var t; $('q').addEventListener('input', function () { clearTimeout(t); t = setTimeout(apply, 150); });
   ['fPlace', 'fWho', 'fSort'].forEach(function (id) { $(id).addEventListener('change', apply); });
-  $('cats').addEventListener('click', function (e) { var b = e.target.closest('[data-cat]'); if (!b) return; cat = b.dataset.cat; apply(); var n = $('cats').querySelector('[data-cat="' + cat + '"]'); if (n) n.focus(); });
+  $('cats').addEventListener('click', function (e) { var b = e.target.closest('[data-cat]'); if (!b) return; cat = b.dataset.cat; sub = ''; apply(); var n = $('cats').querySelector('[data-cat="' + cat + '"]'); if (n) n.focus(); });
+  $('subs').addEventListener('click', function (e) { var b = e.target.closest('[data-sub]'); if (!b) return; sub = b.dataset.sub; apply(); var n = $('subs').querySelector('[aria-pressed=true]'); if (n) n.focus(); });
   $('modes').addEventListener('click', function (e) {
     var b = e.target.closest('[data-mode]'); if (!b || b.dataset.mode === mode) return;
-    mode = b.dataset.mode; cat = '';
+    mode = b.dataset.mode; cat = ''; sub = '';
     try { history.replaceState(null, '', mode === 'ai' ? '#ai' : location.pathname); } catch (e2) {}
     drawFilters(); if (all.length) apply();
   });

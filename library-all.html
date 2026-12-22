@@ -18,7 +18,11 @@
 <script src="opensource-store.js"></script>
 <script src="topic-board-rules.js?v=20261218-gemini"></script>
 <script src="content-room-core.js?v=20261222-1"></script>
+<script src="library-cats.js?v=20261222-1"></script>
 <style>
+.subs{padding:10px 12px;background:var(--brand-s);border-radius:14px;margin:4px 0 10px}
+.subs .chip{background:transparent;border-color:transparent;color:var(--brand-d)}
+.subs .chip[aria-pressed=true]{background:var(--brand);color:#fff}
 .filters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}
 .filters select{width:100%;height:46px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);padding:0 10px;font:inherit;font-size:15px;color:var(--ink)}
 .modes{grid-template-columns:1fr 1fr;margin:0 0 12px}.modes button{min-height:52px;font-size:16.5px}
@@ -48,6 +52,7 @@
   <div id="notice" class="notice" role="status" hidden></div>
   <input id="q" class="search" type="search" placeholder="제목, 내용, 출처로 검색" aria-label="전체 자료 검색">
   <div class="chips" id="cats" role="group" aria-label="분야로 나눠 보기" style="margin-top:12px"></div>
+  <div class="chips subs" id="subs" role="group" aria-label="더 자세히 나눠 보기" hidden></div>
   <div class="filters">
     <select id="fPlace" aria-label="어디에 있는 자료"></select>
     <select id="fWho" aria-label="올린 사람"></select>
@@ -58,6 +63,6 @@
   <nav class="pager" id="pager" aria-label="페이지" hidden></nav>
 </main>
 <div id="sheetBg" class="sheet-bg" hidden><aside id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1"></aside></div>
-<script src="./library-all.js?v=20261222-2"></script>
+<script src="./library-all.js?v=20261222-3"></script>
 </body>
 </html>
