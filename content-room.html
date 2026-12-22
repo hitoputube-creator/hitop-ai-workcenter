@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123F3C">
+<title>콘텐츠실 · 하이탑</title>
+<link rel="icon" href="./hitop-logo.png?v=20261201" type="image/png">
+<link rel="apple-touch-icon" href="./hitop-logo.png?v=20261201">
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="./hitop-header.css?v=20261212">
+<link rel="stylesheet" href="./content-room.css?v=20261222-1">
+<script src="admin-guard.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="auth.js?v=20261209-ai1"></script>
+<script src="action-hub-auth-sync.js?v=20261207-sync2"></script>
+<script src="ai-inbox-config.js?v=20261211"></script>
+<script src="ai-inbox-shared.js?v=20261211"></script>
+<script src="opensource-store.js"></script>
+<script src="topic-board-rules.js?v=20261218-gemini"></script>
+<script src="content-room-core.js?v=20261222-1"></script>
+</head>
+<body>
+<header class="hh-bar" id="commonHeader">
+  <a class="hh-brand" href="./index.html" title="업무센터 홈"><span class="hh-mark" aria-hidden="true"></span><span class="hh-text"><span class="hh-name">콘텐츠실</span><span class="hh-sub">고르고, 보고, 올리기</span></span></a>
+  <nav class="hh-actions" aria-label="상단 메뉴">
+    <button id="refreshBtn" type="button" class="hh-btn">새로고침</button>
+    <button id="moreBtn" type="button" class="hh-btn" aria-haspopup="dialog">더보기</button>
+  </nav>
+</header>
+
+<main class="room">
+  <div class="bar">
+    <nav class="tabs" role="tablist" aria-label="콘텐츠실">
+      <button type="button" class="tab" role="tab" data-tab="today" id="tab-today">오늘</button>
+      <button type="button" class="tab" role="tab" data-tab="lib" id="tab-lib">자료</button>
+      <button type="button" class="tab" role="tab" data-tab="done" id="tab-done">완성 <span class="n" id="doneCount" hidden></span></button>
+    </nav>
+    <button type="button" class="add" id="addBtn">+ 넣기</button>
+  </div>
+  <div id="notice" class="notice" role="status" hidden></div>
+  <section id="view-today" role="tabpanel" aria-labelledby="tab-today"></section>
+  <section id="view-lib" role="tabpanel" aria-labelledby="tab-lib" hidden></section>
+  <section id="view-done" role="tabpanel" aria-labelledby="tab-done" hidden></section>
+</main>
+
+<div id="sheetBg" class="sheet-bg" hidden><aside id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1"></aside></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="./content-room.js?v=20261222-1"></script>
+</body>
+</html>
