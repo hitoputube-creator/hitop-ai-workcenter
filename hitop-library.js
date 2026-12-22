@@ -1,5 +1,5 @@
 /* 하이탑 자료실 공통 탭 줄
- * 내 자료 · AI가 올린 자료 · 오픈소스 5선 · 클로드 공부 · 의견정리 를 한 자료실로 묶어 보여줍니다.
+ * 내 자료 · AI가 올린 자료 · 오픈소스 5선 · 클로드 공부 · 의견정리 · 상가 조사 를 한 자료실로 묶어 보여줍니다.
  * 예전 화면(header.topbar)은 머리 안 맨 아래에, 새 공통 상단 바(header.hh-bar, 2026-12-12~) 화면은
  * 상단 바 바로 아래에 탭 줄을 붙입니다. 상단 바에 붙어 있는 높이를 --hl-top 변수로 알려줍니다.
  * (2026-12-13) 상단 바가 hh-bar로 바뀐 뒤 탭 줄이 안 보이던 것을 고치고 '의견정리' 탭을 더했습니다.
@@ -14,7 +14,8 @@
     { key: 'ai',     label: 'AI가 올린 자료', icon: '🤖', href: './ai-inbox.html',        match: ['ai-inbox.html'] },
     { key: 'os',     label: '오픈소스 5선',   icon: '🧩', href: './opensource-hub.html',  match: ['opensource-hub.html'] },
     { key: 'study',  label: '클로드 공부',    icon: '📘', href: './claude-study.html',    match: ['claude-study.html'] },
-    { key: 'talk',   label: '의견정리',       icon: '🗣️', href: './opinion-board.html',   match: ['opinion-board.html'] }
+    { key: 'talk',   label: '의견정리',       icon: '🗣️', href: './opinion-board.html',   match: ['opinion-board.html'] },
+    { key: 'shop',   label: '상가 조사',      icon: '🏬', href: './shop-research.html',   match: ['shop-research.html'] }
   ];
   var ADD = { label: '+ 자료 넣기', href: './action-hub.html', match: ['action-hub.html'] };
 

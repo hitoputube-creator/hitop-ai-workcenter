@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123F3C">
+<meta name="robots" content="noindex,nofollow">
+<title>상가 조사 · 자료실</title>
+<link rel="icon" href="./hitop-logo.png?v=20261201" type="image/png">
+<link rel="apple-touch-icon" href="./hitop-logo.png?v=20261201">
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<script src="admin-guard.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="auth.js?v=20261209-ai1"></script>
+<link rel="stylesheet" href="hitop-header.css?v=20261212-hh1">
+<style>
+/* 상가 조사 바로가기 (2026-12-22)
+ * 주소를 한 번 적고 사이트를 누르면 주소가 복사된 채 새 창으로 열린다.
+ * 사이트를 더하거나 고칠 때는 아래 STEPS, GROUPS만 고치면 된다.
+ * 주황(--pt)은 주소 복사 버튼과 확인 순서에만 쓴다. */
+:root{--page:#F1F4F2;--line:#DCE3DF;--ink:#17211E;--ink-2:#33413D;--mist:#54625E;--brand:#123F3C;--leaf:#0E6B5C;--soft:#E4F1EC;--pt:#C8461A}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%;background:var(--page);color:var(--ink);font-family:Pretendard,"Pretendard Variable","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;font-size:16px;line-height:1.6;letter-spacing:-.01em;word-break:keep-all}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+:focus-visible{outline:3px solid #7FC4B5;outline-offset:2px}
+.top{background:var(--brand);color:#fff}
+.in{width:min(1080px,100% - 36px);margin:0 auto}
+.top .in{padding:30px 0 34px}
+h1{margin:0 0 16px;font-size:30px;line-height:1.3;font-weight:800;letter-spacing:-.03em}
+.addr{display:flex;gap:8px;padding:7px;border-radius:14px;background:#fff}
+.addr:focus-within{outline:4px solid #7FC4B5}
+.addr input{flex:1;min-width:0;height:52px;padding:0 14px;border:0;outline:0;background:none;color:var(--ink);font-size:20px;font-weight:700}
+.addr input::placeholder{color:#6B7975;font-weight:500}
+.addr button{flex:none;height:52px;padding:0 22px;border:0;border-radius:10px;background:var(--pt);color:#fff;font-size:17px;font-weight:800;cursor:pointer}
+.addr button:hover{background:#A93A14}
+.rec{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;min-height:34px;margin-top:12px;font-size:15px;color:#A9C9C2}
+.rec button{padding:4px 0;border:0;background:none;color:#fff;font-weight:700;text-decoration:underline;text-decoration-color:#5F8F87;text-underline-offset:5px;cursor:pointer}
+.rec .del{color:#A9C9C2;font-weight:500}
+main{padding:40px 0 130px}
+h2{margin:0;font-size:22px;line-height:1.35;font-weight:800;letter-spacing:-.025em}
+.sub{margin:3px 0 0;color:var(--mist)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:16px 0 0;padding:0;list-style:none;counter-reset:s;border-radius:16px;background:#fff;overflow:hidden}
+.steps li{counter-increment:s;border-left:1px solid var(--line)}.steps li:first-child{border:0}
+.steps a{display:block;height:100%;padding:20px 20px 18px;color:var(--ink-2);text-decoration:none}
+.steps a:hover{background:var(--soft)}
+.steps b{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;color:var(--ink)}
+.steps b::before{content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;background:var(--pt);color:#fff;font-size:16px;line-height:30px;text-align:center}
+.steps .done b::before{content:"✓";background:var(--leaf)}
+.steps span{display:block;margin-top:8px;font-size:15px;line-height:1.55}
+.again{margin-top:10px;padding:4px 0;border:0;background:none;color:var(--leaf);font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.key{display:flex;flex-wrap:wrap;gap:6px 26px;margin:46px 0 0;padding:16px 20px;border-radius:14px;background:var(--soft);font-size:16px;color:var(--ink-2)}
+.t{display:inline-block;font-size:14px;font-weight:800;white-space:nowrap}
+.t::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;background:currentColor}
+.t.pub{color:var(--leaf)}.t.ref{color:#8A5A00}
+.groups{display:grid;grid-template-columns:1fr 1fr;gap:42px 48px;margin-top:34px}
+.groups ul{margin:10px 0 0;padding:0;list-style:none;border-top:2px solid var(--brand)}
+.groups a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;align-items:baseline;padding:14px 4px;border-bottom:1px solid #CFD9D4;color:var(--mist);text-decoration:none}
+.groups a b{font-size:18px;font-weight:800;color:var(--ink)}
+.groups a small{grid-column:1/-1;font-size:15px;line-height:1.55}
+.groups a:hover{background:#fff}.groups a:hover b{color:var(--leaf)}
+#say{position:fixed;left:50%;bottom:84px;z-index:60;width:max-content;max-width:calc(100% - 32px);padding:13px 22px;border-radius:12px;background:#17211E;color:#fff;font-size:16px;font-weight:700;transform:translateX(-50%);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+#say.on{opacity:1;visibility:visible}
+@media(max-width:860px){.steps{grid-template-columns:1fr 1fr}.steps li:nth-child(3){border-left:0}.steps li:nth-child(n+3){border-top:1px solid var(--line)}.groups{grid-template-columns:minmax(0,1fr);gap:36px}}
+@media(max-width:560px){.top .in{padding:22px 0 24px}h1{font-size:25px}.addr input{font-size:17px;padding:0 8px}.addr button{padding:0 14px;font-size:16px}.steps a{padding:16px 14px}.steps b{font-size:17px;gap:8px}.steps b::before{width:26px;height:26px;line-height:26px;font-size:14px}.steps span{font-size:14px}main{padding-top:30px}}
+@media(prefers-reduced-motion:reduce){#say{transition:none}}
+</style>
+</head>
+<body>
+<header class="hh-bar" id="commonHeader">
+  <a class="hh-brand" href="./index.html" title="업무센터 홈"><span class="hh-mark" aria-hidden="true"></span><span class="hh-text"><span class="hh-name">상가 조사</span><span class="hh-sub">자료실</span></span></a>
+  <nav class="hh-actions" aria-label="상단 메뉴"><a class="hh-btn" href="./index.html">업무센터</a></nav>
+</header>
+
+<div class="top"><div class="in">
+  <h1>주소를 적고 사이트를 누르세요</h1>
+  <form class="addr" id="form"><input id="addr" type="text" autocomplete="off" aria-label="조사할 주소" placeholder="예: 파주시 와동동 1433"><button type="submit">주소 복사</button></form>
+  <div class="rec" id="rec"></div>
+</div></div>
+
+<main class="in">
+  <section>
+    <h2>계약 전에 이 순서로 확인</h2>
+    <p class="sub">누르면 주소가 복사된 채 열립니다. 사이트 검색창에 붙여넣기만 하세요.</p>
+    <ol class="steps" id="steps"></ol>
+    <button class="again" id="again" type="button" hidden>확인 표시 지우고 다시 시작</button>
+  </section>
+  <p class="key"><span><span class="t pub">손님 자료 가능</span> 출처와 날짜를 적고 인쇄물에 넣어도 되는 공공자료</span><span><span class="t ref">보고 참고</span> 화면으로 보여주거나 공부할 때만. 캡처해서 나눠주거나 올리지 않기</span></p>
+  <div class="groups" id="groups"></div>
+</main>
+<div id="say" role="status"></div>
+
+<script>
+(function(){
+  // [이름, 주소, 설명]  주소의 {q}에는 입력한 주소가 바로 들어간다.
+  var STEPS=[
+    ['토지이음','https://www.eum.go.kr/','용도지역과 허용되는 건물 용도'],
+    ['건축물대장','https://cloud.eais.go.kr/','세움터에서 층별 용도, 위반건축물, 주차'],
+    ['등기부','https://www.iros.go.kr/','소유자, 근저당, 신탁'],
+    ['실거래가','https://rt.molit.go.kr/','상업·업무용 매매 신고가격']
+  ];
+  // 마지막 칸: pub = 손님 자료 가능, ref = 보고 참고
+  var GROUPS=[
+    ['위치와 주변',[
+      ['네이버지도','https://map.naver.com/p/search/{q}','주소로 바로 검색됩니다. 건물 안 업체와 거리뷰','ref'],
+      ['카카오맵','https://map.kakao.com/link/search/{q}','주소로 바로 검색됩니다. 로드뷰와 스카이뷰','ref']]],
+    ['상권과 매출',[
+      ['SGIS 업종통계지도','https://sgis.mods.go.kr/view/bizStats/bizStatsMap','동네별 업체 수, 개업, 매출, 인구','pub'],
+      ['소상공인365','https://bigdata.sbiz.or.kr/','경쟁 점포, 유동인구, 추정 매출. 추정치라고 꼭 말씀하세요','ref'],
+      ['오픈업','https://www.openub.com/','카드 매출로 계산한 점포별 추정 매출','ref'],
+      ['나이스비즈맵','https://www.nicebizmap.co.kr/','업종별 평균 매출과 상권 분석','ref']]],
+    ['매물과 권리금',[
+      ['네이버페이 부동산','https://land.naver.com/','나와 있는 상가의 부르는 값','ref'],
+      ['네모','https://www.nemoapp.kr/','보증금, 월세, 권리금 조건별 매물','ref'],
+      ['점포라인','https://www.jumpoline.com/','업종별 점포 매물과 권리금','ref']]],
+    ['건물과 토지 시세',[
+      ['디스코','https://www.disco.re/','실거래가, 경매, 건축물 정보를 지도에서','ref'],
+      ['밸류맵','https://www.valueupmap.com/','상업용 건물과 토지 실거래가','ref'],
+      ['부동산플래닛','https://www.bdsplanet.com/','실거래가, 건물 노후도','ref']]],
+    ['공실률과 통계',[
+      ['한국부동산원 통계','https://www.reb.or.kr/r-one/','분기별 상가 임대료, 공실률, 투자수익률','pub'],
+      ['국가통계포털 KOSIS','https://kosis.kr/','사업체 수, 인구 이동','pub'],
+      ['인허가 업소 자료','https://www.data.go.kr/tcs/dss/selectDataSetList.do?keyword=%EC%9D%B8%ED%97%88%EA%B0%80','공공데이터포털에서 음식점, 학원, 병원 개업과 폐업','pub']]],
+    ['경매·공매·분양',[
+      ['법원경매정보','https://www.courtauction.go.kr/','상가 경매 물건과 감정평가서','ref'],
+      ['온비드','https://www.onbid.co.kr/','공매와 공공기관 상가 입찰','ref'],
+      ['LH 청약플러스','https://apply.lh.or.kr/','LH 상가와 상업용지 공고','pub']]]
+  ];
+  var KEY='hitop_shop_research',$=function(i){return document.getElementById(i)},inp=$('addr'),timer;
+  function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
+  function save(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+  function el(n,c,t){var e=document.createElement(n);if(c)e.className=c;if(t!=null)e.textContent=t;return e}
+  function say(t){var s=$('say');s.textContent=t;s.classList.add('on');clearTimeout(timer);timer=setTimeout(function(){s.classList.remove('on')},2600)}
+  function copy(t){
+    var old=function(){var a=el('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok?Promise.resolve():Promise.reject()};
+    return navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).catch(old):old();
+  }
+  function remember(a){var d=load();d.recent=[a].concat((d.recent||[]).filter(function(x){return x!==a})).slice(0,5);save(d);drawRec()}
+  function drawRec(){
+    var r=$('rec'),l=load().recent||[];r.replaceChildren();if(!l.length)return;r.append('최근 주소');
+    l.forEach(function(a){var b=el('button','',a);b.type='button';b.onclick=function(){inp.value=a;send();links()};r.append(b)});
+    var x=el('button','del','기록 지우기');x.type='button';x.onclick=function(){var d=load();d.recent=[];save(d);drawRec();say('최근 주소를 지웠습니다.')};r.append(x);
+  }
+  function send(){
+    var a=inp.value.trim();if(!a){say('주소를 먼저 적어 주세요.');inp.focus();return}
+    copy(a).then(function(){remember(a);say('복사했습니다: '+a)},function(){say('복사하지 못했습니다. 주소를 직접 복사해 주세요.')});
+  }
+  function url(u){var a=inp.value.trim();return u.indexOf('{q}')<0?u:a?u.replace('{q}',encodeURIComponent(a)):u.replace(/(\/p)?\/(link\/)?search\/\{q\}$/,'/')}
+  function link(x,step){
+    var a=el('a');a.target='_blank';a.rel='noopener noreferrer';a.dataset.u=x[1];a.href=url(x[1]);
+    a.addEventListener('click',function(){
+      var v=inp.value.trim();a.href=url(x[1]);
+      if(v){copy(v).then(function(){remember(v);say(x[1].indexOf('{q}')<0?x[0]+'에서 붙여넣기 하세요.':x[0]+'에서 주소를 찾습니다.')},function(){say('주소를 복사하지 못했습니다.')})}
+      if(step!=null&&v){var d=load();if(d.addr!==v){d.addr=v;d.done=[]}if(d.done.indexOf(step)<0)d.done.push(step);save(d);marks()}
+    });
+    return a;
+  }
+  function links(){document.querySelectorAll('a[data-u]').forEach(function(a){a.href=url(a.dataset.u)});marks()}
+  function marks(){var d=load(),on=d.addr&&d.addr===inp.value.trim()?d.done||[]:[];[].forEach.call($('steps').children,function(li,i){li.classList.toggle('done',on.indexOf(i)>=0)});$('again').hidden=!on.length}
+  STEPS.forEach(function(x,i){var li=el('li'),a=link(x,i);a.append(el('b','',x[0]),el('span','',x[2]));li.append(a);$('steps').append(li)});
+  GROUPS.forEach(function(g){var s=el('section'),u=el('ul');s.append(el('h2','',g[0]),u);g[1].forEach(function(x){var li=el('li'),a=link(x);a.append(el('b','',x[0]),el('span','t '+x[3],x[3]==='pub'?'손님 자료 가능':'보고 참고'),el('small','',x[2]));li.append(a);u.append(li)});$('groups').append(s)});
+  $('form').addEventListener('submit',function(e){e.preventDefault();send();links()});
+  inp.addEventListener('input',links);
+  $('again').onclick=function(){var d=load();d.done=[];save(d);marks()};
+  drawRec();links();
+})();
+</script>
+<script defer src="./hitop-library.js?v=20261222-shop1"></script>
+<script defer src="./hitop-nav.js?v=20261213-op1"></script>
+</body>
+</html>
