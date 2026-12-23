@@ -11,7 +11,7 @@
  *   <nav class="hh-actions"><a class="hh-btn" href="...">버튼</a><span class="hh-slot" data-hitop-install-slot></span></nav>
  * </header>
  */
-:root{--hh-bg:#123F3C;--hh-accent:#C9A84C;--hh-h:56px}
+:root{--hh-bg:#1E3A5F;--hh-accent:#C9A84C;--hh-h:56px}
 
 header.hh-bar{
   position:sticky;top:0;z-index:1000;
@@ -80,7 +80,7 @@ header.hh-bar .hh-btn:focus-visible,
 header.hh-bar .hh-slot .hti-pill:focus-visible,
 header.hh-bar .hh-brand:focus-visible{outline:2px solid #F3DC9A;outline-offset:2px}
 header.hh-bar .hh-btn[disabled]{opacity:.5;cursor:default}
-header.hh-bar .hh-btn.active,header.hh-bar .hh-btn[aria-pressed="true"]{background:var(--hh-accent);border-color:var(--hh-accent);color:#123F3C}
+header.hh-bar .hh-btn.active,header.hh-bar .hh-btn[aria-pressed="true"]{background:var(--hh-accent);border-color:var(--hh-accent);color:#1E3A5F}
 header.hh-bar .hh-btn[hidden],header.hh-bar [hidden]{display:none!important}
 
 /* 앱 설치 버튼 자리: 설치돼서 버튼이 없으면 자리도 없앤다 */

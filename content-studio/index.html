@@ -118,8 +118,10 @@
   .guard.warn { border-color:#f5c6bd; background:#fff8f6; }
   .guard ul { margin:0; padding-left:18px; font-size:12px; line-height:1.7; color:var(--ink); }
 </style>
+<link rel="stylesheet" href="../hitop-header.css?v=20261223-hitop-all1">
 </head>
 <body>
+<header class="hh-bar" id="commonHeader"><a class="hh-brand" href="../index.html"><span class="hh-mark" aria-hidden="true"></span><span class="hh-text"><span class="hh-name">하이탑 콘텐츠 스튜디오</span><span class="hh-sub">하이탑 AI 부동산 업무센터</span></span></a><nav class="hh-actions" aria-label="페이지 이동"><a class="hh-btn" href="../index.html">업무센터 홈</a><a class="hh-btn" href="https://hitoputube-creator.github.io/haitop-realty-system/property-main.html?office=hitop">매물관리</a></nav></header>
 <div class="wrap">
   <div class="header">
     <div>
@@ -197,7 +199,7 @@ const NEWS_CATEGORIES = [
     ask: "최근 한 달 이내 보도된 개발 소식. 파주·운정·경기 서북부를 우선하고 GTX-A·지하철·도로 같은 교통망, 신도시·택지 개발, 산업단지·기업 유치, 재개발·재건축, 학교·공원 같은 공공시설 계획을 다룹니다." },
   { key: "market", label: "부동산소식", color: "background:#f1f5f9;color:#475569;", desc: "시장 동향, 정부 대책, 전세·임대차, 청약·분양, 중개사고 소식",
     ask: "최근 한 달 이내 보도된 부동산 시장 소식. 집값·전월세 동향, 정부 부동산 대책, 전세사기·임대차, 청약·분양, 중개사고 같은 내용을 다룹니다." },
-  { key: "paju", label: "파주시정보", color: "background:#e6f2ef;color:#25675f;", desc: "파주시청 발표, 도시계획·교통·생활 인프라, 시민 지원 사업",
+  { key: "paju", label: "파주시정보", color: "background:#EEF2F7;color:#1E3A5F;", desc: "파주시청 발표, 도시계획·교통·생활 인프라, 시민 지원 사업",
     ask: "최근 두 달 이내 파주시와 관련된 정보. 파주시청 보도자료·시정 소식, 도시계획·지구단위계획 결정, 교통(버스·도로·GTX 연계), 학교·공원·병원 같은 생활 인프라, 주거·청년·신혼부부 지원 사업처럼 파주에서 집이나 상가를 구하는 사람에게 도움이 되는 정보를 다룹니다." },
   { key: "tax", label: "부동산세법", color: "background:#fff5e6;color:#946111;", desc: "취득세·양도세·재산세·종부세, 임대소득세 개정과 시행 일정",
     ask: "최근 석 달 이내 발표됐거나 곧 시행되는 부동산 세금 정보. 취득세, 양도소득세, 재산세, 종합부동산세, 임대소득세, 증여·상속세의 세율·감면·비과세 요건 변경과 시행일, 신고·납부 일정을 다룹니다. 기획재정부·국세청·행정안전부 발표나 언론 보도로 확인되는 것만 씁니다." },
