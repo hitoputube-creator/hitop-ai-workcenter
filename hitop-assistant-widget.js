@@ -16,7 +16,7 @@
     var base = me ? me.replace(/[^\/]*(\?.*)?$/, "") : "https://hitoputube-creator.github.io/hitop-ai-workcenter/";
     var n = document.createElement("script");
     n.id = "hitop-nav-loader";
-    n.src = base + "hitop-nav.js?v=20261213-op1";
+    n.src = base + "hitop-nav.js?v=20261223-navy";
     n.defer = true;
     (document.head || document.documentElement).appendChild(n);
   })();
@@ -48,8 +48,8 @@
     st.id = "hitopDuetStyle";
     st.textContent =
       "@media print{#hitopDuetFab{display:none!important}}" +
-      "#hitopDuetFab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:9998;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border-radius:999px;border:0;background:#0E6B5C;color:#fff;font:700 14px Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif;box-shadow:0 8px 22px rgba(14,107,92,.32);cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .15s,box-shadow .15s}" +
-      "#hitopDuetFab:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(14,107,92,.42)}" +
+      "#hitopDuetFab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:9998;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border-radius:999px;border:0;background:#1E3A5F;color:#fff;font:700 14px Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif;box-shadow:0 8px 22px rgba(30,58,95,.32);cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .15s,box-shadow .15s}" +
+      "#hitopDuetFab:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(30,58,95,.42)}" +
       "#hitopDuetFab:active{transform:scale(.97)}" +
       "#hitopDuetFab .hd-dot{width:8px;height:8px;border-radius:50%;background:#F7C08A;box-shadow:0 0 0 3px rgba(247,192,138,.3)}" +
       "@media(max-width:760px){#hitopDuetFab{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));min-height:46px;padding:0 16px;font-size:13.5px}}";
