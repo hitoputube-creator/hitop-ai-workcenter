@@ -1,6 +1,142 @@
 {
-  "updatedAt": "2026-12-22T02:34:29.113Z",
+  "updatedAt": "2026-12-23T01:03:42.854Z",
   "days": [
+    {
+      "date": "2026-12-23",
+      "items": [
+        {
+          "id": "2026-12-23_github_1",
+          "date": "2026-12-23",
+          "source": "github",
+          "name": "aliumutidiz/frame-rust",
+          "url": "https://github.com/aliumutidiz/frame-rust",
+          "stars": 1462,
+          "language": "Rust",
+          "topics": [
+            "animated-wallpaper",
+            "cubism",
+            "desktop-app",
+            "desktop-wallpaper",
+            "directx12"
+          ],
+          "koTitle": "Rust로 만든 저자원 윈도우 라이브 벽지 엔진",
+          "category": "이미지 · 디자인",
+          "highlight": "저자원 PC 환경 최적화 라이브 배경화면",
+          "summary": "RAM과 GPU 사용량을 최소화하여 윈도우 바탕화면을 영상, 웹, Live2D 등으로 꾸밀 수 있는 가벼운 오픈소스 라이브 벽지 엔진입니다.",
+          "features": [
+            "Wallpaper Engine 씬 및 Live2D 지원",
+            "동영상, 웹페이지, 윈도우 앱 배경화면 구동",
+            "Rust 기반의 압도적으로 낮은 RAM 및 GPU 사용량"
+          ],
+          "howToUse": "부동산 중개법인 사무실 PC의 대기 화면에 지역 상가 분양 현장 영상이나 홍보용 웹페이지를 리소스 부담 없이 띄워 방문 고객의 시선을 사로잡는 인테리어용 디스플레이로 활용할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-23_github_2",
+          "date": "2026-12-23",
+          "source": "github",
+          "name": "RitOnchain/opentick",
+          "url": "https://github.com/RitOnchain/opentick",
+          "stars": 1354,
+          "language": "HTML",
+          "topics": [
+            "anthropic",
+            "rattle",
+            "self-hosted",
+            "tradingview-alternative"
+          ],
+          "koTitle": "초경량 트레이딩뷰 대안 오픈소스 차트 툴 opentick",
+          "category": "AI · 자동화",
+          "highlight": "8MB RAM 초경량 · 0 디펜던시",
+          "summary": "가입이나 API 키 없이 네이티브 바이너리 하나로 실행되는 초경량 오픈소스 트레이딩뷰 대안 프로그램입니다.",
+          "features": [
+            "130KB의 압도적인 초소형 UI",
+            "약 8MB의 최소한의 RAM 사용량",
+            "설치와 API 키가 필요 없는 즉시 실행"
+          ],
+          "howToUse": "상가 및 오피스텔 등 수익형 부동산 중개 시 고객에게 금리나 경제 지표, 자산 가격 추이를 가볍고 빠르게 시각적으로 브리핑할 때 활용할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-23_github_3",
+          "date": "2026-12-23",
+          "source": "github",
+          "name": "erlansandi76/AI-Futa-Manhwa-Generator",
+          "url": "https://github.com/erlansandi76/AI-Futa-Manhwa-Generator",
+          "stars": 1301,
+          "language": "Python",
+          "topics": [
+            "9anime",
+            "ai-futa-generator",
+            "ai-futanari-generator",
+            "ai-generated-futa",
+            "ai-generator-tools"
+          ],
+          "koTitle": "AI 웹툰 캐릭터 및 이미지 생성 도구",
+          "category": "이미지 · 디자인",
+          "highlight": "웹툰 및 애니메이션 스타일 캐릭터 생성",
+          "summary": "애니메이션과 웹툰 스타일의 캐릭터 이미지 및 관련 콘텐츠를 생성할 수 있는 AI 오픈소스 프로젝트입니다.",
+          "features": [
+            "웹툰 및 애니메이션 스타일 캐릭터 생성",
+            "캐릭터 기반 이미지 및 비주얼 콘텐츠 제작",
+            "커스텀 캐릭터 생성을 위한 AI 프롬프트 지원"
+          ],
+          "howToUse": "부동산 블로그나 쇼츠 영상 제작 시 독창적인 캐릭터나 일러스트를 삽입하여 시각적 몰입도를 높이는 마케팅 소재로 응용할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-23_github_4",
+          "date": "2026-12-23",
+          "source": "github",
+          "name": "arkanapatrick/AI-Waifu-Generator",
+          "url": "https://github.com/arkanapatrick/AI-Waifu-Generator",
+          "stars": 1295,
+          "language": "Python",
+          "topics": [
+            "adult-api",
+            "ai-animation-generator",
+            "ai-companion",
+            "ai-image-generator-free",
+            "anime-api"
+          ],
+          "koTitle": "AI 캐릭터 생성 및 챗봇 제작 툴 활용 방안",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "커스텀 AI 캐릭터 및 대화형 챗봇 간편 생성",
+          "summary": "사용자가 원하는 성향의 AI 캐릭터를 만들어 대화하고 기억하며 이미지를 주고받을 수 있는 생성형 AI 툴입니다.",
+          "features": [
+            "AI 캐릭터 맞춤형 생성",
+            "대화 및 기억 기능 탑재",
+            "이미지 전송 기능 지원"
+          ],
+          "howToUse": "부동산 상담 챗봇이나 블로그·쇼츠 콘텐츠 제작 시 독자들의 흥미를 끌 수 있는 가상의 AI 상담원 캐릭터를 기획하고 시나리오를 테스트하는 데 응용해 볼 수 있습니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        },
+        {
+          "id": "2026-12-23_huggingface_5",
+          "date": "2026-12-23",
+          "source": "huggingface",
+          "name": "mrfakename/Z-Image-Turbo",
+          "url": "https://huggingface.co/spaces/mrfakename/Z-Image-Turbo",
+          "stars": 3925,
+          "language": "gradio",
+          "topics": [
+            "gradio",
+            "mcp-server"
+          ],
+          "koTitle": "초고속 이미지 생성 AI 스페이스 Z-Image-Turbo",
+          "category": "이미지 · 디자인",
+          "highlight": "웹에서 즉시 구동되는 초고속 고화질 이미지 생성",
+          "summary": "복잡한 설정 없이 웹 브라우저에서 고품질 이미지를 매우 빠른 속도로 생성할 수 있는 인기 허깅페이스 AI 스페이스입니다.",
+          "features": [
+            "키워드 입력만으로 수초 내에 고화질 이미지 생성",
+            "웹 브라우저 기반으로 별도 설치 없이 즉시 이용 가능",
+            "다양한 스타일의 시각 자료 및 디자인 소스 신속 제작"
+          ],
+          "howToUse": "유튜브 쇼츠 배경이나 네이버 블로그 포스팅에 들어갈 시선을끄는 감각적인 부동산 및 인테리어 썸네일 이미지를 단 몇 초 만에 무료로 제작할 수 있습니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        }
+      ]
+    },
     {
       "date": "2026-12-22",
       "items": [
