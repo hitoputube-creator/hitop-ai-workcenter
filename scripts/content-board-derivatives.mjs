@@ -436,11 +436,28 @@ export async function renderMotion(script, photos, { W = 720, H = 1280, voice = 
   const bigCaption = (sc, lt, yBottom, hook) => {
     const lines = sc.caption;
     let size = (hook ? 96 : 84) * u;
-    const fits = sz => { ctx.font = `${sz}px PretendardXB`; return lines.every(l => ctx.measureText(l).width <= W - pad * 2); };
+    // 글자 한 자씩 그릴 때의 폭(첫 장면용)도 함께 재서 화면 밖으로 나가지 않게 한다
+    const charW = l => [...l].reduce((s, ch) => s + ctx.measureText(ch).width, 0);
+    const fits = sz => { ctx.font = `${sz}px PretendardXB`; return lines.every(l => Math.max(ctx.measureText(l).width, hook ? charW(l) : 0) <= W - pad * 2); };
     while (size > 46 * u && !fits(size)) size -= 4;
     ctx.font = `${size}px PretendardXB`; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
     const gap = Math.round(size * 1.2);
     const baseY = yBottom - (lines.length - 1) * gap;
+    if (hook) {
+      // 첫 장면: 글자가 한 자씩 아래에서 튀어오르며 나타남(Split Letters)
+      lines.forEach((l, i) => {
+        ctx.fillStyle = i === lines.length - 1 ? '#FFD9C9' : C.white;
+        ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 16;
+        let x = pad;
+        [...l].forEach((ch, j) => {
+          const a = easeOut((lt - i * 0.25 - j * 0.045) / 0.32);
+          if (a > 0) { ctx.globalAlpha = a; ctx.fillText(ch, x, baseY + i * gap + (1 - a) * 34 * u); }
+          x += ctx.measureText(ch).width;
+        });
+      });
+      ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+      return;
+    }
     lines.forEach((l, i) => {
       const a = easeOut((lt - i * 0.12) / 0.45);
       ctx.globalAlpha = a; ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 16;
