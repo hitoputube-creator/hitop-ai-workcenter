@@ -1,6 +1,128 @@
 {
-  "updatedAt": "2026-12-23T01:03:42.854Z",
+  "updatedAt": "2026-12-24T01:11:23.690Z",
   "days": [
+    {
+      "date": "2026-12-24",
+      "items": [
+        {
+          "id": "2026-12-24_github_1",
+          "date": "2026-12-24",
+          "source": "github",
+          "name": "21ar/open-ui",
+          "url": "https://github.com/21ar/open-ui",
+          "stars": 3623,
+          "language": "Python",
+          "topics": [],
+          "koTitle": "실무 웹앱 및 유튜브 콘텐츠 UI를 위한 인터랙션 모음집",
+          "category": "이미지 · 디자인",
+          "highlight": "부동산 웹앱 및 쇼츠 UI 기획에 바로 활용 가능",
+          "summary": "실제 서비스에서 쓰이는 세련된 UI 인터랙션과 모션 패턴, 디자인 가이드를 모아둔 큐레이션 저장소입니다.",
+          "features": [
+            "실무 중심의 실제 웹 UI 인터랙션 패턴 제공",
+            "웹앱 UX 개선을 위한 모션 가이드라인 수록",
+            "디자이너와 개발자를 위한 디자인 레퍼런스 통합"
+          ],
+          "howToUse": "운영 중인 부동산 통합 계산기와 상가견적서 웹앱의 UI/UX를 고도화할 때 직관적인 인터랙션 디자인 레퍼런스로 활용합니다. 또한 유튜브 쇼츠 및 네이버 블로그용 UI 시각 자료나 인포그래픽 제작 시 트렌디한 디자인 소스를 참고하는 데 유용합니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        },
+        {
+          "id": "2026-12-24_github_2",
+          "date": "2026-12-24",
+          "source": "github",
+          "name": "PycKamil/skyfall",
+          "url": "https://github.com/PycKamil/skyfall",
+          "stars": 1909,
+          "language": "Swift",
+          "topics": [],
+          "koTitle": "맥 전용 로컬 AI 화면 제어 에이전트 Skyfall",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "클라우드 유출 없는 완벽한 맥 전용 로컬 AI",
+          "summary": "화면을 이해하고 클라우드 전송 없이 로컬에서 직접 작업을 수행하는 macOS용 AI 컴퓨터 제어 에이전트입니다.",
+          "features": [
+            "Apple Core AI 및 Gemma 기반의 로컬 구동",
+            "사용자의 화면을 실시간으로 이해하고 작업 제안",
+            "데이터 유출 위험 없는 철저한 프라이버시 보호"
+          ],
+          "howToUse": "맥 환경에서 부동산 중개법인 업무 중 민감한 고객 정보나 계약 관련 화면을 안전하게 자동화하고, 반복되는 로컬 PC 작업의 비용과 시간을 대폭 절감하는 데 활용할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-24_github_3",
+          "date": "2026-12-24",
+          "source": "github",
+          "name": "rustyardorg/rustyard",
+          "url": "https://github.com/rustyardorg/rustyard",
+          "stars": 1379,
+          "language": "Rust",
+          "topics": [
+            "ai-agents",
+            "app-store",
+            "cli",
+            "cross-platform",
+            "desktop-app"
+          ],
+          "koTitle": "러스트 앱 전용 무료 오픈소스 앱스토어 및 패키지 매니저",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "AI 에이전트용 MCP 서버 내장",
+          "summary": "Rust 기반의 다양한 오픈소스 앱과 패키지를 손쉽게 관리할 수 있는 크로스플랫폼 앱스토어입니다. AI 에이전트 연동을 위한 MCP 서버와 REST API를 함께 제공합니다.",
+          "features": [
+            "Rust 앱 전용 무료 오픈소스 앱스토어 및 패키지 매니저",
+            "AI 에이전트 연동을 지원하는 MCP 서버 내장",
+            "REST API 및 개방형 레지스트리 제공"
+          ],
+          "howToUse": "부동산 중개법인 업무 자동화를 위해 최신 Rust 기반 로컬 AI 도구나 패키지를 간편하게 설치하고, MCP 서버를 연동해 스마트한 업무 환경을 구축하는 데 활용할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-24_github_4",
+          "date": "2026-12-24",
+          "source": "github",
+          "name": "xzx34/PaperDraw",
+          "url": "https://github.com/xzx34/PaperDraw",
+          "stars": 1141,
+          "language": "Python",
+          "topics": [],
+          "koTitle": "AI 에이전트로 연구 논문 표와 그림을 그리는 PaperDraw",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "Claude Code 등으로 복잡한 도표 자동 생성",
+          "summary": "Claude Code나 Codex 같은 에이전트를 활용해 연구 논문에 필요한 표와 그림을 자동으로 그려주는 도구입니다.",
+          "features": [
+            "AI 에이전트 연동 도표 및 그림 생성",
+            "논문 스타일의 정교한 시각 자료 제작",
+            "텍스트 기반 명령어로 시각화 자동화"
+          ],
+          "howToUse": "부동산 시장 분석 보고서나 상가 견적서에 들어갈 복잡한 통계 표와 인포그래픽을 AI 에이전트를 통해 빠르고 깔끔하게 자동 생성하여 블로그 및 유튜브 콘텐츠 자료 제작에 활용할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-24_huggingface_5",
+          "date": "2026-12-24",
+          "source": "huggingface",
+          "name": "KlingTeam/LivePortrait",
+          "url": "https://huggingface.co/spaces/KlingTeam/LivePortrait",
+          "stars": 3824,
+          "language": "gradio",
+          "topics": [
+            "gradio",
+            "Multimodal",
+            "Motion control",
+            "Image-to-Video",
+            "Video-to-Video"
+          ],
+          "koTitle": "LivePortrait: 사진 한 장으로 생생한 인물 영상 제작",
+          "category": "영상 · 쇼츠",
+          "highlight": "정지된 사진 한 장으로 고품질 말하는 쇼츠 제작",
+          "summary": "입력한 인물 사진을 움직이는 동영상이나 다른 사람의 표정·모션에 맞춰 자연스럽게 연동해 주는 AI 영상 생성 도구입니다.",
+          "features": [
+            "정지 사진을 말하거나 움직이는 영상으로 변환",
+            "입체적이고 자연스러운 표정 및 모션 제어",
+            "유튜브 쇼츠 및 인물 중심 마케팅 영상 제작에 최적화"
+          ],
+          "howToUse": "파주·운정 지역 부동산 유튜브 및 쇼츠 콘텐츠 제작 시, 대표님 사진이나 캐릭터 이미지를 활용해 인사말이나 매물 안내 영상을 생생하게 자동 생성하여 마케팅 효율을 극대화할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        }
+      ]
+    },
     {
       "date": "2026-12-23",
       "items": [
