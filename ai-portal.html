@@ -136,7 +136,7 @@ h1{font-size:24px}
 if(/[?&]office=ktop\b/.test(location.search)){
   document.title='AI 포털 - 케이탑부동산 업무센터';
   document.querySelectorAll('#commonHeader a[href="./index.html"]').forEach(function(a){a.href='./ktop.html'});
-  document.querySelector('#commonHeader .hh-mark').style.cssText='background-image:url("ktop-logo.png");border-radius:50%';
+  document.querySelector('#commonHeader .hh-mark').style.cssText='background-image:url("ktop-logo.png?v=2")';
   document.addEventListener('DOMContentLoaded',function(){var f=document.querySelector('.footer');if(f)f.textContent='케이탑부동산 업무센터 · AI 포털'});
 }
 </script>
@@ -239,8 +239,10 @@ if(/[?&]office=ktop\b/.test(location.search)){
 <script>
 (function(){
 'use strict';
-var KEY='hitop_ai_portal_v2';
-var OLD_KEY='hitop_ai_portal_v1';
+// 케이탑은 목록을 따로 저장하고, 하이탑 전용 링크(노션·프롬프트 툴·깃허브·Supabase)는 기본 목록에서 뺀다 (2026-12-24)
+var KTOP=/[?&]office=ktop\b/.test(location.search);
+var KEY=KTOP?'ktop_ai_portal_v1':'hitop_ai_portal_v2';
+var OLD_KEY=KTOP?'ktop_ai_portal_v0':'hitop_ai_portal_v1';
 var st={data:null,editMode:false,query:''};
 var linkCtx=null,catCtx=null,catDelId=null,dragCat=null,dragLink=null;
 var PALETTE=[['#3a7bd5','#fff'],['#8b5cf6','#fff'],['#f59e0b','#fff'],['#10b981','#fff'],['#ef4444','#fff'],['#06b6d4','#fff'],['#ec4899','#fff'],['#6366f1','#fff']];
@@ -309,6 +311,10 @@ function defaultData(){
   ]);
   etc.collapsed=true;
   cats['etc']=etc;
+  if(KTOP){
+    ['fv-4','my-1','dv-1','dv-2'].forEach(function(x){Object.keys(cats).forEach(function(k){cats[k].links=cats[k].links.filter(function(l){return l.id!==x})})});
+    delete cats['agents'];order=order.filter(function(x){return x!=='agents'});
+  }
   return {version:4,catOrder:order,cats:cats};
 }
 // v4: 디자인 참고 · 고급 부동산 브랜드 폴더 추가, 폴더 순서 정리 (빈 폴더는 아래로)
