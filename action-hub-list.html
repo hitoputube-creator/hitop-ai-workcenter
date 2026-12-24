@@ -339,7 +339,7 @@
     .cat-edit-row select { height: 34px; max-width: none; font-size: 13.5px; font-weight: 500; }
     .dr-btn { height: 34px; background: #fff; color: var(--navy); border: 1px solid var(--line2); border-radius: 9px; box-shadow: none; font-size: 13.5px; font-weight: 600; }
     .dr-btn:hover { border-color: var(--navy); }
-    .sec { background: none; border: 0; padding: 0; border-radius: 0; }
+    .sec, .sec.ideas { background: none; border: 0; padding: 0; border-radius: 0; }
     .sec h3, .ref-links-box h3 { font-size: 13.5px; font-weight: 700; color: var(--ink2); }
     .md-body { font-size: 14.5px; }
     .md-h2 { font-size: 15px; font-weight: 700; background: var(--brand-s); border-left: 0; }
@@ -1040,7 +1040,7 @@
       const summary = card.oneLiner || card.summary;
       const blocks = [
         `<p class="d-meta">${escapeHtml([dayLabel(dayOf(card)), accountOf(card)].filter(Boolean).join(', '))}</p>`,
-        summary ? `<p class="d-sum">${escapeHtml(summary)}</p>` : '',
+        summary && summary !== card.title ? `<p class="d-sum">${escapeHtml(summary)}</p>` : '',
         `<div class="manage">
           <div class="cat-edit-row"><span class="lb">중요도</span><div id="detailStarPicker" class="star-picker" role="group" aria-label="중요도 별점">${starBtns}</div></div>
           <div class="cat-edit-row"><label for="detailCategorySelect">분야</label><select id="detailCategorySelect">${catOptions}</select></div>
