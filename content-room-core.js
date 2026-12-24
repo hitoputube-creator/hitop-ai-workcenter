@@ -37,6 +37,7 @@
     if (cat === '법령 정보') return 'law';
     if (cat === '상가 자료') return !manual && /양성화/.test(title) ? 'law' : 'shop';
     if (cat === '공장·창고') {
+      title = title.replace(/^\s*(\[[^\]]{1,8}\]\s*)+/, '') || title; // '[물류]' 같은 말머리는 빼고 봅니다
       if (!manual && RE_BUDGET.test(title) && RE_PAJU.test(title) && !/(공장|창고|지식산업센터)/.test(title)) return 'paju';
       if (manual || RE_LANDMAIN.test(title) || (RE_LANDANY.test(title) && !RE_CIVIC.test(title))) return 'land';
       return RE_PAJU.test(title) ? 'paju' : RE_SHOPISH.test(title) ? 'shop' : RE_LAWISH.test(title) ? 'law' : 'land';
