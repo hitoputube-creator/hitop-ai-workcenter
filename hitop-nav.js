@@ -1,6 +1,6 @@
 /* 하이탑 공통 아래 메뉴 줄 (2026-12-11)
  * - 업무센터·매물관리·업무일지 등 모든 하이탑 화면 아래에 같은 메뉴 줄을 붙인다.
- * - 탭 5개: 스케줄러 · 매물관리 · 업무일지 · 콘텐츠 보드 · 더보기(나머지 화면 목록).
+ * - 탭 4개: 업무일지 · 매물관리 · 콘텐츠 보드 · 더보기(나머지 화면 목록).
  * - 지금 있는 화면의 탭은 청록색으로 표시한다.
  * - 대표님 관리자 계정(rpc/is_admin === true)일 때만 보인다. 손님용 화면·인쇄 화면·로그인 화면에는 붙지 않는다.
  * - 이 파일 하나만 고치면 모든 화면 메뉴가 같이 바뀐다. 각 화면은 hitop-assistant-widget.js 또는 직접 이 파일을 불러온다.
@@ -18,7 +18,7 @@
   var WC = GH + "/hitop-ai-workcenter/";
   var RS = GH + "/haitop-realty-system/";
   var DIARY = "https://haitop-realestate-diary.vercel.app/";
-  // 스케줄러 탭 = 소장님이 메인으로 쓰는 구글 스케줄러(Apps Script). 승인함(관제탑)은 더보기에.
+  // 스케줄러는 업무일지로 합쳤다(2026-12-24). 예전 구글 스케줄러는 더보기에 보관한다.
   var OLD_SCHED = "https://script.google.com/macros/s/AKfycbyW-46izBbi9sLT9jZmu15nXyZFTSYNb6lDSFLfJqqWvLtDInl7TBSIj99Ik4ZfEYA/exec?authuser=hh720403@gmail.com";
 
   var SKIP = /(login|reset-password|print-listing|property-print|scheduler-app|storage-admin)\.html$/i;
@@ -27,9 +27,8 @@
   if (typeof window.OfficeConfig !== "undefined" && window.OfficeConfig && window.OfficeConfig.id && window.OfficeConfig.id !== "hitop") return;
 
   var TABS = [
-    { key: "sched", name: "스케줄러", url: OLD_SCHED, icon: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M9 14.5l2 2 4-4"/>' },
-    { key: "prop", name: "매물관리", url: RS + "property-main.html", icon: '<path d="M4 10.5L12 4l8 6.5"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>' },
     { key: "diary", name: "업무일지", url: DIARY, sso: true, icon: '<path d="M7 4h8l3 3v13H7z"/><path d="M14 4v4h4"/><path d="M9.5 12h5M9.5 16h5"/>' },
+    { key: "prop", name: "매물관리", url: RS + "property-main.html", icon: '<path d="M4 10.5L12 4l8 6.5"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>' },
     { key: "content", name: "콘텐츠 보드", url: WC + "content-board.html", icon: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/>' },
     { key: "more", name: "더보기", icon: '<circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/>' }
   ];
@@ -46,7 +45,8 @@
       { name: "상가견적서", url: GH + "/Commercial-Property-Quote/" },
       { name: "계약문자", url: GH + "/Contract-Message/index.html" },
       { name: "구글캘린더", url: "https://calendar.google.com/calendar/u/0/r", newTab: true },
-      { name: "부동산포스", url: "https://www.rfine.kr/manage/", newTab: true }
+      { name: "부동산포스", url: "https://www.rfine.kr/manage/", newTab: true },
+      { name: "예전 스케줄러", url: OLD_SCHED, newTab: true }
     ]},
     { group: "홈페이지·콘텐츠", items: [
       { name: "홈페이지", url: GH + "/hitop-property-platform/", sso: true },
@@ -90,7 +90,7 @@
     st.id = "hitopNavStyle";
     st.textContent = [
       "#hitopNav{position:fixed;left:0;right:0;bottom:0;z-index:45;background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid #E4E2DB;box-shadow:0 -6px 18px rgba(31,41,38,.06);padding-bottom:env(safe-area-inset-bottom);font-family:Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif}",
-      "#hitopNav .hn-in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);height:62px;padding:0 6px}",
+      "#hitopNav .hn-in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);height:62px;padding:0 6px}",
       "#hitopNav a,#hitopNav button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;margin:6px 3px;border-radius:14px;color:#6B7270;font-size:11.5px;font-weight:700;letter-spacing:-.2px;-webkit-tap-highlight-color:transparent;touch-action:manipulation;white-space:nowrap}",
       "#hitopNav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}",
       "#hitopNav .hn-more svg{fill:currentColor;stroke:none}",

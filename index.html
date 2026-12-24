@@ -733,8 +733,9 @@ var gov=[
 function row(x){return{id:x[0],name:x[1],url:x[2],newTab:x[3],icon:'',desc:''}}
 var OLD_SCHED_URL='https://script.google.com/macros/s/AKfycbyW-46izBbi9sLT9jZmu15nXyZFTSYNb6lDSFLfJqqWvLtDInl7TBSIj99Ik4ZfEYA/exec?authuser=hh720403@gmail.com';
 // 스케줄러(예전 구글 스케줄러)와 승인함(scheduler.html) 이름 맞추기 (2026-12-12). 바뀌었으면 true.
-function fixSchedNames(list){var changed=false,ai=-1;list.forEach(function(l,i){if(/(^|\/)scheduler\.html/.test(l.url)){ai=i;if(l.name!=='승인함'){l.name='승인함';changed=true}}});
-  if(ai>-1&&!list.some(function(l){return/script\.google\.com\/macros\/s\/AKfycbyW-46/.test(l.url)})){list.splice(ai,0,clean({id:'bsched-google',name:'스케줄러',url:OLD_SCHED_URL,newTab:true}));changed=true}
+function fixSchedNames(list){var changed=false;list.forEach(function(l){if(/(^|\/)scheduler\.html/.test(l.url)){if(l.name!=='승인함'){l.name='승인함';changed=true}}});
+  // 스케줄러는 업무일지로 합쳤다 (2026-12-24). 예전 것은 이름만 바꿔 뒤쪽에 보관한다.
+  list.forEach(function(l){if(/script\.google\.com\/macros\/s\/AKfycbyW-46/.test(l.url)&&l.name==='스케줄러'){l.name='예전 스케줄러';changed=true}});
   return changed}
 // 수익률 계산기·통합 계산기 링크를 핵심 업무에 넣는다 (2026-12-19). 직접 삭제하면 다시 넣지 않는다. 추가했으면 true.
 var CALC_LINKS=[['b11','수익률 계산기','https://hitoputube-creator.github.io/calculator/'],['b12','통합 계산기','https://hitoputube-creator.github.io/hitop-unified-calculator/index.html']];
@@ -751,7 +752,6 @@ function ensureCalcLinks(list){
   return changed;
 }
 function bizSeed(){return[
-  ['bsched-google','스케줄러',OLD_SCHED_URL,true],
   ['bscheduler','승인함','./scheduler.html',false],
   ['b0','홈페이지','https://hitoputube-creator.github.io/hitop-property-platform/',false],
   ['b1','매물관리',PROPERTY_MAIN_URL,true],
@@ -765,7 +765,8 @@ function bizSeed(){return[
   ['b9','서식모음','https://hitoprealty.com/forms.html',true],
   ['b10','하이탑 계산기','https://hitoprealty.com/calculator.html',true],
   ['b11','수익률 계산기','https://hitoputube-creator.github.io/calculator/',true],
-  ['b12','통합 계산기','https://hitoputube-creator.github.io/hitop-unified-calculator/index.html',true]
+  ['b12','통합 계산기','https://hitoputube-creator.github.io/hitop-unified-calculator/index.html',true],
+  ['bsched-google','예전 스케줄러',OLD_SCHED_URL,true]
 ].map(row)}
 function conSeed(){return[
   ['c1','하이탑부동산TV','https://www.youtube.com/@hitop_ai',true],
@@ -1071,7 +1072,7 @@ function move(arr,i,d){var j=i+d;if(i<0||j<0||j>=arr.length)return false;var x=a
 function icon(){return'<span class="ext"></span>'}
 function workIcon(n,markCls){
   var p={
-    '스케줄러':'<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3v6M16 3v6M4 11h16M8 15h3M14 15h2"/>',
+    '예전 스케줄러':'<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3v6M16 3v6M4 11h16M8 15h3M14 15h2"/>',
     '승인함':'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12.5 3 3 5-6"/>',
     '매물관리':'<path d="M4 10.5 12 4l8 6.5"/><path d="M6.5 9.5V20h11V9.5"/><path d="M10 20v-6h4v6"/>',
     '업무일지':'<path d="M7 4h8l3 3v13H7z"/><path d="M14 4v4h4"/><path d="M9.5 12h5"/><path d="M9.5 16h5"/>',
@@ -1089,9 +1090,9 @@ function workIcon(n,markCls){
   };
   return'<span class="'+(markCls||'work-mark')+'" aria-hidden="true"><svg viewBox="0 0 24 24">'+(p[n]||'<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>')+'</svg></span>';
 }
-function desc(l){if(l&&l.desc)return l.desc;var m={'스케줄러':'달력·체크리스트·업무일지 일정','승인함':'AI가 만든 것 확인·승인, 발행 대기','매물관리':'매물 등록과 현장 운영 관리','업무일지':'상담과 처리 내역 기록','홈페이지':'하이탑 매물 홈페이지','계약문자':'계약 안내 문자 작성','매물광고':'홈페이지 광고 매물 관리','구글캘린더':'일정과 예약 확인','상가견적서':'수익률·상가 견적 계산','중개보수':'법정 중개보수 계산','부동산포스':'외부 매물 광고 관리','서식모음':'계약서·필수 부동산 서식','하이탑 계산기':'수익률·취득세·대출 계산','수익률 계산기':'상가 수익률·대출 포함 계산','통합 계산기':'임대료·취득세·중개수수료 8종'};return m[l.name]||'업무 링크 바로가기'}
-function isMajor(l){return ['매물관리','업무일지','홈페이지','스케줄러'].indexOf(l.name)>-1}
-function coreList(){var rank={'매물관리':0,'업무일지':1,'홈페이지':2,'스케줄러':3,'승인함':4,'계약문자':5};return st.biz.slice().sort(function(a,b){var ra=rank[a.name],rb=rank[b.name];ra=ra==null?99:ra;rb=rb==null?99:rb;return ra-rb})}
+function desc(l){if(l&&l.desc)return l.desc;var m={'예전 스케줄러':'업무일지로 합쳐진 예전 화면','승인함':'AI가 만든 것 확인·승인, 발행 대기','매물관리':'매물 등록과 현장 운영 관리','업무일지':'상담·일정·할 일·승인 대기','홈페이지':'하이탑 매물 홈페이지','계약문자':'계약 안내 문자 작성','매물광고':'홈페이지 광고 매물 관리','구글캘린더':'일정과 예약 확인','상가견적서':'수익률·상가 견적 계산','중개보수':'법정 중개보수 계산','부동산포스':'외부 매물 광고 관리','서식모음':'계약서·필수 부동산 서식','하이탑 계산기':'수익률·취득세·대출 계산','수익률 계산기':'상가 수익률·대출 포함 계산','통합 계산기':'임대료·취득세·중개수수료 8종'};return m[l.name]||'업무 링크 바로가기'}
+function isMajor(l){return ['매물관리','업무일지','홈페이지','승인함'].indexOf(l.name)>-1}
+function coreList(){var rank={'매물관리':0,'업무일지':1,'홈페이지':2,'승인함':3,'계약문자':4,'예전 스케줄러':100};return st.biz.slice().sort(function(a,b){var ra=rank[a.name],rb=rank[b.name];ra=ra==null?99:ra;rb=rb==null?99:rb;return ra-rb})}
 function tile(cls,l,at,major){var maj=major?' major':'',pb=privateBadge(l),body;if(major){body='<span class="major-top">'+workIcon(l.name,'work-mark')+'<span class="tbody"><span class="name">'+esc(l.name)+'</span><span class="desc">'+esc(desc(l))+'</span></span></span>'+pb}else if(cls.indexOf('secondary')>-1){body=workIcon(l.name,'sec-mark')+'<span class="tbody"><span class="name-row"><span class="name">'+esc(l.name)+'</span>'+pb+'</span><span class="sec-desc">'+esc(desc(l))+'</span></span>'}else{body='<span class="tbody"><span class="name-row"><span class="name">'+esc(l.name)+'</span>'+pb+'</span></span>'}return'<button class="'+cls+maj+'" '+at+'>'+body+icon()+'</button>'}
 function editBtns(type,idv,cid){
   var cat=cid?' data-cat="'+esc(cid)+'"':'';
