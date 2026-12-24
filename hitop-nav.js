@@ -52,7 +52,7 @@
       { name: "콘텐츠 달력", url: WC + "content-calendar.html" },
       { name: "의견정리 보드", url: WC + "opinion-board.html" },
       { name: "클로드 공부", url: WC + "claude-study.html" },
-      { name: "AI 드림팀", url: WC + "ai-dreamteam.html" },
+      { name: "나두한다 AI", url: WC + "ai-dreamteam.html" },
       { name: "AI 포털", url: WC + "ai-portal.html" },
       { name: "Claude 듀엣", url: "https://claude.ai/messages", newTab: true }
     ]},
@@ -61,6 +61,7 @@
       { name: "매물광고", url: GH + "/hitop-property-platform/listings.html", sso: true }
     ]},
     { group: "예전 화면", items: [
+      { name: "예전 AI 드림팀", url: WC + "ai-dreamteam-old.html" },
       { name: "예전 콘텐츠 보드", url: WC + "content-board.html" },
       { name: "예전 전체 목록", url: WC + "library-all.html" },
       { name: "예전 소재 게시판", url: WC + "topic-board.html" },

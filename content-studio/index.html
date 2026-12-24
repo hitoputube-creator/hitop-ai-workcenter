@@ -659,7 +659,7 @@ function render() {
     const ol = document.createElement("ol");
     [["now", "AI 드림팀 ‘오늘 할 일’ ① 소재 고르기에서 [만들기] 누르기 ← 지금 할 일"], ["", "다음 아침 07:52 — AI 팀 릴레이 자동 시작 (기획 → 딥리서치 글쓰기 → 썸네일)"], ["", "그다음 아침 — ② 승인하기에 올라오면 읽고 [승인]"], ["", "발행일에 — ③ 오늘 올리기에서 복사해 올리고 [올렸어요]"]].forEach(([cls, t]) => { const li = document.createElement("li"); if (cls) li.className = cls; li.textContent = t; ol.appendChild(li); });
     c.appendChild(ol);
-    const a = document.createElement("a"); a.className = "go"; a.href = "https://hitoputube-creator.github.io/hitop-ai-workcenter/ai-dreamteam.html#todo"; a.target = "_top"; a.textContent = "👉 AI 드림팀 ‘오늘 할 일’로 가기"; c.appendChild(a);
+    const a = document.createElement("a"); a.className = "go"; a.href = "https://hitoputube-creator.github.io/hitop-ai-workcenter/ai-dreamteam-old.html#todo"; a.target = "_top"; a.textContent = "👉 AI 드림팀 ‘오늘 할 일’로 가기"; c.appendChild(a);
     const again = document.createElement("button"); again.type = "button"; again.className = "link-btn"; again.textContent = "다른 소식 하나 더 고르기";
     again.onclick = () => { state.candDone = null; state.newsDetail = null; state.newsMaterial = ""; state.newsPick = -1; render(); };
     c.appendChild(again);

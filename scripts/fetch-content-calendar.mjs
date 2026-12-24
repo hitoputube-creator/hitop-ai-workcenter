@@ -20,6 +20,7 @@ const KEEP_DAYS = 400;
 const SOURCES = [
   { page: 'hitop', channel: 'blog', type: 'rss', url: 'https://rss.blog.naver.com/newpajucity.xml' },
   { page: 'hitop', channel: 'shorts', type: 'youtube', channelId: 'UCzEyJQMtDDpUZHNBLVNTIeQ' },
+  { page: 'nadu', channel: 'blog', type: 'rss', url: 'https://rss.blog.naver.com/romangdreamlife.xml' },
   { page: 'nadu', channel: 'shorts', type: 'youtube', handle: 'NadoHandaAI_Lab' },
 ];
 
