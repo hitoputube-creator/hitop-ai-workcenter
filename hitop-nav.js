@@ -1,6 +1,6 @@
 /* 하이탑 공통 아래 메뉴 줄 (2026-12-11)
  * - 업무센터·매물관리·업무일지 등 모든 하이탑 화면 아래에 같은 메뉴 줄을 붙인다.
- * - 탭 4개: 업무일지 · 매물관리 · 콘텐츠 보드 · 더보기(나머지 화면 목록).
+ * - 탭 4개: 업무일지 · 매물관리 · 콘텐츠실 · 더보기(나머지 화면 목록).
  * - 지금 있는 화면의 탭은 청록색으로 표시한다.
  * - 대표님 관리자 계정(rpc/is_admin === true)일 때만 보인다. 손님용 화면·인쇄 화면·로그인 화면에는 붙지 않는다.
  * - 이 파일 하나만 고치면 모든 화면 메뉴가 같이 바뀐다. 각 화면은 hitop-assistant-widget.js 또는 직접 이 파일을 불러온다.
@@ -29,12 +29,12 @@
   var TABS = [
     { key: "diary", name: "업무일지", url: DIARY, sso: true, icon: '<path d="M7 4h8l3 3v13H7z"/><path d="M14 4v4h4"/><path d="M9.5 12h5M9.5 16h5"/>' },
     { key: "prop", name: "매물관리", url: RS + "property-main.html", icon: '<path d="M4 10.5L12 4l8 6.5"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>' },
-    { key: "content", name: "콘텐츠 보드", url: WC + "content-board.html", icon: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/>' },
+    { key: "content", name: "콘텐츠실", url: WC + "content-room.html", icon: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/>' },
     { key: "more", name: "더보기", icon: '<circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/>' }
   ];
 
   var MORE = [
-    { group: "업무", items: [
+    { group: "업무", tone: "#DDF1E7", items: [
       { name: "업무센터", url: WC + "index.html" },
       { name: "승인함", url: WC + "scheduler.html" },
       { name: "고객관리", url: RS + "customers.html?office=hitop" },
@@ -45,21 +45,26 @@
       { name: "상가견적서", url: GH + "/Commercial-Property-Quote/" },
       { name: "계약문자", url: GH + "/Contract-Message/index.html" },
       { name: "구글캘린더", url: "https://calendar.google.com/calendar/u/0/r", newTab: true },
-      { name: "부동산포스", url: "https://www.rfine.kr/manage/", newTab: true },
-      { name: "예전 스케줄러", url: OLD_SCHED, newTab: true }
+      { name: "부동산포스", url: "https://www.rfine.kr/manage/", newTab: true }
     ]},
-    { group: "홈페이지·콘텐츠", items: [
-      { name: "홈페이지", url: GH + "/hitop-property-platform/", sso: true },
-      { name: "매물광고", url: GH + "/hitop-property-platform/listings.html", sso: true },
-      { name: "콘텐츠실 (새 화면)", url: WC + "content-room.html" },
+    { group: "콘텐츠", tone: "#E1EDFA", items: [
       { name: "자료 전체 목록", url: WC + "library-all.html" },
       { name: "콘텐츠 달력", url: WC + "content-calendar.html" },
-      { name: "소재 게시판", url: WC + "topic-board.html" },
-      { name: "자료실", url: WC + "action-hub-list.html" },
       { name: "의견정리 보드", url: WC + "opinion-board.html" },
+      { name: "클로드 공부", url: WC + "claude-study.html" },
       { name: "AI 드림팀", url: WC + "ai-dreamteam.html" },
       { name: "AI 포털", url: WC + "ai-portal.html" },
       { name: "Claude 듀엣", url: "https://claude.ai/messages", newTab: true }
+    ]},
+    { group: "홈페이지", tone: "#FAEFC9", items: [
+      { name: "홈페이지", url: GH + "/hitop-property-platform/", sso: true },
+      { name: "매물광고", url: GH + "/hitop-property-platform/listings.html", sso: true }
+    ]},
+    { group: "예전 화면", items: [
+      { name: "예전 콘텐츠 보드", url: WC + "content-board.html" },
+      { name: "예전 소재 게시판", url: WC + "topic-board.html" },
+      { name: "예전 자료실", url: WC + "action-hub-list.html" },
+      { name: "예전 스케줄러", url: OLD_SCHED, newTab: true }
     ]}
   ];
 
@@ -108,6 +113,7 @@
       "#hitopNavSheet h4{margin:14px 2px 8px;font-size:12.5px;color:#8A8F8C;font-weight:700}",
       "#hitopNavSheet .hn-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}",
       "#hitopNavSheet .hn-grid a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px;padding:8px 6px;border-radius:14px;background:#fff;border:1px solid #E4E2DB;color:#1F2926;font-size:13.5px;font-weight:700;text-decoration:none;-webkit-tap-highlight-color:transparent}",
+      "#hitopNavSheet .hn-toned a{background:var(--hn-tone);border-color:transparent}",
       "#hitopNavSheet .hn-grid a.on{border-color:#1E3A5F;color:#1E3A5F;background:#E4E9F0}",
       "#hitopNavSheet .hn-grid a .hn-ext{margin-left:3px;font-size:11px;color:#8A8F8C}",
       "@media(min-width:560px){#hitopNavSheet .hn-grid{grid-template-columns:repeat(4,1fr)}}",
@@ -125,7 +131,7 @@
     bg.hidden = true;
     var html = '<div id="hitopNavSheet" role="dialog" aria-modal="true" aria-label="하이탑 화면 더보기"><div class="hn-grab"></div><div class="hn-head"><b>하이탑 화면</b><button type="button" class="hn-x" aria-label="닫기">✕</button></div>';
     MORE.forEach(function (g, gi) {
-      html += "<h4>" + esc(g.group) + '</h4><div class="hn-grid">';
+      html += "<h4>" + esc(g.group) + '</h4><div class="hn-grid' + (g.tone ? ' hn-toned" style="--hn-tone:' + g.tone : "") + '">';
       g.items.forEach(function (it, ii) {
         var on = pathOf(it.url) === here ? " on" : "";
         html += '<a href="' + esc(it.url) + '" data-g="' + gi + '" data-i="' + ii + '" class="' + on.trim() + '"' + (it.newTab ? ' target="_blank" rel="noopener"' : "") + ">" + esc(it.name) + (it.newTab ? '<span class="hn-ext">↗</span>' : "") + "</a>";

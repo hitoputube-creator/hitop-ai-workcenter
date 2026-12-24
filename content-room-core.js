@@ -106,6 +106,8 @@
 
   function normText(s) {
     return String(s || '')
+      // 금액 표기 맞추기: '2조 2,497억원' = '2조2,497억 원'
+      .replace(/(\d),(?=\d{3})/g, '$1').replace(/(\d+조)\s*(\d+억)/g, '$1$2').replace(/(\d+(?:조|억|만))\s*원/g, '$1')
       .replace(/토지\s?거래\s?허가\s?구역/g, '토허구역').replace(/토허제/g, '토허구역')
       .replace(/지식산업센터/g, '지산').replace(/산업단지/g, '산단').replace(/렌트\s?프리/g, '렌트프리')
       .replace(/종합부동산세/g, '종부세').replace(/양도소득세/g, '양도세').replace(/공시가격|공시지가/g, '공시가')
@@ -147,6 +149,8 @@
       var ab = sum(a.title.filter(function (w) { return b.set[w]; })) / a.tw;
       var ba = sum(b.title.filter(function (w) { return a.set[w]; })) / b.tw;
       var both = a.title.filter(function (w) { return b.tset[w]; });
+      // 제목에 같은 금액(예: 2조2497억)과 같은 낱말이 함께 있으면 한 소식
+      if (both.length > 1 && both.some(function (w) { return /^(\d+조(\d+억)?|\d{3,}억)$/.test(w); })) return 1;
       if (both.length < 2) return Math.min(ab, ba) * 0.8;
       return (ab + ba) / 2;
     }

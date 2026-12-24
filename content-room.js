@@ -1,5 +1,5 @@
-/* 하이탑 콘텐츠실 (2026-12-22)
- * 오늘(추천 3건) · 자료(전부 검색) · 완성(보고 올리기) 세 화면.
+/* 하이탑 콘텐츠실 (2026-12-22, 2026-12-24 왼쪽 목록 + 오른쪽 내용 배치로 정돈)
+ * 오늘(추천 6건) · 자료(전부 검색) · 완성(보고 올리기) 세 화면.
  * 저장소는 새로 만들지 않습니다. 정보함·AI 수집함·자료실·오픈소스·콘텐츠 보드를 그대로 읽어 한 화면에 보여 주므로
  * AI들이 올리는 곳과 옛 화면은 바뀌지 않습니다. 정리 규칙은 content-room-core.js.
  */
@@ -14,7 +14,9 @@
 
   var cfg = { url: '', token: '' };
   var S = { topics: [], marks: {}, marksReady: false, cards: [], built: null, lib: null, libErr: '', os: [], loaded: false, errors: [] };
-  var ui = { tab: 'today', page: 0, seg: 'news', chip: 'ALL', q: '', past: false, limit: 30, doneId: '', channel: 'blog' };
+  var ui = { tab: 'today', page: 0, seg: 'news', chip: 'ALL', q: '', past: false, limit: 30, doneId: '', channel: 'blog', sel: '', allReady: false };
+  var PER = 6; // 오늘 화면에 한 번에 보여 줄 소재 수
+  var wide = window.matchMedia('(min-width:960px)');
   var busy = {}, pollTimer = null, imgCache = {}, video = { id: '', url: '', blob: null }, rows = {}, lastFocus = null;
 
   function toast(m) { var t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 4200); }
@@ -158,10 +160,18 @@
   }
   var loadingHtml = '<div class="empty"><div class="spin" style="margin:0 auto 12px"></div>불러오는 중이에요</div>';
 
+  function groupLabel(id) { var g = C.GROUPS.find(function (x) { return x.id === id; }); return g ? g.label : '소식'; }
+  function tag(id, label) { return '<span class="tag g-' + esc(id) + '">' + esc(label) + '</span>'; }
+  function stateOf(x) { return rewriting(x) ? ['wait', '다시 쓰는 중'] : photos(x).length ? ['ok', '올릴 준비 됨'] : pickDate(x) ? ['wait', '사진 만드는 중'] : ['no', '사진 없음']; }
+  function readyRow(x, on) {
+    var st = stateOf(x);
+    return '<button type="button" class="post" data-act="openDone" data-id="' + esc(x.id) + '"' + (on == null ? '' : ' aria-pressed="' + on + '"') + '><span class="t">' + esc(titleOf(x)) + '</span><span class="m"><span class="st ' + st[0] + '">' + st[1] + '</span>' + esc(shortDate(pickDate(x) || x['수정일'])) + '</span></button>';
+  }
+
   function renderToday() {
     var v = $('view-today');
     if (!S.loaded) { v.innerHTML = loadingHtml; return; }
-    var h = '', mk = making(), rd = readyCards();
+    var h = '', mk = making(), rd = readyCards(), dn = doneCards();
     if (mk.length || rd.length) {
       h += '<div class="nows">';
       mk.slice(0, 2).forEach(function (c) {
@@ -169,22 +179,25 @@
         h += '<div class="now wait">' + (fail ? '' : '<span class="spin"></span>') + '<span><b>' + esc(cleanTitle(c['소재제목'])) + '</b><br>' + (fail ? '글쓰기가 실패했어요' : '글을 만드는 중이에요. 닫아 두셔도 돼요') + '</span>' + (fail ? '<button type="button" class="ghost go" data-act="retry" data-id="' + esc(c.id) + '">다시 시도</button>' : '') + '</div>';
       });
       if (mk.length > 2) h += '<p class="meta">그 밖에 ' + (mk.length - 2) + '건을 더 만들고 있어요</p>';
-      if (rd.length) h += '<button type="button" class="now" data-act="openDone" data-id="' + esc(rd[0].id) + '"><span>올릴 글 <b>' + rd.length + '건</b>이 준비됐어요</span><span class="go">보러 가기 →</span></button>';
+      if (rd.length) h += '<button type="button" class="now ready-line" data-act="openDone" data-id="' + esc(rd[0].id) + '"><span>올릴 글 <b>' + rd.length + '건</b>이 준비됐어요</span><span class="go">보기</span></button>';
       h += '</div>';
     }
-    var list = S.picks || [], pages = Math.max(1, Math.ceil(list.length / 3)), start = (ui.page % pages) * 3, show = list.slice(start, start + 3);
-    h += '<h1>오늘은 어떤 이야기를 올릴까요?</h1><p class="sub">하나 고르시면 블로그 글, 카드뉴스, 쇼츠까지 만들어 둘게요.</p>';
-    if (!show.length) h += '<div class="list"><div class="empty">추천할 새 소식이 없어요.<br>오른쪽 위 <b>+ 넣기</b>로 직접 넣어 보세요.</div></div>';
+    var list = S.picks || [], pages = Math.max(1, Math.ceil(list.length / PER)), start = (ui.page % pages) * PER, show = list.slice(start, start + PER);
+    h += '<div class="cols"><section class="col-main"><div class="headline"><h1>오늘은 어떤 이야기를 올릴까요?</h1><span class="meta">고르시면 블로그 글, 카드뉴스, 쇼츠까지 만들어 둘게요</span></div><div class="list">';
+    if (!show.length) h += '<div class="empty">추천할 새 소식이 없어요.<br>오른쪽 위 <b>+ 넣기</b>로 직접 넣어 보세요.</div>';
     rows = {};
     show.forEach(function (c) {
       rows[c.key] = { kind: 'cluster', c: c };
-      h += '<article class="pick"><div class="why' + (/일정/.test(c.why[0] || '') ? ' due' : '') + '">' + esc(c.why.join(', ') || '새 소식') + '</div>' +
-        '<button type="button" class="ttl" data-row="' + esc(c.key) + '">' + esc(cleanTitle(c.rep.title)) + '</button>' +
-        '<p class="one">' + esc(firstSentence(c.rep.summary)) + '</p>' +
-        '<button type="button" class="main" data-act="make" data-key="' + esc(c.key) + '"' + (busy[c.key] ? ' disabled' : '') + '>' + (busy[c.key] ? '시작하는 중' : '이걸로 만들기') + '</button></article>';
+      var due = /일정/.test(c.why[0] || '') ? c.why[0] : '';
+      h += '<article class="topic" title="' + esc(c.why.join(', ')) + '">' + tag(c.group, groupLabel(c.group)) +
+        '<button type="button" class="ttl" data-row="' + esc(c.key) + '"><span class="t">' + esc(cleanTitle(c.rep.title)) + '</span><span class="s">' + (due ? '<b class="due">' + esc(due) + '</b> ' : '') + esc(firstSentence(c.rep.summary)) + '</span></button>' +
+        '<button type="button" class="mk" data-act="make" data-key="' + esc(c.key) + '"' + (busy[c.key] ? ' disabled' : '') + '>' + (busy[c.key] ? '시작 중' : '만들기') + '</button></article>';
     });
-    if (list.length > 3) h += '<button type="button" class="ghost wide" data-act="nextPicks">다른 소재 보기</button>';
-    v.innerHTML = h;
+    if (list.length > PER) h += '<button type="button" class="more" data-act="nextPicks">다른 소재 보기</button>';
+    h += '</div></section><aside class="col-side"><div class="sidehead"><h2>올릴 글 ' + rd.length + '</h2>' + (rd.length ? '<button type="button" class="txt" data-tab="done">모두 보기</button>' : '') + '</div><div class="list">' +
+      (rd.length ? rd.slice(0, 4).map(function (x) { return readyRow(x); }).join('') : '<div class="empty">아직 올릴 글이 없어요.</div>') + '</div>';
+    if (dn.length) h += '<h2 class="small">최근 올린 글</h2><div class="recent">' + dn.slice(0, 3).map(function (x) { return '<button type="button" data-act="openDone" data-id="' + esc(x.id) + '"><span>' + esc(shortDate(x['발행일']) || '날짜 없음') + '</span><span>' + esc(titleOf(x)) + '</span></button>'; }).join('') + '</div>';
+    v.innerHTML = h + '</aside></div>';
   }
 
   /* ---------- 자료 ---------- */
@@ -221,15 +234,15 @@
   function renderLib() {
     var v = $('view-lib');
     if (!v.firstChild) {
-      v.innerHTML = '<input id="q" class="search" type="search" placeholder="무엇이든 검색 (예: 토허구역, 3호선, 모션)" aria-label="자료 검색"><a class="link" style="display:inline-block" href="./library-all.html">전체 목록 한 줄씩 보기</a><div id="libBody"></div>';
+      v.innerHTML = '<h1 class="vh">자료</h1><div class="libbar"><div id="libTop"></div><input id="q" class="search" type="search" placeholder="검색 (예: 3호선)" aria-label="자료 검색"></div><div class="cols lib"><div id="libBody" class="col-list"></div><section id="libDetail" class="detail" aria-label="선택한 자료"></section></div>';
       $('q').addEventListener('input', function () { ui.q = this.value.trim().toLowerCase(); ui.limit = 30; clearTimeout(renderLib.t); renderLib.t = setTimeout(renderLibBody, 120); });
     }
     renderLibBody();
     if (!S.lib) loadLib();
   }
   function renderLibBody() {
-    var box = $('libBody'); if (!box) return;
-    if (!S.loaded) { box.innerHTML = loadingHtml; return; }
+    var box = $('libBody'), top = $('libTop'); if (!box) return;
+    if (!S.loaded) { box.innerHTML = loadingHtml; $('libDetail').hidden = true; return; }
     var lr = libRows(), clusters = S.built.clusters.filter(function (c) { return match(c.items.map(function (t) { return t.title + ' ' + t.summary + ' ' + t.ai; }).join(' ')); });
     var past = S.built.over.concat(S.built.used).filter(function (t) { return match(t.title + ' ' + t.summary); });
     var tools = lr.tools.filter(function (x) { return match(x.hay); }), mine = lr.mine.filter(function (x) { return match(x.hay); });
@@ -237,7 +250,8 @@
     var h = '<div class="seg" role="group" aria-label="자료 종류">' + [['news', '부동산 소식', cnt(clusters.length)], ['tools', 'AI·제작 도구', wait ? '' : cnt(tools.length)], ['mine', '내가 넣은 자료', wait ? '' : cnt(mine.length)]].map(function (s) {
       return '<button type="button" data-seg="' + s[0] + '" aria-pressed="' + (ui.seg === s[0]) + '">' + s[1] + s[2] + '</button>'; }).join('') + '</div>';
     var chips = ui.seg === 'news' ? C.GROUPS.map(function (g) { return [g.id, g.label]; }) : LIB_CATS;
-    h += '<div class="chips">' + [['ALL', '전체']].concat(chips).map(function (c) { return '<button type="button" class="chip" data-chip="' + c[0] + '" aria-pressed="' + (ui.chip === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div>';
+    h += '<div class="chips">' + [['ALL', '전체']].concat(chips).map(function (c) { return '<button type="button" class="chip g-' + c[0] + '" data-chip="' + c[0] + '" aria-pressed="' + (ui.chip === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div>';
+    top.innerHTML = h; h = '';
     rows = {};
     var list, html = '';
     if (ui.seg === 'news') {
@@ -245,21 +259,30 @@
       if (ui.chip !== 'ALL') list = list.filter(function (r) { return r.kind === 'cluster' ? r.c.group === ui.chip : C.groupOf(r.t, catOf(r.t), !!markOf(r.t).category) === ui.chip; });
       h += '<div class="countline"><span class="meta">' + (ui.past ? '지난 소식과 이미 쓴 소식 ' : '같은 소식은 하나로 묶었어요. ') + list.length + '건</span><button type="button" class="link" data-act="past">' + (ui.past ? '새 소식 보기' : '지난 소식 보기') + '</button></div>';
     } else {
-      if (wait) { box.innerHTML = h + loadingHtml; return; }
+      if (wait) { box.innerHTML = loadingHtml; $('libDetail').hidden = true; return; }
       list = (ui.seg === 'tools' ? tools : mine).filter(function (r) { return ui.chip === 'ALL' || r.cat === ui.chip; });
       h += '<div class="countline"><span class="meta">' + list.length + '건' + (S.libErr ? ' (' + esc(S.libErr) + ')' : '') + '</span></div>';
     }
     list.slice(0, ui.limit).forEach(function (r) {
       rows[r.key] = r;
-      var c = r.c, t = c ? c.rep : r.t, ttl = t ? cleanTitle(t.title) : r.title, one = t ? firstSentence(t.summary) : r.one;
+      var c = r.c, t = c ? c.rep : r.t, ttl = t ? cleanTitle(t.title) : r.title;
       var date = t ? shortDate(t.date) : (r.ts ? shortDate(new Date(r.ts + 324e5).toISOString()) : '');
       var m = [date, t ? t.ai : host(r.url)].filter(Boolean).join(', ');
-      html += '<button type="button" class="item" data-row="' + esc(r.key) + '"><span class="t">' + esc(ttl) + '</span>' + (one ? '<span class="s">' + esc(one) + '</span>' : '') + '<span class="m">' + esc(m) +
-        (c && c.items.length > 1 ? ' <span class="rel">같은 소식 ' + c.items.length + '건</span>' : '') + (c && c.similarUsed ? ' <span class="rel">비슷한 글 만든 적 있음</span>' : '') + '</span></button>';
+      var g = c ? c.group : t ? C.groupOf(t, catOf(t), !!markOf(t).category) : '', lc = g ? null : LIB_CATS.find(function (x) { return x[0] === r.cat; });
+      html += '<button type="button" class="line" data-row="' + esc(r.key) + '" title="' + esc(m) + '">' + (g ? tag(g, groupLabel(g)) : tag(r.cat, lc ? lc[1] : '그 밖')) + '<span class="t">' + esc(ttl) + '</span>' +
+        (c && c.items.length > 1 ? '<span class="rel">' + c.items.length + '건</span>' : '') + (c && c.similarUsed ? '<span class="rel used">쓴 적 있음</span>' : '') + '<span class="d">' + esc(date) + '</span></button>';
     });
-    h += '<div class="list">' + (html || '<div class="empty">맞는 자료가 없어요. 다른 낱말로 찾아보세요.</div>') + '</div>';
+    h += '<div class="list">' + (html || '<div class="empty">맞는 자료가 없어요. 다른 낱말로 찾아보세요.</div>') + '<div class="foot"><a class="txt" href="./library-all.html">전체 목록 한 줄씩 보기</a></div></div>';
     if (list.length > ui.limit) h += '<button type="button" class="ghost wide" style="margin-top:12px" data-act="moreRows">더 보기 (' + (list.length - ui.limit) + '건 남음)</button>';
     box.innerHTML = h;
+    if (!rows[ui.sel]) ui.sel = list.length ? list[0].key : '';
+    showDetail();
+  }
+  // 넓은 화면에서는 고른 자료를 오른쪽에 펼쳐 둡니다. 휴대폰에서는 옆 창(openRow)으로 엽니다.
+  function showDetail() {
+    var d = $('libDetail'); if (!d) return;
+    d.hidden = !rows[ui.sel]; d.innerHTML = rows[ui.sel] ? detailHtml(ui.sel, '') : ''; d.scrollTop = 0;
+    Array.prototype.forEach.call($('libBody').querySelectorAll('[data-row]'), function (b) { b.classList.toggle('on', b.dataset.row === ui.sel); });
   }
 
   /* ---------- 완성 ---------- */
@@ -287,7 +310,6 @@
     try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { var a = document.createElement('textarea'); a.value = text; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); ok = document.execCommand('copy'); a.remove(); }
     toast(ok ? msg : '복사가 막혔어요. 아래 본문 보기에서 직접 복사해 주세요'); return ok;
   }
-  function step(n, inner) { return '<li><span class="no">' + n + '</span><div class="row">' + inner + '</div></li>'; }
   function cp(k, label, main) { return '<button type="button" class="' + (main ? 'main' : 'ghost') + '" data-act="copy" data-copy="' + k + '">' + label + '</button>'; }
 
   function renderDone() {
@@ -295,48 +317,63 @@
     if (!S.loaded) { v.innerHTML = loadingHtml; return; }
     var rd = readyCards(), dn = doneCards(), c = S.cards.find(function (x) { return x.id === ui.doneId && hasBody(x); }) || rd[0];
     var h = '';
-    if (rd.length > 1 || (c && published(c) && rd.length)) h += '<div class="ready">' + rd.map(function (x) {
-      return '<button type="button" data-act="openDone" data-id="' + esc(x.id) + '" aria-pressed="' + (c && c.id === x.id) + '">' + esc(titleOf(x)) + '<small>' + esc([shortDate(pickDate(x) || x['수정일']), rewriting(x) ? '다시 쓰는 중' : photos(x).length ? '올릴 준비 됨' : pickDate(x) ? '사진 만드는 중' : '사진 없음'].filter(Boolean).join(', ')) + '</small></button>'; }).join('') + '</div>';
-    if (c) h += panel(c); else h += '<div class="list"><div class="empty">아직 올릴 글이 없어요.<br>오늘 화면에서 소재를 하나 골라 보세요.</div></div>';
+    var few = rd.slice(0, PER), cut = !ui.allReady && rd.length > PER && (!c || published(c) || few.indexOf(c) >= 0);
+    h += '<div class="cols done"><section class="col-ready"><h1 class="side-t">올릴 글 ' + rd.length + '</h1><div class="list ready-list">' +
+      (rd.length ? (cut ? few : rd).map(function (x) { return readyRow(x, !!c && c.id === x.id); }).join('') + (cut ? '<button type="button" class="more" data-act="allReady">나머지 ' + (rd.length - PER) + '건 보기</button>' : '') : '<div class="empty">아직 올릴 글이 없어요.</div>') + '</div>';
     if (dn.length) {
-      h += '<h2>올린 기록</h2><div class="list">' + dn.slice(0, 30).map(function (x) {
-        return '<button type="button" class="item" data-act="openDone" data-id="' + esc(x.id) + '"><span class="t">' + esc(titleOf(x)) + '</span><span class="m">' + esc(shortDate(x['발행일']) || '날짜 없음') + ' 올림</span></button>'; }).join('') + '</div>';
+      h += '<details class="posted"' + (c && published(c) || ui.posted ? ' open' : '') + '><summary>올린 기록 ' + dn.length + '</summary><div class="recent">' + dn.slice(0, 30).map(function (x) {
+        return '<button type="button" data-act="openDone" data-id="' + esc(x.id) + '"><span>' + esc(shortDate(x['발행일']) || '날짜 없음') + '</span><span>' + esc(titleOf(x)) + '</span></button>'; }).join('') + '</div></details>';
     }
+    h += '</section>' + (c ? panel(c) : '<div class="panel empty">오늘 화면에서 소재를 하나 골라 보세요.</div>') + '</div>';
     v.innerHTML = h;
+    var pd = v.querySelector('.posted'); if (pd) pd.addEventListener('toggle', function () { ui.posted = pd.open; });
     if (c) loadThumbs(c);
   }
 
+  /* 올리기 전 확인할 것: 체크한 표시는 이 브라우저에만 남습니다 (저장된 글은 바꾸지 않음) */
+  var CHK = 'hitop_room_checks_v1';
+  function checkLines(c) { return String(c['확인포인트'] || '').split(/\r?\n/).map(function (l) { return l.replace(/^\s*(\d+[.)]|[-*•□☐✔✅])\s*/, '').trim(); }).filter(Boolean); }
+  function checkState() { if (!checkState.v) { try { checkState.v = JSON.parse(localStorage.getItem(CHK) || '{}') || {}; } catch (e) { checkState.v = {}; } } return checkState.v; }
+  function setCheck(id, line, on) {
+    var st = checkState(), a = (st[id] || []).filter(function (x) { return x !== line; }); if (on) a.push(line); st[id] = a;
+    Object.keys(st).forEach(function (k) { if (!st[k].length || (S.cards.length && !S.cards.some(function (c) { return c.id === k; }))) delete st[k]; });
+    try { localStorage.setItem(CHK, JSON.stringify(st)); } catch (e) {}
+  }
+  function leftText(c) { var ls = checkLines(c), a = checkState()[c.id] || [], n = ls.filter(function (l) { return a.indexOf(l) < 0; }).length; return n ? n + '개 남음' : '모두 확인했어요'; }
+
   function panel(c) {
-    var m = media(c), ph = photos(c), sl = slides(c), rw = rewriting(c), ch = ui.channel;
-    var auto = !!pickDate(c), body = '';
+    var m = media(c), ph = photos(c), sl = slides(c), rw = rewriting(c), ch = ui.channel, pub = published(c);
+    var auto = !!pickDate(c), show = '', up = '', row = function (x) { return '<div class="row">' + x + '</div>'; };
+    var doneBtn = pub ? '' : '<button type="button" class="okbtn" data-act="markDone">올렸어요</button>';
     if (ch === 'blog') {
-      body = (ph.length ? '<div class="thumbs">' + ph.map(function (f) { return '<div data-file="' + esc(f.fileId) + '">사진</div>'; }).join('') + '</div>' : '<p class="sub">' + (auto ? '사진은 글이 끝난 뒤 1시간 안에 자동으로 붙어요.' : '이 글에는 사진이 없어요.') + '</p>') +
-        '<ol class="steps">' + step(1, '<button type="button" class="main" data-act="copyBody"' + (rw ? ' disabled' : '') + '>본문 복사하고 네이버 열기</button>') +
-        step(2, '<button type="button" class="ghost" data-act="zip" data-kind="photos"' + (ph.length ? '' : ' disabled') + '>사진 ' + ph.length + '장 받기</button>') +
-        step(3, cp('title', '제목 복사') + cp('tags', '태그 복사')) + '</ol>';
+      show = ph.length ? '<div class="thumbs">' + ph.map(function (f) { return '<div data-file="' + esc(f.fileId) + '">사진</div>'; }).join('') + '</div>' : '<p class="sub">' + (auto ? '사진은 글이 끝난 뒤 1시간 안에 자동으로 붙어요.' : '이 글에는 사진이 없어요.') + '</p>';
+      up = row('<button type="button" class="main" data-act="copyBody"' + (rw ? ' disabled' : '') + '>본문 복사하고 네이버 열기</button><button type="button" class="ghost" data-act="zip" data-kind="photos"' + (ph.length ? '' : ' disabled') + '>사진 ' + ph.length + '장 받기</button>' + cp('title', '제목 복사') + cp('tags', '태그 복사') + doneBtn);
     } else if (ch === 'insta') {
-      body = sl.length || m.reel ? (m.reel ? '<div id="vbox"><button type="button" class="ghost" style="margin-top:14px" data-act="play" data-kind="reel">릴스 미리보기</button></div>' : '') +
-        (sl.length ? '<div class="thumbs tall">' + sl.map(function (f, i) { return '<div data-file="' + esc(f.fileId) + '">' + (i + 1) + '</div>'; }).join('') + '</div>' : '') +
-        '<ol class="steps">' + step(1, (m.reel ? '<button type="button" class="main" data-act="save" data-kind="reel">릴스 받기</button>' : '') + (sl.length ? '<button type="button" class="' + (m.reel ? 'ghost' : 'main') + '" data-act="zip" data-kind="slides">카드뉴스 ' + sl.length + '장 받기</button>' : '')) +
-        step(2, cp('insta', '인스타 글 복사') + '<a class="ghost" href="https://www.instagram.com/newpajucity/" target="_blank" rel="noopener">인스타 열기</a>') +
-        step(3, cp('facebook', '페이스북 글 복사') + '<a class="ghost" href="https://www.facebook.com/newpajucity" target="_blank" rel="noopener">페이스북 열기</a>') + '</ol>'
-        : '<p class="sub">' + (auto && !m.done ? '카드뉴스와 릴스는 블로그 사진이 붙은 뒤 1시간 안에 자동으로 생겨요.' : '이 글에는 카드뉴스가 없어요.') + '</p>';
-    } else {
-      body = m.mp4 ? '<div id="vbox"><button type="button" class="ghost" style="margin-top:14px" data-act="play" data-kind="mp4">영상 미리보기</button></div><ol class="steps">' +
-        step(1, '<button type="button" class="main" data-act="save" data-kind="mp4">영상 받기</button>') +
-        step(2, cp('ytTitle', '쇼츠 제목 복사') + cp('ytDesc', '쇼츠 설명 복사') + '<a class="ghost" href="https://studio.youtube.com/channel/UCzEyJQMtDDpUZHNBLVNTIeQ/videos/upload?d=ud" target="_blank" rel="noopener">유튜브 열기</a>') +
-        step(3, cp('clip', '네이버 클립 문구 복사') + '<span class="meta">클립은 휴대폰 네이버 블로그 앱에서만 올릴 수 있어요</span>') + '</ol>' +
-        (m.yt ? '<p class="sub" style="margin-top:14px">유튜브에 올린 것을 확인했어요. <a href="https://youtube.com/shorts/' + esc(m.yt) + '" target="_blank" rel="noopener">보기</a></p>' : '')
-        : '<p class="sub">' + (auto ? '쇼츠 영상은 블로그 사진이 붙은 뒤 1시간 안에 자동으로 생겨요.' : '이 글에는 영상이 없어요.') + '</p>';
-    }
-    var checks = String(c['확인포인트'] || '').trim(), nChk = checks ? checks.split(/\r?\n/).filter(function (l) { return l.trim(); }).length : 0;
-    return '<article class="panel"><h1>' + esc(titleOf(c)) + '</h1>' +
-      '<p class="sub">' + (published(c) ? esc(shortDate(c['발행일'])) + '에 올렸어요.' + (isHttp(c['발행URL']) ? ' <a href="' + esc(c['발행URL']) + '" target="_blank" rel="noopener">올린 글 보기</a>' : '') : rw ? '다시 쓰는 중이에요. 보통 10~20분 걸려요.' : '아래 순서대로 누르면 끝이에요.') + '</p>' +
-      '<div class="seg" role="group" aria-label="올릴 곳">' + [['blog', '블로그'], ['insta', '인스타·페북'], ['shorts', '유튜브·클립']].map(function (x) { return '<button type="button" data-channel="' + x[0] + '" aria-pressed="' + (ch === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' + body +
-      (nChk ? '<details class="warn"><summary>올리기 전 확인할 것 ' + nChk + '개</summary><pre>' + esc(checks) + '</pre></details>' : '') +
-      '<details><summary>본문 보기</summary><pre>' + esc(plain(c)) + '</pre></details>' +
-      '<div class="row" style="gap:4px 18px">' + (published(c) ? '' : '<button type="button" class="link" data-act="markDone">올렸어요</button><button type="button" class="link" data-act="redraft"' + (rw ? ' disabled' : '') + '>다시 써줘</button><button type="button" class="link" data-act="drop">이 글은 안 쓸래요</button>') +
-      '<a class="link" href="./content-board.html#card=' + encodeURIComponent(c.id) + '">직접 고치기</a></div></article>';
+      if (sl.length || m.reel) {
+        show = (sl.length ? '<div class="thumbs tall">' + sl.map(function (f, i) { return '<div data-file="' + esc(f.fileId) + '">' + (i + 1) + '</div>'; }).join('') + '</div>' : '') +
+          (m.reel ? '<div id="vbox"><button type="button" class="ghost" data-act="play" data-kind="reel">릴스 미리보기</button></div>' : '');
+        up = row((m.reel ? '<button type="button" class="main" data-act="save" data-kind="reel">릴스 받기</button>' : '') + (sl.length ? '<button type="button" class="' + (m.reel ? 'ghost' : 'main') + '" data-act="zip" data-kind="slides">카드뉴스 ' + sl.length + '장 받기</button>' : '')) +
+          row(cp('insta', '인스타 글 복사') + '<a class="ghost" href="https://www.instagram.com/newpajucity/" target="_blank" rel="noopener">인스타 열기</a>') +
+          row(cp('facebook', '페이스북 글 복사') + '<a class="ghost" href="https://www.facebook.com/newpajucity" target="_blank" rel="noopener">페이스북 열기</a>' + doneBtn);
+      } else show = '<p class="sub">' + (auto && !m.done ? '카드뉴스와 릴스는 블로그 사진이 붙은 뒤 1시간 안에 자동으로 생겨요.' : '이 글에는 카드뉴스가 없어요.') + '</p>';
+    } else if (m.mp4) {
+      show = '<div id="vbox"><button type="button" class="ghost" data-act="play" data-kind="mp4">영상 미리보기</button></div>' +
+        (m.yt ? '<p class="sub">유튜브에 올린 것을 확인했어요. <a href="https://youtube.com/shorts/' + esc(m.yt) + '" target="_blank" rel="noopener">보기</a></p>' : '');
+      up = row('<button type="button" class="main" data-act="save" data-kind="mp4">영상 받기</button>') +
+        row(cp('ytTitle', '쇼츠 제목 복사') + cp('ytDesc', '쇼츠 설명 복사') + '<a class="ghost" href="https://studio.youtube.com/channel/UCzEyJQMtDDpUZHNBLVNTIeQ/videos/upload?d=ud" target="_blank" rel="noopener">유튜브 열기</a>') +
+        row(cp('clip', '네이버 클립 문구 복사') + doneBtn) + '<p class="meta">클립은 휴대폰 네이버 블로그 앱에서만 올릴 수 있어요</p>';
+    } else show = '<p class="sub">' + (auto ? '쇼츠 영상은 블로그 사진이 붙은 뒤 1시간 안에 자동으로 생겨요.' : '이 글에는 영상이 없어요.') + '</p>';
+
+    var lines = checkLines(c), on = checkState()[c.id] || [], n = 0;
+    var head = function (t, extra) { n++; return '<h2>' + n + '. ' + t + (extra || '') + '</h2>'; };
+    return '<article class="panel"><div class="phead"><h1>' + esc(titleOf(c)) + '</h1><div class="pact"><a class="txt" href="./content-board.html#card=' + encodeURIComponent(c.id) + '">직접 고치기</a>' +
+      (pub ? '' : '<button type="button" class="txt" data-act="redraft"' + (rw ? ' disabled' : '') + '>다시 써줘</button><button type="button" class="txt dim" data-act="drop">안 쓸래요</button>') + '</div></div>' +
+      (pub ? '<p class="sub">' + esc(shortDate(c['발행일'])) + '에 올렸어요.' + (isHttp(c['발행URL']) ? ' <a href="' + esc(c['발행URL']) + '" target="_blank" rel="noopener">올린 글 보기</a>' : '') + '</p>' : rw ? '<p class="sub">다시 쓰는 중이에요. 보통 10~20분 걸려요.</p>' : '') +
+      '<div class="seg" role="group" aria-label="올릴 곳">' + [['blog', '블로그'], ['insta', '인스타·페북'], ['shorts', '유튜브·클립']].map(function (x) { return '<button type="button" data-channel="' + x[0] + '" aria-pressed="' + (ch === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      (lines.length ? head('확인할 것', ' <span class="left" id="chkLeft">' + leftText(c) + '</span>') + '<div class="checks">' + lines.map(function (l, i) { return '<label><input type="checkbox" data-check="' + i + '"' + (on.indexOf(l) >= 0 ? ' checked' : '') + '><span>' + esc(l) + '</span></label>'; }).join('') + '</div>' : '') +
+      head(ch === 'blog' ? '사진과 본문' : ch === 'insta' ? '카드뉴스와 릴스' : '영상') + show +
+      (ch === 'blog' ? '<p class="peek">' + esc(summary(c, 170)) + '</p>' : '') + '<details class="full"><summary>본문 전체 보기</summary><pre>' + esc(plain(c)) + '</pre></details>' +
+      (up ? head('올리기') + '<div class="ups">' + up + '</div>' : '') + '</article>';
   }
   async function image(f) {
     if (!imgCache[f]) { var r = await board('getImage', { fileId: f }); if (!/^data:image\//.test(r.dataUrl || '')) throw new Error('사진을 읽지 못했어요'); imgCache[f] = { url: r.dataUrl, name: r.name }; }
@@ -418,10 +455,15 @@
   function openSheet(html) { if ($('sheetBg').hidden) lastFocus = document.activeElement; $('sheet').innerHTML = '<button type="button" class="x" data-act="close" aria-label="닫기">×</button>' + html; $('sheetBg').hidden = false; $('sheet').scrollTop = 0; $('sheet').focus(); document.body.style.overflow = 'hidden'; }
   function closeSheet() { if ($('sheetBg').hidden) return; $('sheetBg').hidden = true; document.body.style.overflow = ''; if (lastFocus && lastFocus.isConnected) lastFocus.focus(); }
   function openRow(key) {
-    var r = rows[key]; if (!r) return;
+    if (!rows[key]) return;
+    if (ui.tab === 'lib' && wide.matches) { ui.sel = key; return showDetail(); }
+    openSheet(detailHtml(key, ' id="sheetTitle"'));
+  }
+  function detailHtml(key, idAttr) {
+    var r = rows[key];
     var t = r.kind === 'cluster' ? r.c.rep : r.t, h;
     var url = t ? t.sourceUrl : r.url;
-    h = '<h2 id="sheetTitle">' + esc(t ? cleanTitle(t.title) : r.title) + '</h2><p class="meta" style="margin:0">' + esc([t ? shortDate(t.date) : '', t ? t.ai + '이(가) 올림' : host(url)].filter(Boolean).join(', ')) + '</p>';
+    h = (r.c ? tag(r.c.group, groupLabel(r.c.group)) : '') + '<h2' + idAttr + '>' + esc(t ? cleanTitle(t.title) : r.title) + '</h2><p class="meta" style="margin:0">' + esc([t ? shortDate(t.date) : '', t ? t.ai + '이(가) 올림' : host(url)].filter(Boolean).join(', ')) + '</p>';
     h += '<p>' + esc(t ? t.summary || '요약이 없어요.' : r.body || r.one || '요약이 없어요.') + '</p>';
     if (t && t.unverified) h += '<div class="caution"><b>확인이 필요해요</b>\n' + esc(t.unverified) + '</div>';
     if (isHttp(url)) h += '<a class="src" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">원문 보기 ↗<small>' + esc(host(url)) + '</small></a>';
@@ -429,7 +471,7 @@
       var inner = esc(cleanTitle(x.title)) + '<small>' + esc([shortDate(x.date), x.ai].join(', ')) + '</small>';
       return isHttp(x.sourceUrl) ? '<a class="src" href="' + esc(x.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + inner + '</a>' : '<div class="src">' + inner + '</div>'; }).join('');
     h += '<div class="actions"><button type="button" class="main" data-act="make" data-key="' + esc(key) + '">이걸로 만들기</button>' + (r.kind === 'cluster' && S.marksReady ? '<button type="button" class="link" data-act="hide" data-key="' + esc(key) + '">이 소식은 안 쓸래요</button>' : '') + '</div>';
-    openSheet(h);
+    return h;
   }
   function openAdd() {
     openSheet('<h2 id="sheetTitle">무엇을 넣을까요?</h2><label for="addText">링크나 글을 그대로 붙여넣으세요</label><textarea id="addText" rows="9" maxlength="40000" placeholder="기사 링크, 블로그 글, 메모 모두 괜찮아요"></textarea><label for="addNote">바라는 점 (비워도 돼요)</label><input type="text" id="addNote" maxlength="300" placeholder="예: 상가 임차인 입장에서 쉽게">' +
@@ -456,12 +498,6 @@
       }
     } catch (e) { btn.disabled = false; toast('넣지 못했어요: ' + e.message); }
   }
-  function openMore() {
-    openSheet('<h2 id="sheetTitle">더보기</h2><div class="menu">' + [
-      ['./library-all.html', '자료 전체 목록', '숨김 없이 모두 보기'], ['./content-calendar.html', '콘텐츠 달력', '채널별 올릴 일정'], ['./claude-study.html', '클로드 공부', '자료를 공부한 기록'], ['./opinion-board.html', '의견정리', 'AI들과 나눈 의견'], ['./shop-research.html', '상가 조사', ''],
-      ['./content-board.html', '예전 콘텐츠 보드', '카드뉴스·모션 직접 편집, 연결 설정'], ['./topic-board.html', '예전 소재 게시판', ''], ['./action-hub-list.html', '예전 자료실', '자료 수정·삭제'], ['https://claude.ai/messages', 'Claude 듀엣', '']
-    ].map(function (x) { return '<a href="' + x[0] + '"' + (/^https/.test(x[0]) ? ' target="_blank" rel="noopener"' : '') + '>' + x[1] + (x[2] ? '<small>' + x[2] + '</small>' : '') + '</a>'; }).join('') + '</div>');
-  }
   function ask(title, label, okText, act, input) {
     openSheet('<h2 id="sheetTitle">' + esc(title) + '</h2>' + (input ? '<label for="askIn">' + esc(label) + '</label><input type="text" id="askIn" maxlength="500">' : '<p>' + esc(label) + '</p>') + '<div class="actions"><button type="button" class="main" data-act="' + act + '">' + esc(okText) + '</button></div>');
     if (input) $('askIn').focus();
@@ -478,6 +514,7 @@
     if (a === 'hide') return hideCluster(b.dataset.key);
     if (a === 'openDone') { ui.tab = 'done'; ui.doneId = id; ui.channel = 'blog'; setHash(); render(); return window.scrollTo({ top: 0 }); }
     if (a === 'past') { ui.past = !ui.past; ui.limit = 30; return renderLibBody(); }
+    if (a === 'allReady') { ui.allReady = true; return renderDone(); }
     if (a === 'moreRows') { ui.limit += 50; return renderLibBody(); }
     if (a === 'addMake' || a === 'addKeep') return submitAdd(a === 'addKeep', b);
     if (a === 'copy') return copy(COPY[b.dataset.copy][1](c), COPY[b.dataset.copy][0] + '을(를) 복사했어요');
@@ -515,10 +552,14 @@
     var d = b.dataset;
     if (d.act) act(b);
     else if (d.row) openRow(d.row);
-    else if (d.tab) { ui.tab = d.tab; setHash(); render(); }
+    else if (d.tab) { ui.tab = d.tab; setHash(); render(); window.scrollTo({ top: 0 }); }
     else if (d.seg) { ui.seg = d.seg; ui.chip = 'ALL'; ui.past = false; ui.limit = 30; renderLibBody(); }
     else if (d.chip) { ui.chip = d.chip; ui.limit = 30; renderLibBody(); }
     else if (d.channel) { ui.channel = d.channel; renderDone(); }
+  });
+  document.addEventListener('change', function (e) {
+    var i = e.target.dataset && e.target.dataset.check, c; if (i == null || !(c = current())) return;
+    setCheck(c.id, checkLines(c)[+i], e.target.checked); $('chkLeft').textContent = leftText(c);
   });
   document.addEventListener('keydown', function (e) {
     if ($('sheetBg').hidden) return;
@@ -526,7 +567,6 @@
     if (e.key === 'Tab') { var f = $('sheet').querySelectorAll('button:not(:disabled),a[href],input,textarea'); if (!f.length) return; var x = f[0], y = f[f.length - 1]; if (e.shiftKey && (document.activeElement === x || document.activeElement === $('sheet'))) { e.preventDefault(); y.focus(); } else if (!e.shiftKey && document.activeElement === y) { e.preventDefault(); x.focus(); } }
   });
   $('refreshBtn').addEventListener('click', function () { act({ dataset: { act: 'refresh' } }); });
-  $('moreBtn').addEventListener('click', openMore);
   $('addBtn').addEventListener('click', openAdd);
 
   var hs = (location.hash || '').slice(1); if (hs === 'lib' || hs === 'done') ui.tab = hs;
