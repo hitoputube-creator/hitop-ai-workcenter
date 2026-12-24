@@ -1,6 +1,9 @@
 {
- "updatedAt": "2026-12-23T18:11:26.789Z",
- "errors": [],
+ "updatedAt": "2026-12-24T03:40:53.490Z",
+ "errors": [
+  "hitop/shorts: HTTP 503 https://www.youtube.com/feeds/videos.xml?channel_id=UCzEyJQMtDDpUZHNBLVNTIeQ",
+  "nadu/shorts: HTTP 503 https://www.youtube.com/feeds/videos.xml?channel_id=UCc88rE2XszsULezBuyhCHQw"
+ ],
  "items": [
   {
    "id": "hitop:blog:https://blog.naver.com/newpajucity/224528519260",
