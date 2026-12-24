@@ -113,7 +113,6 @@
       "@media(min-width:560px){#hitopNavSheet .hn-grid{grid-template-columns:repeat(4,1fr)}}",
       "@media(min-width:900px){#hitopNav .hn-in{height:58px}#hitopNav a,#hitopNav button{flex-direction:row;gap:7px;font-size:13px}#hitopNav svg{width:20px;height:20px}}",
       /* 화면 아래쪽에 떠 있던 버튼·알림이 메뉴에 가리지 않게 위로 올린다 */
-      "body.hitop-has-nav #hitopDuetFab{bottom:calc(76px + env(safe-area-inset-bottom))!important}",
       "body.hitop-has-nav .toast,body.hitop-has-nav #toast,body.hitop-has-nav .ad-toast,body.hitop-has-nav #recLbCaption{bottom:calc(82px + env(safe-area-inset-bottom))!important}",
       "@media print{#hitopNav,#hitopNavBg,.hn-spacer{display:none!important}}"
     ].join("\n");
