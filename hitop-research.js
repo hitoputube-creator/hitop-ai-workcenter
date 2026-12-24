@@ -20,7 +20,8 @@
   }
   function send(){
     var a=inp.value.trim();if(!a){say('주소를 먼저 적어 주세요.');inp.focus();return}
-    copy(a).then(function(){remember(a);say('복사했습니다: '+a)},function(){say('복사하지 못했습니다. 주소를 직접 복사해 주세요.')});
+    remember(a);if(window.hitopLookup)window.hitopLookup(a);
+    copy(a).then(function(){say('주소도 복사했습니다: '+a)},function(){});
   }
   function url(u){var a=inp.value.trim();return u.indexOf('{q}')<0?u:a?u.replace('{q}',encodeURIComponent(a)):u.replace(/(\/p)?\/(link\/)?search\/\{q\}$/,'/')}
   function link(x,step){

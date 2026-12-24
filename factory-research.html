@@ -13,7 +13,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="auth.js?v=20261209-ai1"></script>
 <link rel="stylesheet" href="hitop-header.css?v=20261223-hitop-all1">
-<link rel="stylesheet" href="hitop-research.css?v=20261224-1">
+<link rel="stylesheet" href="hitop-research.css?v=20261224-2">
 </head>
 <body>
 <header class="hh-bar" id="commonHeader">
@@ -23,14 +23,19 @@
 
 <main class="in">
   <h1>공장·창고 조사</h1>
-  <form class="addr" id="form"><input id="addr" type="text" autocomplete="off" aria-label="조사할 주소" placeholder="조사할 주소를 적으세요. 예: 파주시 광탄면 창만리 100"><button type="submit">주소 복사</button></form>
+  <form class="addr" id="form"><input id="addr" type="text" autocomplete="off" aria-label="조사할 주소" placeholder="조사할 주소를 적으세요. 예: 파주시 광탄면 창만리 100"><button type="submit">건물 조회</button></form>
   <div class="rec" id="rec"></div>
+  <section class="bldg" id="bldg" aria-label="건물 정보" aria-live="polite" hidden></section>
+  <div class="seg tabs" id="tabs" role="group" aria-label="보기"><button type="button" class="on" data-tab="sites" aria-pressed="true">확인 순서와 사이트</button><button type="button" data-tab="deals" aria-pressed="false">파주 실거래</button></div>
+  <div id="vSites">
   <section>
     <div class="hd"><h2>계약 전에 이 순서로 확인</h2><p class="sub">누르면 주소가 복사된 채 열려요. 사이트 검색창에 붙여넣으세요.</p><button class="again" id="again" type="button" hidden>확인 표시 지우기</button></div>
     <ol class="steps" id="steps"></ol>
   </section>
   <div class="hd"><h2>더 알아볼 사이트</h2><p class="sub"><span class="t">손님 자료 가능</span> 출처와 날짜를 적으면 인쇄물에 넣어도 돼요. 표시가 없는 곳은 보고 참고만 하고, 캡처해서 나눠주거나 올리지 마세요.</p></div>
   <div class="groups" id="groups"></div>
+  </div>
+  <div id="vDeals" hidden></div>
 </main>
 <div id="say" role="status"></div>
 
@@ -40,6 +45,7 @@
 // 네 번째 칸: pub = 손님 자료 가능(이름표 표시), ref = 보고 참고(표시 없음) / 다섯 번째 칸: doc = 주소로 찾는 곳이 아닌 자료 화면
 window.HITOP_RESEARCH={
   key:'hitop_factory_research',
+  deals:'factory',
   steps:[
     ['토지이음','https://www.eum.go.kr/','용도지역(계획관리·공업)과 규제'],
     ['성장관리계획','https://www.paju.go.kr/www/www_02/city/city_02/city_02_07/city_02_07_04.jsp','계획관리지역이면 총괄도에서 구역 안인지 확인','','doc'],
@@ -74,7 +80,8 @@ window.HITOP_RESEARCH={
   ]
 };
 </script>
-<script src="hitop-research.js?v=20261224-1"></script>
+<script src="hitop-research.js?v=20261224-2"></script>
+<script src="hitop-deals.js?v=20261224-2"></script>
 <script defer src="./hitop-library.js?v=20261224-fac"></script>
 <script defer src="./hitop-nav.js?v=20261224-fac"></script>
 </body>
