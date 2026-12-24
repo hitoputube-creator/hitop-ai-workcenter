@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  var R = window.HitopTopicRules, C = window.HitopRoomCore;
+  var R = window.HitopTopicRules, C = window.HitopRoomCore, O = window.HitopOpinion;
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var isHttp = function (u) { return /^https?:\/\/[^\s]+$/i.test(String(u || '')); };
@@ -13,7 +13,7 @@
   var OLD_REASON = /^(\[(?:오늘의 글|넘김)[^\]]*\]\s*)+/;
 
   var cfg = { url: '', token: '' };
-  var S = { topics: [], marks: {}, marksReady: false, cards: [], built: null, lib: null, libErr: '', os: [], loaded: false, errors: [] };
+  var S = { topics: [], marks: {}, marksReady: false, cards: [], built: null, lib: null, libErr: '', os: [], notes: [], decided: null, loaded: false, errors: [] };
   var ui = { tab: 'today', page: 0, seg: 'news', chip: 'ALL', q: '', past: false, limit: 30, doneId: '', channel: 'blog', sel: '', allReady: false };
   var PER = 6; // 오늘 화면에 한 번에 보여 줄 소재 수
   var wide = window.matchMedia('(min-width:960px)');
@@ -77,7 +77,8 @@
       ok ? guard('정보함', board('listInfo')) : null,
       guard('AI 수집함', inboxList()),
       ok ? guard('선택 기록', board('topicMarks')) : null,
-      ok ? guard('콘텐츠 보드', board('list')) : null
+      ok ? guard('콘텐츠 보드', board('list')) : null,
+      ok ? guard('의견정리', board('opinionList')) : null
     ]);
     if (!ok) S.errors.push('콘텐츠 보드 연결 정보');
     // 일부만 실패하면 전에 불러온 것을 지우지 않습니다.
@@ -88,6 +89,7 @@
     }
     if (r[2] && Array.isArray(r[2].marks)) { S.marksReady = true; S.marks = {}; r[2].marks.forEach(function (m) { S.marks[m.key] = m; }); }
     if (r[3] && Array.isArray(r[3].cards)) S.cards = r[3].cards;
+    if (r[4] && Array.isArray(r[4].notes)) S.notes = r[4].notes;
     S.loaded = true;
     rebuild(); render();
   }
@@ -168,10 +170,34 @@
     return '<button type="button" class="post" data-act="openDone" data-id="' + esc(x.id) + '"' + (on == null ? '' : ' aria-pressed="' + on + '"') + '><span class="t">' + esc(titleOf(x)) + '</span><span class="m"><span class="st ' + st[0] + '">' + st[1] + '</span>' + esc(shortDate(pickDate(x) || x['수정일'])) + '</span></button>';
   }
 
+  /* 의견정리 결정 대기: 한 건씩 보여 주고, 다 정하면 사라집니다 */
+  function decideHtml() {
+    var list = O.waiting(S.notes), d = S.decided;
+    if (!list.length && !d) return '';
+    var h = '<section class="ask" aria-label="소장님 결정 대기">';
+    if (d) h += '<p class="ask-did"><span><b>' + esc(d.topic) + '</b> ' + esc(O.DECIDE[d.way].label) + (d.way === 'go' ? ', 내일 아침부터 진행해요' : '') + '</span><button type="button" class="txt" data-act="undoDecide"' + (busy.decide ? ' disabled' : '') + '>되돌리기</button></p>';
+    if (list.length) {
+      var n = list[0], c = O.conclusion(n.conclusion), one = c.one || ((n.opinions || [])[0] || {}).text || '', ds = busy.decide ? ' disabled' : '';
+      h += '<div class="ask-h"><span>소장님 결정 대기 <b>' + list.length + '건</b></span><a class="txt" href="./opinion-board.html">전체 보기</a></div>' +
+        '<a class="ttl" href="./opinion-board.html#open=' + encodeURIComponent(n.id) + '">' + esc(n.topic) + '</a><p class="one">' + esc(firstSentence(c.ask || one)) + '</p>' +
+        '<div class="row"><button type="button" class="main" data-act="decide" data-way="go" data-id="' + esc(n.id) + '"' + ds + '>해보자</button><button type="button" class="ghost" data-act="decide" data-way="hold" data-id="' + esc(n.id) + '"' + ds + '>보류</button><button type="button" class="ghost" data-act="decide" data-way="drop" data-id="' + esc(n.id) + '"' + ds + '>안 함</button></div>';
+    }
+    return h + '</section>';
+  }
+  // 누르면 바로 다음 건을 보여 주고, 저장에 실패하면 원래대로 되돌립니다.
+  async function decide(id, way) {
+    var n = S.notes.find(function (x) { return x.id === id; }); if (!n || busy.decide) return;
+    var old = n.status, before = S.decided;
+    n.status = O.DECIDE[way].status; S.decided = way === 'wait' ? null : { id: id, topic: n.topic, way: way }; busy.decide = true; renderToday();
+    try { var r = await board('opinionStatus', { id: id, status: n.status }); if (r.note) S.notes = S.notes.map(function (x) { return x.id === id ? r.note : x; }); }
+    catch (e) { n.status = old; S.decided = before; toast('저장하지 못했어요. 다시 눌러 주세요: ' + e.message); }
+    busy.decide = false; if (ui.tab === 'today') renderToday();
+  }
+
   function renderToday() {
     var v = $('view-today');
     if (!S.loaded) { v.innerHTML = loadingHtml; return; }
-    var h = '', mk = making(), rd = readyCards(), dn = doneCards();
+    var h = decideHtml(), mk = making(), rd = readyCards(), dn = doneCards();
     if (mk.length || rd.length) {
       h += '<div class="nows">';
       mk.slice(0, 2).forEach(function (c) {
@@ -515,6 +541,8 @@
     if (a === 'close') return closeSheet();
     if (a === 'refresh') { toast('새로 불러오고 있어요'); S.lib && loadLib(true); return loadAll(); }
     if (a === 'nextPicks') { ui.page++; renderToday(); return window.scrollTo({ top: 0 }); }
+    if (a === 'decide') return decide(id, b.dataset.way);
+    if (a === 'undoDecide') return S.decided && decide(S.decided.id, 'wait');
     if (a === 'make') return makeRow(b.dataset.key);
     if (a === 'hide') return hideCluster(b.dataset.key);
     if (a === 'openDone') { ui.tab = 'done'; ui.doneId = id; ui.channel = 'blog'; setHash(); render(); return window.scrollTo({ top: 0 }); }

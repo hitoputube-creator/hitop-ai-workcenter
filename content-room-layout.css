@@ -196,3 +196,18 @@ html:has(.cr){background:#F6F8FB}
   .cr .checks label{padding:8px 0}
   .cr .txt,.cr summary{padding:10px 0}
 }
+
+/* 의견정리 결정 대기 (2026-12-24): 한 건씩, 다 정하면 사라짐 */
+.cr .ask{background:var(--paper);border:1px solid var(--line2);border-radius:12px;padding:12px 18px 16px;margin-bottom:20px}
+.cr .ask-h{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mist);margin-bottom:4px}
+.cr .ask-h b{font-weight:600;color:#1F3A5F}
+.cr .ask .ttl{font-size:15.5px;font-weight:600;line-height:1.45;color:var(--ink);text-decoration:none}
+.cr .ask .ttl:hover{text-decoration:underline;text-underline-offset:3px}
+.cr .ask .one{margin:2px 0 0;font-size:13.5px;color:var(--ink2)}
+.cr .ask .row{display:flex;gap:8px;margin-top:12px}
+.cr .ask .row button{min-height:38px;padding:0 16px;border-radius:8px;font-size:14px;font-weight:500}
+.cr .ask .row .main{min-width:104px;font-weight:600}
+.cr .ask-did{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0;font-size:13px;color:var(--ink2)}
+.cr .ask-did b{font-weight:600}
+.cr .ask-did+.ask-h{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+@media (max-width:640px){.cr .ask{padding:10px 14px 14px}.cr .ask .row button{flex:1;min-width:0;min-height:44px;padding:0 6px}}

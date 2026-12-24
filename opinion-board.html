@@ -27,13 +27,24 @@ a{color:var(--navy)}
 .icon-x{width:36px;height:36px;border:0;border-radius:9px;background:none;font-size:22px;line-height:1;color:var(--mist);cursor:pointer}
 .icon-x:hover{background:var(--soft)}
 .m-only{display:none!important}
-.st-논의중{--b:#E6F0FB;--k:#1D5A9E}.st-결론{--b:#1E3A5F;--k:#fff}.st-보류,.st-보관{--b:#EEF1F5;--k:#475569}
+.st-wait{--b:#E6F0FB;--k:#1D5A9E}.st-doing{--b:#FBF1DC;--k:#855600}.st-done{--b:#E5F3EA;--k:#256B43}.st-hold,.st-archive{--b:#EEF1F5;--k:#475569}
+/* 결론과 결정 (2026-12-24) */
+.sum{padding:12px 16px;border-radius:10px;background:var(--navy-s);color:var(--ink);margin-top:8px}
+.sum .k{font-size:12.5px;font-weight:600;color:var(--mist);margin-top:8px}
+.sum .k:first-child{margin-top:0}
+.sum .one{font-size:15px;font-weight:600}
+.sum .none{color:var(--mist)}
+.decide{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.decide .btn{min-width:76px}.decide .go{min-width:104px}
+.todos label>span:nth-of-type(1){min-width:0}
+.dt .who{flex:none;margin-left:auto;font-size:12.5px;color:var(--mist);text-decoration:none!important}
+.who b{font-weight:600;color:var(--c)}
+.fold{margin-top:14px;border-top:1px solid var(--line)}
+.fold>summary{cursor:pointer;padding:10px 0 4px;font-size:13.5px;font-weight:700;color:var(--ink)}
 .rowb .m{max-width:230px}
 .op{padding:0 0 2px 13px;border-left:3px solid var(--c);margin:10px 0 16px}
 .op-who{font-size:13.5px;font-weight:700;color:var(--c)}
 .op-tx{white-space:pre-wrap;word-break:break-word}
-.concl{padding:10px 14px;border-radius:10px;background:var(--navy-s);color:var(--ink);white-space:pre-wrap;word-break:break-word}
-.concl.none{background:none;padding:0;color:var(--mist)}
 .lk{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px;text-decoration:none}
 .lk .src{flex:none;font-size:12px;font-weight:600;color:#475569;background:#EEF1F5;border-radius:5px;padding:1px 7px}
 .lk .tt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -41,14 +52,13 @@ a.lk:hover .tt{text-decoration:underline;text-underline-offset:3px}
 .dt .todos{list-style:none;padding:0;margin:4px 0}
 .todos label{display:flex;align-items:flex-start;gap:9px;padding:3px 0;cursor:pointer}
 .todos input{width:17px;height:17px;margin:4px 0 0;accent-color:var(--navy);flex:none}
-.todos .done span{color:var(--mist);text-decoration:line-through}
+.todos .done span:not(.who){color:var(--mist);text-decoration:line-through}
 .add-op{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .add-op .inp{width:120px;height:38px}
 .add-op .ta{flex:1 1 300px;min-height:38px;height:38px;padding:7px 12px;font-size:14px}
 .add-op .btn{height:38px}
 /* 마크다운 보기 */
 .md{white-space:normal}
-.concl.md{font-weight:500}
 .md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}
 .md p{margin:0 0 .65em}
 .md .md-h{font-weight:700;color:var(--ink);line-height:1.4;margin:1.1em 0 .45em;letter-spacing:-.01em}
@@ -160,7 +170,7 @@ a.lk:hover .tt{text-decoration:underline;text-underline-offset:3px}
   </div>
   <div class="tools2">
     <div class="chips" id="mAis" role="group" aria-label="의견 낸 AI 고르기"></div>
-    <div class="filters"><select id="dateSel" aria-label="날짜"></select><button type="button" class="btn small m-only" id="pasteBtnM">AI 답변 붙여넣기</button></div>
+    <div class="filters"><select id="moreSel" aria-label="보류와 보관함 보기"></select><select id="dateSel" aria-label="날짜"></select><button type="button" class="btn small m-only" id="pasteBtnM">AI 답변 붙여넣기</button></div>
   </div>
   <div class="countline"><span id="loading">기록을 불러오는 중이에요…</span></div>
   <section id="list" class="list" aria-label="의견 기록 목록"></section>
@@ -169,6 +179,7 @@ a.lk:hover .tt{text-decoration:underline;text-underline-offset:3px}
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="./opinion-md.js?v=20261213-md1"></script>
+<script src="./opinion-core.js?v=20261224-1"></script>
 <script>
 (function () {
   'use strict';
@@ -182,6 +193,7 @@ a.lk:hover .tt{text-decoration:underline;text-underline-offset:3px}
   var safeHref = function (u) { return /^https?:\/\/[^\s"'<>]+$/i.test(String(u || '')) ? esc(u) : ''; };
   var DEFAULT_AH_GAS = 'https://script.google.com/macros/s/AKfycby86L-8Eb27X_ahB6gV9Rlh5-gvM9oT04vgPp5HVSvJ-D9N7CFeCy8TAUo16o7E5l2B/exec';
   var README = 'https://github.com/hitoputube-creator/hitop-ai-workcenter/blob/main/reference/opinion-board/README.md';
+  var O = window.HitopOpinion;
   var STATUSES = ['논의중', '결론', '보류', '보관'];
   var SRC_LABEL = { mine: '내 자료', inbox: 'AI 수집함', os: '오픈소스', info: '정보함', topic: '소재', link: '링크' };
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
@@ -215,7 +227,7 @@ a.lk:hover .tt{text-decoration:underline;text-underline-offset:3px}
   var cfg = { url: '', token: '' };
   var notes = [];
   var ready = false;     // 구글 스크립트에 의견정리 코드가 들어가 있는지
-  var view = { status: 'open', date: '', ai: '', q: '' };   // open = 보관 뺀 전체
+  var view = { stage: 'wait', date: '', ai: '', q: '' };   // 단계 규칙은 opinion-core.js
   var curId = '';
 
   function toast(msg) { var t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, 2800); }
@@ -284,6 +296,8 @@ a.lk:hover .tt{text-decoration:underline;text-underline-offset:3px}
       try {
         var r = await boardCall('opinionList', {});
         notes = Array.isArray(r.notes) ? r.notes : [];
+        // 처음 열 때 결정할 것이 없으면 진행 중부터 보여 줍니다
+        if (!loadAll.once) { loadAll.once = true; if (!O.waiting(notes).length && notes.some(function (n) { return O.stageOf(n) === 'doing'; })) view.stage = 'doing'; }
         ready = true;
         note('noteSetup', '');
       } catch (e) {
@@ -317,10 +331,7 @@ a.lk:hover .tt{text-decoration:underline;text-underline-offset:3px}
   }
   function filtered(skip) {
     return notes.filter(function (n) {
-      if (skip !== 'status') {
-        if (view.status === 'open' && n.status === '보관') return false;
-        if (view.status !== 'open' && view.status !== 'all' && n.status !== view.status) return false;
-      }
+      if (skip !== 'status' && O.stageOf(n) !== view.stage) return false;
       if (skip !== 'date' && view.date && n.date !== view.date) return false;
       if (skip !== 'ai' && view.ai && aisOf(n).indexOf(view.ai) < 0) return false;
       return matchQ(n, view.q);
@@ -332,13 +343,13 @@ a.lk:hover .tt{text-decoration:underline;text-underline-offset:3px}
 
   function renderFilters() {
     var base = filtered('status');
-    var cnt = { open: 0 };
-    STATUSES.forEach(function (s) { cnt[s] = 0; });
-    base.forEach(function (n) { cnt[n.status] = (cnt[n.status] || 0) + 1; if (n.status !== '보관') cnt.open++; });
-    $('mStatus').innerHTML = [['open', '전체'], ['논의중', '논의 중'], ['결론', '결론 남'], ['보류', '보류'], ['보관', '보관함']].map(function (s) {
-      var on = view.status === s[0];
-      return '<button type="button" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" data-st="' + s[0] + '">' + s[1] + '<small>' + (cnt[s[0]] || 0) + '</small></button>';
+    var cnt = {}; base.forEach(function (n) { var k = O.stageOf(n); cnt[k] = (cnt[k] || 0) + 1; });
+    $('mStatus').innerHTML = ['wait', 'doing', 'done'].map(function (k) {
+      var on = view.stage === k;
+      return '<button type="button" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" data-st="' + k + '">' + O.STAGES[k] + '<small>' + (cnt[k] || 0) + '</small></button>';
     }).join('');
+    $('moreSel').innerHTML = '<option value="">더보기</option>' + ['hold', 'archive'].map(function (k) { return '<option value="' + k + '">' + O.STAGES[k] + ' (' + (cnt[k] || 0) + ')</option>'; }).join('');
+    $('moreSel').value = view.stage === 'hold' || view.stage === 'archive' ? view.stage : '';
 
     var dBase = filtered('date'), dc = {};
     dBase.forEach(function (n) { dc[n.date] = (dc[n.date] || 0) + 1; });
@@ -356,17 +367,16 @@ a.lk:hover .tt{text-decoration:underline;text-underline-offset:3px}
     }).join('') : '';
   }
 
-  function stLabel(s) { return s === '결론' ? '결론 남' : s === '논의중' ? '논의 중' : s; }
   function rowHtml(n) {
     var on = n.id === curId, ais = aisOf(n);
     var done = (n.todos || []).filter(function (t) { return t.done; }).length, tot = (n.todos || []).length;
-    var sub = n.conclusion ? '결론: ' + mdPlain(n.conclusion).slice(0, 200)
+    var sub = n.conclusion ? mdPlain(O.conclusion(n.conclusion).one).slice(0, 200)
       : (n.opinions && n.opinions[0] ? n.opinions[0].ai + ': ' + mdPlain(n.opinions[0].text).slice(0, 160) : '아직 의견이 없어요');
     var who = ais.slice(0, 2).join(', ') + (ais.length > 2 ? ' 외 ' + (ais.length - 2) : '');
     return '<div class="r' + (on ? ' on' : '') + '" data-id="' + esc(n.id) + '"><button type="button" class="rowb" aria-expanded="' + on + '">' +
-      '<span class="g"><span class="tag st-' + esc(n.status) + '">' + esc(stLabel(n.status)) + '</span></span>' +
+      '<span class="g"><span class="tag st-' + O.stageOf(n) + '">' + O.STAGES[O.stageOf(n)] + '</span></span>' +
       '<span class="tx"><span class="t">' + esc(n.topic) + '</span><span class="s">' + esc(sub) + '</span></span>' +
-      '<span class="m">' + esc(who) + (tot ? '<br>할 일 ' + done + '/' + tot : '') + '</span></button>' + (on ? recHtml(n) : '') + '</div>';
+      '<span class="m">' + esc(who) + (tot && n.status === '결론' ? '<br>할 일 ' + done + '/' + tot : '') + '</span></button>' + (on ? recHtml(n) : '') + '</div>';
   }
 
   function renderList() {
@@ -375,7 +385,7 @@ a.lk:hover .tt{text-decoration:underline;text-underline-offset:3px}
     var list = filtered();
     if (!list.length) {
       $('list').innerHTML = '<div class="empty">' + (notes.length
-        ? '맞는 기록이 없어요. 검색어나 고른 항목을 풀어 보세요.'
+        ? (view.q || view.date || view.ai ? '맞는 기록이 없어요. 검색어나 고른 항목을 풀어 보세요.' : view.stage === 'wait' ? '지금은 결정하실 것이 없어요.' : '이 단계에 있는 기록이 없어요.')
         : '아직 기록이 없어요. 자료실에서 자료를 열고 <b>의견 정리</b>를 누르거나, 위의 <b>새 의견 정리</b>로 시작해 보세요.') + '</div>';
       return;
     }
@@ -395,19 +405,31 @@ a.lk:hover .tt{text-decoration:underline;text-underline-offset:3px}
     return href ? '<a class="lk" href="' + href + '" target="_blank" rel="noopener noreferrer">' + inner + '</a>' : '<div class="lk">' + inner + '</div>';
   }
 
+  function sumHtml(n) {
+    var c = O.conclusion(n.conclusion), part = function (k, v, cls) { return v ? '<div class="k">' + k + '</div><div class="' + (cls || '') + mdCls + '">' + mdHtml(v) + '</div>' : ''; };
+    return '<div class="sum">' + (c.one ? part('한 줄 결론', c.one, 'one') : '<div class="none">아직 결론이 없어요. 아래 AI 의견을 보고 정해 주세요.</div>') + part('하이탑에 쓸 곳', c.use) + part('소장님이 정할 것', c.ask) + '</div>';
+  }
+  function decideHtml(n) {
+    var k = O.stageOf(n), off = ready ? '' : ' disabled';
+    if (k === 'wait') return '<div class="decide"><button type="button" class="btn primary go" data-decide="go"' + off + '>해보자</button><button type="button" class="btn" data-decide="hold"' + off + '>보류</button><button type="button" class="btn" data-decide="drop"' + off + '>안 함</button></div>';
+    var msg = { doing: '해보자로 정하셨어요. Claude가 맡은 일은 매일 아침 진행해요.', done: '할 일을 모두 끝냈어요.', hold: '보류해 두었어요.', archive: '안 함으로 보관했어요.' }[k];
+    return '<div class="decide"><span class="hint">' + msg + '</span><button type="button" class="btn small" data-decide="wait"' + off + '>결정 바꾸기</button></div>';
+  }
+
   function recHtml(n) {
     var ops = (n.opinions || []).map(function (o) {
       return '<div class="op" style="' + aiStyle(o.ai) + '"><div class="op-who">' + esc(o.ai) + '</div><div class="op-tx' + mdCls + '">' + mdHtml(o.text) + '</div></div>';
     }).join('');
     var todos = (n.todos || []).map(function (t, k) {
-      return '<li><label class="' + (t.done ? 'done' : '') + '"><input type="checkbox" data-todo="' + k + '"' + (t.done ? ' checked' : '') + (ready ? '' : ' disabled') + '><span>' + esc(t.text) + '</span></label></li>';
+      var m = O.todoMeta(t.text);
+      return '<li><label class="' + (t.done ? 'done' : '') + '"><input type="checkbox" data-todo="' + k + '"' + (t.done ? ' checked' : '') + (ready ? '' : ' disabled') + '><span>' + esc(m.text) + '</span><span class="who" style="' + aiStyle(m.owner) + '"><b>' + esc(m.owner) + '</b>' + (m.due ? ' ' + esc(O.dueText(m.due)) : '') + '</span></label></li>';
     }).join('');
     var off = ready ? '' : ' disabled';
     return '<div class="dt">' +
-      (n.conclusion ? '<h3>결론</h3><div class="concl' + mdCls + '">' + mdHtml(n.conclusion) + '</div>' : '') +
+      sumHtml(n) + decideHtml(n) +
       (todos ? '<h3>다음 할 일</h3><ul class="todos">' + todos + '</ul>' : '') +
-      ((n.links || []).length ? '<h3>관련 자료</h3>' + n.links.map(linkHtml).join('') : '') +
-      '<h3>의견 ' + (n.opinions || []).length + '개</h3>' + (ops || '<p class="meta">아직 의견이 없어요.</p>') +
+      '<details class="fold"' + (n.conclusion ? '' : ' open') + '><summary>AI 의견 ' + (n.opinions || []).length + '개</summary>' + (ops || '<p class="meta">아직 의견이 없어요.</p>') + '</details>' +
+      ((n.links || []).length ? '<details class="fold"><summary>관련 자료 ' + n.links.length + '개</summary>' + n.links.map(linkHtml).join('') + '</details>' : '') +
       (ready ? '<div class="add-op"><input class="inp" id="addAi" list="aiNames" value="소장님" aria-label="의견 낸 사람"><datalist id="aiNames">' + KNOWN_AIS.map(function (a) { return '<option value="' + esc(a) + '">'; }).join('') + '</datalist>' +
         '<textarea class="ta" id="addText" rows="1" placeholder="의견을 적어 주세요" aria-label="의견 내용"></textarea><button type="button" class="btn" data-act="addop">의견 더하기</button></div>' : '') +
       '<p class="meta" style="margin-top:14px">' + ((n.tags || []).length ? n.tags.map(function (t) { return '#' + esc(t); }).join(' ') + ' · ' : '') + esc(n.by || '-') + ' 작성 · ' + esc(n.updatedAt || n.createdAt || '-') + ' 고침</p>' +
@@ -415,7 +437,6 @@ a.lk:hover .tt{text-decoration:underline;text-underline-offset:3px}
         '<button type="button" class="btn primary" data-act="edit"' + off + '>고치기</button>' +
         '<button type="button" class="btn" data-act="askai">다른 AI에게 물을 글 복사</button>' +
         '<button type="button" class="btn" data-act="copy">기록 복사</button>' +
-        (n.status === '보관' ? '<button type="button" class="btn" data-act="unarchive"' + off + '>보관 풀기</button>' : '<button type="button" class="btn" data-act="archive"' + off + '>보관</button>') +
       '</div></div>';
   }
 
@@ -424,7 +445,7 @@ a.lk:hover .tt{text-decoration:underline;text-underline-offset:3px}
     curId = id;
     if (id && !filtered().some(function (n) { return n.id === id; })) {
       var n = curNote();
-      view = { status: n && n.status === '보관' ? '보관' : 'open', date: '', ai: '', q: '' }; $('search').value = '';
+      view = { stage: n ? O.stageOf(n) : 'wait', date: '', ai: '', q: '' }; $('search').value = '';
     }
     renderAll();
   }
@@ -472,9 +493,11 @@ a.lk:hover .tt{text-decoration:underline;text-underline-offset:3px}
     if (n && (n.links || []).length) n.links.forEach(function (l) { lines.push('관련 자료: ' + (l.title || '') + (l.url ? ' | ' + l.url : '')); });
     else lines.push('관련 자료: (제목) | (링크)');
     lines.push('의견(당신 이름): (이 자료를 하이탑 콘텐츠·영업에 어떻게 쓸지, 좋은 점, 주의할 점)');
-    lines.push('결론: (한두 줄)');
+    lines.push('결론: (한 줄. "저장했다"가 아니라 그래서 어떻게 하자는 것인지)');
+    lines.push('하이탑에 쓸 곳: (어느 영상·글·업무에 쓸지)');
+    lines.push('정할 것: (소장님이 해보자/보류/안 함으로 답할 수 있는 질문 하나)');
     lines.push('다음 할 일:');
-    lines.push('- (할 일)');
+    lines.push('- (할 일) (담당: Claude 또는 소장님, 기한: YYYY-MM-DD)');
     lines.push('태그: (쉼표로)');
     return lines.join('\n');
   }
@@ -494,16 +517,19 @@ a.lk:hover .tt{text-decoration:underline;text-underline-offset:3px}
       if (code) copyText(code.textContent, '코드를 복사했어요');
       return;
     }
+    var dc = e.target.closest('[data-decide]');
+    if (dc) {
+      var dn = curNote(), way = dc.dataset.decide; if (!dn || !O.DECIDE[way]) return;
+      dc.parentNode.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+      dc.textContent = '저장 중…';
+      return guarded(function () { return boardCall('opinionStatus', { id: dn.id, status: O.DECIDE[way].status }); }, { go: '진행 중으로 옮겼어요', hold: '보류로 옮겼어요', drop: '보관함으로 옮겼어요. 기록은 지워지지 않아요', wait: '결정 대기로 되돌렸어요' }[way]).then(function (ok) { if (!ok) renderList(); });
+    }
     var b = e.target.closest('[data-act]'); if (!b) return;
     var n = curNote(); var act = b.dataset.act;
     if (!n) return;
     if (act === 'edit') return openEditor(n);
     if (act === 'copy') return copyText(noteText(n), '기록을 복사했어요');
     if (act === 'askai') return copyText(askText(n), '다른 AI에게 붙여 넣을 글을 복사했어요. 받은 답은 AI 답변 붙여넣기로 넣어 주세요');
-    if (act === 'archive' || act === 'unarchive') {
-      b.disabled = true;
-      return guarded(function () { return boardCall('opinionStatus', { id: n.id, status: act === 'archive' ? '보관' : '논의중' }); }, act === 'archive' ? '보관함으로 옮겼어요' : '보관을 풀었어요');
-    }
     if (act === 'addop') {
       var box = b.closest('.dt');
       var who = box.querySelector('#addAi').value.trim() || '소장님';
@@ -555,13 +581,13 @@ a.lk:hover .tt{text-decoration:underline;text-underline-offset:3px}
         '<label class="f"><span>날짜</span><input class="inp" type="date" id="eDate" value="' + esc(src.date) + '"></label>' +
         '<label class="f"><span>주제</span><input class="inp" id="eTopic" maxlength="200" value="' + esc(src.topic) + '" placeholder="예) 3호선 파주 연장 자료, 블로그로 쓸까"></label>' +
       '</div>' +
-      '<div class="f"><span>상태</span><div class="pick" id="eStatus">' + STATUSES.map(function (s) { return '<button type="button" data-s="' + s + '" class="' + (ed.status === s ? 'on' : '') + '">' + (s === '결론' ? '결론 남' : s) + '</button>'; }).join('') + '</div></div>' +
+      '<div class="f"><span>상태</span><div class="pick" id="eStatus">' + STATUSES.map(function (s) { return '<button type="button" data-s="' + s + '" class="' + (ed.status === s ? 'on' : '') + '">' + ({ '논의중': '결정 대기', '결론': '해보자 (진행)', '보류': '보류', '보관': '보관함' }[s]) + '</button>'; }).join('') + '</div></div>' +
       '<div class="f"><span>관련 자료 <small>자료실에서 고르거나 링크를 직접 붙여요</small></span><div class="lchips" id="eLinks">' + linkChips() + '</div>' +
         '<div class="r" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn small" data-act="pick">자료실에서 고르기</button><button type="button" class="btn small" data-act="addlink">링크 직접 붙이기</button></div></div>' +
       '<div class="f"><span>의견 <small>AI마다 한 칸씩. 마크다운을 쓸 수 있어요: ## 제목, - 목록, **굵게**, &gt; 인용, ``` 코드, [이름](링크)</small></span><datalist id="aiNames2">' + KNOWN_AIS.map(function (a) { return '<option value="' + esc(a) + '">'; }).join('') + '</datalist><div id="eOps" style="display:flex;flex-direction:column;gap:10px">' + ops.map(opEdHtml).join('') + '</div>' +
         '<div><button type="button" class="btn small" data-act="addop-ed">의견 칸 더하기</button></div></div>' +
-      '<label class="f"><span>결론 <small>마크다운 그대로</small></span><textarea class="ta" id="eConcl" placeholder="의견을 모아 정한 것">' + esc(rawText(src.conclusion)) + '</textarea></label>' +
-      '<label class="f"><span>다음 할 일 <small>한 줄에 하나, 끝난 일은 앞에 [x]</small></span><textarea class="ta" id="eTodos" placeholder="블로그 원고 쓰기&#10;쇼츠 대본 만들기">' + esc((src.todos || []).map(function (t) { return (t.done ? '[x] ' : '') + t.text; }).join('\n')) + '</textarea></label>' +
+      '<label class="f"><span>결론 <small>첫 줄은 한 줄 결론, 그 아래에 하이탑에 쓸 곳: / 정할 것:</small></span><textarea class="ta" id="eConcl" placeholder="한 줄 결론&#10;하이탑에 쓸 곳: 매물 쇼츠 첫 장면&#10;정할 것: 시험 영상 1편을 만들까요?">' + esc(rawText(src.conclusion)) + '</textarea></label>' +
+      '<label class="f"><span>다음 할 일 <small>한 줄에 하나. 담당과 기한은 끝에 (담당: 소장님, 기한: 2026-12-30), 담당이 없으면 Claude</small></span><textarea class="ta" id="eTodos" placeholder="블로그 원고 쓰기&#10;쇼츠 대본 만들기">' + esc((src.todos || []).map(function (t) { return (t.done ? '[x] ' : '') + t.text; }).join('\n')) + '</textarea></label>' +
       '<label class="f"><span>태그 <small>쉼표로 나눠요</small></span><input class="inp" id="eTags" value="' + esc((src.tags || []).join(', ')) + '" placeholder="블로그, 3호선"></label>';
     var foot = '<button type="button" class="btn ghost" data-x>닫기</button><span class="sp"></span><button type="button" class="btn main" id="eSave"' + (ready ? '' : ' disabled title="구글 스크립트 단계 뒤에 저장돼요"') + '>' + (isNew ? '기록 남기기' : '고친 내용 저장') + '</button>';
     var ov = overlay(isNew ? '새 의견 정리' : '의견 기록 고치기', body, foot);
@@ -783,11 +809,12 @@ a.lk:hover .tt{text-decoration:underline;text-underline-offset:3px}
       var again = document.querySelector('.r[data-id="' + CSS.escape(id) + '"] .rowb'); if (again) again.focus({ preventScroll: true });
       return;
     }
-    var st = e.target.closest('[data-st]'); if (st && !e.target.closest('.ov')) { view.status = st.dataset.st; renderAll(); return; }
+    var st = e.target.closest('[data-st]'); if (st && !e.target.closest('.ov')) { view.stage = st.dataset.st; renderAll(); return; }
     var ai = e.target.closest('[data-ai]'); if (ai && !e.target.closest('.ov')) { view.ai = (view.ai === ai.dataset.ai ? '' : ai.dataset.ai); renderAll(); return; }
   });
   $('list').addEventListener('click', onDetailClick);
   $('list').addEventListener('change', onDetailChange);
+  $('moreSel').addEventListener('change', function () { view.stage = this.value || 'wait'; renderAll(); });
   $('dateSel').addEventListener('change', function () { view.date = this.value; renderAll(); });
   $('search').addEventListener('input', function () { view.q = this.value.trim(); renderFilters(); renderList(); });
   $('refreshBtn').addEventListener('click', async function () { await loadAll(true); toast('새로고침 했어요'); });
