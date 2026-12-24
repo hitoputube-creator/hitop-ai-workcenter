@@ -13,59 +13,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="auth.js?v=20261209-ai1"></script>
 <link rel="stylesheet" href="hitop-header.css?v=20261223-hitop-all1">
-<style>
-/* 상가 조사 바로가기 (2026-12-22, 2026-12-24 자료 전체 목록과 같은 모양으로 정리)
- * 주소를 한 번 적고 사이트를 누르면 주소가 복사된 채 새 창으로 열린다.
- * 사이트를 더하거나 고칠 때는 아래 STEPS, GROUPS만 고치면 된다. */
-:root{--page:#F4F6F9;--line:#E5E7EB;--line2:#CBD5E1;--ink:#0F172A;--ink-2:#334155;--mist:#64748B;--brand:#1E3A5F;--brand-d:#152A45;--soft:#F8FAFC;--ok:#256B43;--ok-b:#E5F3EA}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-[hidden]{display:none!important}
-html,body{margin:0;min-height:100%;background:var(--page);color:var(--ink);font-family:Pretendard,"Pretendard Variable","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;word-break:keep-all}
-button,input{font:inherit;color:inherit}
-button{cursor:pointer}
-:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
-.in{width:min(1080px,100% - 32px);margin:0 auto}
-main{padding:14px 0 40px}
-h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.addr{display:flex;gap:8px}
-.addr input{flex:1;min-width:0;height:42px;padding:0 14px;border:1px solid var(--line2);border-radius:11px;background:#fff;font-size:15px}
-.addr button{flex:none;height:42px;padding:0 18px;border:0;border-radius:11px;background:var(--brand);color:#fff;font-size:14.5px;font-weight:600}
-.addr button:hover{background:var(--brand-d)}
-.rec{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:8px;font-size:13px;color:var(--mist)}
-.rec:empty{display:none}
-.rec button{min-height:28px;padding:0 10px;border:1px solid var(--line2);border-radius:14px;background:#fff;color:var(--ink-2)}
-.rec button:first-of-type{margin-left:4px}
-.rec button:hover{border-color:var(--brand);color:var(--brand)}
-.rec .del{border-color:transparent;background:none;color:var(--mist);text-decoration:underline;text-underline-offset:3px}
-.hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:18px 2px 7px}
-h2{margin:0;font-size:15px;font-weight:700}
-.sub{margin:0;font-size:13px;color:var(--mist)}
-.again{margin-left:auto;padding:0;border:0;background:none;color:var(--brand);font-size:13px;text-decoration:underline;text-underline-offset:3px}
-.steps{display:grid;grid-template-columns:repeat(4,1fr);margin:0;padding:0;list-style:none;counter-reset:s;border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
-.steps li{counter-increment:s;border-left:1px solid var(--line)}.steps li:first-child{border-left:0}
-.steps a{display:grid;grid-template-columns:22px minmax(0,1fr);gap:0 9px;align-content:start;height:100%;padding:10px 14px;text-decoration:none;color:inherit}
-.steps a::before{content:counter(s);grid-row:1/3;width:22px;height:22px;border-radius:50%;background:#E9EEF5;color:var(--brand);font-size:12.5px;font-weight:700;line-height:22px;text-align:center}
-.steps .done a::before{content:"✓";background:var(--brand);color:#fff}
-.steps b,.groups b{font-size:15px;font-weight:600}
-.steps span{font-size:13px;color:var(--mist)}
-.steps a:hover,.groups a:hover{background:var(--soft)}
-.steps a:hover b,.groups a:hover b{color:var(--brand);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
-.t{display:inline-block;padding:2px 7px;border-radius:6px;background:var(--ok-b);color:var(--ok);font-size:12px;font-weight:600;line-height:1.35;white-space:nowrap}
-.groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.col{display:grid;gap:12px;align-content:start}
-.groups section{border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
-.groups h2{padding:7px 14px;background:#E9EEF5;font-size:13.5px;color:var(--brand-d)}
-.groups ul{margin:0;padding:0;list-style:none}
-.groups li+li{border-top:1px solid var(--line)}
-.groups a{display:block;padding:7px 14px 8px;text-decoration:none;color:inherit}
-.groups .n{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.groups small{display:block;font-size:13px;line-height:1.45;color:var(--mist)}
-#say{position:fixed;left:50%;bottom:86px;z-index:60;width:max-content;max-width:calc(100% - 32px);padding:11px 18px;border-radius:11px;background:#0F172A;color:#fff;font-size:14px;transform:translateX(-50%);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
-#say.on{opacity:1;visibility:visible}
-@media(max-width:900px){.steps{grid-template-columns:1fr 1fr}.steps li:nth-child(3){border-left:0}.steps li:nth-child(n+3){border-top:1px solid var(--line)}.groups{grid-template-columns:1fr 1fr}.col{display:contents}}
-@media(max-width:600px){.addr input{font-size:16px;height:44px}.addr button{height:44px;padding:0 14px}.rec button{min-height:34px}.steps a{padding:10px 11px}.groups{grid-template-columns:minmax(0,1fr)}.groups a{padding:10px 14px}}
-@media(prefers-reduced-motion:reduce){#say{transition:none}}
-</style>
+<link rel="stylesheet" href="hitop-research.css?v=20261224-1">
 </head>
 <body>
 <header class="hh-bar" id="commonHeader">
@@ -87,16 +35,18 @@ h2{margin:0;font-size:15px;font-weight:700}
 <div id="say" role="status"></div>
 
 <script>
-(function(){
-  // [이름, 주소, 설명]  주소의 {q}에는 입력한 주소가 바로 들어간다.
-  var STEPS=[
+// 사이트를 더하거나 고칠 때는 여기만 고치면 된다.
+// [이름, 주소, 설명, 손님 자료 여부, 종류]  주소의 {q}에는 입력한 주소가 바로 들어간다.
+// 네 번째 칸: pub = 손님 자료 가능(이름표 표시), ref = 보고 참고(표시 없음) / 다섯 번째 칸: doc = 주소로 찾는 곳이 아닌 자료 화면
+window.HITOP_RESEARCH={
+  key:'hitop_shop_research',
+  steps:[
     ['토지이음','https://www.eum.go.kr/','용도지역과 허용되는 건물 용도'],
     ['건축물대장 (세움터)','https://cloud.eais.go.kr/','층별 용도, 위반건축물, 주차'],
     ['등기부','https://www.iros.go.kr/','소유자, 근저당, 신탁'],
     ['실거래가','https://rt.molit.go.kr/','상업·업무용 매매 신고가격']
-  ];
-  // 마지막 칸: pub = 손님 자료 가능(이름표 표시), ref = 보고 참고(표시 없음)
-  var GROUPS=[
+  ],
+  groups:[
     ['위치와 주변',[
       ['네이버지도','https://map.naver.com/p/search/{q}','주소로 바로 검색됩니다. 건물 안 업체와 거리뷰','ref'],
       ['카카오맵','https://map.kakao.com/link/search/{q}','주소로 바로 검색됩니다. 로드뷰와 스카이뷰','ref']]],
@@ -120,50 +70,17 @@ h2{margin:0;font-size:15px;font-weight:700}
     ['경매·공매·분양',[
       ['법원경매정보','https://www.courtauction.go.kr/','상가 경매 물건과 감정평가서','ref'],
       ['온비드','https://www.onbid.co.kr/','공매와 공공기관 상가 입찰','ref'],
-      ['LH 청약플러스','https://apply.lh.or.kr/','LH 상가와 상업용지 공고','pub']]]
-  ];
-  var KEY='hitop_shop_research',$=function(i){return document.getElementById(i)},inp=$('addr'),timer;
-  function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
-  function save(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
-  function el(n,c,t){var e=document.createElement(n);if(c)e.className=c;if(t!=null)e.textContent=t;return e}
-  function say(t){var s=$('say');s.textContent=t;s.classList.add('on');clearTimeout(timer);timer=setTimeout(function(){s.classList.remove('on')},2600)}
-  function copy(t){
-    var old=function(){var a=el('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok?Promise.resolve():Promise.reject()};
-    return navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).catch(old):old();
-  }
-  function remember(a){var d=load();d.recent=[a].concat((d.recent||[]).filter(function(x){return x!==a})).slice(0,5);save(d);drawRec()}
-  function drawRec(){
-    var r=$('rec'),l=load().recent||[];r.replaceChildren();if(!l.length)return;r.append('최근 주소');
-    l.forEach(function(a){var b=el('button','',a);b.type='button';b.onclick=function(){inp.value=a;send();links()};r.append(b)});
-    var x=el('button','del','기록 지우기');x.type='button';x.onclick=function(){var d=load();d.recent=[];save(d);drawRec();say('최근 주소를 지웠습니다.')};r.append(x);
-  }
-  function send(){
-    var a=inp.value.trim();if(!a){say('주소를 먼저 적어 주세요.');inp.focus();return}
-    copy(a).then(function(){remember(a);say('복사했습니다: '+a)},function(){say('복사하지 못했습니다. 주소를 직접 복사해 주세요.')});
-  }
-  function url(u){var a=inp.value.trim();return u.indexOf('{q}')<0?u:a?u.replace('{q}',encodeURIComponent(a)):u.replace(/(\/p)?\/(link\/)?search\/\{q\}$/,'/')}
-  function link(x,step){
-    var a=el('a');a.target='_blank';a.rel='noopener noreferrer';a.dataset.u=x[1];a.href=url(x[1]);
-    a.addEventListener('click',function(){
-      var v=inp.value.trim();a.href=url(x[1]);
-      if(v){copy(v).then(function(){remember(v);say(x[1].indexOf('{q}')<0?x[0]+'에서 붙여넣기 하세요.':x[0]+'에서 주소를 찾습니다.')},function(){say('주소를 복사하지 못했습니다.')})}
-      if(step!=null&&v){var d=load();if(d.addr!==v){d.addr=v;d.done=[]}if(d.done.indexOf(step)<0)d.done.push(step);save(d);marks()}
-    });
-    return a;
-  }
-  function links(){document.querySelectorAll('a[data-u]').forEach(function(a){a.href=url(a.dataset.u)});marks()}
-  function marks(){var d=load(),on=d.addr&&d.addr===inp.value.trim()?d.done||[]:[];[].forEach.call($('steps').children,function(li,i){li.classList.toggle('done',on.indexOf(i)>=0)});$('again').hidden=!on.length}
-  STEPS.forEach(function(x,i){var li=el('li'),a=link(x,i);a.append(el('b','',x[0]),el('span','',x[2]));li.append(a);$('steps').append(li)});
-  // PC에서는 세 칸에 나눠 위아래로 쌓고, 좁은 화면에서는 GROUPS 순서대로 보인다.
-  var cols=[0,1,2].map(function(){var c=el('div','col');$('groups').append(c);return c});
-  GROUPS.forEach(function(g,gi){var s=el('section'),u=el('ul');s.append(el('h2','',g[0]),u);g[1].forEach(function(x){var li=el('li'),a=link(x),n;n=el('span','n');n.append(el('b','',x[0]));if(x[3]==='pub')n.append(el('span','t','손님 자료 가능'));a.append(n,el('small','',x[2]));li.append(a);u.append(li)});s.style.order=gi;cols[gi%3].append(s)});
-  $('form').addEventListener('submit',function(e){e.preventDefault();send();links()});
-  inp.addEventListener('input',links);
-  $('again').onclick=function(){var d=load();d.done=[];save(d);marks()};
-  drawRec();links();
-})();
+      ['LH 청약플러스','https://apply.lh.or.kr/','LH 상가와 상업용지 공고','pub']]],
+    ['파주시 통계',[
+      ['월별 인구와 세대수','https://www.data.go.kr/data/3035484/fileData.do','읍면동별 인구, 세대수. 매달 갱신','pub','doc'],
+      ['연령별 인구','https://stat.paju.go.kr/reprt/list.do?key=2207251396025&bbsCtgrySn=2','읍면동별 연령 인구. 학원, 병원 자리 볼 때','pub','doc'],
+      ['사업체조사','https://stat.paju.go.kr/reprt/list.do?key=2207251402686&bbsCtgrySn=3','읍면동·산업별 업체 수, 종사자, 매출. 기준 연도를 꼭 적으세요','pub','doc'],
+      ['창업 업종별 분석','https://www.data.go.kr/data/15175834/fileData.do','업종별 영업 시작일과 영업한 날수','pub','doc']]]
+  ]
+};
 </script>
-<script defer src="./hitop-library.js?v=20261224-navy"></script>
-<script defer src="./hitop-nav.js?v=20261223-navy"></script>
+<script src="hitop-research.js?v=20261224-1"></script>
+<script defer src="./hitop-library.js?v=20261224-fac"></script>
+<script defer src="./hitop-nav.js?v=20261224-fac"></script>
 </body>
 </html>

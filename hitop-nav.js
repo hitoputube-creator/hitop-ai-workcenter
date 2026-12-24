@@ -42,6 +42,7 @@
       { name: "광고관리", url: RS + "ad-manager.html?office=hitop" },
       { name: "LH 토지", url: RS + "lh-land-sales.html?office=hitop" },
       { name: "상가 조사", url: WC + "shop-research.html" },
+      { name: "공장·창고 조사", url: WC + "factory-research.html" },
       { name: "상가견적서", url: GH + "/Commercial-Property-Quote/" },
       { name: "계약문자", url: GH + "/Contract-Message/index.html" },
       { name: "구글캘린더", url: "https://calendar.google.com/calendar/u/0/r", newTab: true },

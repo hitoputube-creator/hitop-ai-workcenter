@@ -15,7 +15,8 @@
     { key: 'os',     label: '오픈소스 5선',   icon: '🧩', href: './opensource-hub.html',  match: ['opensource-hub.html'] },
     { key: 'study',  label: '클로드 공부',    icon: '📘', href: './claude-study.html',    match: ['claude-study.html'] },
     { key: 'talk',   label: '의견정리',       icon: '🗣️', href: './opinion-board.html',   match: ['opinion-board.html'] },
-    { key: 'shop',   label: '상가 조사',      icon: '🏬', href: './shop-research.html',   match: ['shop-research.html'] }
+    { key: 'shop',   label: '상가 조사',      icon: '🏬', href: './shop-research.html',   match: ['shop-research.html'] },
+    { key: 'factory', label: '공장·창고 조사', icon: '🏭', href: './factory-research.html', match: ['factory-research.html'] }
   ];
   var ADD = { label: '+ 자료 넣기', href: './action-hub.html', match: ['action-hub.html'] };
 

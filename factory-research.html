@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1E3A5F">
+<meta name="robots" content="noindex,nofollow">
+<title>공장·창고 조사 · 자료실</title>
+<link rel="icon" href="./hitop-logo.png?v=20261201" type="image/png">
+<link rel="apple-touch-icon" href="./hitop-logo.png?v=20261201">
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<script src="admin-guard.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="auth.js?v=20261209-ai1"></script>
+<link rel="stylesheet" href="hitop-header.css?v=20261223-hitop-all1">
+<link rel="stylesheet" href="hitop-research.css?v=20261224-1">
+</head>
+<body>
+<header class="hh-bar" id="commonHeader">
+  <a class="hh-brand" href="./index.html" title="업무센터 홈"><span class="hh-mark" aria-hidden="true"></span><span class="hh-text"><span class="hh-name">공장·창고 조사</span><span class="hh-sub">자료실</span></span></a>
+  <nav class="hh-actions" aria-label="상단 메뉴"><a class="hh-btn" href="./index.html">업무센터</a></nav>
+</header>
+
+<main class="in">
+  <h1>공장·창고 조사</h1>
+  <form class="addr" id="form"><input id="addr" type="text" autocomplete="off" aria-label="조사할 주소" placeholder="조사할 주소를 적으세요. 예: 파주시 광탄면 창만리 100"><button type="submit">주소 복사</button></form>
+  <div class="rec" id="rec"></div>
+  <section>
+    <div class="hd"><h2>계약 전에 이 순서로 확인</h2><p class="sub">누르면 주소가 복사된 채 열려요. 사이트 검색창에 붙여넣으세요.</p><button class="again" id="again" type="button" hidden>확인 표시 지우기</button></div>
+    <ol class="steps" id="steps"></ol>
+  </section>
+  <div class="hd"><h2>더 알아볼 사이트</h2><p class="sub"><span class="t">손님 자료 가능</span> 출처와 날짜를 적으면 인쇄물에 넣어도 돼요. 표시가 없는 곳은 보고 참고만 하고, 캡처해서 나눠주거나 올리지 마세요.</p></div>
+  <div class="groups" id="groups"></div>
+</main>
+<div id="say" role="status"></div>
+
+<script>
+// 사이트를 더하거나 고칠 때는 여기만 고치면 된다.
+// [이름, 주소, 설명, 손님 자료 여부, 종류]  주소의 {q}에는 입력한 주소가 바로 들어간다.
+// 네 번째 칸: pub = 손님 자료 가능(이름표 표시), ref = 보고 참고(표시 없음) / 다섯 번째 칸: doc = 주소로 찾는 곳이 아닌 자료 화면
+window.HITOP_RESEARCH={
+  key:'hitop_factory_research',
+  steps:[
+    ['토지이음','https://www.eum.go.kr/','용도지역(계획관리·공업)과 규제'],
+    ['성장관리계획','https://www.paju.go.kr/www/www_02/city/city_02/city_02_07/city_02_07_04.jsp','계획관리지역이면 총괄도에서 구역 안인지 확인','','doc'],
+    ['건축물대장 (세움터)','https://cloud.eais.go.kr/','공장·창고·제조업소 용도, 위반건축물'],
+    ['등기부','https://www.iros.go.kr/','소유자, 근저당, 신탁'],
+    ['실거래가','https://rt.molit.go.kr/','공장·창고 매매 신고가격']
+  ],
+  groups:[
+    ['공장·창고 등록과 업종',[
+      ['팩토리온','https://www.factoryon.go.kr/','등록 공장 검색, 공장설립 민원, 산업단지 분양 공고','ref'],
+      ['파주시 공장등록 목록','https://www.data.go.kr/tcs/dss/selectDataSetList.do?keyword=%ED%8C%8C%EC%A3%BC%EC%8B%9C%20%EA%B3%B5%EC%9E%A5','회사명, 업종, 위치가 있는 파일. 대표자 이름도 있어 보고 참고만','ref','doc'],
+      ['하이탑 공장 분포 지도','https://hitoprealty.com/factory-map.html','읍면별로 어떤 업종 공장이 모여 있는지','pub','doc'],
+      ['국가물류통합정보센터','https://www.nlic.go.kr/','물류창고 자료. 창고 바닥면적 1,000㎡ 이상으로 창고업을 하면 등록 대상','ref','doc']]],
+    ['산업단지',[
+      ['하이탑 산업단지 24곳','https://hitoprealty.com/industrial-parks.html','파주 산업단지 위치와 들어갈 수 있는 업종','pub','doc'],
+      ['파주시 산업단지 안내','https://www.paju.go.kr/www/www_02/city/city_indus/city_indus_00/city_indus_00_01.jsp','입주 자격, 입주계약, 관리기본계획','ref','doc'],
+      ['산업입지정보시스템','https://www.industryland.or.kr/','전국 산업단지 지정 현황과 면적','ref','doc']]],
+    ['파주시 통계',[
+      ['광업·제조업조사','https://stat.paju.go.kr/reprt/list.do?key=2207251406523&bbsCtgrySn=4','읍면동별 제조업 현황. 기준 연도를 꼭 적으세요','pub','doc'],
+      ['사업체조사','https://stat.paju.go.kr/reprt/list.do?key=2207251402686&bbsCtgrySn=3','읍면동·산업별 업체 수, 종사자, 매출','pub','doc']]],
+    ['현장 여건',[
+      ['네이버지도','https://map.naver.com/p/search/{q}','주소로 바로 검색됩니다. 거리뷰로 진입로 폭 보기','ref'],
+      ['카카오맵','https://map.kakao.com/link/search/{q}','주소로 바로 검색됩니다. 스카이뷰로 마당과 주변 보기','ref'],
+      ['한전ON','https://online.kepco.co.kr/','전기 증설 신청. 계약전력은 소유자나 한전(123)에 확인','ref']]],
+    ['매물과 시세',[
+      ['네이버페이 부동산','https://land.naver.com/','나와 있는 공장·창고의 부르는 값','ref'],
+      ['디스코','https://www.disco.re/','실거래가, 경매, 건축물 정보를 지도에서','ref'],
+      ['밸류맵','https://www.valueupmap.com/','공장, 창고, 토지 실거래가','ref']]],
+    ['경매·공매',[
+      ['법원경매정보','https://www.courtauction.go.kr/','공장 경매 물건과 감정평가서','ref'],
+      ['온비드','https://www.onbid.co.kr/','공매와 공공기관 매각 물건','ref']]]
+  ]
+};
+</script>
+<script src="hitop-research.js?v=20261224-1"></script>
+<script defer src="./hitop-library.js?v=20261224-fac"></script>
+<script defer src="./hitop-nav.js?v=20261224-fac"></script>
+</body>
+</html>
