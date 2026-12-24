@@ -26,7 +26,7 @@
   /* ---------- 건물 정보 ---------- */
   var seq=0;
   async function building(addr){
-    var box=$('bldg'),me=++seq;box.hidden=false;box.innerHTML='<p class="bmsg">건축물대장을 찾는 중입니다…</p>';
+    var box=$('bldg'),me=++seq;box.hidden=false;box.innerHTML='<div id="binfo"><p class="bmsg">건축물대장을 찾는 중입니다. 정부 서버가 붐비면 20초쯤 걸립니다…</p></div><div id="same"></div>';nearby(addr,me);
     var d,err='';
     // 정부 서버가 잠깐 막히면(429·5xx) 조금 쉬었다 한 번 더 묻는다
     var ask=async function(b){try{return await invoke('lookup-building-register',b)}catch(e){if(!/\((429|5\d\d)\)/.test(e.message))throw e;await new Promise(function(z){setTimeout(z,1300)});return invoke('lookup-building-register',b)}};
@@ -46,12 +46,13 @@
       var it=[['주용도',d.main_purpose],['층수',d.floor_info],['연면적',area(num(d.total_area_m2))],['대지면적',area(num(d.land_area_m2))],['사용승인',yr],['구조',d.structure],['주차',d.parking_count!=null?fm(num(d.parking_count))+'대':'']].filter(function(x){return x[1]});
       lot='<div class="bh"><b>'+esc(String(d.building_name||'').trim()||'건물 이름 없음')+'</b>'+(d.building_scope?'<span class="t">'+esc(d.building_scope)+'</span>':'')+'<small>건축물대장 참고용. 위반 여부와 계약용 확인은 세움터 발급본으로 하세요.</small></div><dl>'+it.map(function(x){return'<div><dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd></div>'}).join('')+'</dl>';
     }else lot='<p class="bmsg">'+esc(err)+'</p>';
-    var q=d&&d.queried_lot;
-    box.innerHTML=lot+'<div id="same"></div>';
+    $('binfo').innerHTML=lot;
+  }
+  // 적은 주소에서 동네와 번지를 읽어 최근 1년 실거래 건수를 보여준다 (건축물대장과 따로 진행)
+  async function nearby(addr,me){
     try{await load(12)}catch(e){return}
     if(me!==seq)return;
-    // 대장을 못 찾아도 적은 주소에서 동네와 번지를 읽어 실거래는 보여준다
-    if(!q){var p=addr.match(/([가-힣]+[동리가])\s*(\d+(?:-\d+)?)/);if(p)q={dong:p[1],bun:p[2].split('-')[0],ji:p[2].split('-')[1]||0}}
+    var q=null,p=addr.match(/([가-힣]+[동리가])\s*(\d+(?:-\d+)?)/);if(p)q={dong:p[1],bun:p[2].split('-')[0],ji:p[2].split('-')[1]||0};
     var a=(q&&areaOf(q.dong,addr))||areaFrom(addr);if(!a)return;
     var j=q?String(Number(q.bun))+(Number(q.ji)?'-'+Number(q.ji):''):'',mine=j?rows.filter(function(r){return r.lot===j&&r.umd.split(' ').pop()===q.dong&&!r.off}):[],near=rows.filter(function(r){return r.g===a&&!r.off});
     if(!near.length)return;
