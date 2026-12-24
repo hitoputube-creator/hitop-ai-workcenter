@@ -117,6 +117,7 @@
   var agent = '';               // 고른 AI ('' = 모두)
   var openId = '';              // 펼친 줄
   var PAGE = 60, shownN = 60;   // 한 번에 보여줄 줄 수
+  var inboxLoaded = false;
   var firstLoads = 2;           // 수집함·정보함 첫 불러오기가 끝났는지
   var INFO_NEW_DAYS = 14;       // 이 날 수 안의 정보함 글만 '검토 대기'에 보여요
   var cbCfg = { url: '', token: '' };
@@ -268,7 +269,7 @@
   function render() {
     var all = live();
     $('sAll').textContent = all.length;
-    $('sInbox').textContent = all.filter(function (x) { return x.src === 'inbox'; }).length;
+    $('sInbox').textContent = !inboxLoaded && firstLoads > 0 ? '…' : all.filter(function (x) { return x.src === 'inbox'; }).length;
     $('sInfo').textContent = all.filter(function (x) { return x.src === 'info'; }).length;
     var pool = all.filter(function (x) { return !src || x.src === src; });
     renderAgents(pool);
@@ -290,7 +291,7 @@
     $('list').hidden = !shown.length;
     var loading = firstLoads > 0;
     var moved = shown.filter(function (x) { return x.status === 'moved_my'; }).length;
-    $('countLine').textContent = loading && !shown.length ? '불러오는 중이에요…' : shown.length + '건' + (moved ? ' · 내 자료에 있음 ' + moved + '건' : '') + (loading ? ' · 더 불러오는 중…' : '');
+    $('countLine').textContent = loading && !shown.length ? '불러오는 중이에요…' : shown.length + '건' + (moved ? ' · 내 자료에 있음 ' + moved + '건' : '') + (loading ? ' · 새 자료 확인 중…' : '');
     $('empty').hidden = shown.length > 0 || loading;
     $('empty').textContent = all.length ? '이 조건에 맞는 글이 없어요.' : (window.HITOP_AI_INBOX_URL ? '아직 올라온 글이 없어요.' : '');
     $('moreBtn').hidden = shown.length <= shownN;
@@ -325,7 +326,9 @@
     if (!window.HITOP_AI_INBOX_URL) { note('수집함 서버가 아직 연결되지 않았어요. 구글 Apps Script 설치를 마치면 여기에 글이 보여요.'); render(); return; }
     $('reloadBtn').disabled = true;
     try {
-      var r = null;
+      // 목록을 먼저 보여주고, 내 자료로 넣는 일은 이어서 합니다 (기다리는 시간 줄이기)
+      var r = await adminCall({ action: 'list' });
+      items = r.items || []; inboxLoaded = true; note(''); render();
       // AI가 올린 자료는 검토 없이 바로 내 자료로 (2026-12-12)
       if (window.HitopAiAutoMove) {
         try {
@@ -334,10 +337,8 @@
           if (am && am.added) toast('새 AI 자료 ' + am.added + '건을 내 자료에 넣었어요');
         } catch (e) { console.warn('[ai-automove]', e && e.message); }
       }
-      if (!r) r = await adminCall({ action: 'list' });
       items = r.items || [];
-      note('');
-      fillFilters(); render();
+      render();
     } catch (e) {
       note(A.errorText(e.message), 'err');
     } finally { $('reloadBtn').disabled = false; }
