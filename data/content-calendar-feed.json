@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-24T10:55:30.008Z",
+ "updatedAt": "2026-12-24T12:59:23.554Z",
  "errors": [],
  "items": [
   {
@@ -17,6 +17,14 @@
    "date": "2026-12-21",
    "title": "삼성 AI 안경 vs 메타 레이밴｜41g·9시간·65~70만 원, 한눈에 비교",
    "url": "https://www.youtube.com/shorts/nnCkJus-EVI"
+  },
+  {
+   "id": "nadu:blog:https://blog.naver.com/romangdreamlife/224525425790",
+   "page": "nadu",
+   "channel": "blog",
+   "date": "2026-12-21",
+   "title": "삼성 AI 안경 vs 메타 레이밴, 뭐가 다를까?",
+   "url": "https://blog.naver.com/romangdreamlife/224525425790"
   },
   {
    "id": "hitop:shorts:Ddcnh12bexw",
@@ -59,6 +67,14 @@
    "url": "https://www.youtube.com/shorts/fHPPBr4Xspw"
   },
   {
+   "id": "nadu:blog:https://blog.naver.com/romangdreamlife/224523271544",
+   "page": "nadu",
+   "channel": "blog",
+   "date": "2026-12-19",
+   "title": "구글 제미나이 헬륨(Gemini Helium) 전격 출시! 클로드 오퍼스 5.5급 성능에 비용은 1/3?",
+   "url": "https://blog.naver.com/romangdreamlife/224523271544"
+  },
+  {
    "id": "hitop:shorts:Xyrs3htcG3E",
    "page": "hitop",
    "channel": "shorts",
@@ -81,6 +97,30 @@
    "date": "2026-12-18",
    "title": "AI 초보 필수! 12월 출시된 무료 '모두의 AI' 30초 요약 #모두의AI",
    "url": "https://www.youtube.com/shorts/OSdRTxrqABw"
+  },
+  {
+   "id": "nadu:blog:https://blog.naver.com/romangdreamlife/224522166469",
+   "page": "nadu",
+   "channel": "blog",
+   "date": "2026-12-18",
+   "title": "AI 에이전트 비교｜피클·뮤즈·버드·닷츠·클로드 듀엣 7종 차이와 가입법",
+   "url": "https://blog.naver.com/romangdreamlife/224522166469"
+  },
+  {
+   "id": "nadu:blog:https://blog.naver.com/romangdreamlife/224522034013",
+   "page": "nadu",
+   "channel": "blog",
+   "date": "2026-12-18",
+   "title": "과기정통부 × 3사 합작 '모두의 AI' 정식 출시! SKT 에이닷올 · KT 이음큐브 · 카카오 톡톡박사 한눈에 보기 & 사용법 총정리",
+   "url": "https://blog.naver.com/romangdreamlife/224522034013"
+  },
+  {
+   "id": "nadu:blog:https://blog.naver.com/romangdreamlife/224521978933",
+   "page": "nadu",
+   "channel": "blog",
+   "date": "2026-12-18",
+   "title": "어려운 AI, 나도 하나씩 해본다! '나두한다 AI' 블로그를 시작합니다.",
+   "url": "https://blog.naver.com/romangdreamlife/224521978933"
   },
   {
    "id": "hitop:shorts:CTDE4fmvmek",
