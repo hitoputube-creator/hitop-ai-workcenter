@@ -131,6 +131,15 @@ h1{font-size:24px}
     <button class="hh-btn" id="editModeBtn" type="button">편집 모드</button>
   </nav>
 </header>
+<script>
+/* 케이탑 업무센터(ktop.html)에서 열면 하이탑 업무센터로 가는 길 대신 케이탑으로 돌아간다 (2026-12-24) */
+if(/[?&]office=ktop\b/.test(location.search)){
+  document.title='AI 포털 - 케이탑부동산 업무센터';
+  document.querySelectorAll('#commonHeader a[href="./index.html"]').forEach(function(a){a.href='./ktop.html'});
+  document.querySelector('#commonHeader .hh-mark').style.cssText='background-image:url("ktop-logo.png");border-radius:50%';
+  document.addEventListener('DOMContentLoaded',function(){var f=document.querySelector('.footer');if(f)f.textContent='케이탑부동산 업무센터 · AI 포털'});
+}
+</script>
 <div class="shell" id="app">
 
   <div class="edit-toolbar">
