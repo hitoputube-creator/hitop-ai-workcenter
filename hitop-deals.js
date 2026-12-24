@@ -28,12 +28,16 @@
   async function building(addr){
     var box=$('bldg'),me=++seq;box.hidden=false;box.innerHTML='<p class="bmsg">건축물대장을 찾는 중입니다…</p>';
     var d,err='';
-    try{d=await invoke('lookup-building-register',{address:addr})}
+    // 정부 서버가 잠깐 막히면(429·5xx) 조금 쉬었다 한 번 더 묻는다
+    var ask=async function(b){try{return await invoke('lookup-building-register',b)}catch(e){if(!/\((429|5\d\d)\)/.test(e.message))throw e;await new Promise(function(z){setTimeout(z,1300)});return invoke('lookup-building-register',b)}};
+    try{d=await ask({address:addr})}
     catch(e){
       err=e.message;
       // 한 번지에 건물이 여러 동이면 전체(총괄표제부)로 한 번 더 찾는다
-      if(/여러 건물/.test(err)){try{d=await invoke('lookup-building-register',{address:addr,scope:'complex'});err=''}catch(e2){err='이 번지에는 건물이 여러 동 있어 하나로 보여드리지 못합니다. 세움터에서 동별로 확인해 주세요.'}}
-      else if(/표제부를/.test(err))err='이 번지의 건축물대장을 찾지 못했습니다. 번지를 확인하거나 세움터에서 찾아 주세요.';
+      if(/여러 건물/.test(err)){try{d=await ask({address:addr,scope:'complex'});err=''}catch(e2){err=e2.message}}
+      if(/여러 건물|표제부/.test(err))err='이 번지로는 건축물대장을 하나로 찾지 못했습니다. 건물이 여러 동이거나 대장이 옆 번지로 되어 있을 수 있으니 세움터에서 확인해 주세요.';
+      else if(/법정동코드를/.test(err))err='이 동네는 건물 자동 조회가 되지 않았습니다. 동네 이름을 확인하거나 세움터에서 찾아 주세요.';
+      else if(/\((429|5\d\d)\)/.test(err))err='정부 서버가 지금 붐빕니다. 잠시 뒤 다시 눌러 주세요.';
     }
     if(me!==seq)return;
     var lot='';
@@ -46,7 +50,9 @@
     box.innerHTML=lot+'<div id="same"></div>';
     try{await load(12)}catch(e){return}
     if(me!==seq)return;
-    var a=q?areaOf(q.dong,addr):areaFrom(addr);if(!a)return;
+    // 대장을 못 찾아도 적은 주소에서 동네와 번지를 읽어 실거래는 보여준다
+    if(!q){var p=addr.match(/([가-힣]+[동리가])\s*(\d+(?:-\d+)?)/);if(p)q={dong:p[1],bun:p[2].split('-')[0],ji:p[2].split('-')[1]||0}}
+    var a=(q&&areaOf(q.dong,addr))||areaFrom(addr);if(!a)return;
     var j=q?String(Number(q.bun))+(Number(q.ji)?'-'+Number(q.ji):''):'',mine=j?rows.filter(function(r){return r.lot===j&&r.umd.split(' ').pop()===q.dong&&!r.off}):[],near=rows.filter(function(r){return r.g===a&&!r.off});
     if(!near.length)return;
     // 종류(구분상가·사무실…)별로 건수를 나눠, 누르면 그 건수가 그대로 보이게 한다
