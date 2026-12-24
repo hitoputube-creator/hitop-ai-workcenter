@@ -109,7 +109,7 @@
       .replace(/토지\s?거래\s?허가\s?구역/g, '토허구역').replace(/토허제/g, '토허구역')
       .replace(/지식산업센터/g, '지산').replace(/산업단지/g, '산단').replace(/렌트\s?프리/g, '렌트프리')
       .replace(/종합부동산세/g, '종부세').replace(/양도소득세/g, '양도세').replace(/공시가격|공시지가/g, '공시가')
-      .replace(/(지방도)\s*(\d+)호선/g, '$1$2호선').replace(/3호선\s*파주\s*연장/g, '3호선연장').replace(/파주\s*연장/g, '3호선연장');
+      .replace(/(지방도)\s*(\d+)호선/g, '$1$2호선').replace(/서해선\s*파주\s*연장/g, '서해선연장').replace(/3호선\s*파주\s*연장/g, '3호선연장').replace(/파주\s*연장/g, '3호선연장');
   }
   function tokens(s) {
     var out = {};

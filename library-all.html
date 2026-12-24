@@ -17,21 +17,93 @@
 <script src="ai-inbox-shared.js?v=20261211"></script>
 <script src="opensource-store.js"></script>
 <script src="topic-board-rules.js?v=20261218-gemini"></script>
-<script src="content-room-core.js?v=20261222-1"></script>
+<script src="content-room-core.js?v=20261224-1"></script>
 <script src="library-cats.js?v=20261222-1"></script>
 <style>
-.subs{padding:10px 12px;background:var(--brand-s);border-radius:14px;margin:4px 0 10px}
-.subs .chip{background:transparent;border-color:transparent;color:var(--brand-d)}
-.subs .chip[aria-pressed=true]{background:var(--brand);color:#fff}
-.filters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}
-.filters select{width:100%;height:46px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);padding:0 10px;font:inherit;font-size:15px;color:var(--ink)}
-.modes{grid-template-columns:1fr 1fr;margin:0 0 12px}.modes button{min-height:52px;font-size:16.5px}
-.day{padding:12px 18px 8px;background:var(--soft);border-bottom:1px solid var(--line);font-size:14px;font-weight:700;color:var(--ink2)}
-.item{padding:11px 18px}
-.item .t{font-size:15.5px}
+/* 2026-12-24 개편: 위는 '오늘 볼 것', 아래는 촘촘한 목록 */
+.lib{max-width:1080px;padding-top:14px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tools{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}
+.modes{display:flex;grid-template-columns:none;margin:0;padding:3px;border-radius:11px}
+.modes button{min-height:36px;padding:0 16px;font-size:14.5px;font-weight:600;border-radius:9px;white-space:nowrap}
+.modes .meta{font-size:13px}
+.lib .search{height:42px;font-size:15px;border-radius:11px;padding:0 14px}
+.tools2{display:flex;align-items:flex-start;justify-content:space-between;gap:8px 14px;margin:10px 0 0}
+.tools2 .chips{margin:0;gap:5px}
+.lib .chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 11px;font-size:13.5px;font-weight:500}
+.lib .chip[aria-pressed=true]{background:var(--brand);border-color:var(--brand)}
+.lib .chip i{width:8px;height:8px;border-radius:50%;background:var(--c,#94A3B8)}
+.filters{display:flex;gap:6px;flex:none}
+.filters select{height:34px;max-width:138px;border:1px solid var(--line2);border-radius:9px;background:var(--paper);padding:0 6px;font:inherit;font-size:13.5px;color:var(--ink2)}
+.subs{padding:6px 8px;background:var(--brand-s);border-radius:11px;margin:8px 0 0}
+.subs .chip{background:transparent;border-color:transparent;color:var(--brand-d);min-height:30px}
+.g-paju{--c:#3B82C4;--b:#E6F0FB;--k:#1D5A9E}.g-law{--c:#D29A2A;--b:#FBF1DC;--k:#855600}
+.g-shop{--c:#D9667A;--b:#FCE9EC;--k:#A83246}.g-land{--c:#4E9E6E;--b:#E5F3EA;--k:#256B43}
+.g-ai{--c:#5B78C7;--b:#E8EDFA;--k:#3450A1}.g-shorts{--c:#DD8552;--b:#FDECE2;--k:#96460F}
+.g-video{--c:#D9667A;--b:#FCE9EC;--k:#A83246}.g-image{--c:#3A9AA3;--b:#E0F2F3;--k:#17636B}
+.g-audio{--c:#8A94A6;--b:#EEF1F5;--k:#475569}.g-marketing{--c:#D29A2A;--b:#FBF1DC;--k:#855600}
+.g-realestate{--c:#4E9E6E;--b:#E5F3EA;--k:#256B43}.g-prompt{--c:#8BA23A;--b:#EFF4DC;--k:#546611}.g-ops{--c:#8A94A6;--b:#EEF1F5;--k:#475569}
+.tag{display:inline-block;padding:3px 8px;border-radius:6px;background:var(--b,#EEF1F5);color:var(--k,#475569);font-size:12.5px;font-weight:600;line-height:1.35;white-space:nowrap}
+
+.today{margin-top:14px;background:var(--paper);border:1px solid var(--line);border-radius:14px}
+.today-h{display:flex;align-items:center;justify-content:space-between;padding:9px 18px;border-bottom:1px solid var(--line)}
+.today-h h2{margin:0;font-size:15px;font-weight:700}
+.today.shut .today-h{border-bottom:0}.today.shut .today-b{display:none}
+.lib .link{font-size:13px;padding:4px 0}
+.today-b{display:grid;grid-template-columns:5fr 6fr}
+.today button.lead,.today button.pk{border:0;background:none;text-align:left;width:100%}
+.lead{display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:15px 18px;border-right:1px solid var(--line)!important}
+.lead b{font-size:19px;line-height:1.42;font-weight:700;letter-spacing:-.02em}
+.lead p{margin:0;font-size:14.5px;line-height:1.6;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.why{font-size:12.5px;color:var(--mist)}
+.lead .why{margin-top:auto}
+.pk{display:grid;grid-template-columns:92px 1fr;gap:2px 10px;align-items:baseline;padding:7px 18px}
+.pk+.pk{border-top:1px solid var(--line)!important}
+.pk b{font-size:14.5px;line-height:1.45;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk .tagcell{grid-row:1/3}.pk>*{min-width:0}
+.lead:hover b,.pk:hover b,.rowb:hover .t{color:var(--brand);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+
+.countline{margin:14px 2px 6px;min-height:28px}
+.fold{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink2);cursor:pointer;white-space:nowrap}
+.fold input{width:16px;height:16px;accent-color:var(--brand);margin:0}
+.lib .list{overflow:visible;border-radius:14px}
+.day{position:sticky;top:calc(56px + env(safe-area-inset-top,0px));z-index:5;padding:7px 18px;background:#E9EEF5;border-bottom:1px solid var(--line);font-size:13.5px;font-weight:700;color:var(--brand-d)}
+.day small{font-size:13px;font-weight:500;color:var(--mist);margin-left:6px}
+.list>:first-child{border-radius:13px 13px 0 0}
+.r{border-bottom:1px solid var(--line)}.r:last-child{border-bottom:0}
+.rowb{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:0 12px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:6px 18px}
+.rowb:hover{background:var(--soft)}
+.rowb:focus-visible{outline-offset:-2px}
+.rowb .t{display:block;font-size:15px;line-height:1.45;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rowb .s{display:block;font-size:13.5px;line-height:1.45;color:var(--mist);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rowb .m{text-align:right;font-size:12.5px;line-height:1.5;color:var(--mist);white-space:nowrap}
+.rowb .m b{display:block;font-weight:600;color:var(--brand)}
+.r.on{background:var(--soft)}.r.on .t{white-space:normal}.r.on .s{display:none}
+.more{padding:2px 18px 16px 134px;font-size:14.5px;line-height:1.7;color:var(--ink2)}
+.more p{margin:0 0 10px;white-space:pre-wrap}
+.more .acts{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13.5px;color:var(--mist)}
+.more .acts a,.more .acts button{color:var(--brand);font-weight:600}
+.same{margin:12px 0 0;padding:10px 0 0;border-top:1px dashed var(--line2)}
+.same>span{font-size:13px;font-weight:600;color:var(--ink2)}
+.same button{display:block;width:100%;border:0;background:none;text-align:left;padding:5px 0;font-size:14px;line-height:1.45}
+.same button:hover{color:var(--brand);text-decoration:underline;text-underline-offset:3px}
+.same small{color:var(--mist);font-size:12.5px;margin-left:6px}
 .pager{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px}
-.pager select{height:48px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);padding:0 10px;font:inherit}
-@media(max-width:640px){.filters{grid-template-columns:1fr 1fr}.filters>:first-child{grid-column:1/3}}
+.pager .ghost{min-height:40px;font-size:14.5px;font-weight:600}
+.pager select{height:40px;border:1px solid var(--line2);border-radius:12px;background:var(--paper);padding:0 10px;font:inherit;font-size:14.5px}
+@media(max-width:900px){.tools2{flex-direction:column;align-items:stretch}.filters select{flex:1;max-width:none;min-width:0}}
+@media(max-width:640px){
+  .tools{grid-template-columns:1fr}.modes button{flex:1;min-height:40px}
+  .lib .search{font-size:16px;height:44px}
+  .tools2 .chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}.lib .chip{flex:none;min-height:36px}
+  .filters select{height:40px}
+  .today-b{grid-template-columns:1fr}.lead{border-right:0!important;border-bottom:1px solid var(--line)!important;padding:14px}.lead b{font-size:18px}
+  .today-h{padding:9px 14px}.pk{grid-template-columns:1fr;padding:10px 14px}.pk .tagcell{grid-row:auto}.pk b{white-space:normal}
+  .day{padding:7px 14px}
+  .rowb{grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;padding:10px 14px}.rowb .tx{grid-column:1/3;grid-row:2}
+  .rowb .t{white-space:normal}.rowb .m b{display:inline;margin-right:6px}
+  .more{padding:0 14px 14px}.countline{flex-wrap:wrap;gap:4px 12px}
+}
 </style>
 </head>
 <body>
@@ -42,27 +114,32 @@
     <button id="refreshBtn" type="button" class="hh-btn">새로고침</button>
   </nav>
 </header>
-<main class="room">
-  <h1>자료 전체 목록</h1>
-  <p class="sub" id="total">불러오는 중이에요</p>
-  <div class="seg modes" id="modes" role="group" aria-label="자료 종류">
-    <button type="button" data-mode="news" aria-pressed="true">부동산 <span class="meta" id="nNews"></span></button>
-    <button type="button" data-mode="ai" aria-pressed="false">AI <span class="meta" id="nAi"></span></button>
+<main class="room lib">
+  <h1 class="vh">자료 전체 목록</h1>
+  <p class="vh" id="total" aria-live="polite">불러오는 중이에요</p>
+  <div class="tools">
+    <div class="seg modes" id="modes" role="group" aria-label="자료 종류">
+      <button type="button" data-mode="news" aria-pressed="true">부동산 <span class="meta" id="nNews"></span></button>
+      <button type="button" data-mode="ai" aria-pressed="false">AI <span class="meta" id="nAi"></span></button>
+    </div>
+    <input id="q" class="search" type="search" placeholder="제목, 내용, 출처로 검색" aria-label="전체 자료 검색">
   </div>
-  <div id="notice" class="notice" role="status" hidden></div>
-  <input id="q" class="search" type="search" placeholder="제목, 내용, 출처로 검색" aria-label="전체 자료 검색">
-  <div class="chips" id="cats" role="group" aria-label="분야로 나눠 보기" style="margin-top:12px"></div>
+  <div class="tools2">
+    <div class="chips" id="cats" role="group" aria-label="분야로 나눠 보기"></div>
+    <div class="filters">
+      <select id="fPlace" aria-label="어디에 있는 자료"></select>
+      <select id="fWho" aria-label="올린 사람"></select>
+      <select id="fSort" aria-label="순서"><option value="new">최신순</option><option value="old">오래된순</option><option value="star">별점순</option><option value="name">가나다순</option></select>
+    </div>
+  </div>
   <div class="chips subs" id="subs" role="group" aria-label="더 자세히 나눠 보기" hidden></div>
-  <div class="filters">
-    <select id="fPlace" aria-label="어디에 있는 자료"></select>
-    <select id="fWho" aria-label="올린 사람"></select>
-    <select id="fSort" aria-label="순서"><option value="new">최신순</option><option value="old">오래된순</option><option value="star">별점순</option><option value="name">가나다순</option></select>
-  </div>
-  <div class="countline"><span class="meta" id="count" aria-live="polite"></span></div>
+  <div id="notice" class="notice" role="status" style="margin:12px 0 0" hidden></div>
+  <section class="today" id="today" aria-labelledby="todayT" hidden></section>
+  <div class="countline"><span class="meta" id="count" aria-live="polite"></span><label class="fold" id="foldWrap"><input type="checkbox" id="fold" checked>비슷한 소식 묶기</label></div>
   <div class="list" id="list"></div>
   <nav class="pager" id="pager" aria-label="페이지" hidden></nav>
 </main>
 <div id="sheetBg" class="sheet-bg" hidden><aside id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1"></aside></div>
-<script src="./library-all.js?v=20261222-3"></script>
+<script src="./library-all.js?v=20261224-1"></script>
 </body>
 </html>

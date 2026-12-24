@@ -1,5 +1,6 @@
 /* 자료 전체 목록 (2026-12-22) — 보기 전용. 저장·숨김·삭제 기능이 없습니다.
  * 내 자료 + AI 수집함 + 정보함 + 오픈소스를 빠짐없이 한 줄씩 보여 줍니다.
+ * 2026-12-24: 위에 '오늘 볼 것', 아래는 촘촘한 목록. 비슷한 소식은 한 줄로 접되 펼치면 모두 보입니다.
  * AI 수집함에서 '내 자료'로 복사된 같은 글(card-aiinbox-<id>)만 한 줄로 셉니다. */
 (function () {
   'use strict';
@@ -8,7 +9,7 @@
   var isHttp = function (u) { return /^https?:\/\/[^\s]+$/i.test(String(u || '')); };
   var host = function (u) { try { return new URL(u).host.replace(/^www\./, ''); } catch (e) { return ''; } };
   var HUB_URL = 'https://script.google.com/macros/s/AKfycby86L-8Eb27X_ahB6gV9Rlh5-gvM9oT04vgPp5HVSvJ-D9N7CFeCy8TAUo16o7E5l2B/exec';
-  var PER = 100, all = [], view = [], page = 0, lastFocus = null, other = 0, sub = '', cat = '', mode = location.hash === '#ai' ? 'ai' : 'news';
+  var PER = 100, all = [], view = [], hits = 0, page = 0, lastFocus = null, other = 0, sub = '', cat = '', mode = location.hash === '#ai' ? 'ai' : 'news';
   var R = window.HitopTopicRules, C = window.HitopRoomCore;
   var CATS = window.HitopAiInbox.CATEGORIES;
   function catId(v) { return window.HitopAiInbox.categoryId(v) || 'ops'; }
@@ -51,7 +52,7 @@
   function dayLabel(d) { if (!d) return '날짜 없음'; var p = d.split('-').map(Number); return p[0] + '년 ' + p[1] + '월 ' + p[2] + '일 (' + '일월화수목금토'[new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()] + ')'; }
 
   async function load() {
-    $('list').innerHTML = '<div class="empty"><div class="spin" style="margin:0 auto 12px"></div>자료가 많아서 조금 걸려요</div>'; $('pager').hidden = true;
+    $('list').innerHTML = '<div class="empty"><div class="spin" style="margin:0 auto 12px"></div>자료가 많아서 조금 걸려요</div>'; $('pager').hidden = true; $('today').hidden = true;
     var fail = [], g = function (name, p) { return p.catch(function (e) { fail.push(name); console.warn(name, e); return []; }); };
     var r = await Promise.all([g('내 자료', loadHub()), g('AI 수집함', loadInbox()), g('정보함', loadInfo()), g('오픈소스', window.HitopOpenSourceStore.list().then(function (x) { return x.items || []; }))]);
     var out = [], copied = {}, agent = {};
@@ -81,6 +82,11 @@
       else x.group = newsGroup({ origin: 'inbox', title: String(x.title || ''), summary: String(x.one || ''), sourceUrl: x.url || '', ai: x.who });
     });
     out.forEach(function (x) { x.title = String(x.title || '(제목 없음)'); x.one = String(x.one || '').replace(/\s+/g, ' ').trim(); x.sub = window.HitopLibraryCats.subOf(x.group || x.cat, x.title, x.one); x.hay = [x.title, x.text, x.url, x.who].join(' ').toLowerCase(); });
+    out.forEach(function (x, i) {
+      var t = x.topic || {}; x.id = i;
+      // 비슷한 소식 묶기·추천 점수는 콘텐츠실 규칙(content-room-core.js)을 그대로 씁니다.
+      x.doc = { x: x, key: 'all:' + i, title: x.title, summary: x.one, date: dayOf(x.ts), createdAt: String(x.ts), sourceUrl: x.url || '', infoId: t.infoId || 'all:' + i, unverified: t.unverified || '' };
+    });
     all = out;
     drawFilters();
     $('total').textContent = '모두 ' + all.length.toLocaleString() + '건이에요. 숨긴 자료 없이 다 보여요.';
@@ -106,41 +112,103 @@
     var base = pool().filter(function (x) { return (!p || x.place === p) && (!o || x.who === o) && hit(x); }), n = {};
     other = w.length ? pool(mode === 'news' ? 'ai' : 'news').filter(hit).length : 0;
     base.forEach(function (x) { var k = keyOf(x); n[k] = (n[k] || 0) + 1; });
-    $('cats').innerHTML = [{ id: '', label: '전체' }].concat(mode === 'news' ? C.GROUPS : CATS.map(function (c) { return c.id === 'realestate' ? { id: c.id, label: '부동산용 도구' } : c; })).map(function (c) { return '<button type="button" class="chip" data-cat="' + c.id + '" aria-pressed="' + (cat === c.id) + '">' + esc(c.label) + ' ' + (c.id ? n[c.id] || 0 : base.length) + '</button>'; }).join('');
+    $('cats').innerHTML = [{ id: '', label: '전체' }].concat(mode === 'news' ? C.GROUPS : CATS.map(function (c) { return c.id === 'realestate' ? { id: c.id, label: '부동산용 도구' } : c; })).map(function (c) { return '<button type="button" class="chip' + (c.id ? ' g-' + c.id : '') + '" data-cat="' + c.id + '" aria-pressed="' + (cat === c.id) + '">' + (c.id ? '<i></i>' : '') + esc(c.label) + ' ' + (c.id ? n[c.id] || 0 : base.length) + '</button>'; }).join('');
     var inCat = base.filter(function (x) { return !cat || keyOf(x) === cat; }), sn = {};
     inCat.forEach(function (x) { sn[x.sub] = (sn[x.sub] || 0) + 1; });
     var names = cat ? window.HitopLibraryCats.namesOf(cat).filter(function (k) { return sn[k] || k === sub; }) : [];
     $('subs').hidden = names.length < 2;
     $('subs').innerHTML = $('subs').hidden ? '' : [''].concat(names).map(function (k) { return '<button type="button" class="chip" data-sub="' + esc(k) + '" aria-pressed="' + (sub === k) + '">' + esc(k || '모두') + ' ' + (k ? sn[k] || 0 : inCat.length) + '</button>'; }).join('');
-    view = inCat.filter(function (x) { return !sub || x.sub === sub; });
-    view.sort(s === 'old' ? function (a, b) { return (a.ts || 9e15) - (b.ts || 9e15); } : s === 'star' ? function (a, b) { return b.star - a.star || b.ts - a.ts; } : s === 'name' ? function (a, b) { return a.title.localeCompare(b.title, 'ko'); } : function (a, b) { return b.ts - a.ts; });
+    var rows = inCat.filter(function (x) { return !sub || x.sub === sub; }), dated = /new|old/.test(s);
+    hits = rows.length;
+    $('foldWrap').hidden = !dated;
+    view = dated && $('fold').checked ? bundle(rows) : rows.map(function (x) { return { x: x, same: [] }; });
+    var by = s === 'old' ? function (a, b) { return (a.ts || 9e15) - (b.ts || 9e15); } : s === 'star' ? function (a, b) { return b.star - a.star || b.ts - a.ts; } : s === 'name' ? function (a, b) { return a.title.localeCompare(b.title, 'ko'); } : function (a, b) { return b.ts - a.ts; };
+    view.sort(function (a, b) { return by(a.x, b.x); });
+    drawToday(!w.length && !p && !o && !cat && s === 'new');
     page = 0; draw();
   }
+  // 부동산은 같은 이야기끼리, AI는 원문 주소가 똑같은 것끼리만 묶습니다.
+  function bundle(rows) {
+    if (mode === 'news') return C.cluster(rows.map(function (x) { return x.doc; })).map(function (c) { return { x: c.rep.x, same: c.items.slice(1).map(function (d) { return d.x; }) }; });
+    var seen = {}, out = [];
+    rows.slice().sort(function (a, b) { return b.ts - a.ts; }).forEach(function (x) {
+      var k = isHttp(x.url) ? x.url.replace(/[#].*$/, '').replace(/\/+$/, '') : '';
+      if (k && seen[k]) { seen[k].same.push(x); return; }
+      var r = { x: x, same: [] }; if (k) seen[k] = r; out.push(r);
+    });
+    return out;
+  }
+  // 이름표와 겹치는 말머리([산단], [물류] 등)는 목록에서만 뺍니다. 펼친 창에는 원래 제목이 그대로 나옵니다.
+  function short(x) { return x.group ? x.title.replace(/^\s*\[[^\]]{1,6}\]\s*/, '') || x.title : x.title; }
+  function firstLine(s) { var m = String(s || '').match(/^.{12,}?[가-힣)]\.(?=\s|$)/); return m ? m[0] : String(s || '').slice(0, 160); }
+  function catLabel(x) { var k = keyOf(x), l = (mode === 'news' ? C.GROUPS : CATS).filter(function (c) { return c.id === k; })[0]; return k === 'realestate' ? '부동산용 도구' : l ? l.label : ''; }
+  function tag(x) { return '<span class="tag g-' + esc(keyOf(x)) + '">' + esc(x.sub && x.sub !== '그 밖' ? x.sub : catLabel(x)) + '</span>'; }
+
+  /* ---------- 오늘 볼 것 ---------- */
+  function picks() {
+    var today = dayOf(Date.now()), src = pool().filter(function (x) { return x.ts; });
+    var within = function (n) { return src.filter(function (x) { var d = (Date.parse(today) - Date.parse(dayOf(x.ts))) / 864e5; return d >= 0 && d <= n; }); };
+    if (mode === 'news') {
+      var make = function (n) { return C.cluster(within(n).map(function (x) { return x.doc; })).filter(function (c) { return !C.isOver(c.rep, today); }).map(function (c) { c.group = c.rep.x.group; var r = C.score(c, c.group, today); c.score = r.score; c.why = r.why; return c; }); };
+      var cs = make(3); if (cs.length < 5) cs = make(10);
+      return C.pick(cs, 5).sort(function (a, b) { return b.score - a.score; }).map(function (c) { return { x: c.rep.x, why: c.why.join(', ') }; });
+    }
+    var used = {}, best = within(14).filter(function (x) { return x.star >= 4; }).sort(function (a, b) { return b.star - a.star || b.ts - a.ts; });
+    var first = best.filter(function (x) { if (used[x.cat]) return false; used[x.cat] = 1; return true; });
+    return first.concat(best.filter(function (x) { return first.indexOf(x) < 0; })).slice(0, 5).map(function (x) { return { x: x, why: '별 ' + x.star + '개, ' + dayLabel(dayOf(x.ts)).slice(6) }; });
+  }
+  function drawToday(show) {
+    var ps = show ? picks() : []; $('today').hidden = !ps.length; if (!ps.length) return;
+    var shut = ls('hitop_lib_today') === 'shut';
+    $('today').className = 'today' + (shut ? ' shut' : '');
+    $('today').innerHTML = '<div class="today-h"><h2 id="todayT">오늘 볼 것</h2><button type="button" class="link" data-shut aria-expanded="' + !shut + '">' + (shut ? '펼치기' : '접기') + '</button></div><div class="today-b"><button type="button" class="lead" data-open="' + ps[0].x.id + '">' + tag(ps[0].x) + '<b>' + esc(short(ps[0].x)) + '</b><p>' + esc(ps[0].x.one) + '</p><span class="why">' + esc(ps[0].why) + '</span></button><div>' + ps.slice(1).map(function (p) { return '<button type="button" class="pk" data-open="' + p.x.id + '"><span class="tagcell">' + tag(p.x) + '</span><b>' + esc(short(p.x)) + '</b><span class="why">' + esc(p.why) + '</span></button>'; }).join('') + '</div></div>';
+  }
+
+  /* ---------- 목록 ---------- */
   function draw() {
-    var pages = Math.max(1, Math.ceil(view.length / PER)), from = page * PER, h = '', last = null, byDay = /new|old/.test($('fSort').value);
-    view.slice(from, from + PER).forEach(function (x, i) {
-      var d = dayOf(x.ts); if (byDay && d !== last) { last = d; h += '<div class="day">' + dayLabel(d) + '</div>'; }
-      h += '<button type="button" class="item" data-i="' + (from + i) + '"><span class="t">' + esc(x.title) + '</span>' + (x.one ? '<span class="s">' + esc(x.one.slice(0, 160)) + '</span>' : '') + '<span class="m">' + esc([x.sub && x.sub !== '그 밖' ? x.sub : '', x.place, x.who, x.star ? '별 ' + x.star + '개' : '', byDay ? '' : d, host(x.url)].filter(Boolean).join(', ')) + '</span></button>';
+    var pages = Math.max(1, Math.ceil(view.length / PER)), from = page * PER, h = '', last = null, byDay = /new|old/.test($('fSort').value), dn = {};
+    view.forEach(function (r) { var d = dayOf(r.x.ts); dn[d] = (dn[d] || 0) + 1; });
+    view.slice(from, from + PER).forEach(function (r, i) {
+      var x = r.x, d = dayOf(x.ts), line = firstLine(x.one);
+      if (byDay && d !== last) { last = d; h += '<div class="day">' + dayLabel(d) + '<small>' + dn[d] + '건</small></div>'; }
+      h += '<div class="r"><button type="button" class="rowb" data-i="' + (from + i) + '" aria-expanded="false"><span>' + tag(x) + '</span><span class="tx"><span class="t">' + esc(short(x)) + '</span>' + (line ? '<span class="s">' + esc(line) + '</span>' : '') + '</span><span class="m">' + (r.same.length ? '<b>비슷한 자료 ' + r.same.length + '건</b>' : '') + esc([x.star ? '별 ' + x.star : '', byDay ? '' : d.slice(2).replace(/-/g, '.'), x.who].filter(Boolean).join(', ')) + '</span></button></div>';
     });
     $('list').innerHTML = h || '<div class="empty">맞는 자료가 없어요. 다른 낱말로 찾아보세요.</div>';
-    $('count').textContent = view.length ? view.length.toLocaleString() + '건 중 ' + (from + 1) + '~' + Math.min(from + PER, view.length) + '번째' : '0건';
-    if (other) $('count').innerHTML = esc($('count').textContent) + ' <button type="button" class="link" data-other>' + (mode === 'news' ? 'AI' : '부동산') + ' 쪽에도 ' + other.toLocaleString() + '건 있어요</button>';
+    var folded = hits - view.length;
+    $('count').innerHTML = (hits ? '모두 ' + hits.toLocaleString() + '건' + (folded ? ', 비슷한 ' + folded.toLocaleString() + '건은 접어 뒀어요' : '') : '0건') + (other ? ' <button type="button" class="link" data-other>' + (mode === 'news' ? 'AI' : '부동산') + ' 쪽에도 ' + other.toLocaleString() + '건 있어요</button>' : '');
     $('pager').hidden = pages < 2;
     $('pager').innerHTML = '<button type="button" class="ghost" data-go="-1"' + (page ? '' : ' disabled') + '>이전</button><select aria-label="페이지 고르기">' + Array.from({ length: pages }, function (_, i) { return '<option value="' + i + '"' + (i === page ? ' selected' : '') + '>' + (i + 1) + ' / ' + pages + '</option>'; }).join('') + '</select><button type="button" class="ghost" data-go="1"' + (page < pages - 1 ? '' : ' disabled') + '>다음</button>';
   }
+  function detail(r) {
+    var x = r.x, b = String(x.body() || x.one || '내용이 없어요.').trim(), long = b.length > 700;
+    return '<div class="more"><p>' + esc(long ? b.slice(0, 700) + '…' : b) + '</p><div class="acts">' + (long ? '<button type="button" class="link" data-open="' + x.id + '">전체 내용 보기</button>' : '') + (isHttp(x.url) ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">원문 보기 ↗ ' + esc(host(x.url)) + '</a>' : '') + '<span>' + esc([x.place, x.who].join(', ')) + '</span></div>' +
+      (r.same.length ? '<div class="same"><span>비슷한 자료 ' + r.same.length + '건</span>' + r.same.map(function (y) { return '<button type="button" data-open="' + y.id + '">' + esc(y.title) + '<small>' + esc([dayOf(y.ts).slice(5).replace('-', '.'), y.who].join(', ')) + '</small></button>'; }).join('') + '</div>' : '') + '</div>';
+  }
   function go(n) { page = n; draw(); window.scrollTo({ top: 0 }); }
   function close() { $('sheetBg').hidden = true; document.body.style.overflow = ''; if (lastFocus && lastFocus.isConnected) lastFocus.focus(); }
-  $('list').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-i]'); if (!b) return; var x = view[+b.dataset.i]; lastFocus = b;
+  function openSheet(x, from) {
+    lastFocus = from;
     $('sheet').innerHTML = '<button type="button" class="x" aria-label="닫기">×</button><h2 id="sheetTitle">' + esc(x.title) + '</h2><p class="meta" style="margin:0">' + esc([dayLabel(dayOf(x.ts)), x.place, x.who].join(', ')) + '</p><p>' + esc(x.body() || x.one || '내용이 없어요.') + '</p>' + (isHttp(x.url) ? '<a class="src" href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">원문 보기 ↗<small>' + esc(host(x.url)) + '</small></a>' : '');
     $('sheetBg').hidden = false; $('sheet').scrollTop = 0; $('sheet').focus(); document.body.style.overflow = 'hidden';
+  }
+  $('list').addEventListener('click', function (e) {
+    var o = e.target.closest('[data-open]'); if (o) { openSheet(all[+o.dataset.open], o); return; }
+    var b = e.target.closest('[data-i]'); if (!b) return;
+    var box = b.parentNode, on = box.classList.toggle('on'); b.setAttribute('aria-expanded', String(on));
+    if (on) box.insertAdjacentHTML('beforeend', detail(view[+b.dataset.i])); else box.removeChild(box.lastChild);
+  });
+  $('today').addEventListener('click', function (e) {
+    var o = e.target.closest('[data-open]'); if (o) { openSheet(all[+o.dataset.open], o); return; }
+    var b = e.target.closest('[data-shut]'); if (!b) return;
+    var shut = $('today').classList.toggle('shut'); b.textContent = shut ? '펼치기' : '접기'; b.setAttribute('aria-expanded', String(!shut));
+    try { localStorage.setItem('hitop_lib_today', shut ? 'shut' : 'open'); } catch (e2) {}
   });
   $('sheetBg').addEventListener('click', function (e) { if (e.target === $('sheetBg') || e.target.closest('.x')) close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sheetBg').hidden) close(); });
   $('pager').addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) go(page + Number(b.dataset.go)); });
   $('pager').addEventListener('change', function (e) { go(Number(e.target.value)); });
   var t; $('q').addEventListener('input', function () { clearTimeout(t); t = setTimeout(apply, 150); });
-  ['fPlace', 'fWho', 'fSort'].forEach(function (id) { $(id).addEventListener('change', apply); });
+  ['fPlace', 'fWho', 'fSort', 'fold'].forEach(function (id) { $(id).addEventListener('change', apply); });
   $('cats').addEventListener('click', function (e) { var b = e.target.closest('[data-cat]'); if (!b) return; cat = b.dataset.cat; sub = ''; apply(); var n = $('cats').querySelector('[data-cat="' + cat + '"]'); if (n) n.focus(); });
   $('subs').addEventListener('click', function (e) { var b = e.target.closest('[data-sub]'); if (!b) return; sub = b.dataset.sub; apply(); var n = $('subs').querySelector('[aria-pressed=true]'); if (n) n.focus(); });
   $('modes').addEventListener('click', function (e) {
