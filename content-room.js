@@ -14,7 +14,7 @@
 
   var cfg = { url: '', token: '' };
   var S = { topics: [], marks: {}, marksReady: false, cards: [], built: null, lib: null, libErr: '', os: [], notes: [], decided: null, loaded: false, errors: [] };
-  var ui = { tab: 'today', page: 0, seg: 'news', chip: 'ALL', q: '', past: false, limit: 30, doneId: '', channel: 'blog', sel: '', allReady: false };
+  var ui = { tab: 'today', page: 0, seg: 'news', chip: 'ALL', q: '', past: false, limit: 30, doneId: '', channel: 'blog', sel: '', allReady: false, all: { place: '', who: '', sort: 'new' } };
   var PER = 6; // 오늘 화면에 한 번에 보여 줄 소재 수
   var wide = window.matchMedia('(min-width:960px)');
   var busy = {}, pollTimer = null, imgCache = {}, video = { id: '', url: '', blob: null }, rows = {}, lastFocus = null;
@@ -115,6 +115,7 @@
         if (!c.token) throw new Error('자료실 연결키가 이 브라우저에 없어요');
         var u = new URL(c.url); u.searchParams.set('token', c.token);
         var d = await getJson(u.toString(), { cache: 'no-store' }, 45000);
+        S.libRaw = Array.isArray(d.cards) ? d.cards : [];
         S.lib = Array.isArray(d.cards) ? d.cards.filter(function (x) { return x && x.status !== 'deleted'; }) : [];
       } catch (e) { S.lib = S.lib || []; S.libErr = e.message; }
       try { var o = await window.HitopOpenSourceStore.list(); S.os = Array.isArray(o.items) ? o.items : []; } catch (e) { S.libErr = S.libErr || '오픈소스 목록을 못 불러왔어요'; }
@@ -255,6 +256,49 @@
     var by = function (a, b) { return b.ts - a.ts; };
     return { tools: tools.sort(by), mine: mine.sort(by) };
   }
+  /* ---------- 모두 보기: 묶거나 숨기지 않고 모든 보관함의 자료를 한 줄씩 (예전 '자료 전체 목록') ---------- */
+  function allRows() {
+    var from = [S.libRaw, S.inbox, S.info, S.os];
+    if (!allRows.v || from.some(function (x, i) { return x !== allRows.from[i]; })) {
+      allRows.from = from;
+      allRows.v = window.HitopLibraryData.assemble({ hub: S.libRaw || [], inbox: S.inbox || [], info: S.info || [], os: S.os || [] });
+      var by = {}; S.topics.forEach(function (t) { by[t.key] = t; });
+      allRows.v.forEach(function (x) {
+        // 부동산 소재는 원래 소재로 이어서, 여기서 만들어도 '쓴 소식' 기록이 남게 합니다.
+        x.t = x.topic || (x.group && x.inboxId && by['inbox:' + x.inboxId]) || null;
+      });
+    }
+    return allRows.v;
+  }
+  function allLabel(x) { if (x.group) return groupLabel(x.group); if (x.cat === 'realestate') return '부동산 도구'; return window.HitopAiInbox.labelOf(x.cat) || '그 밖'; }
+  function renderAll(top, box, segs) {
+    var A = ui.all, src = allRows(), num = function (n) { return n.toLocaleString(); };
+    var kind = function (x) { return x.group || 'c-' + x.cat; };
+    var base = src.filter(function (x) { return (!A.place || x.place === A.place) && (!A.who || x.who === A.who) && match(x.hay); }), n = {}, name = {};
+    src.forEach(function (x) { name[kind(x)] = allLabel(x); }); base.forEach(function (x) { n[kind(x)] = (n[kind(x)] || 0) + 1; });
+    var ids = C.GROUPS.map(function (g) { return g.id; }).concat(window.HitopAiInbox.CATEGORIES.map(function (c) { return 'c-' + c.id; })).filter(function (k) { return name[k]; });
+    top.innerHTML = segs + '<div class="chips">' + ['ALL'].concat(ids).map(function (k) { return '<button type="button" class="chip g-' + k + '" data-chip="' + k + '" aria-pressed="' + (ui.chip === k) + '">' + esc(k === 'ALL' ? '전체' : name[k]) + ' <span class="cn">' + num(k === 'ALL' ? base.length : n[k] || 0) + '</span></button>'; }).join('') + '</div>';
+    var list = base.filter(function (x) { return ui.chip === 'ALL' || kind(x) === ui.chip; });
+    list.sort(A.sort === 'old' ? function (a, b) { return (a.ts || 9e15) - (b.ts || 9e15); } : A.sort === 'star' ? function (a, b) { return b.star - a.star || b.ts - a.ts; } : A.sort === 'name' ? function (a, b) { return a.title.localeCompare(b.title, 'ko'); } : function (a, b) { return b.ts - a.ts; });
+    var sel = function (id, label, first, key) {
+      var o = {}; src.forEach(function (x) { o[x[key]] = (o[x[key]] || 0) + 1; });
+      return '<select data-all="' + id + '" aria-label="' + label + '"><option value="">' + first + '</option>' + Object.keys(o).sort(function (a, b) { return o[b] - o[a]; }).map(function (k) { return '<option value="' + esc(k) + '"' + (A[id] === k ? ' selected' : '') + '>' + esc(k) + ' (' + num(o[k]) + ')</option>'; }).join('') + '</select>';
+    };
+    var h = '<div class="countline all"><span class="meta">숨김 없이 ' + num(list.length) + '건' + (S.libErr ? ' (' + esc(S.libErr) + ')' : '') + '</span><span class="sels">' + sel('place', '보관함', '모든 보관함', 'place') + sel('who', '올린 사람', '올린 사람 전체', 'who') +
+      '<select data-all="sort" aria-label="순서">' + [['new', '최신순'], ['old', '오래된순'], ['star', '별점순'], ['name', '가나다순']].map(function (x) { return '<option value="' + x[0] + '"' + (A.sort === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></span></div>';
+    rows = {}; var html = '';
+    list.slice(0, ui.limit).forEach(function (x) {
+      rows[x.key] = { key: x.key, kind: x.t ? 'topic' : 'lib', t: x.t, all: x, title: x.title, one: x.one, url: String(x.url || ''), body: '' };
+      html += '<button type="button" class="line" data-row="' + esc(x.key) + '" title="' + esc([x.place, x.who].join(', ')) + '">' + tag(x.group || 'c-' + x.cat, allLabel(x)) + '<span class="t">' + esc(cleanTitle(x.title)) + '</span>' + (x.star && A.sort === 'star' ? '<span class="rel">별 ' + x.star + '</span>' : '') + '<span class="d">' + esc(allDate(x.ts)) + '</span></button>';
+    });
+    h += '<div class="list">' + (html || '<div class="empty">맞는 자료가 없어요. 다른 낱말로 찾아보세요.</div>') + '</div>';
+    if (list.length > ui.limit) h += '<button type="button" class="ghost wide" style="margin-top:12px" data-act="moreRows">더 보기 (' + num(list.length - ui.limit) + '건 남음)</button>';
+    box.innerHTML = h;
+    if (!rows[ui.sel]) ui.sel = list.length ? list[0].key : '';
+    showDetail();
+  }
+  function allDate(ts) { if (!ts) return ''; var d = new Date(ts + 324e5).toISOString().slice(0, 10); return d.slice(0, 4) === today().slice(0, 4) ? shortDate(d) : d.slice(2).replace(/-/g, '.'); }
+
   function match(hay) { if (!ui.q) return true; hay = String(hay).toLowerCase(); return ui.q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; }); }
 
   function renderLib() {
@@ -273,8 +317,9 @@
     var past = S.built.over.concat(S.built.used).filter(function (t) { return match(t.title + ' ' + t.summary); });
     var tools = lr.tools.filter(function (x) { return match(x.hay); }), mine = lr.mine.filter(function (x) { return match(x.hay); });
     var wait = !S.lib, cnt = function (n) { return ' <span class="meta">' + n + '</span>'; };
-    var h = '<div class="seg" role="group" aria-label="자료 종류">' + [['news', '부동산 소식', cnt(clusters.length)], ['tools', 'AI·제작 도구', wait ? '' : cnt(tools.length)], ['mine', '내가 넣은 자료', wait ? '' : cnt(mine.length)]].map(function (s) {
+    var h = '<div class="seg" role="group" aria-label="자료 종류">' + [['news', '부동산 소식', cnt(clusters.length)], ['tools', 'AI·제작 도구', wait ? '' : cnt(tools.length)], ['mine', '내가 넣은 자료', wait ? '' : cnt(mine.length)], ['all', '모두 보기', wait ? '' : cnt(allRows().length)]].map(function (s) {
       return '<button type="button" data-seg="' + s[0] + '" aria-pressed="' + (ui.seg === s[0]) + '">' + s[1] + s[2] + '</button>'; }).join('') + '</div>';
+    if (ui.seg === 'all') { if (wait) { top.innerHTML = h; box.innerHTML = loadingHtml; $('libDetail').hidden = true; return; } return renderAll(top, box, h); }
     var chips = ui.seg === 'news' ? C.GROUPS.map(function (g) { return [g.id, g.label]; }) : LIB_CATS;
     h += '<div class="chips">' + [['ALL', '전체']].concat(chips).map(function (c) { return '<button type="button" class="chip g-' + c[0] + '" data-chip="' + c[0] + '" aria-pressed="' + (ui.chip === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div>';
     top.innerHTML = h; h = '';
@@ -298,7 +343,7 @@
       html += '<button type="button" class="line" data-row="' + esc(r.key) + '" title="' + esc(m) + '">' + (g ? tag(g, groupLabel(g)) : tag(r.cat, lc ? lc[1] : '그 밖')) + '<span class="t">' + esc(ttl) + '</span>' +
         (c && c.items.length > 1 ? '<span class="rel">' + c.items.length + '건</span>' : '') + (c && c.similarUsed ? '<span class="rel used">쓴 적 있음</span>' : '') + '<span class="d">' + esc(date) + '</span></button>';
     });
-    h += '<div class="list">' + (html || '<div class="empty">맞는 자료가 없어요. 다른 낱말로 찾아보세요.</div>') + '<div class="foot"><a class="txt" href="./library-all.html">전체 목록 한 줄씩 보기</a></div></div>';
+    h += '<div class="list">' + (html || '<div class="empty">맞는 자료가 없어요. 다른 낱말로 찾아보세요.</div>') + '<div class="foot"><button type="button" class="txt" data-seg="all">숨긴 것까지 모두 보기</button></div></div>';
     if (list.length > ui.limit) h += '<button type="button" class="ghost wide" style="margin-top:12px" data-act="moreRows">더 보기 (' + (list.length - ui.limit) + '건 남음)</button>';
     box.innerHTML = h;
     if (!rows[ui.sel]) ui.sel = list.length ? list[0].key : '';
@@ -459,7 +504,7 @@
         if (res.mark) S.marks[t.key] = res.mark;
         id = res.cardId; dup = !!res.duplicate; link = t.sourceUrl;
       } else {
-        res = await board('create', { card: { '소재제목': r.title.slice(0, 300), '분류': '', '한줄코멘트': '자료에서 고름', '출처링크': /^https:\/\//.test(r.url) ? r.url : '', '제보원문': String(r.body || r.one || '').slice(0, 20000), '채널': '블로그', '형식': '글', '상태': '소재 대기', '등록자': '나', newsId: ('library:' + key).slice(0, 120) } });
+        res = await board('create', { card: { '소재제목': r.title.slice(0, 300), '분류': '', '한줄코멘트': '자료에서 고름', '출처링크': /^https:\/\//.test(r.url) ? r.url : '', '제보원문': String((r.all && r.all.body()) || r.body || r.one || '').slice(0, 20000), '채널': '블로그', '형식': '글', '상태': '소재 대기', '등록자': '나', newsId: ('library:' + key).slice(0, 120) } });
         id = (res.card && res.card.id) || res.existingCardId || ''; dup = !!res.duplicate; link = r.url;
       }
       if (!id) throw new Error('카드 번호를 받지 못했어요');
@@ -494,9 +539,10 @@
     var r = rows[key];
     var t = r.kind === 'cluster' ? r.c.rep : r.t, h;
     var url = t ? t.sourceUrl : r.url;
-    h = (r.c ? tag(r.c.group, groupLabel(r.c.group)) : '') + '<h2' + idAttr + '>' + esc(t ? cleanTitle(t.title) : r.title) + '</h2><p class="meta" style="margin:0">' + esc([t ? shortDate(t.date) : '', t ? t.ai + '이(가) 올림' : host(url)].filter(Boolean).join(', ')) + '</p>';
-    h += '<p>' + esc(t ? t.summary || '요약이 없어요.' : r.body || r.one || '요약이 없어요.') + '</p>';
-    if (t && t.unverified) h += '<div class="caution"><b>확인이 필요해요</b>\n' + esc(t.unverified) + '</div>';
+    var x = r.all;
+    h = (r.c ? tag(r.c.group, groupLabel(r.c.group)) : x ? tag(x.group || 'c-' + x.cat, allLabel(x)) : '') + '<h2' + idAttr + '>' + esc(t ? cleanTitle(t.title) : r.title) + '</h2><p class="meta" style="margin:0">' + esc((x ? [allDate(x.ts), x.who, x.place, x.star ? '별 ' + x.star + '개' : ''] : [t ? shortDate(t.date) : '', t ? t.ai + '이(가) 올림' : host(url)]).filter(Boolean).join(', ')) + '</p>';
+    h += '<p>' + esc(x ? String(x.body() || x.one || '내용이 없어요.').trim() : t ? t.summary || '요약이 없어요.' : r.body || r.one || '요약이 없어요.') + '</p>';
+    if (!x && t && t.unverified) h += '<div class="caution"><b>확인이 필요해요</b>\n' + esc(t.unverified) + '</div>';
     if (isHttp(url)) h += '<a class="src" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">원문 보기 ↗<small>' + esc(host(url)) + '</small></a>';
     if (r.kind === 'cluster' && r.c.items.length > 1) h += '<h3>같은 소식</h3>' + r.c.items.slice(1).map(function (x) {
       var inner = esc(cleanTitle(x.title)) + '<small>' + esc([shortDate(x.date), x.ai].join(', ')) + '</small>';
@@ -577,7 +623,7 @@
     } catch (e) { toast(e.message || '처리하지 못했어요'); }
     if (b.isConnected) b.disabled = false;
   }
-  function setHash() { try { history.replaceState(null, '', ui.tab === 'today' ? location.pathname : '#' + ui.tab); } catch (e) {} }
+  function setHash() { try { history.replaceState(null, '', ui.tab === 'today' ? location.pathname : '#' + (ui.tab === 'lib' && ui.seg === 'all' ? 'all' : ui.tab)); } catch (e) {} }
 
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act],[data-row],[data-tab],[data-seg],[data-chip],[data-channel]');
@@ -586,11 +632,12 @@
     if (d.act) act(b);
     else if (d.row) openRow(d.row);
     else if (d.tab) { ui.tab = d.tab; setHash(); render(); window.scrollTo({ top: 0 }); }
-    else if (d.seg) { ui.seg = d.seg; ui.chip = 'ALL'; ui.past = false; ui.limit = 30; renderLibBody(); }
+    else if (d.seg) { ui.seg = d.seg; ui.chip = 'ALL'; ui.past = false; ui.limit = 30; setHash(); renderLibBody(); if (b.closest('.foot')) window.scrollTo({ top: 0 }); }
     else if (d.chip) { ui.chip = d.chip; ui.limit = 30; renderLibBody(); }
     else if (d.channel) { ui.channel = d.channel; renderDone(); }
   });
   document.addEventListener('change', function (e) {
+    if (e.target.dataset && e.target.dataset.all) { ui.all[e.target.dataset.all] = e.target.value; ui.limit = 30; var k = e.target.dataset.all; renderLibBody(); var f = $('libBody').querySelector('[data-all=' + k + ']'); if (f) f.focus(); return; }
     var i = e.target.dataset && e.target.dataset.check, c; if (i == null || !(c = current())) return;
     setCheck(c.id, checkLines(c)[+i], e.target.checked); $('chkLeft').textContent = leftText(c);
   });
@@ -603,5 +650,6 @@
   $('addBtn').addEventListener('click', openAdd);
 
   var hs = (location.hash || '').slice(1); if (hs === 'lib' || hs === 'done') ui.tab = hs;
+  if (hs === 'all') { ui.tab = 'lib'; ui.seg = 'all'; }
   render(); loadAll();
 })();

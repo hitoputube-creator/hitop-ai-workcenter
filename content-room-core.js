@@ -18,6 +18,11 @@
   var RE_LAWISH = /(토허|토지\s?거래\s?허가|공시\s?(지가|가격)|종부세|양도세|취득세|재산세|보유세|세법|세금|세수|과세|시행령|개정|법안|임대차|대출|전월세|전세|규제|중개업|공인중개사|양성화)/;
   var RE_SHOPISH = /(상가|상업\s?용지|상업용|점포|공실|렌트\s?프리|임대료|신규\s?오픈|재분양|근린\s?생활|노상\s?주차장)/;
   var RE_LANDISH = /(공장|창고|물류|산업\s?단지|산단|지식산업센터|지산|토지|용지|공업\s?지역|관리지역)/;
+  // 제미나이가 올린 자료는 모두 '공장·창고'로 들어오므로, 제목을 보고 도로·교통·예산 이야기는 다시 나눕니다 (2026-12-24)
+  var RE_LANDMAIN = /(공장|창고|물류|지식산업센터|지산|제조)/;
+  var RE_LANDANY = /(산업\s?단지|산단|테크노밸리|토지|용지|택지|유보지|농지|임야|농림지역|공업\s?지역|관리지역|경제자유구역|특구|레미콘)/;
+  var RE_BUDGET = /(예산|국비|교부세|추경)/;
+  var RE_CIVIC = /(예산|국비|교부세|지방도|국지도|국도|시도\d|고속도로|도로|호선|철도|GTX|교통|버스|보행)/;
   // 소재가 아니라 '만드는 도구' 자료 (AI 수집함에서 부동산 칸으로 잘못 들어온 것)
   var RE_TOOL = /(\[묶음\]|프롬프트|영상|애니메이션|렌더링|평면도|도면|3D|CAD|인테리어|마감재|LED|간판|클로드|Claude|MCP|오픈소스|@[a-z0-9_.]{3,})/i;
 
@@ -31,7 +36,11 @@
     var title = t.title || '';
     if (cat === '법령 정보') return 'law';
     if (cat === '상가 자료') return !manual && /양성화/.test(title) ? 'law' : 'shop';
-    if (cat === '공장·창고') return 'land';
+    if (cat === '공장·창고') {
+      if (!manual && RE_BUDGET.test(title) && RE_PAJU.test(title) && !/(공장|창고|지식산업센터)/.test(title)) return 'paju';
+      if (manual || RE_LANDMAIN.test(title) || (RE_LANDANY.test(title) && !RE_CIVIC.test(title))) return 'land';
+      return RE_PAJU.test(title) ? 'paju' : RE_SHOPISH.test(title) ? 'shop' : RE_LAWISH.test(title) ? 'law' : 'land';
+    }
     if (cat === '파주시 뉴스') {
       // 제목에 파주가 없는데 세금·규제 이야기면 법령 칸으로
       if (!manual && !RE_PAJU.test(title) && RE_LAWISH.test(title)) return 'law';

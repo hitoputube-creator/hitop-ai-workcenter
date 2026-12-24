@@ -12,7 +12,6 @@
   var PER = 100, all = [], view = [], hits = 0, page = 0, lastFocus = null, other = 0, sub = '', cat = '', mode = location.hash === '#ai' ? 'ai' : 'news';
   var R = window.HitopTopicRules, C = window.HitopRoomCore;
   var CATS = window.HitopAiInbox.CATEGORIES;
-  function catId(v) { return window.HitopAiInbox.categoryId(v) || 'ops'; }
 
   async function getJson(url, opt) {
     var ctrl = new AbortController(), t = setTimeout(function () { ctrl.abort(); }, 45000);
@@ -37,16 +36,6 @@
     var r = await window.HitopAiInbox.call({ action: 'list', auth: s.data && s.data.session ? s.data.session.access_token : '' }, 45000);
     if (!r || !r.ok) throw new Error('FAILED'); return r.items || [];
   }
-  // 부동산 소식이면 4칸(파주·법령·상가·공장토지) 중 하나, 도구 자료면 ''
-  function newsGroup(t, category) {
-    if (C.isToolTopic(t)) return '';
-    return C.groupOf(t, category || R.classify(t.title, t.summary, t.ai || '', ''), false);
-  }
-  var RE_AI_ITEM = /(AI|GPT|클로드|Claude|제미나이|피클|비서|자동|스킬|skill|kit|GitHub|깃허브|오픈소스|프롬프트|스타일|리소스|홈페이지|콘텐츠|블로그|유튜브|숏츠|쇼츠|영상|도면|평면도|인테리어|프롭테크|빌드모어|반방|MCP|OCR|앱\b)/i;
-  function original(c) {
-    if (typeof c.originalTextBase64 !== 'string') return c.originalText || '';
-    try { return new TextDecoder().decode(Uint8Array.from(atob(c.originalTextBase64), function (x) { return x.charCodeAt(0); })); } catch (e) { return c.originalText || ''; }
-  }
   function time(v) { var n = Number(v); if (n > 1e11) return n; var t = Date.parse(v); return isNaN(t) ? 0 : t; }
   function dayOf(ts) { return ts ? new Date(ts + 324e5).toISOString().slice(0, 10) : ''; }
   function dayLabel(d) { if (!d) return '날짜 없음'; var p = d.split('-').map(Number); return p[0] + '년 ' + p[1] + '월 ' + p[2] + '일 (' + '일월화수목금토'[new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()] + ')'; }
@@ -55,33 +44,7 @@
     $('list').innerHTML = '<div class="empty"><div class="spin" style="margin:0 auto 12px"></div>자료가 많아서 조금 걸려요</div>'; $('pager').hidden = true; $('today').hidden = true;
     var fail = [], g = function (name, p) { return p.catch(function (e) { fail.push(name); console.warn(name, e); return []; }); };
     var r = await Promise.all([g('내 자료', loadHub()), g('AI 수집함', loadInbox()), g('정보함', loadInfo()), g('오픈소스', window.HitopOpenSourceStore.list().then(function (x) { return x.items || []; }))]);
-    var out = [], copied = {}, agent = {};
-    r[1].forEach(function (x) { agent[String(x.id).replace(/[^A-Za-z0-9_-]/g, '')] = x.agent; });
-    r[0].forEach(function (c) {
-      var m = String(c.id).match(/^card-aiinbox-(.+)$/); if (m) copied[m[1]] = 1;
-      var memoWho = (String(c.memo || '').match(/AI가 올린 자료 · (.+?)이\(가\)/) || [])[1];
-      out.push({ cat: catId(c.category), place: '내 자료', who: m ? agent[m[1]] || memoWho || 'AI' : '소장님', title: c.title, one: c.oneLiner, url: c.sourceUrl, ts: time(c.createdAt), star: Number(c.rating) || 0, body: function () { return original(c) || c.draft || c.oneLiner; }, text: [c.oneLiner, c.draft, c.memo].join(' ') });
-    });
-    r[1].forEach(function (x) {
-      if (copied[String(x.id).replace(/[^A-Za-z0-9_-]/g, '')]) return;
-      var b = [x.summary, x.comments && '댓글 요점\n' + x.comments, x.howToUse && '활용법\n' + x.howToUse, x.caution && '주의\n' + x.caution].filter(Boolean).join('\n\n');
-      out.push({ cat: catId(x.category), place: 'AI 수집함', who: x.agent || 'AI', title: x.title, one: x.summary, url: x.sourceUrl, ts: time(x.createdAt), star: Number(x.rating) || 0, body: function () { return b; }, text: b });
-    });
-    R.fromInfo(r[2]).forEach(function (t) {
-      out.push({ cat: 'realestate', topic: t, place: '정보함', who: t.ai, title: t.title, one: t.summary, url: t.sourceUrl, ts: time(t.date), star: 0, body: function () { return [t.summary, t.unverified && '확인이 필요해요\n' + t.unverified].filter(Boolean).join('\n\n'); }, text: t.summary + ' ' + t.parentTitle });
-    });
-    r[3].forEach(function (o) {
-      var b = [o.summary, Array.isArray(o.features) ? o.features.join('\n') : '', o.howToUse && '활용법\n' + o.howToUse].filter(Boolean).join('\n\n');
-      out.push({ cat: 'ai', place: '오픈소스', who: o.addedBy || '자동 수집', title: (o.koTitle || o.name || '') + (o.koTitle && o.name ? ' (' + o.name + ')' : ''), one: o.highlight || o.summary, url: o.url, ts: time(o.date), star: 0, body: function () { return b; }, text: b });
-    });
-    out.forEach(function (x) {
-      if (x.cat !== 'realestate') x.group = '';
-      else if (x.topic) x.group = newsGroup(x.topic, x.topic.autoCategory);
-      // 내 자료의 부동산 칸에는 AI 도구·기획 자료가 많이 섞여 있어 AI 파트로 보냅니다
-      else if (x.place === '내 자료' && RE_AI_ITEM.test(x.title)) x.group = '';
-      else x.group = newsGroup({ origin: 'inbox', title: String(x.title || ''), summary: String(x.one || ''), sourceUrl: x.url || '', ai: x.who });
-    });
-    out.forEach(function (x) { x.title = String(x.title || '(제목 없음)'); x.one = String(x.one || '').replace(/\s+/g, ' ').trim(); x.sub = window.HitopLibraryCats.subOf(x.group || x.cat, x.title, x.one); x.hay = [x.title, x.text, x.url, x.who].join(' ').toLowerCase(); });
+    var out = window.HitopLibraryData.assemble({ hub: r[0], inbox: r[1], info: r[2], os: r[3] });
     out.forEach(function (x, i) {
       var t = x.topic || {}; x.id = i;
       // 비슷한 소식 묶기·추천 점수는 콘텐츠실 규칙(content-room-core.js)을 그대로 씁니다.

@@ -48,7 +48,6 @@
       { name: "부동산포스", url: "https://www.rfine.kr/manage/", newTab: true }
     ]},
     { group: "콘텐츠", tone: "#E1EDFA", items: [
-      { name: "자료 전체 목록", url: WC + "library-all.html" },
       { name: "콘텐츠 달력", url: WC + "content-calendar.html" },
       { name: "의견정리 보드", url: WC + "opinion-board.html" },
       { name: "클로드 공부", url: WC + "claude-study.html" },
@@ -62,6 +61,7 @@
     ]},
     { group: "예전 화면", items: [
       { name: "예전 콘텐츠 보드", url: WC + "content-board.html" },
+      { name: "예전 전체 목록", url: WC + "library-all.html" },
       { name: "예전 소재 게시판", url: WC + "topic-board.html" },
       { name: "예전 자료실", url: WC + "action-hub-list.html" },
       { name: "예전 스케줄러", url: OLD_SCHED, newTab: true }
