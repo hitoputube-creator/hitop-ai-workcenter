@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0A1F5C">
+  <meta name="theme-color" content="#1E3A5F">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="하이탑자료실">
@@ -18,53 +18,19 @@
   <script src="./ai-inbox-config.js?v=20261211"></script>
   <script src="./ai-inbox-shared.js?v=20261211"></script>
   <script src="./ai-inbox-automove.js?v=20261212-am1"></script>
+  <script src="./library-cats.js?v=20261222-1"></script>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
 
   <style>
     :root {
-      --navy: #0A1F5C;
-      --navy-light: #16317D;
-      --gold: #C9A84C;
-      --bg: #F5F7FB;
-      --card: #FFFFFF;
-      --border: #E2E8F0;
-      --text: #1E293B;
-      --muted: #64748B;
-      --danger: #DC2626;
-      --ok: #059669;
+      --navy: #1E3A5F; --navy-light: #152A45; --gold: #C9A84C; --bg: #F4F6F9; --card: #FFFFFF;
+      --border: #E5E7EB; --line2: #CBD5E1; --text: #0F172A; --ink2: #334155; --muted: #64748B;
+      --soft: #F8FAFC; --brand-s: #EEF2F7; --danger: #DC2626; --ok: #059669;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif; }
     body { min-height: 100dvh; display: flex; flex-direction: column; }
 
-    /* Header */
-    .topbar {
-      position: sticky; top: 0; z-index: 30;
-      background: var(--navy); color: #fff;
-      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
-      box-shadow: 0 2px 10px rgba(10, 31, 92, 0.14);
-    }
-    .topbar-inner {
-      max-width: 640px; margin: 0 auto;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    }
-    .left-group { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .back-link {
-      display: inline-flex; align-items: center; gap: 4px;
-      height: 36px; padding: 0 11px; border-radius: 10px;
-      background: rgba(255, 255, 255, 0.14); color: #fff; text-decoration: none;
-      font-size: 13px; font-weight: 700; border: 1px solid rgba(255, 255, 255, 0.18);
-      white-space: nowrap;
-    }
-    .back-link:active { background: rgba(255, 255, 255, 0.24); }
-    .title-wrap { display: flex; align-items: center; gap: 7px; min-width: 0; }
-    .brand-logo { width: 28px; height: 28px; border-radius: 7px; overflow: hidden; flex: none; display: block; }
-    .brand-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .title-wrap h1 { margin: 0; font-size: 16px; font-weight: 800; white-space: nowrap; }
-    .count-badge {
-      background: var(--gold); color: var(--navy);
-      font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 999px;
-    }
     .status-dot {
       width: 8px; height: 8px; border-radius: 50%; flex: none;
       background: #F59E0B;
@@ -73,55 +39,6 @@
     .status-dot.syncing { background: #38BDF8; animation: pulse 1s infinite; }
     .status-dot.error { background: #FB7185; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-
-    .nav-actions { display: flex; align-items: center; gap: 6px; flex: none; }
-    .icon-btn {
-      width: 36px; height: 36px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 15px;
-      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
-    }
-    .icon-btn:active { background: rgba(255, 255, 255, 0.24); }
-
-    /* Main */
-    main {
-      flex: 1; width: 100%; max-width: 640px; margin: 0 auto;
-      padding: 14px 14px calc(86px + env(safe-area-inset-bottom));
-      display: flex; flex-direction: column; gap: 12px;
-    }
-
-    /* Search & Filters */
-    .search-row { display: flex; gap: 8px; }
-    .search-input {
-      flex: 1; min-width: 0; height: 42px; padding: 0 14px;
-      border-radius: 12px; border: 1.5px solid var(--border); background: #fff;
-      font-size: 14px; font-family: inherit; color: var(--text); outline: none;
-    }
-    .search-input:focus { border-color: var(--navy); }
-    .ai-btn {
-      flex: none; height: 42px; padding: 0 14px; border-radius: 12px; border: none;
-      background: var(--navy); color: #fff; font-size: 13px; font-weight: 800; cursor: pointer;
-    }
-    .ai-btn:disabled { opacity: 0.55; cursor: wait; }
-
-    .chips {
-      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
-      scrollbar-width: none; -ms-overflow-style: none;
-    }
-    .chips::-webkit-scrollbar { display: none; }
-    .chips.cat-chips { flex-wrap: wrap; overflow-x: visible; gap: 6px; }
-    .chip {
-      flex: none; height: 32px; padding: 0 12px; border-radius: 999px;
-      border: 1px solid var(--border); background: #fff; color: var(--muted);
-      font-size: 12px; font-weight: 700; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 5px;
-    }
-    .chip .chip-cnt {
-      font-size: 11px; font-weight: 800; opacity: 0.72;
-    }
-    .chip.active { background: var(--navy); border-color: var(--navy); color: #fff; }
-    .chip.active .chip-cnt { opacity: 0.92; color: var(--gold); }
-    .chips.sub-chips .chip { height: 28px; padding: 0 10px; font-size: 11px; background: #F8FAFC; }
-    .chips.sub-chips .chip.active { background: var(--navy-light); border-color: var(--navy-light); color: #fff; }
 
     .ai-answer {
       background: #EFF4FF; border: 1px solid #D2DEF6; border-radius: 13px;
@@ -134,25 +51,6 @@
       font-size: 16px; cursor: pointer; padding: 0 2px;
     }
 
-    /* Card List */
-    .list { display: flex; flex-direction: column; gap: 10px; }
-    .list.compact { gap: 4px; }
-    .item-row {
-      background: #fff; border: 1px solid var(--border); border-radius: 10px;
-      padding: 9px 12px; cursor: pointer; text-align: left; width: 100%;
-      display: flex; align-items: center; gap: 8px; font-family: inherit;
-      transition: border-color 0.12s, background 0.12s;
-    }
-    .item-row:hover { background: #F8FAFC; border-color: #CBD5E1; }
-    .item-row:active { border-color: var(--navy); background: #EEF2FF; }
-    .item-row.selected { background: #FEF2F2; border-color: #FCA5A5; }
-    .row-chk {
-      flex: none; width: 18px; height: 18px; border-radius: 5px;
-      border: 1.8px solid #CBD5E1; background: #fff; color: #fff;
-      display: inline-flex; align-items: center; justify-content: center;
-      font-size: 11px; font-weight: 900;
-    }
-    .item-row.selected .row-chk { background: var(--danger); border-color: var(--danger); }
     .bulk-bar {
       display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
       background: #FFF1F2; border: 1px solid #FECDD3; border-radius: 12px; padding: 9px 12px;
@@ -165,25 +63,6 @@
     }
     .bulk-btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
     .bulk-btn.danger:disabled { opacity: 0.45; cursor: not-allowed; }
-    .item-row-cat {
-      flex: none; font-size: 11px; font-weight: 700; color: var(--navy);
-      background: #EEF2FF; border: 1px solid #D9E2FA; border-radius: 6px;
-      padding: 2px 6px; white-space: nowrap;
-    }
-    .item-row-title {
-      flex: 1; min-width: 0; font-size: 13.5px; font-weight: 700; color: var(--text);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .item-row-star {
-      flex: none; font-size: 11px; font-weight: 800; color: #D97706;
-      background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 999px;
-      padding: 1px 6px; white-space: nowrap;
-    }
-    .item-row-dr {
-      flex: none; font-size: 10.5px; font-weight: 800; color: #4338CA;
-      background: #EEF2FF; border: 1px solid #C7D2FE; border-radius: 999px;
-      padding: 1px 6px; white-space: nowrap;
-    }
     .dr-action-box {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       padding: 10px 12px; border-radius: 12px;
@@ -200,49 +79,6 @@
       box-shadow: 0 2px 8px rgba(10, 31, 92, 0.18);
     }
     .dr-btn:disabled { opacity: 0.6; cursor: wait; }
-    .item-row-date {
-      flex: none; font-size: 11px; color: #94A3B8; white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-    }
-    .item-card {
-      background: #fff; border: 1px solid var(--border); border-radius: 15px;
-      padding: 14px 15px; cursor: pointer; text-align: left; width: 100%;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
-      transition: border-color 0.12s, transform 0.08s;
-      display: block; font-family: inherit;
-    }
-    .item-card:active { transform: scale(0.995); border-color: var(--navy); }
-    .item-head {
-      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
-    }
-    .item-title {
-      margin: 0; font-size: 15px; font-weight: 800; color: var(--navy); line-height: 1.45;
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-      flex: 1; min-width: 0;
-    }
-    .stars-badge {
-      flex: none; display: inline-flex; align-items: center; gap: 1px;
-      font-size: 12px; line-height: 1.2; padding: 2px 7px; border-radius: 999px;
-      background: #FFFBEB; border: 1px solid #FDE68A; letter-spacing: 0.03em; margin-top: 1px;
-    }
-    .stars-badge .star-on { color: #D97706; }
-    .stars-badge .star-off { color: #CBD5E1; }
-    .item-desc {
-      margin: 6px 0 0; font-size: 13px; color: var(--muted); line-height: 1.55;
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-    }
-    .item-meta {
-      margin-top: 9px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      font-size: 11px; color: #94A3B8;
-    }
-    .item-tags { display: flex; gap: 5px; flex-wrap: wrap; }
-    .tag {
-      background: #F1F5F9; color: #475569; padding: 2px 7px; border-radius: 6px;
-      font-size: 11px; font-weight: 700;
-    }
-    .tag.cat-tag {
-      background: #EEF2FF; color: var(--navy); border: 1px solid #D9E2FA;
-    }
     .cat-edit-row {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       padding: 9px 12px; border-radius: 11px; background: #F8FAFC; border: 1px solid var(--border);
@@ -261,17 +97,6 @@
     .star-pick-btn.on { color: #D97706; }
     .star-pick-btn:active { transform: scale(1.18); }
     .star-pick-btn:disabled { opacity: 0.5; cursor: wait; }
-    .sub-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-    }
-    .sort-controls { display: flex; align-items: center; gap: 6px; flex: none; }
-    .sort-btn {
-      height: 28px; padding: 0 10px; border-radius: 999px;
-      border: 1px solid #CBD5E1; background: #fff; color: var(--navy);
-      font-size: 11px; font-weight: 800; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 4px;
-    }
-    .sort-btn.active { background: #FEF3C7; border-color: #F59E0B; color: #92400E; }
     .empty-box {
       padding: 44px 18px; text-align: center; background: #fff;
       border: 1px dashed #CBD5E1; border-radius: 16px;
@@ -349,33 +174,11 @@
     }
     .fab:active { transform: scale(0.95); }
 
-    /* Detail Sheet Modal */
     .modal-backdrop {
-      position: fixed; inset: 0; z-index: 60;
-      background: rgba(15, 23, 42, 0.58);
-      display: none; align-items: flex-end; justify-content: center;
-      padding: 0;
+      position: fixed; inset: 0; z-index: 1100; background: rgba(15, 23, 42, 0.5);
+      display: none; align-items: center; justify-content: center; padding: 16px;
     }
     .modal-backdrop.open { display: flex; }
-    @media (min-width: 600px) {
-      .modal-backdrop { align-items: center; padding: 16px; }
-      .sheet { border-radius: 18px !important; max-height: 88dvh !important; }
-    }
-    .sheet {
-      width: 100%; max-width: 620px; max-height: 92dvh;
-      background: #fff; border-radius: 20px 20px 0 0;
-      display: flex; flex-direction: column; overflow: hidden;
-      box-shadow: 0 -10px 40px rgba(15, 23, 42, 0.22);
-    }
-    .sheet-head {
-      padding: 15px 16px; border-bottom: 1px solid var(--border);
-      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
-    }
-    .sheet-head h2 { margin: 0; font-size: 16px; font-weight: 800; color: var(--navy); line-height: 1.45; }
-    .close-btn {
-      flex: none; border: none; background: #F1F5F9; color: var(--text);
-      width: 32px; height: 32px; border-radius: 9px; font-size: 15px; font-weight: 700; cursor: pointer;
-    }
     .sheet-body {
       flex: 1; overflow-y: auto; padding: 14px 16px;
       display: flex; flex-direction: column; gap: 11px; font-size: 14px; line-height: 1.75;
@@ -464,128 +267,123 @@
     #toast.show { display: block; }
     [hidden] { display: none !important; }
 
-    /* ===== PC 넓은 화면 (1100px 이상) : 왼쪽 파트 메뉴 · 가운데 목록 · 오른쪽 상세 ===== */
-    .lib-side, .lib-head, .lib-empty-detail { display: none; }
-    .item-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-    .item-row-main .item-row-title { flex: none; }
-    .item-row-desc { display: none; }
-    @media (min-width: 1100px) {
-      :root {
-        --navy: #1E3A5F; --navy-light: #152A45; --gold: #F7C08A;
-        --bg: #F4F3EF; --border: #E4E2DC; --text: #1F2421; --muted: #5B635F;
-      }
-      body.lib-wide {
-        display: grid; min-height: 100dvh;
-        grid-template-columns: 240px minmax(0, 1fr) 420px;
-        grid-template-rows: auto auto 1fr;
-        grid-template-areas: "top top top" "tabs tabs tabs" "side main detail";
-        font-size: 15px;
-      }
-      body.lib-wide #hitopNav, body.lib-wide .hn-spacer, body.lib-wide .fab { display: none !important; }
-      body.lib-wide.hitop-has-nav #toast, body.lib-wide #toast { bottom: 28px !important; }
+    /* ===== 2026-12-24 개편: 자료 전체 목록(library-all.html)과 같은 모양 ===== */
+    html, body { -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: anywhere; }
+    button, input, select { font-family: inherit; }
+    :focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+    body { display: block; }
+    main { max-width: 1080px; margin: 0 auto; padding: 14px 16px 40px; }
+    .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .tools { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+    .seg { display: flex; gap: 4px; background: #E9EEF5; border-radius: 11px; padding: 3px; }
+    .seg button { border: 0; background: none; border-radius: 9px; min-height: 36px; padding: 0 14px; font-size: 14.5px; font-weight: 600; color: var(--ink2); white-space: nowrap; cursor: pointer; }
+    .seg button small { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 3px; }
+    .seg button[aria-pressed=true] { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(20, 33, 30, .12); }
+    .search-input { width: 100%; height: 42px; border: 1px solid var(--line2); border-radius: 11px; padding: 0 14px; font-size: 15px; background: #fff; color: var(--text); }
+    .ai-btn { height: 42px; padding: 0 16px; border-radius: 11px; border: 1px solid var(--line2); background: #fff; color: var(--navy); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .ai-btn:hover { border-color: var(--navy); }
+    .ai-btn:disabled { opacity: .55; cursor: wait; }
+    .tools2 { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 14px; margin-top: 10px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px; border: 1px solid var(--line2); border-radius: 18px; background: #fff; font-size: 13.5px; font-weight: 500; color: var(--ink2); cursor: pointer; white-space: nowrap; }
+    .chip[aria-pressed=true] { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c, #94A3B8); }
+    .subs { padding: 6px 8px; background: var(--brand-s); border-radius: 11px; margin-top: 8px; }
+    .subs .chip { background: transparent; border-color: transparent; color: var(--navy-light); min-height: 30px; }
+    .subs .chip[aria-pressed=true] { background: var(--navy); color: #fff; }
+    .filters { display: flex; gap: 6px; flex: none; }
+    .filters select { height: 34px; border: 1px solid var(--line2); border-radius: 9px; background: #fff; padding: 0 6px; font-size: 13.5px; color: var(--ink2); }
+    .g-ai { --c: #5B78C7; --b: #E8EDFA; --k: #3450A1; } .g-shorts { --c: #DD8552; --b: #FDECE2; --k: #96460F; }
+    .g-video { --c: #D9667A; --b: #FCE9EC; --k: #A83246; } .g-image { --c: #3A9AA3; --b: #E0F2F3; --k: #17636B; }
+    .g-audio, .g-ops { --c: #8A94A6; --b: #EEF1F5; --k: #475569; } .g-marketing { --c: #D29A2A; --b: #FBF1DC; --k: #855600; }
+    .g-realestate { --c: #4E9E6E; --b: #E5F3EA; --k: #256B43; } .g-prompt { --c: #8BA23A; --b: #EFF4DC; --k: #546611; }
+    .tag { display: inline-block; padding: 3px 8px; border-radius: 6px; background: var(--b, #EEF1F5); color: var(--k, #475569); font-size: 12.5px; font-weight: 600; line-height: 1.35; white-space: nowrap; }
+    .countline { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 14px 2px 6px; min-height: 32px; font-size: 14px; color: var(--muted); }
+    .link { border: 0; background: none; padding: 4px 0; color: var(--navy); font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .pickbtn { min-height: 32px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 9px; background: #fff; color: var(--ink2); font-size: 13.5px; font-weight: 500; cursor: pointer; white-space: nowrap; flex: none; }
+    .pickbtn:hover { border-color: var(--navy); color: var(--navy); }
+    .bulk-bar { position: sticky; top: calc(56px + env(safe-area-inset-top, 0px)); z-index: 7; margin-bottom: 8px; }
+    .ai-answer { margin-top: 10px; font-size: 14px; }
+    .list { background: #fff; border: 1px solid var(--border); border-radius: 14px; }
+    .list > :first-child { border-radius: 13px 13px 0 0; }
+    .list .empty-box { border: 0; }
+    .day { position: sticky; top: calc(56px + env(safe-area-inset-top, 0px)); z-index: 5; padding: 7px 18px; background: #E9EEF5; border-bottom: 1px solid var(--border); font-size: 13.5px; font-weight: 700; color: var(--navy-light); }
+    .day small { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 6px; }
+    body.picking .day { position: static; }
+    .r { border-bottom: 1px solid var(--border); }
+    .r:last-child { border-bottom: 0; }
+    .rowb { display: grid; grid-template-columns: 116px minmax(0, 1fr) auto; gap: 0 12px; align-items: center; width: 100%; min-height: 54px; border: 0; background: none; text-align: left; padding: 6px 18px; cursor: pointer; color: inherit; }
+    body.picking .rowb { grid-template-columns: 20px 116px minmax(0, 1fr) auto; }
+    .rowb:hover, .r.on { background: var(--soft); }
+    .rowb:hover .t { color: var(--navy); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+    .rowb:focus-visible { outline-offset: -2px; }
+    .r.sel, .r.sel .rowb:hover { background: #FEF2F2; }
+    .row-chk { width: 18px; height: 18px; border-radius: 5px; border: 1.6px solid var(--line2); background: #fff; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+    .r.sel .row-chk { background: var(--danger); border-color: var(--danger); }
+    .rowb .t { display: block; font-size: 15px; line-height: 1.45; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rowb .s { display: block; font-size: 13.5px; line-height: 1.45; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rowb .m { text-align: right; font-size: 12.5px; line-height: 1.5; color: var(--muted); white-space: nowrap; }
+    .rowb .m b { font-weight: 600; color: #B45309; font-size: 13px; }
+    .rowb .m .dr { color: var(--navy); font-weight: 600; margin-right: 6px; }
+    .r.on .t { white-space: normal; }
+    .r.on .s { display: none; }
 
-      body.lib-wide .topbar {
-        grid-area: top; background: #fff; color: var(--text);
-        border-bottom: 1px solid var(--border); box-shadow: none; padding: 12px 28px;
-      }
-      body.lib-wide .topbar-inner { max-width: none; }
-      body.lib-wide #commonHeader { grid-area: top; }
-      body.lib-wide .title-wrap h1 { font-size: 19px; font-weight: 900; }
-      body.lib-wide .count-badge { background: #EEF2F7; color: #152A45; font-size: 12.5px; padding: 2px 9px; }
-      body.lib-wide .back-link, body.lib-wide .icon-btn {
-        background: #fff; color: var(--text); border: 1px solid var(--border); height: 40px;
-      }
-      body.lib-wide .back-link { font-size: 14px; padding: 0 14px; }
-      body.lib-wide .icon-btn { width: 40px; }
-      body.lib-wide .back-link:hover, body.lib-wide .icon-btn:hover { background: #F4F3EF; }
+    /* 줄 안에서 펼쳐지는 상세 */
+    .sheet-body { overflow: visible; padding: 2px 18px 14px 146px; font-size: 14.5px; line-height: 1.7; gap: 12px; }
+    .d-meta { margin: 0; font-size: 13px; color: var(--muted); }
+    .d-sum { margin: 0; font-size: 15px; line-height: 1.7; color: var(--text); white-space: pre-wrap; }
+    .manage { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 8px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .manage label, .manage .lb { font-size: 13px; color: var(--muted); }
+    .manage .cat-edit-row { padding: 0; border: 0; background: none; gap: 8px; justify-content: flex-start; }
+    .cat-edit-row label { font-size: 13px; font-weight: 500; color: var(--muted); }
+    .cat-edit-row select { height: 34px; max-width: none; font-size: 13.5px; font-weight: 500; }
+    .dr-btn { height: 34px; background: #fff; color: var(--navy); border: 1px solid var(--line2); border-radius: 9px; box-shadow: none; font-size: 13.5px; font-weight: 600; }
+    .dr-btn:hover { border-color: var(--navy); }
+    .sec { background: none; border: 0; padding: 0; border-radius: 0; }
+    .sec h3, .ref-links-box h3 { font-size: 13.5px; font-weight: 700; color: var(--ink2); }
+    .md-body { font-size: 14.5px; }
+    .md-h2 { font-size: 15px; font-weight: 700; background: var(--brand-s); border-left: 0; }
+    .md-hl { background: none; }
+    .ref-links-box { background: none; border: 0; padding: 0; }
+    .ref-links-list a { font-size: 13.5px; font-weight: 500; color: var(--navy); }
+    .sheet-foot { position: sticky; bottom: calc(60px + env(safe-area-inset-bottom)); z-index: 4; padding: 10px 18px 10px 146px; background: var(--soft); }
+    .btn-outline, .btn-danger { flex: none; height: 38px; padding: 0 14px; border-radius: 10px; font-size: 14px; font-weight: 600; }
+    .btn-outline { border: 1px solid var(--line2); color: var(--text); }
+    .btn-outline:hover { border-color: var(--navy); color: var(--navy); }
+    #sendTopicBtn { background: var(--navy); border-color: var(--navy); color: #fff; }
+    #sendTopicBtn:hover { background: var(--navy-light); }
+    .btn-danger { margin-left: auto; background: #fff; }
+    .pager { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 16px; }
+    .pager button { min-height: 40px; padding: 0 18px; border: 1px solid var(--line2); border-radius: 11px; background: #fff; font-size: 14.5px; font-weight: 600; color: var(--text); cursor: pointer; }
+    .pager button:disabled { opacity: .45; cursor: default; }
+    .pager select { height: 40px; border: 1px solid var(--line2); border-radius: 11px; background: #fff; padding: 0 10px; font-size: 14.5px; }
+    /* 연결키는 점으로 가려 보이되, 브라우저가 로그인 화면으로 착각해 검색칸에 메일주소를 채우지 않게 password 칸을 쓰지 않습니다 */
+    .secret { -webkit-text-security: disc; }
+    .settings-head .icon-btn { border: 1px solid rgba(255, 255, 255, .25); background: none; color: #fff; border-radius: 9px; cursor: pointer; }
+    #toast { z-index: 1200; bottom: calc(86px + env(safe-area-inset-bottom)); }
+    .fab { display: none; }
 
-      body.lib-wide .lib-side { display: block; grid-area: side; background: #123F38; color: #E6F1EE; }
-      .lib-side-in {
-        position: sticky; top: var(--hl-top, 56px); max-height: calc(100dvh - var(--hl-top, 56px)); overflow-y: auto;
-        padding: 22px 14px 28px; display: flex; flex-direction: column; gap: 2px;
-      }
-      .ls-label { font-size: 13px; font-weight: 700; color: #9EC7BD; padding: 0 12px 8px; }
-      .ls-label.gap { padding-top: 22px; }
-      .ls-cat {
-        display: flex; align-items: center; gap: 10px; width: 100%; height: 42px; padding: 0 12px;
-        border: 0; border-radius: 11px; background: transparent; color: #E6F1EE;
-        font-family: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer;
-      }
-      .ls-cat:hover { background: rgba(255, 255, 255, 0.08); }
-      .ls-cat.on { background: #fff; color: #152A45; font-weight: 700; }
-      .ls-cat .n { margin-left: auto; font-size: 13px; font-weight: 700; color: #9EC7BD; }
-      .ls-cat.on .n { color: #1E3A5F; }
-      .lib-side a, .lib-side .ls-link {
-        display: flex; align-items: center; height: 38px; padding: 0 12px; border-radius: 10px;
-        color: #CFE3DD; font-family: inherit; font-size: 14.5px; text-decoration: none;
-        background: none; border: 0; cursor: pointer; text-align: left; width: 100%;
-      }
-      .lib-side a:hover, .lib-side .ls-link:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
-      .lib-side :focus-visible { outline: 3px solid #94A3B8; outline-offset: 2px; }
-
-      body.lib-wide main { grid-area: main; max-width: none; margin: 0; padding: 24px 30px 40px; gap: 14px; }
-      body.lib-wide .lib-head { display: flex; flex-direction: column; gap: 2px; }
-      .lib-head span { font-size: 14px; font-weight: 700; color: var(--muted); }
-      .lib-head h2 { margin: 0; font-size: 28px; font-weight: 900; line-height: 1.25; color: var(--text); }
-      .lib-head h2 b { color: #1E3A5F; }
-      body.lib-wide #categoryFilterBar { display: none; }
-      body.lib-wide .search-input { height: 46px; font-size: 15px; background: #FAF9F6; }
-      body.lib-wide .ai-btn { height: 46px; padding: 0 18px; font-size: 14.5px; }
-      body.lib-wide .chips.sub-chips .chip { height: 34px; padding: 0 13px; font-size: 13.5px; background: #fff; }
-      body.lib-wide .sort-btn { height: 34px; padding: 0 13px; font-size: 13px; }
-      body.lib-wide .sort-btn.active { background: #EEF2F7; border-color: #1E3A5F; color: #152A45; }
-
-      body.lib-wide .list.compact {
-        gap: 0; background: #fff; border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
-      }
-      body.lib-wide .list.compact .empty-box { border: 0; border-radius: 0; }
-      body.lib-wide .item-row {
-        border: 0; border-radius: 0; border-top: 1px solid #EEECE6; border-left: 4px solid transparent;
-        padding: 13px 20px 13px 16px; gap: 14px;
-      }
-      body.lib-wide .item-row:first-child { border-top: 0; }
-      body.lib-wide .item-row:hover { background: #FAF9F6; }
-      body.lib-wide .item-row.current { background: #EEF2F7; border-left-color: #1E3A5F; }
-      body.lib-wide .item-row.selected { background: #FEF2F2; border-left-color: var(--danger); }
-      body.lib-wide .item-row-title { font-size: 15.5px; }
-      body.lib-wide .item-row-desc {
-        display: block; font-size: 13.5px; color: var(--muted); font-weight: 400;
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      }
-      body.lib-wide .item-row-cat { background: #EEF2F7; color: #152A45; border-color: #CFE6DF; font-size: 12px; }
-      body.lib-wide .item-row-star { font-size: 12.5px; }
-      body.lib-wide .item-row-date { font-size: 13px; min-width: 44px; text-align: right; }
-
-      body.lib-wide #detailModal {
-        grid-area: detail; position: sticky; top: var(--hl-top, 56px); inset: auto; z-index: auto;
-        height: calc(100dvh - var(--hl-top, 56px)); display: flex; align-items: stretch; justify-content: stretch;
-        padding: 0; background: #fff; border-left: 1px solid var(--border);
-      }
-      body.lib-wide #detailModal .sheet {
-        width: 100%; max-width: none; height: 100%; max-height: none !important;
-        border-radius: 0 !important; box-shadow: none;
-      }
-      body.lib-wide #detailModal:not(.open) .sheet { display: none; }
-      body.lib-wide .lib-empty-detail {
-        display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center;
-        gap: 8px; padding: 30px; text-align: center; color: var(--muted); font-size: 15px; line-height: 1.6;
-      }
-      .lib-empty-detail b { color: var(--text); font-size: 16px; }
-      body.lib-wide #detailModal.open .lib-empty-detail { display: none; }
-      body.lib-wide .sheet-head { padding: 22px 24px 14px; }
-      body.lib-wide .sheet-head h2 { font-size: 20px; line-height: 1.4; color: var(--text); }
-      body.lib-wide .sheet-body { padding: 16px 24px; font-size: 15px; }
-      body.lib-wide .sheet-foot { padding: 14px 24px; background: #fff; }
-      body.lib-wide .md-body { font-size: 14.5px; }
-      body.lib-wide .settings-head { background: #123F38; }
+    @media (max-width: 900px) {
+      .tools { grid-template-columns: minmax(0, 1fr) auto; }
+      .tools .seg { grid-column: 1 / 3; } .seg button { flex: 1; min-height: 40px; padding: 0 6px; }
+      .tools2 { flex-direction: column; align-items: stretch; } .filters select { flex: 1; min-width: 0; }
     }
-    @media (min-width: 1440px) {
-      body.lib-wide { grid-template-columns: 252px minmax(0, 1fr) 480px; }
+    @media (max-width: 640px) {
+      .search-input { font-size: 16px; }
+      .tools2 .chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; }
+      .chip { min-height: 36px; } .filters select { height: 40px; }
+      .day { padding: 7px 14px; }
+      .rowb { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; padding: 10px 14px; }
+      .rowb .tx { grid-column: 1 / 3; grid-row: 2; } .rowb .t { white-space: normal; }
+      body.picking .rowb { grid-template-columns: 20px minmax(0, 1fr) auto; } body.picking .rowb .tx { grid-column: 2 / 4; }
+      .sheet-body { padding: 0 14px 14px; } .sheet-foot { padding: 10px 14px; position: static; }
+      .btn-danger { margin-left: 0; }
+      .fab { display: flex; bottom: calc(80px + env(safe-area-inset-bottom)); width: 50px; height: 50px; }
     }
   </style>
 <link rel="stylesheet" href="hitop-header.css?v=20261223-hitop-all1">
 </head>
-<body class="lib-wide">
+<body>
   <header class="hh-bar" id="commonHeader">
     <a class="hh-brand" href="./index.html" title="업무센터 홈"><span class="hh-mark" aria-hidden="true"></span><span class="hh-text"><span class="hh-name"><span id="syncDot" class="status-dot"></span><span>내 자료</span><span id="totalBadge" class="hh-count">0</span></span><span class="hh-sub">자료실</span></span></a>
     <nav class="hh-actions" aria-label="상단 메뉴">
@@ -595,50 +393,35 @@
     </nav>
   </header>
 
-  <aside class="lib-side" aria-label="자료실 메뉴">
-    <div class="lib-side-in">
-      <span class="ls-label">파트</span>
-      <div id="libSideCats" role="group" aria-label="파트 고르기"></div>
-      <span class="ls-label gap">바로가기</span>
-      <a href="./scheduler.html">승인함</a>
-      <a href="./content-board.html">콘텐츠 보드</a>
-      <a href="./topic-board.html">소재 게시판</a>
-      <a href="./opinion-board.html">의견정리 보드</a>
-      <a href="./index.html">업무센터 홈</a>
-      <button type="button" id="libSideMore" class="ls-link">전체 메뉴</button>
-    </div>
-  </aside>
-
   <main>
-    <div class="lib-head">
-      <span>파트</span>
-      <h2><span id="libHeadName">전체</span> <b id="libHeadCount">0개</b></h2>
-    </div>
-    <div class="search-row">
-      <input id="searchInput" class="search-input" type="search" placeholder="검색..." aria-label="자료 검색">
+    <h1 class="vh">내 자료</h1>
+    <div class="tools">
+      <div class="seg" id="viewBar" role="group" aria-label="보기">
+        <button type="button" data-view="good" aria-pressed="true">쓸 만한 자료<small id="nGood"></small></button>
+        <button type="button" data-view="all" aria-pressed="false">전체<small id="nAll"></small></button>
+        <button type="button" data-view="tidy" aria-pressed="false">정리할 것<small id="nTidy"></small></button>
+      </div>
+      <input id="searchInput" class="search-input" type="search" name="hitop-library-search" autocomplete="off" placeholder="제목, 내용, 계정으로 검색" aria-label="자료 검색">
       <button id="aiFindBtn" type="button" class="ai-btn">AI 검색</button>
     </div>
-
-    <div id="categoryFilterBar" class="chips cat-chips" role="group" aria-label="파트 필터"></div>
-
-    <div class="sub-bar">
-      <div id="channelFilterBar" class="chips sub-chips" role="group" aria-label="채널 필터">
-        <button type="button" class="chip active" data-channel="ALL">채널 전체</button>
-        <button type="button" class="chip" data-channel="youtube">유튜브</button>
-        <button type="button" class="chip" data-channel="blog">블로그</button>
-        <button type="button" class="chip" data-channel="threads">스레드</button>
-        <button type="button" class="chip" data-channel="instagram">인스타</button>
-      </div>
-      <div class="sort-controls">
-        <button id="highRatingBtn" type="button" class="sort-btn" aria-pressed="false">★4+만</button>
-        <button id="sortRatingBtn" type="button" class="sort-btn" aria-pressed="false">★ 중요도순</button>
-        <button id="selectModeBtn" type="button" class="sort-btn" aria-pressed="false">선택 삭제</button>
+    <div class="tools2">
+      <div id="categoryFilterBar" class="chips" role="group" aria-label="분야로 나눠 보기"></div>
+      <div class="filters">
+        <select id="channelSel" aria-label="채널"><option value="ALL">채널 전체</option><option value="youtube">유튜브</option><option value="blog">블로그</option><option value="threads">스레드</option><option value="instagram">인스타</option></select>
+        <select id="sortSel" aria-label="순서"><option value="new">최신순</option><option value="star">별점순</option></select>
       </div>
     </div>
+    <div id="subBar" class="chips subs" role="group" aria-label="더 자세히 나눠 보기" hidden></div>
+
+    <div id="aiAnswerBox" class="ai-answer" hidden>
+      <div id="aiAnswerText"></div>
+      <button id="closeAiAnswerBtn" type="button" aria-label="닫기">×</button>
+    </div>
+    <div class="countline"><span id="countText" aria-live="polite"></span><button id="selectModeBtn" type="button" class="pickbtn" aria-pressed="false">골라서 지우기</button></div>
 
     <div id="bulkBar" class="bulk-bar" hidden>
       <div class="bulk-bar-left">
-        <button id="selectAllVisibleBtn" type="button" class="bulk-btn">현재 목록 전체선택</button>
+        <button id="selectAllVisibleBtn" type="button" class="bulk-btn">이 페이지 전체선택</button>
         <span id="selectedCountLabel">0개 선택됨</span>
       </div>
       <div class="bulk-bar-right">
@@ -647,24 +430,15 @@
       </div>
     </div>
 
-    <div id="aiAnswerBox" class="ai-answer" hidden>
-      <div id="aiAnswerText"></div>
-      <button id="closeAiAnswerBtn" type="button" aria-label="닫기">×</button>
-    </div>
-
     <div id="cardsList" class="list"></div>
+    <nav class="pager" id="pager" aria-label="페이지" hidden></nav>
   </main>
 
   <a href="./action-hub.html" class="fab" aria-label="새 자료 입력">+</a>
 
-  <!-- 상세 보기 시트 -->
-  <div id="detailModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="자료 상세">
-    <div class="lib-empty-detail"><b>자료를 골라 주세요</b><span>가운데 목록에서 자료를 누르면<br>여기에 요약과 원본 링크가 바로 보여요.</span></div>
-    <div class="sheet">
-      <div class="sheet-head">
-        <h2 id="sheetTitle"></h2>
-        <button id="closeDetailBtn" type="button" class="close-btn" aria-label="닫기">✕</button>
-      </div>
+  <!-- 상세: 누른 줄 안으로 옮겨져 펼쳐집니다. 닫혀 있을 때는 여기 숨어 있어요. -->
+  <div id="sheetPark" hidden>
+    <div id="detailSheet" class="sheet">
       <div id="sheetBody" class="sheet-body"></div>
       <div class="sheet-foot">
         <button id="copyCardBtn" type="button" class="btn-outline">복사</button>
@@ -690,11 +464,11 @@
         </div>
         <div class="field">
           <label for="cfgSyncToken">동기화 연결키</label>
-          <input type="password" id="cfgSyncToken" autocomplete="off">
+          <input type="text" class="secret" id="cfgSyncToken" autocomplete="off" spellcheck="false">
         </div>
         <div class="field">
           <label for="cfgGeminiKey">Gemini API Key</label>
-          <input type="password" id="cfgGeminiKey" autocomplete="off">
+          <input type="text" class="secret" id="cfgGeminiKey" autocomplete="off" spellcheck="false">
         </div>
         <div id="cloudSyncBox" class="cloud-sync-box">
           <div class="cloud-sync-row">
@@ -764,8 +538,11 @@
     let searchQuery = '';
     let selectedCategory = 'ALL';
     let selectedChannel = 'ALL';
-    let onlyHighRating = false;
-    let sortByRating = false;
+    let view = 'good';            // good 쓸 만한 자료(별 4~5) · all 전체 · tidy 정리할 것
+    let selectedSub = '';
+    let page = 0;
+    const PER = 100;
+    let loaded = false;           // 구글 자료를 한 번이라도 불러왔는지
     let aiFoundIds = null;
     let currentCardId = null;
     let selectMode = false;
@@ -924,6 +701,7 @@
     async function pullSheet(notify = false) {
       if (!gasUrl || !syncToken) {
         setSyncState('error');
+        loaded = true; renderList();
         if (notify) showToast('설정에서 연결키를 입력하세요');
         return;
       }
@@ -954,6 +732,8 @@
       } catch {
         setSyncState('error');
         if (notify) showToast('불러오기 실패');
+      } finally {
+        if (!loaded) { loaded = true; renderList(); }
       }
     }
 
@@ -1104,105 +884,147 @@
       return `<div class="md-body">${html}</div>`;
     }
 
-    function renderCategoryChips() {
-      const counts = {};
-      for (const c of cards) {
-        const k = cardCategory(c);
-        counts[k] = (counts[k] || 0) + 1;
-      }
-      const bar = $('categoryFilterBar');
-      const allBtn = `<button type="button" class="chip${selectedCategory === 'ALL' ? ' active' : ''}" data-category="ALL">전체 <span class="chip-cnt">${cards.length}</span></button>`;
-      const catBtns = CATEGORIES.map(cat =>
-        `<button type="button" class="chip${selectedCategory === cat.id ? ' active' : ''}" data-category="${cat.id}">${escapeHtml(cat.label)} <span class="chip-cnt">${counts[cat.id] || 0}</span></button>`
-      ).join('');
-      bar.innerHTML = allBtn + catBtns;
-
-      const side = $('libSideCats');
-      if (side) {
-        const sideBtn = (id, name, n) =>
-          `<button type="button" class="ls-cat${selectedCategory === id ? ' on' : ''}" data-category="${id}"${selectedCategory === id ? ' aria-current="true"' : ''}><span>${escapeHtml(name)}</span><span class="n">${n}</span></button>`;
-        side.innerHTML = sideBtn('ALL', '전체', cards.length) +
-          CATEGORIES.map(cat => sideBtn(cat.id, cat.label.replace(/^\S+\s/, ''), counts[cat.id] || 0)).join('');
-      }
+    /* ---------- 목록 (2026-12-24 개편) ---------- */
+    const timeOf = c => { const n = Number(c.createdAt); return n > 1e11 ? n : (Date.parse(c.createdAt) || 0); };
+    const dayOf = c => { const t = timeOf(c); return t ? new Date(t + 324e5).toISOString().slice(0, 10) : ''; };
+    function dayLabel(d) {
+      if (!d) return '날짜 없음';
+      const [y, m, dd] = d.split('-').map(Number);
+      return `${y}년 ${m}월 ${dd}일 (${'일월화수목금토'[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()]})`;
     }
+    // 제목에 붙은 별점·@계정·분류 표시는 화면에서만 뺍니다. 저장된 제목은 그대로입니다.
+    function cleanTitle(c) {
+      const raw = String(c.title || c.oneLiner || '제목 없음');
+      const t = raw.replace(/\s*\((?:★\s*\d|미분류)[^)]*\)/g, '').replace(/\s*\(@[^)]*\)\s*$/, '').replace(/\s*★\s*\d(?!\d)/g, '').replace(/\s+/g, ' ').trim();
+      return t || raw;
+    }
+    const accountOf = c => (String(c.title || '').match(/@[A-Za-z0-9_.]{2,}/) || [''])[0];
+    const catName = id => (CATEGORY_MAP[id]?.label || '').replace(/^\S+\s/, '');
+    const subOf = c => window.HitopLibraryCats ? window.HitopLibraryCats.subOf(cardCategory(c), String(c.title || ''), String(c.oneLiner || c.summary || '')) : '';
+    const tagOf = c => { const k = cardCategory(c), sb = subOf(c); return `<span class="tag g-${k}">${escapeHtml(sb && sb !== '그 밖' ? sb : catName(k))}</span>`; };
+
+    // 정리할 것: 보류·확인 필요 → 제목 겹침 → 별 1~2개 순서. 고르기만 하고 지우는 것은 소장님이 합니다.
+    const TIDY = [['hold', '보류·확인이 필요한 자료'], ['dup', '제목이 같은 자료가 또 있어요'], ['low', '별 1~2개 자료']];
+    let tidyFor = null, tidyMap = {};
+    function tidyReasons() {
+      if (tidyFor === cards) return tidyMap;
+      tidyFor = cards; tidyMap = {};
+      const size = c => [c.draft, c.originalText, c.summary, c.oneLiner].filter(Boolean).join('').length;
+      const same = {};
+      for (const c of cards) {
+        const k = cleanTitle(c).toLowerCase().replace(/[^가-힣a-z0-9]/g, '');
+        if (k.length >= 5) (same[k] = same[k] || []).push(c);
+        if (cardRating(c) <= 2) tidyMap[c.id] = 'low';
+      }
+      for (const list of Object.values(same)) {
+        if (list.length < 2) continue;
+        // 별점이 높고 내용이 많은 것 하나는 남기고 나머지만 올립니다
+        list.sort((a, b) => cardRating(b) - cardRating(a) || size(b) - size(a) || timeOf(b) - timeOf(a)).slice(1).forEach(c => { tidyMap[c.id] = 'dup'; });
+      }
+      for (const c of cards) if (/(보류|미분류|확인\s*불가|안\s*읽힘)/.test(String(c.title || ''))) tidyMap[c.id] = 'hold';
+      return tidyMap;
+    }
+    function inView(c, v) { return v === 'all' || (v === 'good' ? cardRating(c) >= 4 : !!tidyReasons()[c.id]); }
 
     function renderList() {
       $('totalBadge').textContent = cards.length;
-      renderCategoryChips();
+      const reasons = tidyReasons();
+      $('nGood').textContent = cards.filter(c => inView(c, 'good')).length;
+      $('nAll').textContent = cards.length;
+      $('nTidy').textContent = Object.keys(reasons).length;
+      document.querySelectorAll('#viewBar [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+      $('channelSel').value = selectedChannel;
+
       const qTokens = searchQuery.trim().split(/\s+/).filter(Boolean).map(t => t.normalize('NFKC').toLowerCase());
-      let filtered = cards.filter(c => {
-        if (selectedCategory !== 'ALL' && cardCategory(c) !== selectedCategory) return false;
+      const hit = c => {
         if (selectedChannel !== 'ALL' && !cardChannels(c).includes(selectedChannel)) return false;
-        if (onlyHighRating && cardRating(c) < 4) return false;
         if (aiFoundIds) return aiFoundIds.includes(c.id);
         if (!qTokens.length) return true;
         const hay = cardSearchText(c);
         return qTokens.every(t => hay.includes(t));
-      });
-      if (aiFoundIds) {
-        filtered.sort((a, b) => aiFoundIds.indexOf(a.id) - aiFoundIds.indexOf(b.id));
-      } else if (sortByRating) {
-        filtered.sort((a, b) => (cardRating(b) - cardRating(a)) || ((b.createdAt || 0) - (a.createdAt || 0)));
-      }
+      };
+      const matched = cards.filter(hit);
+      // 펼쳐 둔 자료는 별점을 바꿔 조건에서 벗어나도 닫을 때까지 남겨 둡니다
+      const base = matched.filter(c => inView(c, view) || c.id === currentCardId);
+      const inCat = base.filter(c => selectedCategory === 'ALL' || cardCategory(c) === selectedCategory || c.id === currentCardId);
+      const counts = {}, subCounts = {};
+      base.forEach(c => { const k = cardCategory(c); counts[k] = (counts[k] || 0) + 1; });
+      inCat.forEach(c => { const k = subOf(c); subCounts[k] = (subCounts[k] || 0) + 1; });
+      $('categoryFilterBar').innerHTML = [{ id: 'ALL', label: '- 전체' }, ...CATEGORIES].filter(c => c.id === 'ALL' || counts[c.id] || c.id === selectedCategory).map(c =>
+        `<button type="button" class="chip g-${c.id}" data-category="${c.id}" aria-pressed="${selectedCategory === c.id}">${c.id === 'ALL' ? '' : '<i></i>'}${escapeHtml(c.label.replace(/^\S+\s/, ''))} ${c.id === 'ALL' ? base.length : counts[c.id] || 0}</button>`).join('');
+      const names = selectedCategory !== 'ALL' && window.HitopLibraryCats ? window.HitopLibraryCats.namesOf(selectedCategory).filter(k => subCounts[k] || k === selectedSub) : [];
+      $('subBar').hidden = names.length < 2;
+      $('subBar').innerHTML = names.length < 2 ? '' : ['', ...names].map(k =>
+        `<button type="button" class="chip" data-sub="${escapeHtml(k)}" aria-pressed="${selectedSub === k}">${escapeHtml(k || '모두')} ${k ? subCounts[k] || 0 : inCat.length}</button>`).join('');
 
-      const headCat = CATEGORY_MAP[selectedCategory];
-      if ($('libHeadName')) {
-        $('libHeadName').textContent = headCat ? headCat.label.replace(/^\S+\s/, '') : '전체';
-        $('libHeadCount').textContent = `${filtered.length}개`;
-      }
+      const list = inCat.filter(c => !selectedSub || subOf(c) === selectedSub || c.id === currentCardId);
+      const byStar = $('sortSel').value === 'star';
+      const order = Object.fromEntries(TIDY.map((t, i) => [t[0], i]));
+      if (aiFoundIds) list.sort((a, b) => aiFoundIds.indexOf(a.id) - aiFoundIds.indexOf(b.id));
+      else list.sort((a, b) => (view === 'tidy' ? (order[reasons[a.id]] ?? 9) - (order[reasons[b.id]] ?? 9) : 0) || (byStar ? cardRating(b) - cardRating(a) : 0) || timeOf(b) - timeOf(a));
 
-      const container = $('cardsList');
-      container.classList.add('compact');
-      lastVisibleIds = filtered.map(c => c.id);
+      const pages = Math.max(1, Math.ceil(list.length / PER));
+      page = Math.min(page, pages - 1);
+      const shown = list.slice(page * PER, (page + 1) * PER);
+      lastVisibleIds = shown.map(c => c.id);
       updateBulkBar();
 
-      if (!filtered.length) {
-        container.innerHTML = cards.length
-          ? `<div class="empty-box">해당 파트·조건에 맞는 자료가 없습니다</div>`
-          : `<div class="empty-box">저장된 자료가 없습니다<br><a href="./action-hub.html">첫 자료 입력하기</a></div>`;
-        return;
-      }
+      const more = (qTokens.length || selectedChannel !== 'ALL') && !aiFoundIds && view !== 'all' ? matched.length - matched.filter(c => inView(c, view)).length : 0;
+      $('countText').innerHTML = !loaded && !cards.length ? '' :
+        `${list.length.toLocaleString()}건${view === 'good' && !qTokens.length ? ', 별 4~5개만 모았어요' : view === 'tidy' ? ', 살펴보고 필요 없는 것만 지우세요' : ''}` +
+        (more ? ` <button type="button" class="link" data-to-all>전체에 ${more.toLocaleString()}건 더 있어요</button>` : '');
 
-      container.innerHTML = filtered.map(c => {
-        const title = c.title || c.oneLiner || '제목 없음';
-        const catMeta = CATEGORY_MAP[cardCategory(c)];
-        const shortCat = selectedCategory === 'ALL' && catMeta ? catMeta.label.split(' ')[0] : '';
-        const rating = cardRating(c);
-        const dateShort = formatDate(c.createdAt).split(' ')[0];
-        const isSel = selectMode && selectedIds.has(c.id);
-        const isCur = !selectMode && c.id === currentCardId;
-        const desc = String(c.oneLiner && c.oneLiner !== title ? c.oneLiner : (c.summary || '')).replace(/\s+/g, ' ').trim().slice(0, 140);
-        return `
-          <button type="button" class="item-row${isSel ? ' selected' : ''}${isCur ? ' current' : ''}" data-open-id="${escapeHtml(c.id)}">
-            ${selectMode ? `<span class="row-chk">${isSel ? '✓' : ''}</span>` : ''}
-            ${shortCat ? `<span class="item-row-cat" title="${escapeHtml(catMeta.label)}">${escapeHtml(shortCat)}</span>` : ''}
-            <span class="item-row-main"><span class="item-row-title">${escapeHtml(title)}</span>${desc ? `<span class="item-row-desc">${escapeHtml(desc)}</span>` : ''}</span>
-            ${c.deepResearchedAt ? '<span class="item-row-dr">리서치</span>' : ''}
-            <span class="item-row-star">★${rating}</span>
-            <span class="item-row-date">${escapeHtml(dateShort)}</span>
-          </button>
-        `;
-      }).join('');
+      // 상세 창은 목록을 다시 그려도 사라지지 않게 잠시 옮겨 둡니다
+      $('sheetPark').appendChild($('detailSheet'));
+      const groupOf = aiFoundIds ? null : view === 'tidy' ? c => reasons[c.id] || '' : byStar ? null : dayOf;
+      const groupName = g => view === 'tidy' ? (TIDY.find(t => t[0] === g) || ['', '그 밖'])[1] : dayLabel(g);
+      const gn = {};
+      if (groupOf) list.forEach(c => { const g = groupOf(c); gn[g] = (gn[g] || 0) + 1; });
+      let last = null;
+      $('cardsList').innerHTML = shown.map(c => {
+        const title = cleanTitle(c), g = groupOf ? groupOf(c) : null, isSel = selectMode && selectedIds.has(c.id);
+        const desc = String(c.oneLiner && c.oneLiner !== c.title ? c.oneLiner : (c.summary || '')).replace(/\s+/g, ' ').trim().slice(0, 160);
+        const head = groupOf && g !== last ? `<div class="day">${groupName(g)}<small>${gn[g]}건</small></div>` : '';
+        last = g;
+        return `${head}<div class="r${isSel ? ' sel' : ''}" data-row="${escapeHtml(c.id)}"><button type="button" class="rowb" data-open-id="${escapeHtml(c.id)}" ${selectMode ? `aria-pressed="${isSel}"` : 'aria-expanded="false"'}>` +
+          (selectMode ? `<span class="row-chk">${isSel ? '✓' : ''}</span>` : '') + `<span>${tagOf(c)}</span>` +
+          `<span class="tx"><span class="t">${escapeHtml(title)}</span>${desc && desc !== title ? `<span class="s">${escapeHtml(desc)}</span>` : ''}</span>` +
+          `<span class="m">${c.deepResearchedAt ? '<span class="dr">리서치</span>' : ''}<b aria-label="별 ${cardRating(c)}개">★${cardRating(c)}</b>${groupOf === dayOf ? '' : `<br>${escapeHtml(formatDate(timeOf(c)).split(' ')[0])}`}</span></button></div>`;
+      }).join('') || (!cards.length && !loaded ? '<div class="empty-box">자료를 불러오는 중이에요</div>'
+        : cards.length ? `<div class="empty-box">${view === 'tidy' && !qTokens.length ? '정리할 자료가 없어요' : '맞는 자료가 없어요. 다른 낱말로 찾아보세요.'}</div>`
+        : '<div class="empty-box">저장된 자료가 없습니다<br><a href="./action-hub.html">첫 자료 입력하기</a></div>');
+      placeSheet();
+
+      $('pager').hidden = pages < 2;
+      $('pager').innerHTML = `<button type="button" data-go="-1"${page ? '' : ' disabled'}>이전</button><select aria-label="페이지 고르기">${Array.from({ length: pages }, (_, i) => `<option value="${i}"${i === page ? ' selected' : ''}>${i + 1} / ${pages}</option>`).join('')}</select><button type="button" data-go="1"${page < pages - 1 ? '' : ' disabled'}>다음</button>`;
+    }
+
+    // 펼친 자료의 상세 창을 그 줄 안에 넣습니다
+    function placeSheet() {
+      document.querySelectorAll('#cardsList .r.on').forEach(r => { r.classList.remove('on'); r.querySelector('.rowb').setAttribute('aria-expanded', 'false'); });
+      const row = currentCardId && !selectMode ? Array.from(document.querySelectorAll('#cardsList .r')).find(r => r.dataset.row === currentCardId) : null;
+      if (!row) { $('sheetPark').appendChild($('detailSheet')); return; }
+      row.classList.add('on');
+      row.querySelector('.rowb').setAttribute('aria-expanded', 'true');
+      row.appendChild($('detailSheet'));
     }
 
     function updateBulkBar() {
-      const bar = $('bulkBar');
-      bar.hidden = !selectMode;
-      $('selectModeBtn').classList.toggle('active', selectMode);
-      $('selectModeBtn').setAttribute('aria-pressed', String(selectMode));
+      $('bulkBar').hidden = !selectMode;
+      document.body.classList.toggle('picking', selectMode);
+      $('selectModeBtn').hidden = selectMode;
       const cnt = selectedIds.size;
       $('selectedCountLabel').textContent = `${cnt}개 선택됨`;
       $('bulkDeleteBtn').disabled = cnt === 0;
       $('bulkDeleteBtn').textContent = cnt ? `선택 삭제 (${cnt})` : '선택 삭제';
       const allVisSel = lastVisibleIds.length > 0 && lastVisibleIds.every(id => selectedIds.has(id));
-      $('selectAllVisibleBtn').textContent = allVisSel ? '전체 해제' : '현재 목록 전체선택';
+      $('selectAllVisibleBtn').textContent = allVisSel ? '이 페이지 선택 해제' : '이 페이지 전체선택';
     }
 
     function openDetail(cardId) {
       const card = cards.find(c => c.id === cardId);
       if (!card) return;
       currentCardId = card.id;
-      $('sheetTitle').textContent = card.title || '자료 상세';
 
       const curCat = cardCategory(card);
       const curRating = cardRating(card);
@@ -1215,19 +1037,16 @@
       const drStatus = card.deepResearchedAt
         ? `마지막 딥리서치: ${formatDate(card.deepResearchedAt)}`
         : '웹 검색으로 실행 도구·단계별 방법·실무 적용안까지 자동 조사해 저장합니다';
-      const blocks = [
-        `<div class="dr-action-box">
-          <div class="dr-action-info">
-            <b>AI 딥리서치 (Google 검색 연동)</b>
-            <span>${escapeHtml(drStatus)}</span>
-          </div>
-          <button type="button" id="deepResearchBtn" class="dr-btn">${card.deepResearchedAt ? '다시 딥리서치' : '딥리서치 후 저장'}</button>
-        </div>`,
-        `<div class="cat-edit-row"><label for="detailCategorySelect">파트 분류</label><select id="detailCategorySelect">${catOptions}</select></div>`,
-        `<div class="cat-edit-row"><label>중요도</label><div id="detailStarPicker" class="star-picker" role="group" aria-label="중요도 별점">${starBtns}</div></div>`
-      ];
       const summary = card.oneLiner || card.summary;
-      if (summary) blocks.push(`<div class="sec key"><h3>핵심 요약</h3><p>${escapeHtml(summary)}</p></div>`);
+      const blocks = [
+        `<p class="d-meta">${escapeHtml([dayLabel(dayOf(card)), accountOf(card)].filter(Boolean).join(', '))}</p>`,
+        summary ? `<p class="d-sum">${escapeHtml(summary)}</p>` : '',
+        `<div class="manage">
+          <div class="cat-edit-row"><span class="lb">중요도</span><div id="detailStarPicker" class="star-picker" role="group" aria-label="중요도 별점">${starBtns}</div></div>
+          <div class="cat-edit-row"><label for="detailCategorySelect">분야</label><select id="detailCategorySelect">${catOptions}</select></div>
+          <button type="button" id="deepResearchBtn" class="dr-btn" title="${escapeHtml(drStatus)}">${card.deepResearchedAt ? '다시 딥리서치' : '딥리서치 후 저장'}</button>
+        </div>`
+      ].filter(Boolean);
       if (card.visualSummary) blocks.push(`<div class="sec"><h3>캡처 내용</h3><p>${escapeHtml(card.visualSummary)}</p></div>`);
       const ideas = valuesOf(card.ideas);
       if (ideas.length) blocks.push(`<div class="sec ideas"><h3>활용 방법</h3><ul>${ideas.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul></div>`);
@@ -1282,19 +1101,12 @@
         srcBtn.hidden = true;
       }
 
-      $('detailModal').classList.add('open');
-      markCurrentRow();
-    }
-
-    function markCurrentRow() {
-      document.querySelectorAll('#cardsList [data-open-id]').forEach(b =>
-        b.classList.toggle('current', !selectMode && b.dataset.openId === currentCardId));
+      placeSheet();
     }
 
     function closeDetail() {
-      $('detailModal').classList.remove('open');
       currentCardId = null;
-      markCurrentRow();
+      placeSheet();
     }
 
     async function runDeepResearch(cardId) {
@@ -1459,9 +1271,7 @@
         const raw = data?.candidates?.[0]?.content?.parts?.filter(p => !p.thought).map(p => p.text || '').join('') || '';
         const parsed = JSON.parse(raw);
         aiFoundIds = (parsed.ids || []).filter(id => cards.some(c => c.id === id));
-        selectedCategory = 'ALL';
-        selectedChannel = 'ALL';
-        document.querySelectorAll('#channelFilterBar .chip').forEach(ch => ch.classList.toggle('active', ch.dataset.channel === 'ALL'));
+        selectedCategory = 'ALL'; selectedSub = ''; selectedChannel = 'ALL'; view = 'all'; page = 0; currentCardId = null;
         $('aiAnswerText').textContent = parsed.answer || `관련 자료 ${aiFoundIds.length}건`;
         $('aiAnswerBox').hidden = false;
         renderList();
@@ -1490,70 +1300,50 @@
       renderList();
 
       $('refreshBtn').addEventListener('click', () => pullSheet(true));
-      $('searchInput').addEventListener('input', e => {
-        searchQuery = e.target.value;
-        aiFoundIds = null;
+      // 조건을 바꾸면 펼친 자료를 닫고 첫 페이지부터 다시 보여 줍니다
+      const refilter = () => {
+        aiFoundIds = null; currentCardId = null; page = 0;
         $('aiAnswerBox').hidden = true;
         renderList();
+      };
+      let searchTimer = null;
+      $('searchInput').addEventListener('input', e => {
+        searchQuery = e.target.value;
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(refilter, 150);
       });
       $('searchInput').addEventListener('keydown', e => {
         if (e.key === 'Enter') { e.preventDefault(); renderList(); }
       });
       $('aiFindBtn').addEventListener('click', runAiFind);
-      $('closeAiAnswerBtn').addEventListener('click', () => {
-        aiFoundIds = null;
-        $('aiAnswerBox').hidden = true;
-        renderList();
-      });
+      $('closeAiAnswerBtn').addEventListener('click', refilter);
 
-      $('libSideCats').addEventListener('click', e => {
-        const btn = e.target.closest('[data-category]');
-        if (!btn) return;
-        selectedCategory = btn.dataset.category;
-        aiFoundIds = null;
-        $('aiAnswerBox').hidden = true;
-        renderList();
-      });
-      $('libSideMore').addEventListener('click', () => {
-        const more = document.querySelector('#hitopNav .hn-more');
-        if (more) more.click(); else location.href = './index.html';
-      });
-
+      const setView = v => { view = v; selectedCategory = 'ALL'; selectedSub = ''; refilter(); };
+      $('viewBar').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
+      $('countText').addEventListener('click', e => { if (e.target.closest('[data-to-all]')) setView('all'); });
       $('categoryFilterBar').addEventListener('click', e => {
         const chip = e.target.closest('[data-category]');
         if (!chip) return;
-        selectedCategory = chip.dataset.category;
-        aiFoundIds = null;
-        $('aiAnswerBox').hidden = true;
-        renderList();
+        selectedCategory = chip.dataset.category; selectedSub = '';
+        refilter();
+        $('categoryFilterBar').querySelector('[aria-pressed=true]')?.focus();
       });
-
-      $('channelFilterBar').addEventListener('click', e => {
-        const chip = e.target.closest('.chip');
+      $('subBar').addEventListener('click', e => {
+        const chip = e.target.closest('[data-sub]');
         if (!chip) return;
-        selectedChannel = chip.dataset.channel;
-        aiFoundIds = null;
-        $('aiAnswerBox').hidden = true;
-        document.querySelectorAll('#channelFilterBar .chip').forEach(ch => ch.classList.toggle('active', ch === chip));
-        renderList();
+        selectedSub = chip.dataset.sub;
+        refilter();
+        $('subBar').querySelector('[aria-pressed=true]')?.focus();
       });
-
-      $('highRatingBtn').addEventListener('click', () => {
-        onlyHighRating = !onlyHighRating;
-        $('highRatingBtn').classList.toggle('active', onlyHighRating);
-        $('highRatingBtn').setAttribute('aria-pressed', String(onlyHighRating));
-        renderList();
-      });
-
-      $('sortRatingBtn').addEventListener('click', () => {
-        sortByRating = !sortByRating;
-        $('sortRatingBtn').classList.toggle('active', sortByRating);
-        $('sortRatingBtn').setAttribute('aria-pressed', String(sortByRating));
-        renderList();
-      });
+      $('channelSel').addEventListener('change', e => { selectedChannel = e.target.value; refilter(); });
+      $('sortSel').addEventListener('change', refilter);
+      const goPage = n => { page = n; currentCardId = null; renderList(); window.scrollTo({ top: 0 }); };
+      $('pager').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) goPage(page + Number(b.dataset.go)); });
+      $('pager').addEventListener('change', e => goPage(Number(e.target.value)));
 
       $('selectModeBtn').addEventListener('click', () => {
         selectMode = !selectMode;
+        currentCardId = null;
         if (!selectMode) selectedIds.clear();
         renderList();
       });
@@ -1655,11 +1445,12 @@
           renderList();
           return;
         }
+        if (id === currentCardId) { closeDetail(); return; }
+        // 위쪽에 펼쳐 둔 자료가 닫혀도 누른 줄이 제자리에 있게 합니다
+        const before = cardBtn.getBoundingClientRect().top;
         openDetail(id);
+        window.scrollBy(0, cardBtn.getBoundingClientRect().top - before);
       });
-
-      $('closeDetailBtn').addEventListener('click', closeDetail);
-      $('detailModal').addEventListener('click', e => { if (e.target === $('detailModal')) closeDetail(); });
 
       $('copyCardBtn').addEventListener('click', () => {
         const card = cards.find(c => c.id === currentCardId);
@@ -1858,6 +1649,6 @@
     });
   </script>
 <script defer src="./hitop-nav.js?v=20261223-navy"></script>
-<script defer src="./hitop-library.js?v=20261222-shop1"></script>
+<script defer src="./hitop-library.js?v=20261224-navy"></script>
 </body>
 </html>
