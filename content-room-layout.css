@@ -135,6 +135,7 @@ html:has(.cr){background:#F6F8FB}
 .cr .checks label{display:flex;gap:9px;padding:5px 0;font-size:13.5px;line-height:1.5;cursor:pointer}
 .cr .checks input{flex:none;width:16px;height:16px;margin:2px 0 0;accent-color:#1F3A5F}
 .cr .checks input:checked+span{color:var(--mist);text-decoration:line-through}
+.cr .checks a{color:#1D4C7E;font-weight:500;white-space:nowrap;text-underline-offset:3px}
 .cr .thumbs{margin:0}
 .cr .thumbs div{flex:0 0 116px;border-radius:8px}
 .cr .peek{margin:12px 0 0;font-size:13.5px;line-height:1.7;color:#48566A}

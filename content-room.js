@@ -339,6 +339,11 @@
     Object.keys(st).forEach(function (k) { if (!st[k].length || (S.cards.length && !S.cards.some(function (c) { return c.id === k; }))) delete st[k]; });
     try { localStorage.setItem(CHK, JSON.stringify(st)); } catch (e) {}
   }
+  // 긴 주소는 '근거 보기' 링크로 줄여서 보여 줍니다
+  function checkHtml(l) {
+    var urls = l.match(/https?:\/\/[^\s<>"']+/g) || [], text = l.replace(/https?:\/\/[^\s<>"']+/g, '').replace(/\s*(→|->|:|\(\s*\))\s*$/, '').trim();
+    return esc(text || '근거 확인') + urls.map(function (u) { return ' <a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">근거 보기</a>'; }).join('');
+  }
   function leftText(c) { var ls = checkLines(c), a = checkState()[c.id] || [], n = ls.filter(function (l) { return a.indexOf(l) < 0; }).length; return n ? n + '개 남음' : '모두 확인했어요'; }
 
   function panel(c) {
@@ -370,7 +375,7 @@
       (pub ? '' : '<button type="button" class="txt" data-act="redraft"' + (rw ? ' disabled' : '') + '>다시 써줘</button><button type="button" class="txt dim" data-act="drop">안 쓸래요</button>') + '</div></div>' +
       (pub ? '<p class="sub">' + esc(shortDate(c['발행일'])) + '에 올렸어요.' + (isHttp(c['발행URL']) ? ' <a href="' + esc(c['발행URL']) + '" target="_blank" rel="noopener">올린 글 보기</a>' : '') + '</p>' : rw ? '<p class="sub">다시 쓰는 중이에요. 보통 10~20분 걸려요.</p>' : '') +
       '<div class="seg" role="group" aria-label="올릴 곳">' + [['blog', '블로그'], ['insta', '인스타·페북'], ['shorts', '유튜브·클립']].map(function (x) { return '<button type="button" data-channel="' + x[0] + '" aria-pressed="' + (ch === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
-      (lines.length ? head('확인할 것', ' <span class="left" id="chkLeft">' + leftText(c) + '</span>') + '<div class="checks">' + lines.map(function (l, i) { return '<label><input type="checkbox" data-check="' + i + '"' + (on.indexOf(l) >= 0 ? ' checked' : '') + '><span>' + esc(l) + '</span></label>'; }).join('') + '</div>' : '') +
+      (lines.length ? head('확인할 것', ' <span class="left" id="chkLeft">' + leftText(c) + '</span>') + '<div class="checks">' + lines.map(function (l, i) { return '<label><input type="checkbox" data-check="' + i + '"' + (on.indexOf(l) >= 0 ? ' checked' : '') + '><span>' + checkHtml(l) + '</span></label>'; }).join('') + '</div>' : '') +
       head(ch === 'blog' ? '사진과 본문' : ch === 'insta' ? '카드뉴스와 릴스' : '영상') + show +
       (ch === 'blog' ? '<p class="peek">' + esc(summary(c, 170)) + '</p>' : '') + '<details class="full"><summary>본문 전체 보기</summary><pre>' + esc(plain(c)) + '</pre></details>' +
       (up ? head('올리기') + '<div class="ups">' + up + '</div>' : '') + '</article>';
