@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>케이탑부동산 업무센터</title>
+<script src="ktop-guard.js?v=20261224"></script>
 <meta name="description" content="케이탑부동산에서 자주 쓰는 부동산 업무 도구와 공공사이트 모음">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#152960">
@@ -13,11 +14,10 @@
 <link rel="apple-touch-icon" href="ktop-logo.png">
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <link rel="stylesheet" href="hitop-header.css?v=20261223-hitop-all1">
-<!-- 케이탑 공개 업무센터 (2026-12-24)
-     누구나 여는 페이지다. 케이탑이 관리용으로 쓴다. 로그인이 필요한 케이탑 화면은
-     '비공개' 표시를 붙여 버튼만 둔다(소장님 요청).
-     로그인 코드, Supabase 키, 하이탑 업무센터로 가는 링크는 넣지 않는다.
-     (하이탑이 관리자라 하이탑 → 케이탑만 되고, 케이탑 → 하이탑은 안 된다.) 링크는 아래 LINKS 목록만 고치면 된다. -->
+<!-- 케이탑 업무센터 (2026-12-24)
+     케이탑 관리자가 쓰는 비공개 화면. 케이탑 계정으로 로그인해야 열린다(ktop-guard.js).
+     하이탑 관리자는 하이탑 로그인만으로 자동으로 들어온다. 하이탑 업무센터로 가는 링크는 넣지 않는다.
+     링크는 아래 LINKS 목록만 고치면 된다. -->
 <style>
 :root{--hh-bg:#152960;--navy:#152960;--ink:#16233A;--mist:#5C6880;--line:#E1E7EF;--bg:#F3F6FA;--blue:#2563A8}
 *{box-sizing:border-box}
@@ -78,7 +78,7 @@ footer a{color:var(--blue)}
 <body>
 <header class="hh-bar" id="commonHeader">
   <a class="hh-brand" href="./ktop.html"><span class="hh-mark" aria-hidden="true"></span><span class="hh-text"><span class="hh-name">케이탑부동산 업무센터</span><span class="hh-sub">부동산 업무 도구 모음</span></span></a>
-  <nav class="hh-actions" aria-label="연락"><a class="hh-btn" href="tel:031-943-8000">031-943-8000</a></nav>
+  <nav class="hh-actions" aria-label="연락"><a class="hh-btn" href="tel:031-943-8000">031-943-8000</a><button class="hh-btn" id="logoutBtn" type="button">로그아웃</button></nav>
 </header>
 <div class="shell">
   <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="q" type="search" aria-label="도구와 사이트 검색" placeholder="업무 도구나 사이트 이름 검색" autocomplete="off"></div>
