@@ -14,7 +14,7 @@
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <link rel="stylesheet" href="hitop-header.css?v=20261223-hitop-all1">
 <!-- 케이탑 공개 업무센터 (2026-12-24)
-     누구나 여는 페이지다. 로그인이 필요한 화면(매물관리·업무일지·고객·계약·상가견적서 등) 주소,
+     누구나 여는 페이지다. 로그인이 필요한 화면은 케이탑 매물관리·케이탑 업무일지로 가는 버튼만 둔다(소장님 요청).
      로그인 코드, Supabase 키, 하이탑 업무센터로 가는 링크는 넣지 않는다.
      (하이탑이 관리자라 하이탑 → 케이탑만 되고, 케이탑 → 하이탑은 안 된다.) 링크는 아래 LINKS 목록만 고치면 된다. -->
 <style>
@@ -44,6 +44,12 @@ a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .txt{min-width:0}
 .txt b{display:block;font-size:14.5px;font-weight:650}
 .txt span{display:block;margin-top:1px;color:var(--mist);font-size:12.5px}
+.big{grid-template-columns:1fr 1fr}
+.big .card{min-height:84px;background:#F5F8FD;border-color:#C9D6EA}
+.big .card:hover{background:#EAF1FB}
+.big .mark{width:44px;height:44px}
+.big .txt b{display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px;font-size:16px}
+.tag{padding:2px 7px;border-radius:6px;background:#E1E9F6;color:#2B4A7F;font-size:11px;font-weight:600;font-style:normal;vertical-align:1px;white-space:nowrap}
 .list{display:grid;gap:1px;margin:0 -8px}
 .list a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:7px 8px;border-radius:8px;font-size:14px;font-weight:500}
 .list a:hover{background:#F0F5FB;color:var(--blue)}
@@ -74,6 +80,7 @@ footer a{color:var(--blue)}
   <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="q" type="search" aria-label="도구와 사이트 검색" placeholder="업무 도구나 사이트 이름 검색" autocomplete="off"></div>
   <main class="layout">
     <div class="main">
+      <section class="panel"><h2>케이탑 업무</h2><div class="grid big" id="work"></div></section>
       <section class="panel"><h2>케이탑부동산</h2><div class="grid" id="ktop"></div></section>
       <section class="panel"><h2>업무 도구</h2><div class="grid" id="tools"></div></section>
     </div>
@@ -91,6 +98,9 @@ footer a{color:var(--blue)}
 <script>
 // [이름, 주소, 설명, 아이콘, 바탕색, 아이콘색]
 var LINKS={
+work:[
+ ['케이탑 매물관리','https://hitoputube-creator.github.io/haitop-realty-system/property-main.html?category=all&office=ktop','매물·자료·고객·계약 관리','build','#152960','#fff','로그인'],
+ ['케이탑 업무일지','https://hitoputube-creator.github.io/haitop-realty-system/ktop-diary/','상담·일정·메모 기록','note','#152960','#fff','로그인']],
 ktop:[
  ['홈페이지','https://pajuktop.com/','케이탑부동산 홈페이지','home','#E4EEFB','#1E4E86'],
  ['네이버 매물','https://fin.land.naver.com/realtors/1IYVu4Y7ST','네이버부동산 등록 매물','pin','#FCEFDC','#8A5410'],
@@ -128,6 +138,8 @@ gov:[
  ['전자계약시스템','https://irts.molit.go.kr/']]
 };
 var ICON={
+build:'<path d="M5 20V7l8-3v16M13 9l6 2v9M3 20h18"/><path d="M8 9.500h2M8 13h2M8 16.500h2M16 14h.01M16 17h.01"/>',
+note:'<path d="M6 4h12v16H6z"/><path d="M9 9h6M9 12.500h6M9 16h3M9 2.500v3M15 2.500v3"/>',
 home:'<path d="M4 10.5 12 4l8 6.5"/><path d="M6.5 9.5V20h11V9.5M10 20v-6h4v6"/>',
 chat:'<path d="M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-4 3v-3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><path d="M8 10h8M8 13.5h5"/>',
 pin:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21Z"/><circle cx="12" cy="9.500" r="2.500"/>',
@@ -142,7 +154,7 @@ Object.keys(LINKS).forEach(function(k){
   document.getElementById(k).innerHTML=LINKS[k].map(function(l){
     var a='<a href="'+l[1]+'" target="_blank" rel="noopener" data-s="'+(l[0]+(l[2]||'')).replace(/\s/g,'').toLowerCase()+'"';
     return l[3]
-      ?a+' class="card" style="--t:'+l[4]+';--c:'+l[5]+'"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24">'+ICON[l[3]]+'</svg></span><span class="txt"><b>'+l[0]+'</b><span>'+l[2]+'</span></span></a>'
+      ?a+' class="card" style="--t:'+l[4]+';--c:'+l[5]+'"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24">'+ICON[l[3]]+'</svg></span><span class="txt"><b>'+l[0]+(l[6]?'<i class="tag">'+l[6]+'</i>':'')+'</b><span>'+l[2]+'</span></span></a>'
       :a+'><span>'+l[0]+(l[2]?'<span>'+l[2]+'</span>':'')+'</span></a>';
   }).join('');
 });
