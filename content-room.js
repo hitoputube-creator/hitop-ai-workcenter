@@ -423,11 +423,11 @@
   /* 검사 결과: 신호 한 줄 + 이유 + 고친 곳. 근거 목록은 접어 둡니다 */
   function reviewHtml(c, lines, on) {
     var g = V.signal(c), pub = published(c), li = function (a) { return '<ul>' + a.map(function (l) { return '<li>' + checkHtml(l) + '</li>'; }).join('') + '</ul>'; };
-    var say = g.level === 'stop' ? '아래를 고치기 전에는 올리지 마세요' : g.level === 'look' ? '아래만 한 번 보시고 괜찮으면 올리세요' : g.level === 'none' ? (g.review ? '글이 바뀌어서 다시 검사할 차례예요. 1~2시간 안에 끝나요' : '차례가 되면 1시간마다 자동으로 검사해요. 급하면 아래 근거를 직접 확인해 주세요') : g.confirmed ? '소장님이 확인한 글이에요' : '숫자·날짜·법령 ' + (g.n ? g.n + '곳을' : '을') + ' 출처와 맞춰 봤어요';
+    var say = g.level === 'stop' ? '아래를 고치기 전에는 올리지 마세요' : g.level === 'look' ? '아래만 한 번 보시고 괜찮으면 올리세요' : g.level === 'none' ? (g.review ? '글이 바뀌어서 다시 검사할 차례예요. 1~2시간 안에 끝나요' : '차례가 되면 1시간마다 자동으로 검사해요. 급하면 아래 근거를 직접 확인해 주세요') : g.confirmed ? '소장님이 확인한 글이에요' : '숫자·날짜·법령' + (g.n ? ' ' + g.n + '곳을' : '을') + ' 출처와 맞춰 봤어요';
     var h = '<div class="sig ' + g.level + '"><p class="sig-h"><b>' + SIG[g.level] + '</b><span>' + say + '</span></p>' + (g.confirmed ? '' : (g.stop.length ? li(g.stop) : '') + (g.look.length ? li(g.look) : ''));
     if (!pub && !g.confirmed && g.level !== 'ok') h += '<div class="row"><a class="ghost" href="./content-board.html#card=' + encodeURIComponent(c.id) + '">직접 고치기</a><button type="button" class="ghost" data-act="confirmOk">확인했어요, 올릴게요</button></div>';
     h += '</div>';
-    if (g.fixed.length) h += '<details class="fixes"><summary>AI가 고친 곳 ' + g.fixed.length + '</summary>' + li(g.fixed) + '</details>';
+    if (g.fixed.length) h += '<details class="fixes" open><summary>AI가 고친 곳 ' + g.fixed.length + '</summary>' + li(g.fixed) + '</details>';
     if (lines.length) h += '<details class="proof"' + (g.level === 'none' ? ' open' : '') + '><summary>근거 목록 ' + lines.length + ' <span class="left" id="chkLeft"' + (g.level === 'none' ? '' : ' hidden') + '>' + leftText(c) + '</span></summary><div class="checks">' + lines.map(function (l, i) { return '<label><input type="checkbox" data-check="' + i + '"' + (on.indexOf(l) >= 0 ? ' checked' : '') + '><span>' + checkHtml(l) + '</span></label>'; }).join('') + '</div></details>';
     return h;
   }

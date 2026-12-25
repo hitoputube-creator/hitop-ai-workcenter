@@ -17,6 +17,8 @@ const PER_RUN = 3;   // 한 번에 검사할 글 수
 const MAX_TRY = 5;   // 실패를 포함해 시도할 글 수
 const DUP_DAYS = 90; // 이 기간 안에 올린 글과 주제가 겹치는지 봄
 
+const OFFICIAL = /(^|\.)(go\.kr|korea\.kr|lh\.or\.kr)$/;
+
 const str = v => String(v == null ? '' : v);
 const kstNow = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
 
@@ -98,9 +100,9 @@ export async function judge(card, claims, { canEdit = true, grounded = [], check
     const once = body.split(quote).length === 2;
     const sane = rep && rep !== quote && rep.length <= quote.length * 2.5 + 20 && rep.length >= quote.length * 0.3 && !/https?:|[<>{}]/.test(rep);
     const amountSafe = R.sameAmounts(quote, rep);
-    // 틀렸다는 근거 주소가 실제 검색 결과나 글의 출처에 있어야 믿고, 고치려면 그 주소가 열려야 함
-    const cited = verdict === 'wrong' && !!url && known.has(hostOf(url));
-    const proven = verdict === 'wrong' ? cited && await check(url) : R.numbers(quote) === R.numbers(rep);
+    // 근거 주소와 함께 틀렸다고 하면 빨간불. 알아서 고치는 것은 공식 기관이나 실제 검색 결과·글의 출처이고 그 주소가 열릴 때만
+    const cited = verdict === 'wrong' && !!url;
+    const proven = verdict === 'wrong' ? cited && (known.has(hostOf(url)) || OFFICIAL.test(hostOf(url))) && await check(url) : R.numbers(quote) === R.numbers(rep);
     const tail = url ? ` ${url}` : '';
     if (canEdit && once && sane && amountSafe && proven) {
       body = body.replace(quote, () => rep);
