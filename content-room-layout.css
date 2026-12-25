@@ -218,3 +218,23 @@ html:has(.cr){background:#F6F8FB}
 .cr .sels{display:flex;flex-wrap:wrap;gap:6px}
 .cr .sels select{height:32px;max-width:150px;border:1px solid var(--line2);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:12.5px;padding:0 6px}
 @media (max-width:640px){.cr .seg{flex-wrap:wrap;gap:0 16px}.cr .sels{width:100%}.cr .sels select{flex:1 1 0;min-width:0;height:44px;font-size:14px}}
+
+/* 올리기 전 검사 신호등 (2026-12-25): 색과 글자를 항상 같이 보여 줍니다 */
+.cr .sg{display:inline-flex;align-items:center;gap:5px;margin-right:8px;font-weight:500;color:var(--ink2)}
+.cr .sg::before,.cr .sig-h b::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:#A3AEBD}
+.cr .sg.ok::before,.cr .sig.ok b::before{background:#2E9E6B}
+.cr .sg.look::before,.cr .sig.look b::before{background:#E0A100}
+.cr .sg.stop::before,.cr .sig.stop b::before{background:#D6402B}
+.cr .sg.stop{color:#A63A1E}
+.cr .sig{border-radius:8px;padding:12px 16px;background:#F1F4F8}
+.cr .sig.ok{background:#E8F5EE}
+.cr .sig.look{background:#FDF6DF}
+.cr .sig.stop{background:#FDEDE8}
+.cr .sig .sig-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:0;font-size:13.5px;line-height:1.5;color:var(--ink2)}
+.cr .sig-h b{display:inline-flex;align-items:center;gap:7px;font-size:14.5px;font-weight:600;color:var(--ink)}
+.cr .sig-h b::before{width:10px;height:10px}
+.cr .sig ul,.cr .fixes ul{margin:8px 0 0;padding-left:18px;font-size:13.5px;line-height:1.6;color:var(--ink)}
+.cr .sig li+li,.cr .fixes li+li{margin-top:5px}
+.cr .sig a:not(.ghost),.cr .fixes a{color:#1D4C7E;font-weight:500;white-space:nowrap;text-underline-offset:3px}
+.cr .sig .row{margin-top:12px}
+.cr .fixes ul{color:var(--ink2)}

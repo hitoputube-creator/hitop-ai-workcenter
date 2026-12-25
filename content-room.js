@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  var R = window.HitopTopicRules, C = window.HitopRoomCore, O = window.HitopOpinion;
+  var R = window.HitopTopicRules, C = window.HitopRoomCore, O = window.HitopOpinion, V = window.HitopReview;
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var isHttp = function (u) { return /^https?:\/\/[^\s]+$/i.test(String(u || '')); };
@@ -166,9 +166,12 @@
   function groupLabel(id) { var g = C.GROUPS.find(function (x) { return x.id === id; }); return g ? g.label : '소식'; }
   function tag(id, label) { return '<span class="tag g-' + esc(id) + '">' + esc(label) + '</span>'; }
   function stateOf(x) { return rewriting(x) ? ['wait', '다시 쓰는 중'] : photos(x).length ? ['ok', '올릴 준비 됨'] : pickDate(x) ? ['wait', '사진 만드는 중'] : ['no', '사진 없음']; }
+  /* 올리기 전 검사 신호등 (규칙: content-review-core.js, 검사는 1시간마다 자동) */
+  var SIG = { ok: '올려도 됨', look: '볼 것 있음', stop: '올리면 안 됨', none: '검사 전' };
+  function sig(x) { var g = V.signal(x); return '<span class="sg ' + g.level + '">' + SIG[g.level] + '</span>'; }
   function readyRow(x, on) {
     var st = stateOf(x);
-    return '<button type="button" class="post" data-act="openDone" data-id="' + esc(x.id) + '"' + (on == null ? '' : ' aria-pressed="' + on + '"') + '><span class="t">' + esc(titleOf(x)) + '</span><span class="m"><span class="st ' + st[0] + '">' + st[1] + '</span>' + esc(shortDate(pickDate(x) || x['수정일'])) + '</span></button>';
+    return '<button type="button" class="post" data-act="openDone" data-id="' + esc(x.id) + '"' + (on == null ? '' : ' aria-pressed="' + on + '"') + '><span class="t">' + esc(titleOf(x)) + '</span><span class="m">' + (rewriting(x) ? '' : sig(x)) + (st[0] === 'ok' ? '' : '<span class="st ' + st[0] + '">' + st[1] + '</span>') + esc(shortDate(pickDate(x) || x['수정일'])) + '</span></button>';
   }
 
   /* 의견정리 결정 대기: 한 건씩 보여 주고, 다 정하면 사라집니다 */
@@ -403,7 +406,7 @@
 
   /* 올리기 전 확인할 것: 체크한 표시는 이 브라우저에만 남습니다 (저장된 글은 바꾸지 않음) */
   var CHK = 'hitop_room_checks_v1';
-  function checkLines(c) { return String(c['확인포인트'] || '').split(/\r?\n/).map(function (l) { return l.replace(/^\s*(\d+[.)]|[-*•□☐✔✅])\s*/, '').trim(); }).filter(Boolean); }
+  function checkLines(c) { return V.strip(c['확인포인트']).split(/\r?\n/).map(function (l) { return l.replace(/^\s*(\d+[.)]|[-*•□☐✔✅])\s*/, '').trim(); }).filter(Boolean); }
   function checkState() { if (!checkState.v) { try { checkState.v = JSON.parse(localStorage.getItem(CHK) || '{}') || {}; } catch (e) { checkState.v = {}; } } return checkState.v; }
   function setCheck(id, line, on) {
     var st = checkState(), a = (st[id] || []).filter(function (x) { return x !== line; }); if (on) a.push(line); st[id] = a;
@@ -416,6 +419,18 @@
     return esc(text || '근거 확인') + urls.map(function (u) { return ' <a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">근거 보기</a>'; }).join('');
   }
   function leftText(c) { var ls = checkLines(c), a = checkState()[c.id] || [], n = ls.filter(function (l) { return a.indexOf(l) < 0; }).length; return n ? n + '개 남음' : '모두 확인했어요'; }
+
+  /* 검사 결과: 신호 한 줄 + 이유 + 고친 곳. 근거 목록은 접어 둡니다 */
+  function reviewHtml(c, lines, on) {
+    var g = V.signal(c), pub = published(c), li = function (a) { return '<ul>' + a.map(function (l) { return '<li>' + checkHtml(l) + '</li>'; }).join('') + '</ul>'; };
+    var say = g.level === 'stop' ? '아래를 고치기 전에는 올리지 마세요' : g.level === 'look' ? '아래만 한 번 보시고 괜찮으면 올리세요' : g.level === 'none' ? (g.review ? '글이 바뀌어서 다시 검사할 차례예요. 1~2시간 안에 끝나요' : '차례가 되면 1시간마다 자동으로 검사해요. 급하면 아래 근거를 직접 확인해 주세요') : g.confirmed ? '소장님이 확인한 글이에요' : '숫자·날짜·법령을 출처와 맞춰 봤어요';
+    var h = '<div class="sig ' + g.level + '"><p class="sig-h"><b>' + SIG[g.level] + '</b><span>' + say + '</span></p>' + (g.confirmed ? '' : (g.stop.length ? li(g.stop) : '') + (g.look.length ? li(g.look) : ''));
+    if (!pub && !g.confirmed && g.level !== 'ok') h += '<div class="row"><a class="ghost" href="./content-board.html#card=' + encodeURIComponent(c.id) + '">직접 고치기</a><button type="button" class="ghost" data-act="confirmOk">확인했어요, 올릴게요</button></div>';
+    h += '</div>';
+    if (g.fixed.length) h += '<details class="fixes"><summary>AI가 고친 곳 ' + g.fixed.length + '</summary>' + li(g.fixed) + '</details>';
+    if (lines.length) h += '<details class="proof"' + (g.level === 'none' ? ' open' : '') + '><summary>근거 목록 ' + lines.length + ' <span class="left" id="chkLeft"' + (g.level === 'none' ? '' : ' hidden') + '>' + leftText(c) + '</span></summary><div class="checks">' + lines.map(function (l, i) { return '<label><input type="checkbox" data-check="' + i + '"' + (on.indexOf(l) >= 0 ? ' checked' : '') + '><span>' + checkHtml(l) + '</span></label>'; }).join('') + '</div></details>';
+    return h;
+  }
 
   function panel(c) {
     var m = media(c), ph = photos(c), sl = slides(c), rw = rewriting(c), ch = ui.channel, pub = published(c);
@@ -446,10 +461,10 @@
       (pub ? '' : '<button type="button" class="txt" data-act="redraft"' + (rw ? ' disabled' : '') + '>다시 써줘</button><button type="button" class="txt dim" data-act="drop">안 쓸래요</button>') + '</div></div>' +
       (pub ? '<p class="sub">' + esc(shortDate(c['발행일'])) + '에 올렸어요.' + (isHttp(c['발행URL']) ? ' <a href="' + esc(c['발행URL']) + '" target="_blank" rel="noopener">올린 글 보기</a>' : '') + '</p>' : rw ? '<p class="sub">다시 쓰는 중이에요. 보통 10~20분 걸려요.</p>' : '') +
       '<div class="seg" role="group" aria-label="올릴 곳">' + [['blog', '블로그'], ['insta', '인스타·페북'], ['shorts', '유튜브·클립']].map(function (x) { return '<button type="button" data-channel="' + x[0] + '" aria-pressed="' + (ch === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
-      (lines.length ? head('확인할 것', ' <span class="left" id="chkLeft">' + leftText(c) + '</span>') + '<div class="checks">' + lines.map(function (l, i) { return '<label><input type="checkbox" data-check="' + i + '"' + (on.indexOf(l) >= 0 ? ' checked' : '') + '><span>' + checkHtml(l) + '</span></label>'; }).join('') + '</div>' : '') +
+      (rw || pub ? '' : head('올리기 전 검사') + reviewHtml(c, lines, on)) +
       head(ch === 'blog' ? '사진과 본문' : ch === 'insta' ? '카드뉴스와 릴스' : '영상') + show +
       (ch === 'blog' ? '<p class="peek">' + esc(summary(c, 170)) + '</p>' : '') + '<details class="full"><summary>본문 전체 보기</summary><pre>' + esc(plain(c)) + '</pre></details>' +
-      (up ? head('올리기') + '<div class="ups">' + up + '</div>' : '') + '</article>';
+      (up ? head('올리기') + (!pub && !rw && V.signal(c).level === 'stop' ? '<p class="sub">빨간불이 풀리면 올리기 버튼이 나와요.</p>' : '<div class="ups">' + up + '</div>') : '') + '</article>';
   }
   async function image(f) {
     if (!imgCache[f]) { var r = await board('getImage', { fileId: f }); if (!/^data:image\//.test(r.dataUrl || '')) throw new Error('사진을 읽지 못했어요'); imgCache[f] = { url: r.dataUrl, name: r.name }; }
@@ -601,6 +616,7 @@
     if (a === 'markDone') return ask('올린 글로 기록할까요?', '올린 글 주소 (몰라도 돼요)', '올렸어요', 'markDone2', true);
     if (a === 'redraft') return ask('어떻게 고쳐 쓸까요?', '한 줄로 적어 주세요 (비우면 새로 써요)', '다시 쓰기', 'redraft2', true);
     if (a === 'drop') return ask('이 글은 안 쓸까요?', '올릴 글 목록에서 빠져요. 글은 지워지지 않고 예전 콘텐츠 보드의 소재 대기에 남아요.', '목록에서 빼기', 'drop2');
+    if (a === 'confirmOk') return ask('확인하셨어요?', '이 글을 초록불로 바꾸고 올리기 버튼을 열어요. 글을 고치면 다시 검사해요.', '확인했어요', 'confirmOk2');
     var val = $('askIn') ? $('askIn').value.trim() : '';
     b.disabled = true;
     try {
@@ -613,6 +629,13 @@
         saveBlob(zip(out), fileName(titleOf(c)) + (b.dataset.kind === 'slides' ? '_카드뉴스.zip' : '_사진.zip')); toast('받았어요. 압축을 풀어서 올리세요');
       }
       else if (a === 'markDone2') { var p = { id: c.id, '상태': '발행 완료', '발행일': today() }; if (isHttp(val)) p['발행URL'] = val; await board('move', p); closeSheet(); ui.doneId = ''; toast('올린 글로 기록했어요'); await reloadCards(); }
+      else if (a === 'confirmOk2') {
+        // 화면에서 본 글과 저장된 글이 같을 때만 확인으로 남깁니다
+        var now = (await board('get', { id: c.id })).card, g = V.signal(c);
+        if (V.hash(now) !== V.hash(c)) { closeSheet(); toast('그사이 글이 바뀌었어요. 다시 보고 눌러 주세요'); await reloadCards(); return; }
+        await board('update', { id: c.id, '확인포인트': V.write(now, { state: 'confirmed', date: today(), stop: g.stop, look: g.look, fixed: g.fixed }) });
+        closeSheet(); toast('확인했어요. 이제 올리셔도 돼요'); await reloadCards();
+      }
       else if (a === 'drop2') { await board('update', { id: c.id, '추천이유': ('[넘김 ' + today() + '] ' + reasonOf(c)).trim() }); await board('move', { id: c.id, '상태': '소재 대기' }); closeSheet(); ui.doneId = ''; toast('목록에서 뺐어요'); await reloadCards(); }
       else if (a === 'redraft2') {
         var q = { id: c.id }; if (val) q['한줄코멘트'] = val; await board('requestRedraft', q);

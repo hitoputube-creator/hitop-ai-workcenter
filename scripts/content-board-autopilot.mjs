@@ -11,6 +11,9 @@
  *   3) 이미지 자동 생성: 초안이 끝난 '오늘의 글'에 썸네일 1 + 본문 이미지 2장을 만들어
  *                       하단에 "하이탑부동산 031-949-8969"를 넣고 카드에 첨부 → '발행 대기'
  *
+ *   2-2) 올리기 전 검사 : 다 쓴 글의 숫자·날짜·법령을 출처와 맞춰 보고 신호등을 붙임
+ *                       (content-board-review.mjs, 사진보다 먼저 해서 고친 제목으로 썸네일을 만듦)
+ *
  * - 비밀값(CONTENT_BOARD_URL, CONTENT_BOARD_TOKEN, GEMINI_API_KEY)은 환경변수로만 읽고 출력하지 않습니다.
  * - 기존 Apps Script(content-board.gs)의 공개 동작(list/move/update/uploadImage)만 사용하므로
  *   Apps Script 재배포가 필요 없습니다.
@@ -19,6 +22,8 @@
 import { pathToFileURL } from 'node:url';
 import { generateText, imageModelCandidates } from './gemini-models.mjs';
 import { stepDerivatives } from './content-board-derivatives.mjs';
+import { stepReview } from './content-board-review.mjs';
+import Review from '../content-review-core.js';
 
 export const BLOG_ID = 'newpajucity';
 export const RSS_URL = `https://rss.blog.naver.com/${BLOG_ID}.xml`;
@@ -728,11 +733,14 @@ async function main() {
 
   // 이미지 단계는 최신 카드 상태(초안 완료 여부)로 다시 판단
   const fresh = await callBoardApi('list');
+  try { await stepReview(Array.isArray(fresh.cards) ? fresh.cards : [], { dryRun: DRY_RUN }); }
+  catch (err) { console.warn(`[검사] 이번엔 건너뜁니다 (${err.message})`); }
   await stepImages(Array.isArray(fresh.cards) ? fresh.cards : cards);
 
   // 카드뉴스·쇼츠: 블로그 사진이 붙은 오늘의 글에서 같이 뽑아냄
   const latest = await callBoardApi('list');
-  await stepDerivatives(activePicks(Array.isArray(latest.cards) ? latest.cards : []), { dryRun: DRY_RUN });
+  // 빨간불인 글은 틀린 내용이 카드뉴스·영상으로 번지지 않게 풀릴 때까지 기다림
+  await stepDerivatives(activePicks(Array.isArray(latest.cards) ? latest.cards : []).filter(c => Review.signal(c).level !== 'stop'), { dryRun: DRY_RUN });
   console.log('=== 완료 ===');
 }
 

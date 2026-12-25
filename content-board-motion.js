@@ -64,7 +64,7 @@ function deckFromCard(c) {
     d.points = saved.slides.filter(s => s.kind === 'core' || s.kind === 'caution').slice(0, 5).map(s => ({ head: clip(s.title, 26), body: clip(s.subtitle, 70) }));
   }
   if (!d.points.length) {
-    const lines = String(c['확인포인트'] || '').split('\n').map(l => l.replace(/^[\s\-•·*\d.)■▶✔]+/, '').trim()).filter(l => l.length > 3);
+    const lines = String(c['확인포인트'] || '').split('\n').filter(l => !/^\s*\[검사/.test(l)).map(l => l.replace(/^[\s\-•·*\d.)■▶✔]+/, '').trim()).filter(l => l.length > 3);
     let src = lines;
     if (src.length < 3) src = String(c['본문'] || '').split('\n').map(l => l.replace(/^[#\s\-•·*■▶✔]+/, '').trim()).filter(l => l.length > 8 && l.length < 140);
     d.points = src.slice(0, 5).map(l => { const m = l.split(/[:：—-]\s+/); return m.length > 1 ? { head: clip(m[0], 26), body: clip(m.slice(1).join(' '), 70) } : { head: clip(l, 26), body: '' }; });
@@ -576,7 +576,7 @@ function emptyListing() {
 function listingFromCard(c) {
   const l = emptyListing();
   if (!c) return l;
-  const title = flat(c['소재제목']), comment = flat(c['한줄코멘트']), points = String(c['확인포인트'] || ''), body = String(c['본문'] || '');
+  const title = flat(c['소재제목']), comment = flat(c['한줄코멘트']), points = String(c['확인포인트'] || '').split('\n').filter(l => !/^\s*\[검사/.test(l)).join('\n'), body = String(c['본문'] || '');
   const full = [title, comment, points, body].join('\n');
   for (const t of LISTING_TYPES) {
     if (t === '기타') continue;
