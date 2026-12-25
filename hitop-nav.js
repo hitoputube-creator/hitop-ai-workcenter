@@ -3,6 +3,7 @@
  * - 탭 4개: 업무일지 · 매물관리 · 콘텐츠실 · 더보기(나머지 화면 목록).
  * - 지금 있는 화면의 탭은 청록색으로 표시한다.
  * - 대표님 관리자 계정(rpc/is_admin === true)일 때만 보인다. 손님용 화면·인쇄 화면·로그인 화면에는 붙지 않는다.
+ * - 케이탑 화면에서는 같은 모양에 케이탑 화면만 나온다(2026-12-25). 하이탑 화면으로 가는 링크는 케이탑 목록에 넣지 않는다.
  * - 이 파일 하나만 고치면 모든 화면 메뉴가 같이 바뀐다. 각 화면은 hitop-assistant-widget.js 또는 직접 이 파일을 불러온다.
  */
 (function () {
@@ -23,8 +24,13 @@
 
   var SKIP = /(login|reset-password|print-listing|property-print|scheduler-app|storage-admin)\.html$/i;
   if (SKIP.test(location.pathname)) return;
-  if (/[?&]office=ktop\b/.test(location.search)) return;
-  if (typeof window.OfficeConfig !== "undefined" && window.OfficeConfig && window.OfficeConfig.id && window.OfficeConfig.id !== "hitop") return;
+  // 지금 화면이 케이탑인지: 주소의 office=ktop, 매물관리의 OfficeConfig, 케이탑 업무일지·업무센터 주소
+  var office = "";
+  try { if (typeof OfficeConfig !== "undefined" && OfficeConfig) office = OfficeConfig.id || ""; } catch (_) {}
+  var KTOP = office === "ktop" || window.QuoteOffice === "ktop" || /[?&]office=ktop\b/.test(location.search)
+    || /\/haitop-realty-system\/ktop-diary\//.test(location.pathname) || /\/hitop-ai-workcenter\/ktop\.html$/.test(location.pathname);
+  if (!KTOP && office && office !== "hitop") return;
+  var LABEL = KTOP ? "케이탑" : "하이탑";
 
   var TABS = [
     { key: "diary", name: "업무일지", url: DIARY, sso: true, icon: '<path d="M7 4h8l3 3v13H7z"/><path d="M14 4v4h4"/><path d="M9.5 12h5M9.5 16h5"/>' },
@@ -70,11 +76,49 @@
     ]}
   ];
 
+  // 케이탑용 메뉴
+  if (KTOP) {
+    var K = "?office=ktop";
+    TABS = [
+      { key: "diary", name: "업무일지", url: RS + "ktop-diary/", icon: TABS[0].icon },
+      { key: "prop", name: "매물관리", url: RS + "property-main.html?category=all&office=ktop", icon: TABS[1].icon },
+      { key: "center", name: "업무센터", url: WC + "ktop.html", icon: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>' },
+      TABS[3]
+    ];
+    MORE = [
+      { group: "업무", tone: "#DDF1E7", items: [
+        { name: "고객관리", url: RS + "customers.html" + K },
+        { name: "계약관리", url: RS + "contracts.html" + K },
+        { name: "광고관리", url: RS + "ad-manager.html" + K },
+        { name: "매물 목록", url: RS + "properties.html" + K },
+        { name: "새 매물 등록", url: RS + "register.html" + K },
+        { name: "LH 분양기록", url: RS + "lh-land-sales.html" + K },
+        { name: "통합관리", url: RS + "index.html" + K },
+        { name: "상가견적서", url: GH + "/Commercial-Property-Quote/" + K },
+        { name: "구글캘린더", url: "https://calendar.google.com/calendar/r?authuser=ktop2027@gmail.com", newTab: true }
+      ]},
+      { group: "업무 도구", tone: "#E1EDFA", items: [
+        { name: "계약문자", url: GH + "/Contract-Message/index.html" + K, newTab: true },
+        { name: "부동산 계산기", url: "https://hitoprealty.com/calculator.html" + K, newTab: true },
+        { name: "수익률 계산기", url: GH + "/calculator/" + K, newTab: true },
+        { name: "통합 계산기", url: GH + "/hitop-unified-calculator/index.html" + K, newTab: true },
+        { name: "서식모음", url: "https://hitoprealty.com/forms.html" + K, newTab: true }
+      ]},
+      { group: "케이탑부동산", tone: "#FAEFC9", items: [
+        { name: "홈페이지", url: "https://pajuktop.com/", newTab: true },
+        { name: "네이버 매물", url: "https://fin.land.naver.com/realtors/1IYVu4Y7ST", newTab: true },
+        { name: "블로그", url: "https://blog.naver.com/k-top3", newTab: true }
+      ]}
+    ];
+  }
+
   function pathOf(u) { try { var x = new URL(u, location.href); return x.host + x.pathname.replace(/index\.html$/, ""); } catch (_) { return ""; } }
   var here = location.host + location.pathname.replace(/index\.html$/, "");
 
   function activeKey() {
-    if (location.host === "haitop-realestate-diary.vercel.app") return "diary";
+    if (location.host === "haitop-realestate-diary.vercel.app" || /\/ktop-diary\//.test(location.pathname)) return "diary";
+    if (KTOP && /\/hitop-ai-workcenter\/ktop\.html$/.test(location.pathname)) return "center";
+    if (KTOP && /\/haitop-realty-system\/(index|properties|register)?(\.html)?$/.test(location.pathname)) return "prop";
     if (/\/hitop-ai-workcenter\/(content-room|content-board|topic-board|content-calendar)\.html$/.test(location.pathname)) return "content";
     for (var g = 0; g < MORE.length; g++) for (var i = 0; i < MORE[g].items.length; i++) if (pathOf(MORE[g].items[i].url) === here) return "more";
     if (/\/haitop-realty-system\//.test(location.pathname)) return "prop";
@@ -124,6 +168,7 @@
       "body.hitop-has-nav .toast,body.hitop-has-nav #toast,body.hitop-has-nav .ad-toast,body.hitop-has-nav #recLbCaption{bottom:calc(82px + env(safe-area-inset-bottom))!important}",
       "@media print{#hitopNav,#hitopNavBg,.hn-spacer{display:none!important}}"
     ].join("\n");
+    if (KTOP) st.textContent = st.textContent.replace(/#1E3A5F/g, "#152960").replace(/#E4E9F0/g, "#E3EAF8");
     document.head.appendChild(st);
   }
 
@@ -131,7 +176,7 @@
     var bg = document.createElement("div");
     bg.id = "hitopNavBg";
     bg.hidden = true;
-    var html = '<div id="hitopNavSheet" role="dialog" aria-modal="true" aria-label="하이탑 화면 더보기"><div class="hn-grab"></div><div class="hn-head"><b>하이탑 화면</b><button type="button" class="hn-x" aria-label="닫기">✕</button></div>';
+    var html = '<div id="hitopNavSheet" role="dialog" aria-modal="true" aria-label="' + LABEL + ' 화면 더보기"><div class="hn-grab"></div><div class="hn-head"><b>' + LABEL + ' 화면</b><button type="button" class="hn-x" aria-label="닫기">✕</button></div>';
     MORE.forEach(function (g, gi) {
       html += "<h4>" + esc(g.group) + '</h4><div class="hn-grid' + (g.tone ? ' hn-toned" style="--hn-tone:' + g.tone : "") + '">';
       g.items.forEach(function (it, ii) {
@@ -165,7 +210,7 @@
     var active = activeKey();
     var nav = document.createElement("nav");
     nav.id = "hitopNav";
-    nav.setAttribute("aria-label", "하이탑 메뉴");
+    nav.setAttribute("aria-label", LABEL + " 메뉴");
     var html = '<div class="hn-in">';
     TABS.forEach(function (t) {
       var svg = '<svg viewBox="0 0 24 24" aria-hidden="true">' + t.icon + "</svg>";
@@ -224,6 +269,12 @@
   }
 
   async function start() {
+    if (KTOP) {
+      // 케이탑 화면은 각 페이지가 케이탑 로그인을 직접 확인한다. 여기서는 이 브라우저에 케이탑 로그인이 있을 때만 메뉴를 보인다.
+      try { if (!localStorage.getItem("sb-enefadyhmhfphtochlku-auth-token")) return; } catch (_) { return; }
+      render();
+      return;
+    }
     var token = storedToken() || await clientToken();
     if (!token) return;
     try {
