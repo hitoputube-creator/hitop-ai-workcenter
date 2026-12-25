@@ -22,7 +22,7 @@
 import { pathToFileURL } from 'node:url';
 import { generateText, imageModelCandidates } from './gemini-models.mjs';
 import { stepDerivatives } from './content-board-derivatives.mjs';
-import { stepReview } from './content-board-review.mjs';
+import { selfTest, stepReview } from './content-board-review.mjs';
 import Review from '../content-review-core.js';
 
 export const BLOG_ID = 'newpajucity';
@@ -721,6 +721,7 @@ async function stepImages(cards) {
 }
 
 async function main() {
+  if (process.env.REVIEW_SELFTEST === 'true') return selfTest();
   console.log(`=== 하이탑 콘텐츠 보드 자동 진행 시작 (KST ${kstDate()}, DRY_RUN=${DRY_RUN}) ===`);
   const list = await callBoardApi('list');
   const cards = Array.isArray(list.cards) ? list.cards : [];

@@ -6,6 +6,11 @@ on:
     # 매시 23분 (정각은 GitHub 예약이 몰려 밀리므로 비켜 둠)
     - cron: '23 * * * *'
   workflow_dispatch:
+    inputs:
+      review_selftest:
+        description: '검사 AI 시험만 하기 (보드는 건드리지 않음)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -35,5 +40,6 @@ jobs:
           CONTENT_BOARD_URL: ${{ secrets.CONTENT_BOARD_URL }}
           CONTENT_BOARD_TOKEN: ${{ secrets.CONTENT_BOARD_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          REVIEW_SELFTEST: ${{ inputs.review_selftest }}
           GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL }}
         run: node scripts/content-board-autopilot.mjs

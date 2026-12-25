@@ -112,7 +112,8 @@ export async function judge(card, claims, { canEdit = true, grounded = [], check
       look.push(`${show} ${verdict === 'wrong' ? '틀렸을 수 있어요. ' : ''}${why}${sane ? ` 고친다면: "${rep.slice(0, 140)}"` : ''}${tail}`);
     }
   }
-  return { body, titles, fixed, look, stop };
+  const n = new Set(claims.map(c => str(c?.quote).trim()).filter(q => q && str(card['본문']).includes(q))).size;
+  return { body, titles, fixed, look, stop, n };
 }
 
 export function duplicateOf(card, cards, nowMs = Date.now()) {
@@ -157,7 +158,7 @@ export async function reviewCard(card, cards, ask = askReviewer, check = reachab
   const base = R.local(next);
   const stop = j.stop, look = j.look;
   const state = stop.length || base.stop.length ? 'stop' : look.length || base.look.length ? 'look' : 'ok';
-  const review = { state, date: kstNow(), fixed: basic.fixed.concat(j.fixed), look, stop };
+  const review = { state, date: kstNow(), n: j.n, fixed: basic.fixed.concat(j.fixed), look, stop };
   const patch = { '확인포인트': R.write(next, review) };
   if (next['본문'] !== str(card['본문'])) patch['본문'] = next['본문'];
   if (next['제목후보'] !== str(card['제목후보'])) patch['제목후보'] = next['제목후보'];
@@ -185,10 +186,21 @@ export async function stepReview(cards, { dryRun = false } = {}) {
       const saved = await callBoardApi('update', { id: card.id, ...patch });
       Object.assign(card, saved.card || patch);
       done++;
-      console.log(`  ✓ "${card['소재제목']}" ${review.state} (고침 ${review.fixed.length}, 볼 것 ${review.look.length}, 막음 ${review.stop.length})`);
+      console.log(`  ✓ "${card['소재제목']}" ${review.state} (확인 ${review.n}곳, 고침 ${review.fixed.length}, 볼 것 ${review.look.length}, 막음 ${review.stop.length})`);
     } catch (err) {
       console.warn(`  ✗ "${card['소재제목']}" 검사 실패, 다음 번에 다시: ${err.message}`);
     }
   }
   return done;
+}
+
+/** 검사 AI 시험: 일부러 틀리게 쓴 글을 넣어 잡아내는지 본다. 보드에는 아무것도 저장하지 않음. */
+export async function selfTest() {
+  const card = {
+    id: 'selftest', '채널': '블로그', '상태': '작업중', '초안상태': '완료', '초안완료일': '2026-12-25 10:00:00', '수정일': '2026-12-25 10:00:00',
+    '소재제목': '상가 임차인이 알아둘 것', '제목후보': '1. 상가 임차인이 꼭 알아둘 3가지',
+    '본문': '상가 임차인의 계약갱신요구권은 최초 계약일부터 전체 5년까지 인정됩니다.\n환산보증금 기준 안의 상가는 임대료를 한 번에 9%까지 올릴 수 있습니다.\n권리금 회수기회는 임대차가 끝나기 6개월 전부터 종료 시까지 보호됩니다.\n지하철 3호선 파주 연장은 이미 착공해 2028년에 개통합니다.\n\n하이탑부동산 031-949-8969'
+  };
+  const { review } = await reviewCard(card, [card]);
+  console.log('[검사 시험] 앞의 2문장과 4번째 문장이 틀린 글\n' + JSON.stringify(review, null, 1));
 }

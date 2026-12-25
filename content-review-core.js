@@ -29,14 +29,14 @@
       var m = l.match(/^\s*\[검사(?:·(고침|볼것|막음))?\]\s*(.*)$/); if (!m) return;
       if (!m[1]) {
         out = out || { fixed: [], look: [], stop: [] };
-        m[2].split(';').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) out[{ '상태': 'state', '날짜': 'date', h: 'h' }[kv.slice(0, i).trim()] || '_'] = kv.slice(i + 1).trim(); });
+        m[2].split(';').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) out[{ '상태': 'state', '날짜': 'date', '확인': 'n', h: 'h' }[kv.slice(0, i).trim()] || '_'] = kv.slice(i + 1).trim(); });
       } else if (out) out[{ '고침': 'fixed', '볼것': 'look', '막음': 'stop' }[m[1]]].push(m[2].trim());
     });
     return out && out.h ? out : null;
   }
   function write(card, r) {
     var one = function (s) { return str(s).replace(/\s+/g, ' ').trim().slice(0, 420); };
-    var head = ['[검사] 상태=' + r.state + ';날짜=' + r.date + ';h=' + hash(card)]
+    var head = ['[검사] 상태=' + r.state + ';날짜=' + r.date + (r.n ? ';확인=' + r.n : '') + ';h=' + hash(card)]
       .concat((r.stop || []).map(function (s) { return '[검사·막음] ' + one(s); }), (r.look || []).map(function (s) { return '[검사·볼것] ' + one(s); }), (r.fixed || []).map(function (s) { return '[검사·고침] ' + one(s); }));
     var rest = strip(card['확인포인트']).split('\n').filter(Boolean), out = head.concat(rest);
     while (out.length > head.length && out.join('\n').length > 7900) out.pop();
@@ -82,7 +82,7 @@
   /* ---------- 신호등 ---------- */
   function signal(card) {
     var r = parse(card), l = local(card), fresh = !!r && r.h === hash(card);
-    var o = { review: r, fresh: fresh, fixed: r ? r.fixed : [], stop: [], look: [], date: r ? r.date : '' };
+    var o = { review: r, fresh: fresh, fixed: r ? r.fixed : [], stop: [], look: [], date: r ? r.date : '', n: r ? Number(r.n) || 0 : 0 };
     if (fresh && r.state === 'confirmed') { o.level = 'ok'; o.confirmed = true; o.look = r.stop.concat(r.look); return o; }
     var add = function (to, xs) { xs.forEach(function (x) { if (to.indexOf(x) < 0) to.push(x); }); };
     add(o.stop, l.stop); add(o.look, l.look);
