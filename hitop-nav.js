@@ -1,6 +1,6 @@
 /* 하이탑 공통 아래 메뉴 줄 (2026-12-11)
  * - 업무센터·매물관리·업무일지 등 모든 하이탑 화면 아래에 같은 메뉴 줄을 붙인다.
- * - 탭 4개: 업무일지 · 매물관리 · 콘텐츠실 · 더보기(나머지 화면 목록).
+ * - 맨 왼쪽 "이전"은 바로 전 화면으로 간다. 탭 4개: 업무일지 · 매물관리 · 콘텐츠실 · 더보기(나머지 화면 목록).
  * - 지금 있는 화면의 탭은 청록색으로 표시한다.
  * - 대표님 관리자 계정(rpc/is_admin === true)일 때만 보인다. 손님용 화면·인쇄 화면·로그인 화면에는 붙지 않는다.
  * - 케이탑 화면에서는 같은 모양에 케이탑 화면만 나온다(2026-12-25). 하이탑 화면으로 가는 링크는 케이탑 목록에 넣지 않는다.
@@ -21,6 +21,15 @@
   var DIARY = "https://haitop-realestate-diary.vercel.app/";
   // 스케줄러는 업무일지로 합쳤다(2026-12-24). 예전 구글 스케줄러는 더보기에 보관한다.
   var OLD_SCHED = "https://script.google.com/macros/s/AKfycbyW-46izBbi9sLT9jZmu15nXyZFTSYNb6lDSFLfJqqWvLtDInl7TBSIj99Ik4ZfEYA/exec?authuser=hh720403@gmail.com";
+
+  // 이전 화면(팝업·탭 기록)도 이 파일이 함께 불러온다
+  (function loadBack() {
+    if (window.hitopGoBack || document.getElementById("hitop-back-loader")) return;
+    var b = document.createElement("script");
+    b.id = "hitop-back-loader";
+    b.src = WC + "hitop-back.js?v=20261225";
+    (document.head || document.documentElement).appendChild(b);
+  })();
 
   var SKIP = /(login|reset-password|print-listing|property-print|scheduler-app|storage-admin)\.html$/i;
   if (SKIP.test(location.pathname)) return;
@@ -141,7 +150,7 @@
     st.id = "hitopNavStyle";
     st.textContent = [
       "#hitopNav{position:fixed;left:0;right:0;bottom:0;z-index:45;background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid #E4E2DB;box-shadow:0 -6px 18px rgba(31,41,38,.06);padding-bottom:env(safe-area-inset-bottom);font-family:Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif}",
-      "#hitopNav .hn-in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);height:62px;padding:0 6px}",
+      "#hitopNav .hn-in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);height:62px;padding:0 6px}",
       "#hitopNav a,#hitopNav button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;margin:6px 3px;border-radius:14px;color:#6B7270;font-size:11.5px;font-weight:700;letter-spacing:-.2px;-webkit-tap-highlight-color:transparent;touch-action:manipulation;white-space:nowrap}",
       "#hitopNav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}",
       "#hitopNav .hn-more svg{fill:currentColor;stroke:none}",
@@ -211,7 +220,7 @@
     var nav = document.createElement("nav");
     nav.id = "hitopNav";
     nav.setAttribute("aria-label", LABEL + " 메뉴");
-    var html = '<div class="hn-in">';
+    var html = '<div class="hn-in"><button type="button" class="hn-back" aria-label="이전 화면으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l-6 6 6 6"/><path d="M4 12h16"/></svg><span>이전</span></button>';
     TABS.forEach(function (t) {
       var svg = '<svg viewBox="0 0 24 24" aria-hidden="true">' + t.icon + "</svg>";
       var on = t.key === active ? " on" : "";
@@ -228,6 +237,7 @@
     document.body.classList.add("hitop-has-nav");
     buildSheet(active);
     nav.addEventListener("click", function (e) {
+      if (e.target.closest(".hn-back")) { if (window.hitopGoBack) window.hitopGoBack(); else history.back(); return; }
       if (e.target.closest(".hn-more")) { openSheet(); return; }
       var a = e.target.closest("a[data-k]");
       if (!a) return;
