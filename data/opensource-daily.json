@@ -1,6 +1,130 @@
 {
-  "updatedAt": "2026-12-24T01:11:23.690Z",
+  "updatedAt": "2026-12-25T01:05:51.173Z",
   "days": [
+    {
+      "date": "2026-12-25",
+      "items": [
+        {
+          "id": "2026-12-25_github_1",
+          "date": "2026-12-25",
+          "source": "github",
+          "name": "cvhris144/uncensored-ai-photo-video-generators",
+          "url": "https://github.com/cvhris144/uncensored-ai-photo-video-generators",
+          "stars": 2045,
+          "language": "Open Source",
+          "topics": [
+            "ai-chatbot",
+            "ai-girlfriend",
+            "ai-girlfriend-chatbot",
+            "chatbots",
+            "uncensored-ai-image-video-generator"
+          ],
+          "koTitle": "무검열 AI 이미지 및 비디오 생성기 리소스 모음",
+          "category": "이미지 · 디자인",
+          "highlight": "성인용 무검열 AI 이미지·비디오 제작 소스",
+          "summary": "자연스러운 음성과 텍스트 기능을 갖춘 성인용 무검열 AI 이미지 및 비디오 생성기 플랫폼 모음입니다.",
+          "features": [
+            "무검열 AI 이미지 생성 지원",
+            "AI 비디오 및 음성 생성 기능 통합",
+            "다양한 생성기 비교 및 선택 가이드 제공"
+          ],
+          "howToUse": "부동산 중개 마케팅용 일반 이미지나 쇼츠 영상 소스 제작과는 거리가 먼 성인용 컨텐츠 프로젝트이므로, 하이탑부동산의 업무 자동화나 웹앱 운영에는 직접 활용하기 부적합합니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-25_github_2",
+          "date": "2026-12-25",
+          "source": "github",
+          "name": "MiG-NJU/MiniSkydive",
+          "url": "https://github.com/MiG-NJU/MiniSkydive",
+          "stars": 1202,
+          "language": "Python",
+          "topics": [],
+          "koTitle": "MiniSkydive: 실시간 컴퓨터 제어 오픈소스 풀듀플렉스 에이전트",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "실시간 컴퓨터 제어가 가능한 오픈소스 풀듀플렉스 에이전트",
+          "summary": "실시간으로 사용자와 상호작용하며 컴퓨터 화면을 제어하고 작업을 수행하는 오픈소스 풀듀플렉스 AI 에이전트 프로젝트입니다.",
+          "features": [
+            "실시간 풀듀플렉스 음성 및 텍스트 상호작용",
+            "컴퓨터 화면 인식 및 실시간 제어 기능",
+            "오픈소스 기반의 커스텀 에이전트 구축 지원"
+          ],
+          "howToUse": "부동산 통합 계산기 웹앱 업데이트나 반복적인 매물 등록 업무, 블로그 포스팅 등 PC에서 수행하는 복잡한 수작업을 자동화하는 데 응용할 수 있습니다. 특히 로컬 환경에서 AI 에이전트를 테스트하여 향후 중개법인 업무 자동화 파이프라인 구축에 활용 가능합니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-25_github_3",
+          "date": "2026-12-25",
+          "source": "github",
+          "name": "yetone/alma",
+          "url": "https://github.com/yetone/alma",
+          "stars": 1194,
+          "language": "Go",
+          "topics": [],
+          "koTitle": "멀티플랫폼 AI 에이전트 하네스 및 GUI 클라이언트 Alma",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "다양한 OS를 지원하는 AI 에이전트 GUI 클라이언트",
+          "summary": "macOS, Windows, Linux, 모바일 환경에서 AI 에이전트를 손쉽게 실행하고 관리할 수 있도록 돕는 크로스플랫폼 GUI 클라이언트 프로그램입니다.",
+          "features": [
+            "macOS, Windows, Linux 및 모바일 지원",
+            "AI 에이전트 하네스 및 통합 GUI 제공",
+            "다양한 운영체제 간 일관된 AI 작업 환경 구축"
+          ],
+          "howToUse": "로컬 AI 에이전트를 PC와 모바일 환경에서 연동하여 블로그 콘텐츠 작성이나 매물 데이터 관리 등의 반복 업무를 자동화하는 데 활용할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-25_github_4",
+          "date": "2026-12-25",
+          "source": "github",
+          "name": "khang99kl/ai-pentest",
+          "url": "https://github.com/khang99kl/ai-pentest",
+          "stars": 1172,
+          "language": "Python",
+          "topics": [
+            "ai-pentest",
+            "ai-security",
+            "cli",
+            "owasp",
+            "penetration-testing"
+          ],
+          "koTitle": "AI 기반 웹 보안 및 취약점 진단 툴킷",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "운영 중인 웹앱 및 서버의 보안 취약점 자동 진단",
+          "summary": "인공지능을 활용해 웹 애플리케이션의 취약점을 자동으로 검사하고 엔드포인트 파악, 퍼징, 보고서 생성을 지원하는 보안 평가 도구입니다.",
+          "features": [
+            "웹 애플리케이션 패시브 보안 검사 및 엔드포인트 열거",
+            "파라미터 퍼징 및 API/OpenAPI 테스트 지원",
+            "HTML, JSON, PDF 등 다양한 형식의 보안 진단 보고서 내보내기"
+          ],
+          "howToUse": "부동산 통합 계산기와 매물관리 웹앱을 직접 운영 중이므로, 본 툴킷을 통해 사내 웹 서비스의 보안 취약점을 사전 점검하고 고객 정보 및 매물 데이터를 안전하게 보호할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-25_huggingface_5",
+          "date": "2026-12-25",
+          "source": "huggingface",
+          "name": "InstantX/InstantID",
+          "url": "https://huggingface.co/spaces/InstantX/InstantID",
+          "stars": 3668,
+          "language": "gradio",
+          "topics": [
+            "gradio"
+          ],
+          "koTitle": "InstantID: 단 한 장의 사진으로 일관성 있는 얼굴 생성",
+          "category": "이미지 · 디자인",
+          "highlight": "단 한 장의 사진으로 얼굴 특징 완벽 유지",
+          "summary": "참조 이미지 단 한 장만으로 얼굴의 특징을 완벽하게 유지하면서 다양한 스타일과 포즈의 고품질 이미지를 생성해주는 최신 AI 모델입니다.",
+          "features": [
+            "단일 이미지 기반 얼굴 ID 보존 및 생성",
+            "다양한 포즈와 스타일 템플릿 지원",
+            "고급 확산 모델 기반 고해상도 결과물 출력"
+          ],
+          "howToUse": "부동산 유튜브 쇼츠나 블로그 마케팅에 활용할 고정 캐릭터나 가상 인물 이미지를 일관성 있게 대량 제작할 수 있습니다. 매물 홍보 배너나 맞춤형 아바타를 만들 때 모델 얼굴의 통일성을 유지하여 브랜드 신뢰도를 높이는 데 즉시 활용 가능합니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        }
+      ]
+    },
     {
       "date": "2026-12-24",
       "items": [
