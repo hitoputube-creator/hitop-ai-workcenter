@@ -1,10 +1,31 @@
 {
- "updatedAt": "2026-12-26T03:20:04.390Z",
- "errors": [
-  "hitop/shorts: HTTP 503 https://www.youtube.com/feeds/videos.xml?channel_id=UCzEyJQMtDDpUZHNBLVNTIeQ",
-  "nadu/shorts: HTTP 503 https://www.youtube.com/feeds/videos.xml?channel_id=UCc88rE2XszsULezBuyhCHQw"
- ],
+ "updatedAt": "2026-12-26T10:33:58.560Z",
+ "errors": [],
  "items": [
+  {
+   "id": "hitop:shorts:ZpFT2Myu_LE",
+   "page": "hitop",
+   "channel": "shorts",
+   "date": "2026-12-26",
+   "title": "전세 만기 전 필독! 계약갱신 청구권 헷갈리는 3가지 총정리 | 하이탑부동산TV",
+   "url": "https://www.youtube.com/shorts/ZpFT2Myu_LE"
+  },
+  {
+   "id": "hitop:shorts:PhlSMz6ulo4",
+   "page": "hitop",
+   "channel": "shorts",
+   "date": "2026-12-26",
+   "title": "묵시적 갱신 후 중도해지, 꼭 알아야 할 3개월 규칙 | 하이탑부동산TV",
+   "url": "https://www.youtube.com/shorts/PhlSMz6ulo4"
+  },
+  {
+   "id": "hitop:shorts:GyaO25l6PKg",
+   "page": "hitop",
+   "channel": "shorts",
+   "date": "2026-12-26",
+   "title": "상가 권리금 회수기회, 집주인이 하면 안 되는 행위 4가지👇 | 하이탑부동산TV",
+   "url": "https://www.youtube.com/shorts/GyaO25l6PKg"
+  },
   {
    "id": "hitop:shorts:ytgN9ACUsVA",
    "page": "hitop",
