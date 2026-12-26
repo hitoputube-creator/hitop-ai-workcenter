@@ -1,6 +1,142 @@
 {
-  "updatedAt": "2026-12-25T01:05:51.173Z",
+  "updatedAt": "2026-12-26T00:56:17.962Z",
   "days": [
+    {
+      "date": "2026-12-26",
+      "items": [
+        {
+          "id": "2026-12-26_github_1",
+          "date": "2026-12-26",
+          "source": "github",
+          "name": "xuliang2024/lowb",
+          "url": "https://github.com/xuliang2024/lowb",
+          "stars": 1200,
+          "language": "TypeScript",
+          "topics": [
+            "ai",
+            "ai-agent",
+            "ai-pricing",
+            "ai-subscription",
+            "api-relay"
+          ],
+          "koTitle": "AI 구독권 및 API 중중계소 가격 비교 트래커",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "AI 구독료 및 API 비용 절감을 위한 실시간 가격 비교",
+          "summary": "ChatGPT Plus, Claude, Cursor 등 AI 구독 상품과 170여 개 API 중계소의 가격을 실시간으로 비교하고 최저가를 찾아주는 서비스입니다.",
+          "features": [
+            "1,400개 이상 발급 사이트의 39,500+ AI 상품 가격 비교",
+            "ChatGPT, Claude, Cursor 등 주요 AI 90일 가격 역사 추적",
+            "API 중계소 실시간 가용성 모니터링 및 AI 에이전트 구매 CLI 제공"
+          ],
+          "howToUse": "부동산 중개 업무에 필요한 로컬 AI 챗봇 구축 및 문서 자동화 과정에서 발생하는 ChatGPT, Claude 등 API 비용을 가장 저렴한 중계소에서 구매하여 운영비를 획기적으로 절감할 수 있습니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        },
+        {
+          "id": "2026-12-26_github_2",
+          "date": "2026-12-26",
+          "source": "github",
+          "name": "qybaihe/skyphone",
+          "url": "https://github.com/qybaihe/skyphone",
+          "stars": 1157,
+          "language": "Rust",
+          "topics": [
+            "adb",
+            "ai-agent",
+            "android",
+            "chatgpt",
+            "cli"
+          ],
+          "koTitle": "스마트폰 화면을 실시간 AI로 조작하는 안드로이드 음성제어 CLI",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "WebRTC 기반 ChatGPT 실시간 연동",
+          "summary": "안드로이드폰 화면을 ChatGPT의 실시간 컴퓨터유즈 엔진에 스트리밍하고, 음성이나 텍스트 명령으로 폰을 원격 제어하는 단일 바이너리 Rust CLI 도구입니다.",
+          "features": [
+            "안드로이드 화면 실시간 WebRTC 스트리밍",
+            "ChatGPT 실시간 컴퓨터유즈 엔진 연동",
+            "음성 및 텍스트 명령을 통한 실시간 폰 제어"
+          ],
+          "howToUse": "부동산 현장 외근 중 스마트폰 화면을 AI 에이전트와 연동해 복잡한 매물 등록이나 모바일 업무를 핸즈프리 음성 명령으로 자동화하는 데 응용할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-26_github_3",
+          "date": "2026-12-26",
+          "source": "github",
+          "name": "huizhi-ai/AI-IAM",
+          "url": "https://github.com/huizhi-ai/AI-IAM",
+          "stars": 1058,
+          "language": "Java",
+          "topics": [
+            "ai-agent",
+            "apisix",
+            "iam",
+            "litellm",
+            "mcp"
+          ],
+          "koTitle": "AI 에이전트와 인간을 위한 엔터프라이즈 보안 및 인증 관리",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "AI 에이전트와 API 접근을 통합 제어하는 보안 게이트웨이",
+          "summary": "AI 에이전트와 인간 사용자의 접근 권한, 토큰, API 키를 통합 관리하고 OIDC와 게이트웨이를 통해 안전하게 제어하는 오픈소스 IAM 시스템입니다.",
+          "features": [
+            "인간과 AI 에이전트를 위한 통합 엔터프라이즈 권한(RBAC) 관리",
+            "OIDC 및 JWT, Token Exchange 표준 인증 지원",
+            "API 게이트웨이(APISIX 및 MCP) 연동을 통한 안전한 트래픽 제어"
+          ],
+          "howToUse": "부동산 통합 계산기 및 로컬 AI 자동화 서버에 접근하는 외부 API와 에이전트의 권한을 안전하게 통제하고, API 키 발급 및 접근 로그를 체계적으로 관리할 때 활용할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-26_github_4",
+          "date": "2026-12-26",
+          "source": "github",
+          "name": "crispens/fanqiecli",
+          "url": "https://github.com/crispens/fanqiecli",
+          "stars": 966,
+          "language": "PowerShell",
+          "topics": [
+            "agent-skill",
+            "ai-agent",
+            "chinese-novel",
+            "claude-code",
+            "claude-code-skill"
+          ],
+          "koTitle": "판다오 소설 다운로더 및 AI 에이전트 스킬 도구",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "AI 에이전트 연동형 소설 다운로드 CLI",
+          "summary": "중국 웹소설 플랫폼인 '판다오(番茄小说)'의 콘텐츠를 다운로드하고 온라인에서 읽을 수 있도록 지원하는 단일 파일 CLI 및 AI 에이전트 스킬 도구입니다.",
+          "features": [
+            "단일 파일 CLI 및 AI Agent Skill 제공",
+            "웹소설 텍스트 다운로드 및 무료 온라인 리더 기능",
+            "Claude Code 등 최신 AI 에이전트와 연동 가능"
+          ],
+          "howToUse": "부동산 중개법인 업무자동화 과정에서 웹 크롤링이나 외부 텍스트 데이터 수집 에이전트를 구축할 때, 단일 파일 기반의 CLI 및 AI 스킬 연동 구조를 벤치마킹하여 로컬 업무 자동화 스크립트를 경량화하는 데 참고할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-26_huggingface_5",
+          "date": "2026-12-26",
+          "source": "huggingface",
+          "name": "hexgrad/Kokoro-TTS",
+          "url": "https://huggingface.co/spaces/hexgrad/Kokoro-TTS",
+          "stars": 3612,
+          "language": "gradio",
+          "topics": [
+            "gradio"
+          ],
+          "koTitle": "Kokoro-TTS: 고품질 AI 음성 생성 및 오디오 변환 오픈소스",
+          "category": "음성 · 오디오",
+          "highlight": "자연스러운 고성능 AI 음성 무료 생성",
+          "summary": "Hugging Face에서 인기 있는 고품질 AI TTS 모델로, 자연스러운 텍스트 음성 변환을 지원하는 오픈소스 스페이스입니다.",
+          "features": [
+            "자연스럽고 생생한 AI 음성 합성",
+            "웹 브라우저에서 바로 간편하게 테스트 가능",
+            "콘텐츠 제작용 오디오 소스 활용 용이"
+          ],
+          "howToUse": "유튜브 쇼츠나 네이버 블로그 음성 리뷰 콘텐츠를 제작할 때, 고품질의 자연스러운 AI 나레이션 목소리를 무료로 빠르게 생성하여 영상 완성도를 높일 수 있습니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        }
+      ]
+    },
     {
       "date": "2026-12-25",
       "items": [
