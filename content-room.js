@@ -149,8 +149,8 @@
   }
 
   /* ---------- 만들기 안내: 어느 탭에서든 진행과 완성을 알려 줍니다 (2026-12-26) ---------- */
-  // 원문 링크가 있으면 자동 진행이 원문을 먼저 읽으므로 더 걸립니다.
-  function eta(c) { return isHttp(c['출처링크']) && !c['초안상태'] ? '원문을 먼저 읽고 써서 보통 1~2시간 걸려요' : '보통 10~20분 걸려요'; }
+  // 초안을 아직 요청하지 않은 글(링크만 넣은 것)은 자동 진행 차례를 기다립니다. GitHub 예약이 몇 시간씩 밀리기도 합니다.
+  function eta(c) { return isHttp(c['출처링크']) && !c['초안상태'] ? '원문을 먼저 읽을 차례를 기다리고 있어요. 몇 시간 걸릴 수 있어요' : '보통 10~20분 걸려요'; }
   function cardOf(r) {
     var t = r.kind === 'cluster' ? r.c.rep : r.t, id = madeIds[r.key] || (t && (markOf(t).cardId || t.cardId)) || '';
     return S.cards.find(function (c) { return id ? c.id === id : !t && c.newsId === ('library:' + r.key).slice(0, 120); }) || (madeIds[r.key] ? { id: madeIds[r.key], '추천이유': '[오늘의 글 ' + today() + ']' } : null);
@@ -555,17 +555,18 @@
   /* ================= 만들기 ================= */
   function reasonOf(c) { return String(c['추천이유'] || '').replace(OLD_REASON, ''); }
   // 카드에 '오늘의 글' 표시를 하고 제작을 시작합니다. 이후는 콘텐츠 보드 자동 진행이 맡습니다.
-  async function startCard(id, reason, hasLink) {
+  async function startCard(id, reason) {
     await board('update', { id: id, '추천이유': ('[오늘의 글 ' + today() + '] ' + (reason || '소장님이 고른 소재')).trim() });
-    // 원문 링크가 있으면 자동 진행이 원문을 먼저 읽은 뒤 글을 쓰게 합니다 (사실 확인용)
-    await board('move', hasLink ? { id: id, '상태': '작업중' } : { id: id, '상태': '작업중', requestDraft: true });
+    // 바로 초안을 요청합니다. 원문 읽기를 기다리면 자동 진행 예약이 밀릴 때 몇 시간씩 멈춰 보입니다 (2026-12-26).
+    // 사실 확인은 초안 작성 때 검색과, 글이 나온 뒤 '올리기 전 검사'가 맡습니다.
+    await board('move', { id: id, '상태': '작업중', requestDraft: true });
   }
   async function makeRow(key) {
     var r = rows[key]; if (!r || busy[key]) return;
     var inSheet = !$('sheetBg').hidden && ui.tab === 'lib';
     busy[key] = true; closeSheet(); render(); toast('만들기를 시작하고 있어요');
     try {
-      var id = '', link = '', dup = false, res;
+      var id = '', dup = false, res;
       if (r.kind === 'cluster' || (r.kind === 'topic' && S.marksReady)) {
         if (!S.marksReady) throw new Error('선택 기록을 불러오지 못했어요. 새로고침해 주세요');
         var t = r.kind === 'cluster' ? r.c.rep : r.t, more = r.kind === 'cluster' ? r.c.items.slice(1, 5) : [];
@@ -573,17 +574,17 @@
         if (more.length) sum += '\n\n[같은 주제의 다른 소식 (날짜가 늦은 것이 최신)]\n' + more.map(function (x) { return '- ' + x.date + ' ' + x.title + ': ' + String(x.summary || '').slice(0, 400) + (x.sourceUrl ? ' (' + x.sourceUrl + ')' : ''); }).join('\n');
         res = await board('topicMakeCard', { by: '소장님', topic: { key: t.key, origin: t.origin, title: cleanTitle(t.title), summary: sum, howToUse: t.howToUse || '', sourceUrl: t.sourceUrl || '', category: catOf(t), ai: t.ai, date: t.date || '', unverified: t.unverified || '', questions: t.questions || [], parentTitle: t.parentTitle || '', infoId: t.infoId || '', itemIndex: t.itemIndex, newsId: '' } });
         if (res.mark) S.marks[t.key] = res.mark;
-        id = res.cardId; dup = !!res.duplicate; link = t.sourceUrl;
+        id = res.cardId; dup = !!res.duplicate;
       } else {
         res = await board('create', { card: { '소재제목': r.title.slice(0, 300), '분류': '', '한줄코멘트': '자료에서 고름', '출처링크': /^https:\/\//.test(r.url) ? r.url : '', '제보원문': String((r.all && r.all.body()) || r.body || r.one || '').slice(0, 20000), '채널': '블로그', '형식': '글', '상태': '소재 대기', '등록자': '나', newsId: ('library:' + key).slice(0, 120) } });
-        id = (res.card && res.card.id) || res.existingCardId || ''; dup = !!res.duplicate; link = r.url;
+        id = (res.card && res.card.id) || res.existingCardId || ''; dup = !!res.duplicate;
       }
       if (!id) throw new Error('카드 번호를 받지 못했어요');
       lastMade = r;
       var old = dup ? S.cards.find(function (c) { return c.id === id; }) : null;
       if (old && hasBody(old)) { ui.tab = 'done'; ui.doneId = id; toast('이미 만들어 둔 글이 있어서 열었어요'); }
       else if (old && pickDate(old) && !published(old)) toast('이미 만들고 있는 소재예요');
-      else { await startCard(id, old ? reasonOf(old) : '', isHttp(link)); madeIds[key] = id; toast(isHttp(link) ? "시작했어요. 1~2시간 뒤 '완성' 탭에서 볼 수 있어요" : "시작했어요. 10~20분 뒤 '완성' 탭에서 볼 수 있어요"); }
+      else { await startCard(id, old ? reasonOf(old) : ''); madeIds[key] = id; toast("시작했어요. 10~20분 뒤 '완성' 탭에서 볼 수 있어요"); }
       await reloadCards(); rebuild();
     } catch (e) { toast('시작하지 못했어요: ' + e.message); }
     delete busy[key]; render();
@@ -645,7 +646,7 @@
       } else {
         var research = linkOnly ? '' : '=== 가져온 자료 (남의 글·기사 · ' + today() + ') ===\n※ 숫자·날짜·지명·기관·법령 같은 사실만 근거로 쓰고, 문장은 절대 그대로 옮기지 말 것. 새 문장으로 쓰고 출처를 밝힐 것.\n\n' + text + (url ? '\n원문 링크: ' + url : '');
         await board('create', { '소재제목': title, '출처링크': url, '분류': '직접 가져온 소식', '한줄코멘트': note, '채널': '블로그', '형식': '글', '상태': '작업중', '등록자': '나', '리서치자료': research, '추천이유': '[오늘의 글 ' + today() + '] 소장님이 가져온 소식', '초안상태': research ? '대기' : '' });
-        closeSheet(); toast(linkOnly ? '시작했어요. 원문을 먼저 읽고 1~2시간 안에 글이 준비돼요' : '시작했어요. 10~20분 뒤 글이 준비돼요'); ui.tab = 'today'; await reloadCards(); render();
+        closeSheet(); toast(linkOnly ? '넣었어요. 원문을 먼저 읽어야 해서 몇 시간 걸릴 수 있어요' : '시작했어요. 10~20분 뒤 글이 준비돼요'); ui.tab = 'today'; await reloadCards(); render();
       }
     } catch (e) { btn.disabled = false; toast('넣지 못했어요: ' + e.message); }
   }
