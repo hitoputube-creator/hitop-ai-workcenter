@@ -18,6 +18,7 @@
   var PER = 6; // 오늘 화면에 한 번에 보여 줄 소재 수
   var wide = window.matchMedia('(min-width:960px)');
   var busy = {}, pollTimer = null, imgCache = {}, video = { id: '', url: '', blob: null }, rows = {}, lastFocus = null;
+  var madeIds = {}, lastMade = null; // 방금 누른 자료: 목록에서 빠져도 진행 상태를 계속 보여 줍니다
 
   function toast(m) { var t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 4200); }
   function host(u) { try { return new URL(u).host.replace(/^www\./, ''); } catch (e) { return ''; } }
@@ -147,14 +148,63 @@
     var o = {}; raw.slice(5).split(';').forEach(function (kv) { var p = kv.split('='); if (p[0]) o[p[0].trim()] = (p[1] || '').trim(); }); return o;
   }
 
+  /* ---------- 만들기 안내: 어느 탭에서든 진행과 완성을 알려 줍니다 (2026-12-26) ---------- */
+  // 원문 링크가 있으면 자동 진행이 원문을 먼저 읽으므로 더 걸립니다.
+  function eta(c) { return isHttp(c['출처링크']) && !c['초안상태'] ? '원문을 먼저 읽고 써서 보통 1~2시간 걸려요' : '보통 10~20분 걸려요'; }
+  function cardOf(r) {
+    var t = r.kind === 'cluster' ? r.c.rep : r.t, id = madeIds[r.key] || (t && (markOf(t).cardId || t.cardId)) || '';
+    return S.cards.find(function (c) { return id ? c.id === id : !t && c.newsId === ('library:' + r.key).slice(0, 120); }) || (madeIds[r.key] ? { id: madeIds[r.key], '추천이유': '[오늘의 글 ' + today() + ']' } : null);
+  }
+  var WATCH = 'hitop_room_watch_v1';
+  function watch() { if (!watch.v) { try { watch.v = JSON.parse(localStorage.getItem(WATCH) || '{}') || {}; } catch (e) { watch.v = {}; } } return watch.v; }
+  function saveWatch() { try { localStorage.setItem(WATCH, JSON.stringify(watch())); } catch (e) {} }
+  // 만드는 중이던 글에 본문이 생기면 'done'. 글을 열어 보거나 닫으면 지웁니다.
+  function syncWatch() {
+    if (!S.loaded || !S.cards.length) return;
+    var w = watch(), fresh = 0;
+    making().forEach(function (c) { w[c.id] = 'wait'; });
+    Object.keys(w).forEach(function (id) {
+      var c = S.cards.find(function (x) { return x.id === id; });
+      if (!c || published(c) || skipped(c)) delete w[id];
+      else if (w[id] === 'wait' && hasBody(c)) { w[id] = 'done'; fresh++; }
+    });
+    saveWatch();
+    if (fresh) toast("글이 완성됐어요. '완성' 탭에서 볼 수 있어요");
+  }
+  function seen(id) { if (watch()[id] === 'done') { delete watch()[id]; saveWatch(); } }
+  function renderFlow() {
+    var w = watch(), h = '', mk = S.loaded ? making() : [], fin = S.loaded ? S.cards.filter(function (c) { return w[c.id] === 'done'; }).sort(newest) : [];
+    fin.slice(0, 2).forEach(function (c) {
+      h += '<div class="now fin"><span><b>글이 완성됐어요</b><br>' + esc(titleOf(c)) + '</span><span class="go"><button type="button" class="main" data-act="openDone" data-id="' + esc(c.id) + '">보러 가기</button><button type="button" class="txt dim" data-act="seen" data-id="' + esc(c.id) + '">닫기</button></span></div>';
+    });
+    if (fin.length > 2) h += '<p class="meta">그 밖에 ' + (fin.length - 2) + "건도 '완성' 탭에 있어요</p>";
+    // '오늘' 탭에는 진행 줄이 이미 있습니다.
+    if (mk.length && ui.tab !== 'today') {
+      var c = mk[0], fail = c['초안상태'] === '실패';
+      h += '<div class="now wait">' + (fail ? '' : '<span class="spin"></span>') + '<span><b>' + esc(cleanTitle(c['소재제목'])) + '</b>' + (mk.length > 1 ? ' 외 ' + (mk.length - 1) + '건' : '') + '<br>' + (fail ? '글쓰기가 실패했어요' : "만드는 중이에요. 다 되면 '완성' 탭에 들어가요") + '</span><button type="button" class="txt go" data-tab="today">진행 보기</button></div>';
+    }
+    $('flow').innerHTML = h; $('flow').hidden = !h;
+  }
+  // 자료 내용 아래 버튼: 지금 상태에 맞는 버튼과 다음에 갈 곳을 함께 보여 줍니다.
+  function makeHtml(r) {
+    var key = ' data-key="' + esc(r.key) + '"', c = cardOf(r), id = c ? ' data-id="' + esc(c.id) + '"' : '', note = function (x) { return '<p class="mk-note">' + x + '</p>'; };
+    if (busy[r.key]) return '<button type="button" class="main" disabled><span class="spin"></span>시작하는 중…</button>' + note('잠시만 기다려 주세요');
+    if (c && hasBody(c) && !skipped(c)) return '<button type="button" class="main" data-act="openDone"' + id + '>' + (published(c) ? '올린 글 보기' : '완성된 글 보러 가기') + '</button>' + note(published(c) ? '이 자료로 이미 올린 글이 있어요' : "이 자료로 만든 글이 '완성' 탭에 있어요");
+    if (c && c['초안상태'] === '실패' && pickDate(c)) return '<button type="button" class="main" data-act="retry"' + id + '>다시 시도</button>' + note('글쓰기가 실패했어요. 다시 눌러 주세요');
+    if (c && pickDate(c) && !published(c)) return '<button type="button" class="main" disabled><span class="spin"></span>만드는 중…</button><button type="button" class="ghost" data-tab="today">진행 보기</button>' + note(eta(c) + ". 다 되면 위쪽 <b>'완성' 탭 → 올릴 글</b>에 들어가요. 이 화면은 닫아 두셔도 돼요");
+    return '<button type="button" class="main" data-act="make"' + key + '>이걸로 만들기</button>' + (r.kind === 'cluster' && S.marksReady ? '<button type="button" class="link" data-act="hide"' + key + '>이 소식은 안 쓸래요</button>' : '') + note("누르면 블로그 글, 카드뉴스, 쇼츠를 만들어 위쪽 <b>'완성' 탭</b>에 넣어 둬요");
+  }
+
   /* ================= 화면 ================= */
   function render() {
+    syncWatch();
     ['today', 'lib', 'done'].forEach(function (k) { $('tab-' + k).setAttribute('aria-selected', String(ui.tab === k)); $('view-' + k).hidden = ui.tab !== k; });
     var n = readyCards().length; $('doneCount').hidden = !n; $('doneCount').textContent = n;
     var nt = $('notice');
     nt.hidden = !(S.loaded && S.errors.length);
     if (!nt.hidden) nt.innerHTML = esc(S.errors.join(', ')) + '을(를) 불러오지 못했어요. 나머지는 그대로 쓸 수 있어요. <button type="button" class="link" data-act="refresh">다시 불러오기</button>';
     if (ui.tab === 'today') renderToday(); else if (ui.tab === 'lib') renderLib(); else renderDone();
+    renderFlow();
     poll(making().length > 0 || readyCards().some(rewriting));
   }
   function poll(on) {
@@ -206,7 +256,7 @@
       h += '<div class="nows">';
       mk.slice(0, 2).forEach(function (c) {
         var fail = c['초안상태'] === '실패';
-        h += '<div class="now wait">' + (fail ? '' : '<span class="spin"></span>') + '<span><b>' + esc(cleanTitle(c['소재제목'])) + '</b><br>' + (fail ? '글쓰기가 실패했어요' : '글을 만드는 중이에요. 닫아 두셔도 돼요') + '</span>' + (fail ? '<button type="button" class="ghost go" data-act="retry" data-id="' + esc(c.id) + '">다시 시도</button>' : '') + '</div>';
+        h += '<div class="now wait">' + (fail ? '' : '<span class="spin"></span>') + '<span><b>' + esc(cleanTitle(c['소재제목'])) + '</b><br>' + (fail ? '글쓰기가 실패했어요' : '글을 만드는 중이에요. ' + eta(c) + ". 다 되면 '완성' 탭에 들어가요") + '</span>' + (fail ? '<button type="button" class="ghost go" data-act="retry" data-id="' + esc(c.id) + '">다시 시도</button>' : '') + '</div>';
       });
       if (mk.length > 2) h += '<p class="meta">그 밖에 ' + (mk.length - 2) + '건을 더 만들고 있어요</p>';
       if (rd.length) h += '<button type="button" class="now ready-line" data-act="openDone" data-id="' + esc(rd[0].id) + '"><span>올릴 글 <b>' + rd.length + '건</b>이 준비됐어요</span><span class="go">보기</span></button>';
@@ -297,7 +347,7 @@
     h += '<div class="list">' + (html || '<div class="empty">맞는 자료가 없어요. 다른 낱말로 찾아보세요.</div>') + '</div>';
     if (list.length > ui.limit) h += '<button type="button" class="ghost wide" style="margin-top:12px" data-act="moreRows">더 보기 (' + num(list.length - ui.limit) + '건 남음)</button>';
     box.innerHTML = h;
-    if (!rows[ui.sel]) ui.sel = list.length ? list[0].key : '';
+    pickSel(list);
     showDetail();
   }
   function allDate(ts) { if (!ts) return ''; var d = new Date(ts + 324e5).toISOString().slice(0, 10); return d.slice(0, 4) === today().slice(0, 4) ? shortDate(d) : d.slice(2).replace(/-/g, '.'); }
@@ -349,13 +399,18 @@
     h += '<div class="list">' + (html || '<div class="empty">맞는 자료가 없어요. 다른 낱말로 찾아보세요.</div>') + '<div class="foot"><button type="button" class="txt" data-seg="all">숨긴 것까지 모두 보기</button></div></div>';
     if (list.length > ui.limit) h += '<button type="button" class="ghost wide" style="margin-top:12px" data-act="moreRows">더 보기 (' + (list.length - ui.limit) + '건 남음)</button>';
     box.innerHTML = h;
-    if (!rows[ui.sel]) ui.sel = list.length ? list[0].key : '';
+    pickSel(list);
     showDetail();
   }
   // 넓은 화면에서는 고른 자료를 오른쪽에 펼쳐 둡니다. 휴대폰에서는 옆 창(openRow)으로 엽니다.
+  function pickSel(list) {
+    if (!rows[ui.sel] && lastMade && lastMade.key === ui.sel) rows[ui.sel] = lastMade;
+    if (!rows[ui.sel]) ui.sel = list.length ? list[0].key : '';
+  }
   function showDetail() {
     var d = $('libDetail'); if (!d) return;
-    d.hidden = !rows[ui.sel]; d.innerHTML = rows[ui.sel] ? detailHtml(ui.sel, '') : ''; d.scrollTop = 0;
+    var same = showDetail.k === ui.sel, y = d.scrollTop; showDetail.k = ui.sel;
+    d.hidden = !rows[ui.sel]; d.innerHTML = rows[ui.sel] ? detailHtml(ui.sel, '') : ''; d.scrollTop = same ? y : 0;
     Array.prototype.forEach.call($('libBody').querySelectorAll('[data-row]'), function (b) { b.classList.toggle('on', b.dataset.row === ui.sel); });
   }
 
@@ -401,7 +456,7 @@
     h += '</section>' + (c ? panel(c) : '<div class="panel empty">오늘 화면에서 소재를 하나 골라 보세요.</div>') + '</div>';
     v.innerHTML = h;
     var pd = v.querySelector('.posted'); if (pd) pd.addEventListener('toggle', function () { ui.posted = pd.open; });
-    if (c) loadThumbs(c);
+    if (c) { seen(c.id); loadThumbs(c); }
   }
 
   /* 올리기 전 확인할 것: 체크한 표시는 이 브라우저에만 남습니다 (저장된 글은 바꾸지 않음) */
@@ -507,6 +562,7 @@
   }
   async function makeRow(key) {
     var r = rows[key]; if (!r || busy[key]) return;
+    var inSheet = !$('sheetBg').hidden && ui.tab === 'lib';
     busy[key] = true; closeSheet(); render(); toast('만들기를 시작하고 있어요');
     try {
       var id = '', link = '', dup = false, res;
@@ -523,13 +579,16 @@
         id = (res.card && res.card.id) || res.existingCardId || ''; dup = !!res.duplicate; link = r.url;
       }
       if (!id) throw new Error('카드 번호를 받지 못했어요');
+      lastMade = r;
       var old = dup ? S.cards.find(function (c) { return c.id === id; }) : null;
       if (old && hasBody(old)) { ui.tab = 'done'; ui.doneId = id; toast('이미 만들어 둔 글이 있어서 열었어요'); }
       else if (old && pickDate(old) && !published(old)) toast('이미 만들고 있는 소재예요');
-      else { await startCard(id, old ? reasonOf(old) : '', isHttp(link)); toast(isHttp(link) ? '시작했어요. 원문을 먼저 읽고 1~2시간 안에 글이 준비돼요' : '시작했어요. 10~20분 뒤 글이 준비돼요'); }
+      else { await startCard(id, old ? reasonOf(old) : '', isHttp(link)); madeIds[key] = id; toast(isHttp(link) ? "시작했어요. 1~2시간 뒤 '완성' 탭에서 볼 수 있어요" : "시작했어요. 10~20분 뒤 '완성' 탭에서 볼 수 있어요"); }
       await reloadCards(); rebuild();
     } catch (e) { toast('시작하지 못했어요: ' + e.message); }
     delete busy[key]; render();
+    // 휴대폰에서는 보던 창을 다시 열어 '만드는 중'과 다음에 갈 곳을 보여 줍니다.
+    if (inSheet && ui.tab === 'lib') { rows[key] = rows[key] || r; openRow(key); }
   }
   async function hideCluster(key) {
     var r = rows[key]; if (!r || !r.c) return;
@@ -562,7 +621,7 @@
     if (r.kind === 'cluster' && r.c.items.length > 1) h += '<h3>같은 소식</h3>' + r.c.items.slice(1).map(function (x) {
       var inner = esc(cleanTitle(x.title)) + '<small>' + esc([shortDate(x.date), x.ai].join(', ')) + '</small>';
       return isHttp(x.sourceUrl) ? '<a class="src" href="' + esc(x.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + inner + '</a>' : '<div class="src">' + inner + '</div>'; }).join('');
-    h += '<div class="actions"><button type="button" class="main" data-act="make" data-key="' + esc(key) + '">이걸로 만들기</button>' + (r.kind === 'cluster' && S.marksReady ? '<button type="button" class="link" data-act="hide" data-key="' + esc(key) + '">이 소식은 안 쓸래요</button>' : '') + '</div>';
+    h += '<div class="actions">' + makeHtml(r) + '</div>';
     return h;
   }
   function openAdd() {
@@ -604,9 +663,10 @@
     if (a === 'nextPicks') { ui.page++; renderToday(); return window.scrollTo({ top: 0 }); }
     if (a === 'decide') return decide(id, b.dataset.way);
     if (a === 'undoDecide') return S.decided && decide(S.decided.id, 'wait');
+    if (a === 'seen') { seen(id); return renderFlow(); }
     if (a === 'make') return makeRow(b.dataset.key);
     if (a === 'hide') return hideCluster(b.dataset.key);
-    if (a === 'openDone') { ui.tab = 'done'; ui.doneId = id; ui.channel = 'blog'; setHash(); render(); return window.scrollTo({ top: 0 }); }
+    if (a === 'openDone') { closeSheet(); ui.tab = 'done'; ui.doneId = id; ui.channel = 'blog'; setHash(); render(); return window.scrollTo({ top: 0 }); }
     if (a === 'past') { ui.past = !ui.past; ui.limit = 30; return renderLibBody(); }
     if (a === 'allReady') { ui.allReady = true; return renderDone(); }
     if (a === 'moreRows') { ui.limit += 50; return renderLibBody(); }
@@ -654,7 +714,7 @@
     var d = b.dataset;
     if (d.act) act(b);
     else if (d.row) openRow(d.row);
-    else if (d.tab) { ui.tab = d.tab; setHash(); render(); window.scrollTo({ top: 0 }); }
+    else if (d.tab) { closeSheet(); ui.tab = d.tab; setHash(); render(); window.scrollTo({ top: 0 }); }
     else if (d.seg) { ui.seg = d.seg; ui.chip = 'ALL'; ui.past = false; ui.limit = 30; setHash(); renderLibBody(); if (b.closest('.foot')) window.scrollTo({ top: 0 }); }
     else if (d.chip) { ui.chip = d.chip; ui.limit = 30; renderLibBody(); }
     else if (d.channel) { ui.channel = d.channel; renderDone(); }
@@ -669,6 +729,8 @@
     if (e.key === 'Escape') return closeSheet();
     if (e.key === 'Tab') { var f = $('sheet').querySelectorAll('button:not(:disabled),a[href],input,textarea'); if (!f.length) return; var x = f[0], y = f[f.length - 1]; if (e.shiftKey && (document.activeElement === x || document.activeElement === $('sheet'))) { e.preventDefault(); y.focus(); } else if (!e.shiftKey && document.activeElement === y) { e.preventDefault(); x.focus(); } }
   });
+  // 다른 창을 보다 돌아오면 바로 진행을 확인합니다.
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && pollTimer && $('sheetBg').hidden) reloadCards(); });
   $('refreshBtn').addEventListener('click', function () { act({ dataset: { act: 'refresh' } }); });
   $('addBtn').addEventListener('click', openAdd);
 
