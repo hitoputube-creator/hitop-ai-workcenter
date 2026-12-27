@@ -1,6 +1,136 @@
 {
-  "updatedAt": "2026-12-26T00:56:17.962Z",
+  "updatedAt": "2026-12-27T00:23:33.150Z",
   "days": [
+    {
+      "date": "2026-12-27",
+      "items": [
+        {
+          "id": "2026-12-27_github_1",
+          "date": "2026-12-27",
+          "source": "github",
+          "name": "arezoumarita2-spec/ai-image-video-generators-no-filter",
+          "url": "https://github.com/arezoumarita2-spec/ai-image-video-generators-no-filter",
+          "stars": 2074,
+          "language": "Open Source",
+          "topics": [
+            "uncensored-ai-image-video-generator"
+          ],
+          "koTitle": "무검열 AI 이미지 및 비디오 생성기 비교 분석",
+          "category": "영상 · 쇼츠",
+          "highlight": "품질·일관성·비용 기준 AI 도구 비교",
+          "summary": "다양한 AI 이미지 및 비디오 생성 도구들을 품질, 일관성, 결과물당 비용 기준으로 비교하고 리뷰를 제공하는 저장소입니다.",
+          "features": [
+            "AI 이미지 생성기 품질 및 일관성 비교",
+            "비디오 생성 툴 비용 효율성 분석",
+            "상세한 플랫폼별 리뷰 및 가이드 제공"
+          ],
+          "howToUse": "유튜브 쇼츠나 네이버 블로그 콘텐츠 제작에 최적화된 고품질 AI 이미지 및 영상 생성 툴을 비용 대비 효율적으로 선택하는 데 참고할 수 있습니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        },
+        {
+          "id": "2026-12-27_github_2",
+          "date": "2026-12-27",
+          "source": "github",
+          "name": "context-dot-dev/blood-browser",
+          "url": "https://github.com/context-dot-dev/blood-browser",
+          "stars": 2066,
+          "language": "JavaScript",
+          "topics": [
+            "automation",
+            "blood",
+            "browser",
+            "cdp",
+            "headless-browser"
+          ],
+          "koTitle": "단일 파일 기반 초경량 헤드리스 브라우저",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "로컬 AI 및 웹 자동화 비용 절감 솔루션",
+          "summary": "HTML, 마크다운, 스크린샷, 자동화를 단일 파일로 처리할 수 있는 초경량 헤드리스 브라우저입니다.",
+          "features": [
+            "HTML 및 마크다운 변환 기능",
+            "웹페이지 스크린샷 캡처 및 자동화",
+            "Playwright, Puppeteer, Selenium, MCP 통합 지원"
+          ],
+          "howToUse": "네이버 블로그 및 부동산 포털의 매물 정보를 자동으로 수집하고, 웹앱 운영을 위한 스크린샷 자동화 및 로컬 AI 연동 비용을 절감하는 데 활용할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-27_github_3",
+          "date": "2026-12-27",
+          "source": "github",
+          "name": "pingdotgg/t3os",
+          "url": "https://github.com/pingdotgg/t3os",
+          "stars": 1332,
+          "language": "Python",
+          "topics": [
+            "ai-agents",
+            "autoinstall",
+            "claude-code",
+            "codex",
+            "computer-use"
+          ],
+          "koTitle": "T3OS: AI 에이전트 운영을 위한 통합 OS 환경",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "AI 에이전트를 위한 초기 알파 단계의 통합 OS",
+          "summary": "AI 에이전트들이 원활하게 작동하고 컴퓨터를 활용할 수 있도록 지원하는 실험적인 운영체제(OS) 환경입니다. 복잡한 에이전트 제어와 자동화 작업을 통합 관리할 수 있도록 돕습니다.",
+          "features": [
+            "AI 에이전트 통합 운영 환경",
+            "컴퓨터 사용(Computer-use) 및 자동화 지원",
+            "개발자 중심의 얼리 알파 에이전트 프레임워크"
+          ],
+          "howToUse": "하이탑부동산의 로컬 AI 자동화 시스템과 연동하여 매물 관리 웹앱 업그레이드나 반복적인 블로그·쇼츠 콘텐츠 배포 작업을 자율 수행하는 에이전트 테스트 환경으로 활용할 수 있습니다. 다만 초기 알파 버전이므로 실무 투입 전 별도의 테스트 서버에서 안정성을 검증해야 합니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-27_github_4",
+          "date": "2026-12-27",
+          "source": "github",
+          "name": "tu95/Skypro",
+          "url": "https://github.com/tu95/Skypro",
+          "stars": 1115,
+          "language": "Swift",
+          "topics": [],
+          "koTitle": "macOS AI 자동화 감지 우회 가상 입력 도구",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "macOS에서 AI 컴퓨터 사용 클릭 감지 차단",
+          "summary": "Apple Silicon 환경에서 커널 가상 HID를 통해 타겟 앱이 AI의 마우스 클릭 등 자동화 조작을 감지하지 못하도록 막아주는 보안 도구입니다.",
+          "features": [
+            "macOS 타겟 앱의 AI 클릭 감지 100% 방지",
+            "후킹 없는 순수 커널 가상 HID(Apple Silicon) 방식",
+            "SIP(시스템 무결성 보호) 활성화 상태에서도 작동"
+          ],
+          "howToUse": "부동산 통합 계산기 관리나 블로그 포스팅 등 macOS 기반 업무 자동화 스크립트 구동 시, 타겟 프로그램이 자동화 봇으로 차단하는 것을 예방하여 안정적인 무인 업무 처리를 구현할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-27_huggingface_5",
+          "date": "2026-12-27",
+          "source": "huggingface",
+          "name": "HuggingFaceTB/smol-training-playbook",
+          "url": "https://huggingface.co/spaces/HuggingFaceTB/smol-training-playbook",
+          "stars": 3578,
+          "language": "docker",
+          "topics": [
+            "docker",
+            "research-article-template",
+            "research paper",
+            "scientific paper",
+            "data visualization"
+          ],
+          "koTitle": "소형 AI 학습 및 로컬 최적화 가이드북",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "로컬 AI 비용 절감을 위한 소형 모델 가이드",
+          "summary": "허깅페이스가 제공하는 소형 언어모델(SmolLM) 학습 및 최적화 노하우를 담은 실전 가이드북입니다.",
+          "features": [
+            "소형 언어모델 효율적 학습 방법론 제공",
+            "비용 절감을 위한 로컬 AI 구축 노하우",
+            "데이터 전처리 및 모델 튜닝 실습 가이드"
+          ],
+          "howToUse": "부동산 중개법인 업무 자동화와 로컬 AI 도입 시 비용을 최소화하면서 맞춤형 챗봇이나 매물 분석 모델을 구축하는 데 참고할 수 있습니다.",
+          "difficulty": "개발자용"
+        }
+      ]
+    },
     {
       "date": "2026-12-26",
       "items": [
