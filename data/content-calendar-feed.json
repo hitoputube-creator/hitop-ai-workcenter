@@ -1,6 +1,9 @@
 {
- "updatedAt": "2026-12-26T10:33:58.560Z",
- "errors": [],
+ "updatedAt": "2026-12-27T06:28:13.951Z",
+ "errors": [
+  "hitop/shorts: HTTP 503 https://www.youtube.com/feeds/videos.xml?channel_id=UCzEyJQMtDDpUZHNBLVNTIeQ",
+  "nadu/shorts: HTTP 503 https://www.youtube.com/feeds/videos.xml?channel_id=UCc88rE2XszsULezBuyhCHQw"
+ ],
  "items": [
   {
    "id": "hitop:shorts:ZpFT2Myu_LE",
