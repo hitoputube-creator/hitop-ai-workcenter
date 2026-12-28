@@ -202,6 +202,63 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
   .wrap{grid-template-columns:248px minmax(0,1fr) 340px}
   .cards{columns:2}
 }
+/* ───── PC 화면 글자·버튼 한 단계 작게 (2026-12-28) ───── */
+@media(min-width:1100px){
+  .wrap{grid-template-columns:196px minmax(0,1fr) 270px}
+  .main{padding:20px 24px 40px}
+  h1{font-size:22px}
+  .sub{font-size:13px;margin-bottom:12px}
+  .btn{height:30px;padding:0 11px;border-radius:9px;font-size:12.5px}
+  .row{gap:6px;margin-top:7px}
+  .card{padding:14px 16px;border-radius:14px}
+  .card-h{margin-bottom:8px}
+  .card-h h2{font-size:15px}
+  .cards>.card{margin-bottom:12px}
+  .item{padding:9px 0}
+  .item .t{font-size:13.5px}
+  .item .d{font-size:12.5px;margin-top:2px}
+  .item .m{font-size:12px;margin-top:2px}
+  .tag{font-size:11px;padding:1px 7px}
+  .hint,.empty,.loading,.notice{font-size:12.5px}
+  .tiles,.stage-sum{gap:10px;margin-bottom:12px}
+  .tile{padding:10px 14px;border-radius:12px}
+  .tile b{font-size:22px}
+  .tile span{font-size:12px}
+  .stage-sum div{padding:8px;border-radius:12px}
+  .stage-sum b{font-size:20px}
+  .stage-sum span{font-size:12px}
+  .passbox summary{font-size:13px}
+  .side{padding:16px 10px}
+  .side-in{gap:2px}
+  .side h5{font-size:12px;padding:0 10px 6px}
+  .side button,.side a{min-height:36px;padding:0 10px;gap:9px;border-radius:9px;font-size:13.5px}
+  .side svg{width:17px;height:17px}
+  .side .sbadge{min-width:22px;height:19px;font-size:11.5px;padding:0 6px}
+  .side hr{margin:10px 6px}
+  .rail{padding:20px 18px}
+  .rail-in{gap:18px}
+  .rail h3{font-size:14px;margin-bottom:8px}
+  .rail .today span{font-size:12px}
+  .rail .today b{font-size:18px}
+  .pay{padding:9px 12px;border-radius:11px}
+  .pay .k,.pay .w{font-size:12px}
+  .pay b{font-size:13.5px}
+  .tl{font-size:13px;padding:5px 0}
+  .tl b{font-size:12.5px}
+  .rsum div{padding:8px 11px}
+  .rsum b{font-size:18px}
+  .rsum span{font-size:12px}
+  .cal-h b{font-size:16px}
+  .day{min-height:72px}
+  .day .n{font-size:12.5px}
+  .chip{height:28px;padding:0 10px;font-size:12px}
+  .link-list a{font-size:13.5px;padding:10px 0}
+  .sheet{max-width:460px}
+  .sheet h3{font-size:16px}
+  .sheet .btn{height:36px;font-size:13px}
+  .field input{height:38px;font-size:14px}
+}
+@media(min-width:1360px){.wrap{grid-template-columns:204px minmax(0,1fr) 290px}}
 </style>
 </head>
 <body class="sched-wide">
@@ -331,7 +388,7 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
       <div class="card"><div class="card-h"><h2>✍️ 작업중</h2></div><div id="stWork"></div></div>
       <div class="card"><div class="card-h"><h2>💡 소재 대기</h2></div><div id="stWait"></div></div>
       </div>
-      <details class="card passbox" id="passBox" hidden><summary>패스한 소재 보기 <span id="passCnt"></span></summary><div id="stPass"></div></details>
+      <details class="card passbox" id="passBox" hidden><summary>pass 목록 보기 <span id="passCnt"></span></summary><div id="stPass"></div></details>
       <a class="btn full" href="content-board.html">콘텐츠 보드에서 크게 보기</a>
     </section>
 
@@ -611,24 +668,24 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
     var before = String(c['추천이유'] || ''), rest = before.replace(PASS_RE, '');
     var next = on ? ('[넘김 ' + kstToday() + '] ' + rest).trim() : rest;
     c['추천이유'] = next; renderAll();
-    if (on) toastUndo('패스했어요', id); else toast("'" + c['상태'] + "' 칸으로 되살렸어요");
+    if (on) toastUndo('pass 했어요', id); else toast("'" + c['상태'] + "' 칸으로 되살렸어요");
     // 같은 카드를 연달아 누르면 앞 저장이 끝난 뒤 이어서 저장
     passJobs[id] = (passJobs[id] || Promise.resolve()).then(function () { return boardCall('update', { id: c.id, '추천이유': next }); }).catch(function (e) {
       if (c['추천이유'] === next) { c['추천이유'] = before; renderAll(); }
-      toast((on ? '패스하지 못했어요. ' : '되살리지 못했어요. ') + boardErrText(e));
+      toast((on ? 'pass 하지 못했어요. ' : '되살리지 못했어요. ') + boardErrText(e));
     });
   }
   function askPass(id) {
     var c = findCard(id); if (!c) return toast('카드를 찾지 못했어요. 새로고침해 주세요.');
     if (c['상태'] !== '발행 대기') return setPassed(id, true);
-    openSheet('<h3>발행 안 하고 패스할까요?</h3><p class="hint" style="margin:0 0 6px">' + esc(c['소재제목'] || '') + '</p>' +
-      '<p class="hint">써 둔 글과 사진은 지워지지 않아요. 아래 \'패스한 소재 보기\'에서 되살릴 수 있어요.</p>' +
-      '<div class="row"><button class="btn go full" data-do="pass" data-id="' + esc(c.id) + '">패스하기</button><button class="btn ghost full" data-do="close">취소</button></div>');
+    openSheet('<h3>발행 안 하고 pass 할까요?</h3><p class="hint" style="margin:0 0 6px">' + esc(c['소재제목'] || '') + '</p>' +
+      '<p class="hint">써 둔 글과 사진은 지워지지 않아요. 아래 \'pass 목록 보기\'에서 되살릴 수 있어요.</p>' +
+      '<div class="row"><button class="btn go full" data-do="pass" data-id="' + esc(c.id) + '">pass</button><button class="btn ghost full" data-do="close">취소</button></div>');
   }
   function cardItem(c, compact) {
     var st = c['상태'], nx = NEXT[st], passed = isPassed(c), id = esc(c.id);
     var btns = passed ? '<button class="btn" data-unpass="' + id + '">되살리기</button>'
-      : nx ? '<button class="btn ' + nx[1] + '" data-move="' + id + '">' + nx[0] + '</button>' + (st === '작업중' ? '' : '<button class="btn pass" data-pass="' + id + '">패스</button>') : '';
+      : nx ? '<button class="btn ' + nx[1] + '" data-move="' + id + '">' + nx[0] + '</button>' + (st === '작업중' ? '' : '<button class="btn pass" data-pass="' + id + '">pass</button>') : '';
     var meta = [passed ? st : '', c['채널'], c['형식'], c['등록자'] ? '등록 ' + c['등록자'] : '', c['수정일'] ? '수정 ' + shortDate(c['수정일']) : ''].filter(Boolean).map(esc).join(' · ');
     var draft = c['초안상태'] ? ' <span class="tag amber">초안 ' + esc(c['초안상태']) + '</span>' : '';
     return '<div class="item"><div class="t">' + esc(c['소재제목'] || '제목 없음') + draft + '</div>' +

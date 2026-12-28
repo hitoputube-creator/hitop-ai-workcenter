@@ -1147,7 +1147,7 @@ a{color:inherit;text-decoration:none}
           <span class="ai-detail-title">✨ AI 추천 정보</span>
           <div id="detailAiQuickBar" class="ai-detail-quick" hidden>
             <button id="detailAiPickBtn" type="button" class="btn-ai-pick">이걸로 작업 →</button>
-            <button id="detailAiPassBtn" type="button" class="btn-ai-pass">패스</button>
+            <button id="detailAiPassBtn" type="button" class="btn-ai-pass">pass</button>
           </div>
         </div>
         <div class="field">
@@ -2067,7 +2067,7 @@ a{color:inherit;text-decoration:none}
     const passedCount = cards.filter(isPassedCard).length;
     if (!passedCount) showPassed = false;
     $('togglePassedBtn').hidden = !passedCount;
-    $('togglePassedBtn').textContent = showPassed ? '패스한 소재 숨기기' : `패스한 소재 보기 ${passedCount}`;
+    $('togglePassedBtn').textContent = showPassed ? 'pass 목록 숨기기' : `pass 목록 보기 ${passedCount}`;
     $('resetFilterBtn').hidden = !hasFilter;
   }
 
@@ -2132,13 +2132,13 @@ a{color:inherit;text-decoration:none}
         ` : ''}
         ${passed ? `
           <div class="k-ai-actions" data-stop-open="1">
-            <button type="button" class="btn-ai-pass" data-restore="${esc(c.id)}">패스한 소재 · 되살리기</button>
+            <button type="button" class="btn-ai-pass" data-restore="${esc(c.id)}">pass 한 소재 · 되살리기</button>
           </div>
         ` : ''}
         ${showAiQuick ? `
           <div class="k-ai-actions" data-stop-open="1">
             <button type="button" class="btn-ai-pick" data-ai-pick="${esc(c.id)}">이걸로 작업 →</button>
-            <button type="button" class="btn-ai-pass" data-ai-pass="${esc(c.id)}">패스</button>
+            <button type="button" class="btn-ai-pass" data-ai-pass="${esc(c.id)}">pass</button>
           </div>
         ` : ''}
         <div class="k-foot">
@@ -2313,7 +2313,7 @@ a{color:inherit;text-decoration:none}
   async function passCardToTrash(cardId) {
     const card = cards.find(c => c.id === cardId);
     if (!card) return;
-    if (!confirm(`'${card['소재제목']}' 추천 소재를 패스(휴지통 이동)할까요?\n패스한 소식은 다시 추천되지 않습니다.`)) {
+    if (!confirm(`'${card['소재제목']}' 추천 소재를 pass(휴지통 이동)할까요?\npass 한 소식은 다시 추천되지 않습니다.`)) {
       return;
     }
     setSyncDot('syncing');
@@ -2327,10 +2327,10 @@ a{color:inherit;text-decoration:none}
       }
       setSyncDot('connected');
       renderAll();
-      showToast('패스 완료 · 휴지통으로 이동했습니다 (재추천 방지)');
+      showToast('pass 완료 · 휴지통으로 이동했습니다 (재추천 방지)');
     } catch (err) {
       setSyncDot('error');
-      showToast(err.message || '패스 처리에 실패했습니다');
+      showToast(err.message || 'pass 처리에 실패했습니다');
     }
   }
 
@@ -4984,7 +4984,7 @@ a{color:inherit;text-decoration:none}
         showToast('다시 쓰기를 요청했어요. 글과 사진이 새로 준비돼요.');
         await loadBoard(false);
       } else if (action === 'skip' && card) {
-        if (!window.confirm('이 소재는 넘기고 다른 소재로 새로 만들까요?\n(넘긴 카드는 전체 보드의 [패스한 소재 보기]에 남아 있어요)')) return;
+        if (!window.confirm('이 소재는 넘기고 다른 소재로 새로 만들까요?\n(넘긴 카드는 전체 보드의 [pass 목록 보기]에 남아 있어요)')) return;
         await apiCall('update', { id: card.id, '추천이유': `[넘김 ${tdKstDate()}] ${tdStrip(card['추천이유'])}`.trim() });
         await apiCall('move', { id: card.id, '상태': '소재 대기' });
         const next = tdChooseNext(card.id);
