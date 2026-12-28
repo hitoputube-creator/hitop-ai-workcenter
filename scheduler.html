@@ -331,7 +331,7 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
       <div class="cards">
       <div class="card" id="skillCard">
         <div class="card-h"><h2>🧩 클로드 스킬 저장 대기 <span class="count" id="cSkill">0</span></h2></div>
-        <p class="hint">스킬 저장 버튼은 클로드 앱 안에서만 눌러져요. 여기서 '저장 요청'을 누르면 다음 클로드 보고 때 저장 카드가 떠요.</p>
+        <p class="hint">'저장 요청'을 누르면 클로드 대화로 이어지는 버튼이 나와요. 마지막 저장은 그 대화의 저장 카드에서 소장님이 눌러 주세요.</p>
         <div id="skillList"><div class="loading">불러오는 중…</div></div>
       </div>
 
@@ -535,7 +535,7 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
   /* ───────── 데이터 불러오기 ───────── */
   async function loadClaude() {
     var r = await Promise.all([
-      sb.from('claude_skill_proposals').select('id,skill_name,change_summary,process_note,board_impact,status,proposed_at,decided_at').in('status', ['제안', '저장요청']).order('proposed_at', { ascending: false }).limit(50),
+      sb.from('claude_skill_proposals').select('id,skill_name,change_summary,process_note,board_impact,evidence,status,proposed_at,decided_at').in('status', ['제안', '저장요청']).order('proposed_at', { ascending: false }).limit(50),
       sb.from('claude_style_updates').select('id,title,target_name,before_text,after_text,benefit,status,proposed_at').eq('status', '제안').order('proposed_at', { ascending: false }).limit(50),
       sb.from('claude_study_reports').select('id,report_date,kind,headline,new_count,updated_count').order('report_date', { ascending: false }).limit(1)
     ]);
@@ -616,9 +616,9 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
         '<div class="d">' + esc(p.change_summary) + '</div>' +
         (p.board_impact ? '<div class="m">콘텐츠 보드: ' + esc(p.board_impact) + '</div>' : '') +
         '<div class="row">' + (req
-          ? '<a class="btn go" href="https://claude.ai/" target="_blank" rel="noopener">클로드에서 저장하기 ↗</a><button class="btn" data-prop="' + esc(p.id) + '" data-st="제안">요청 취소</button>'
+          ? '<a class="btn go" href="' + esc(skillChatUrl(p)) + '" target="_blank" rel="noopener">클로드 대화로 저장하기 ↗</a><button class="btn" data-prop="' + esc(p.id) + '" data-st="저장완료">저장했어요</button><button class="btn pass" data-prop="' + esc(p.id) + '" data-st="제안">요청 취소</button>'
           : '<button class="btn go" data-prop="' + esc(p.id) + '" data-st="저장요청">저장 요청</button><button class="btn" data-prop="' + esc(p.id) + '" data-st="보류">보류</button>') + '</div>' +
-        (req ? '<div class="notice">클로드 앱에서 "스킬 저장해줘"라고 하시면 저장 카드가 떠요. 카드의 저장 버튼은 소장님만 누를 수 있어요.</div>' : '') +
+        (req ? '<div class="notice">새 대화에 요청이 미리 적혀 있어요. 보내기를 누르고, 저장 카드가 뜨면 저장을 눌러 주세요. 끝나면 여기서 \'저장했어요\'를 누르면 목록에서 빠져요.</div>' : '') +
         '</div>';
     }).join('');
 
@@ -648,14 +648,21 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
     $('studyBox').innerHTML = rp ? '<div class="item"><div class="t">' + esc(rp.headline || '보고') + '</div><div class="m">' + esc(shortDate(rp.report_date)) + (rp.kind ? ' · ' + esc(rp.kind) : '') + (rp.new_count != null ? ' · 새 자료 ' + esc(rp.new_count) : '') + '</div></div>' : '<div class="empty">아직 보고가 없어요.</div>';
   }
 
+  /* 클로드 새 대화를 열면서 저장 요청을 미리 적어 둔다. 보내기와 저장 카드의 저장은 소장님이 직접 누른다. */
+  function skillChatUrl(p) {
+    var msg = '"' + p.skill_name + '" 스킬을 수정해서 저장하고 싶어.\n\n바꿀 내용: ' + p.change_summary + (p.evidence ? '\n근거: ' + p.evidence : '') +
+      '\n\n지금 저장된 스킬 내용을 먼저 읽고, 나머지는 그대로 둔 채 이 내용만 반영해서 저장 카드로 띄워줘.';
+    return 'https://claude.ai/new?q=' + encodeURIComponent(msg);
+  }
   async function setProposal(id, status, btn) {
     btn.disabled = true;
     var patch = { status: status, decided_at: status === '제안' ? null : new Date().toISOString() };
+    if (status === '저장완료') patch.saved_at = patch.decided_at;
     var r = await sb.from('claude_skill_proposals').update(patch).eq('id', id);
     if (r.error) { btn.disabled = false; return toast('저장하지 못했어요: ' + r.error.message); }
     var p = state.proposals.find(function (x) { return String(x.id) === String(id); });
-    if (status === '보류') state.proposals = state.proposals.filter(function (x) { return x !== p; }); else if (p) Object.assign(p, patch);
-    toast(status === '저장요청' ? '저장 요청했어요. 클로드 앱에서 저장 카드를 눌러 주세요' : status === '보류' ? '보류했어요' : '요청을 취소했어요');
+    if (status === '보류' || status === '저장완료') state.proposals = state.proposals.filter(function (x) { return x !== p; }); else if (p) Object.assign(p, patch);
+    toast(status === '저장요청' ? '저장 요청했어요. 이어서 [클로드 대화로 저장하기]를 눌러 주세요' : status === '저장완료' ? '저장 완료로 표시했어요' : status === '보류' ? '보류했어요' : '요청을 취소했어요');
     renderApprove();
   }
   async function setStyle(id, status, btn) {
