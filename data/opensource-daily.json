@@ -1,6 +1,141 @@
 {
-  "updatedAt": "2026-12-27T00:23:33.150Z",
+  "updatedAt": "2026-12-28T00:37:55.102Z",
   "days": [
+    {
+      "date": "2026-12-28",
+      "items": [
+        {
+          "id": "2026-12-28_github_1",
+          "date": "2026-12-28",
+          "source": "github",
+          "name": "User-fpj/-NSFW-AI-Image-Video-Generator",
+          "url": "https://github.com/User-fpj/-NSFW-AI-Image-Video-Generator",
+          "stars": 2609,
+          "language": "Open Source",
+          "topics": [
+            "ai-chatbot",
+            "ai-futa-generator",
+            "ai-futanari-generator",
+            "ai-generated-futa",
+            "ai-image-generator-free"
+          ],
+          "koTitle": "AI 이미지 및 영상 생성 플랫폼 비교 분석 가이드",
+          "category": "이미지 · 디자인",
+          "highlight": "최신 AI 생성 플랫폼 비교 및 가이드 제공",
+          "summary": "AI 컴패니언, 챗봇, 이미지 및 비디오 생성 플랫폼의 2026년 최신 리뷰, 가격, 출력 품질, 프라이버시 제어 기능을 비교 분석한 종합 가이드 저장소입니다.",
+          "features": [
+            "AI 이미지 및 비디오 생성 플랫폼 최신 리뷰",
+            "서비스별 가격 및 기능 비교",
+            "프라이버시 및 출력 품질 분석 가이드"
+          ],
+          "howToUse": "부동산 마케팅 콘텐츠 제작 시 최신 AI 이미지·영상 생성 툴의 트렌드와 가성비를 비교 검토하여 유튜브 쇼츠 및 블로그 시각 자료 제작 툴 선정에 참고할 수 있습니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        },
+        {
+          "id": "2026-12-28_github_2",
+          "date": "2026-12-28",
+          "source": "github",
+          "name": "superdesk-one/superdesk",
+          "url": "https://github.com/superdesk-one/superdesk",
+          "stars": 2052,
+          "language": "Open Source",
+          "topics": [
+            "ai-agents",
+            "aster",
+            "binance",
+            "bybit",
+            "coingecko"
+          ],
+          "koTitle": "AI 분석 데스크 및 하이브리드 가상자산 터미널 슈퍼데스크",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "AI 에이전트와 연동되는 실시간 분석 및 텔레그램 알림",
+          "summary": "AI 분석 기능과 하이브리드 터미널을 결합하여 토큰화된 자산 및 암호화폐 데이터를 추적하고 에이전트와 연동하는 MCP 서버 툴입니다.",
+          "features": [
+            "AI 에이전트를 위한 MCP 서버 지원",
+            "실시간 텔레그램 가격 및 시장 알림",
+            "토큰화된 자산 및 코인 데이터 하이브리드 터미널 통합 분석"
+          ],
+          "howToUse": "부동산 통합 계산기나 상가견적서 운영 시 급변하는 경제 지표 및 자산 시장의 흐름을 텔레그램 알림으로 실시간 파악하고, 블로그나 유튜브 콘텐츠 제작 시 최신 금융·자산 트렌드 데이터를 빠르게 수집하는 데 참고할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-28_github_3",
+          "date": "2026-12-28",
+          "source": "github",
+          "name": "ThornMinister31/Lossless-Scaling-Desktop",
+          "url": "https://github.com/ThornMinister31/Lossless-Scaling-Desktop",
+          "stars": 1644,
+          "language": "HTML",
+          "topics": [
+            "lossless-scal-download",
+            "lossless-scaling-3-dlss4-unl-2026",
+            "lossless-scaling-git-version",
+            "lossless-scaling-patched"
+          ],
+          "koTitle": "로스리스 스케일링 데스크톱 무손실 이미지·영상 리사이징",
+          "category": "이미지 · 디자인",
+          "highlight": "고화질 무손실 리사이징 및 해상도 최적화 지원",
+          "summary": "다양한 형식과 알고리즘을 지원하여 화질 저하 없이 이미지와 영상을 리사이징하고 고해상도를 유지하는 다목적 데스크톱 애플리케이션입니다.",
+          "features": [
+            "화질 저하 없는 이미지 및 영상 무손실 리사이징",
+            "다양한 포맷 및 최신 알고리즘 지원",
+            "모든 해상도에서 선명한 화질 보장"
+          ],
+          "howToUse": "유튜브 쇼츠나 블로그 포스팅에 사용하는 고해상도 부동산 매물 사진과 홍보용 영상 배너를 화질 손상 없이 최적의 사이즈로 일괄 변환하여 마케팅 콘텐츠의 시각적 완성도를 높이는 데 활용할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-28_github_4",
+          "date": "2026-12-28",
+          "source": "github",
+          "name": "thom-heinrich/piratecontextprotocol",
+          "url": "https://github.com/thom-heinrich/piratecontextprotocol",
+          "stars": 1192,
+          "language": "Python",
+          "topics": [
+            "agent-to-agent",
+            "ai-agents",
+            "capability-urls",
+            "hypermedia",
+            "llm"
+          ],
+          "koTitle": "링크 하나로 LLM에 내 시스템을 연결하는 PCP",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "플러그인 없이 링크만으로 AI 에이전트 연동",
+          "summary": "별도의 플러그인이나 SDK 없이 GET 요청 링크만으로 LLM 에이전트가 통제 가능한 외부 시스템과 소통할 수 있게 해주는 프로토콜입니다.",
+          "features": [
+            "복잡한 플러그인이나 SDK 설치 불필요",
+            "GET 요청 링크 기반의 단순한 에이전트 통신",
+            "벤더 승인 없이 즉시 LLM 연결 가능"
+          ],
+          "howToUse": "부동산 통합 계산기나 매물관리 웹앱에 PCP를 적용하여, AI 챗봇이나 에이전트가 링크 클릭만으로 실시간 매물 데이터나 상가 견적 정보를 조회하도록 연동해 업무를 자동화할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-28_huggingface_5",
+          "date": "2026-12-28",
+          "source": "huggingface",
+          "name": "tencent/Hunyuan3D-2",
+          "url": "https://huggingface.co/spaces/tencent/Hunyuan3D-2",
+          "stars": 3493,
+          "language": "gradio",
+          "topics": [
+            "gradio"
+          ],
+          "koTitle": "텐센트 혼원 3D-2: 텍스트·이미지로 고품질 3D 모델 생성",
+          "category": "이미지 · 디자인",
+          "highlight": "텍스트와 사진으로 고품질 3D 모델 즉시 생성",
+          "summary": "텍스트 프롬프트나 단 한 장의 이미지만으로 정교한 3D 모델을 빠르게 만들어주는 최신 AI 스페이스입니다.",
+          "features": [
+            "단일 이미지 기반의 고품질 3D 형태 복원",
+            "텍스트 입력만으로 3D 모델 생성",
+            "웹 브라우저에서 즉시 테스트 가능"
+          ],
+          "howToUse": "파주·운정 상가 및 아파트 매물 홍보용 쇼츠나 유튜브 영상 제작 시, 매장 인테리어 시뮬레이션이나 상가 견적서에 들어갈 3D 그래픽 소스를 간편하게 제작하여 콘텐츠의 시각적 완성도를 높일 수 있습니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        }
+      ]
+    },
     {
       "date": "2026-12-27",
       "items": [
