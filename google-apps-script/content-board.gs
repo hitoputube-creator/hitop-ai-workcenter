@@ -1969,6 +1969,16 @@ function ensureHeaders_(sheet, headers) {
   }
 }
 
+// 드라이브 폴더 이름: [피클 제보·자동제작] 소재제목_cb-... (폴더는 _폴더매핑의 ID로 찾으므로 이름은 보기용)
+// 테스트 카드는 정리 기능이 '카드ID_[테스트]'로 시작하는 이름을 찾으므로 예전 형식을 유지한다.
+function cardFolderName_(card, cardId, cleanTitle) {
+  if (cleanTitle.indexOf('[테스트]') === 0) return cardId + '_' + cleanTitle;
+  var agent = strVal_(card['제보AI']).replace(/[\\/:*?"<>|\[\]\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 12);
+  var source = agent ? agent + ' 제보' : (strVal_(card['등록자']) === 'AI' ? '자동뉴스' : '직접 등록');
+  var auto = /^\[오늘의 글 \d{4}-\d{2}-\d{2}\]/.test(strVal_(card['추천이유']));
+  return '[' + source + (auto ? '·자동제작' : '') + '] ' + (cleanTitle ? cleanTitle + '_' : '') + cardId;
+}
+
 function getOrCreateCardFolder_(rootFolder, folderMapSheet, card) {
   var cardId = card.id;
   var mappedId = findMappedFolderId_(folderMapSheet, cardId);
@@ -1986,8 +1996,7 @@ function getOrCreateCardFolder_(rootFolder, folderMapSheet, card) {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 24);
-  var folderName = cardId + (cleanTitle ? '_' + cleanTitle : '');
-  var newFolder = rootFolder.createFolder(folderName);
+  var newFolder = rootFolder.createFolder(cardFolderName_(card, cardId, cleanTitle));
   upsertMappedFolderId_(folderMapSheet, cardId, newFolder.getId());
   return newFolder;
 }
