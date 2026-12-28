@@ -69,6 +69,12 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
 .btn.vio{background:var(--violet);border-color:var(--violet);color:#fff}
 .btn.ghost{background:transparent}
 .btn[disabled]{opacity:.5;cursor:default}
+.btn.pass{background:transparent;color:var(--muted)}
+.btn.pass:hover{background:#F4F2EC;color:var(--ink)}
+.toast .undo{margin-left:12px;padding:4px 2px;border:0;background:none;color:#FFD58A;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.passbox{margin:0 0 12px}
+.passbox summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--muted);padding:4px 0}
+.passbox[open] summary{margin-bottom:12px}
 .btn.full{width:100%}
 .tag{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;background:#EEECE6;color:var(--muted);margin-right:4px;vertical-align:1px}
 .tag.teal{background:var(--teal-bg);color:var(--teal)}.tag.orange{background:var(--orange-bg);color:var(--orange)}.tag.vio{background:var(--violet-bg);color:var(--violet)}.tag.amber{background:var(--amber-bg);color:var(--amber)}
@@ -326,6 +332,7 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
       <div class="card"><div class="card-h"><h2>✍️ 작업중</h2></div><div id="stWork"></div></div>
       <div class="card"><div class="card-h"><h2>💡 소재 대기</h2></div><div id="stWait"></div></div>
       </div>
+      <details class="card passbox" id="passBox" hidden><summary>패스한 소재 보기 <span id="passCnt"></span></summary><div id="stPass"></div></details>
       <a class="btn full" href="content-board.html">콘텐츠 보드에서 크게 보기</a>
     </section>
 
@@ -396,6 +403,7 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
   function shortDate(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? Number(m[2]) + '/' + Number(m[3]) : ''; }
   var toastT;
   function toast(msg) { var t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 2800); }
+  function toastUndo(msg, id) { toast(msg); var b = document.createElement('button'); b.type = 'button'; b.className = 'undo'; b.textContent = '되돌리기'; b.onclick = function () { $('toast').hidden = true; setPassed(id, false); }; $('toast').appendChild(b); clearTimeout(toastT); toastT = setTimeout(function () { $('toast').hidden = true; }, 7000); }
   function lsGet(k) { try { return (localStorage.getItem(k) || '').trim(); } catch (e) { return ''; } }
   function lsSet(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
   function timed(ms) { var c = new AbortController(); var t = setTimeout(function () { c.abort(); }, ms); return { signal: c.signal, done: function () { clearTimeout(t); } }; }
@@ -517,7 +525,7 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
 
   /* ───────── ① 승인함 ───────── */
   function setCount(id, n) { var el = $(id); el.textContent = n; el.classList.toggle('zero', !n); }
-  function pubCards() { return (state.cards || []).filter(function (c) { return c['상태'] === '발행 대기'; }); }
+  function pubCards() { return (state.cards || []).filter(function (c) { return c['상태'] === '발행 대기' && !isPassed(c); }); }
 
   function renderApprove() {
     var props = state.proposals, styles = state.styles;
@@ -594,16 +602,44 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
 
   /* ───────── ③ 콘텐츠 진행판 ───────── */
   var NEXT = { '소재 대기': ['이 주제로 진행', 'go'], '작업중': ['완성본 확인 · 발행 대기로', 'vio'], '발행 대기': ['발행했어요 · 주소 넣기', 'warn'] };
+  /* 패스: 카드 '추천이유' 맨 앞에 "[넘김 날짜]" 표식을 붙입니다. 콘텐츠 보드·자동 진행(autopilot)과 같은 규칙이고,
+     칸(상태)은 그대로 두므로 되살리면 원래 칸으로 돌아옵니다. 발행 완료 카드는 표식이 있어도 패스로 보지 않습니다. */
+  var PASS_RE = /^\[넘김[^\]]*\]\s*/;
+  function isPassed(c) { return c['상태'] !== '발행 완료' && PASS_RE.test(String(c['추천이유'] || '')); }
+  var passJobs = {};
+  function setPassed(id, on) {
+    var c = findCard(id); if (!c || isPassed(c) === on) return;
+    var before = String(c['추천이유'] || ''), rest = before.replace(PASS_RE, '');
+    var next = on ? ('[넘김 ' + kstToday() + '] ' + rest).trim() : rest;
+    c['추천이유'] = next; renderAll();
+    if (on) toastUndo('패스했어요', id); else toast("'" + c['상태'] + "' 칸으로 되살렸어요");
+    // 같은 카드를 연달아 누르면 앞 저장이 끝난 뒤 이어서 저장
+    passJobs[id] = (passJobs[id] || Promise.resolve()).then(function () { return boardCall('update', { id: c.id, '추천이유': next }); }).catch(function (e) {
+      if (c['추천이유'] === next) { c['추천이유'] = before; renderAll(); }
+      toast((on ? '패스하지 못했어요. ' : '되살리지 못했어요. ') + boardErrText(e));
+    });
+  }
+  function askPass(id) {
+    var c = findCard(id); if (!c) return toast('카드를 찾지 못했어요. 새로고침해 주세요.');
+    if (c['상태'] !== '발행 대기') return setPassed(id, true);
+    openSheet('<h3>발행 안 하고 패스할까요?</h3><p class="hint" style="margin:0 0 6px">' + esc(c['소재제목'] || '') + '</p>' +
+      '<p class="hint">써 둔 글과 사진은 지워지지 않아요. 아래 \'패스한 소재 보기\'에서 되살릴 수 있어요.</p>' +
+      '<div class="row"><button class="btn go full" data-do="pass" data-id="' + esc(c.id) + '">패스하기</button><button class="btn ghost full" data-do="close">취소</button></div>');
+  }
   function cardItem(c, compact) {
-    var st = c['상태'], nx = NEXT[st];
-    var meta = [c['채널'], c['형식'], c['등록자'] ? '등록 ' + c['등록자'] : '', c['수정일'] ? '수정 ' + shortDate(c['수정일']) : ''].filter(Boolean).map(esc).join(' · ');
+    var st = c['상태'], nx = NEXT[st], passed = isPassed(c), id = esc(c.id);
+    var btns = passed ? '<button class="btn" data-unpass="' + id + '">되살리기</button>'
+      : nx ? '<button class="btn ' + nx[1] + '" data-move="' + id + '">' + nx[0] + '</button>' + (st === '작업중' ? '' : '<button class="btn pass" data-pass="' + id + '">패스</button>') : '';
+    var meta = [passed ? st : '', c['채널'], c['형식'], c['등록자'] ? '등록 ' + c['등록자'] : '', c['수정일'] ? '수정 ' + shortDate(c['수정일']) : ''].filter(Boolean).map(esc).join(' · ');
     var draft = c['초안상태'] ? ' <span class="tag amber">초안 ' + esc(c['초안상태']) + '</span>' : '';
     return '<div class="item"><div class="t">' + esc(c['소재제목'] || '제목 없음') + draft + '</div>' +
       (meta ? '<div class="m">' + meta + '</div>' : '') +
       (!compact && c['한줄코멘트'] ? '<div class="d">' + esc(String(c['한줄코멘트']).slice(0, 160)) + '</div>' : '') +
-      (nx ? '<div class="row"><button class="btn ' + nx[1] + '" data-move="' + esc(c.id) + '">' + nx[0] + '</button></div>' : '') + '</div>';
+      (btns ? '<div class="row">' + btns + '</div>' : '') + '</div>';
   }
   function renderContent() {
+    var passedCards = (state.cards || []).filter(isPassed);
+    $('passBox').hidden = !passedCards.length; $('passCnt').textContent = passedCards.length + '건';
     if (!state.cards) {
       $('boardNote').innerHTML = '<div class="notice">' + esc(state.boardErr || '불러오는 중이에요…') + '</div>';
       ['stPub', 'stWork', 'stWait'].forEach(function (id) { $(id).innerHTML = ''; });
@@ -612,7 +648,7 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
     }
     $('boardNote').innerHTML = '';
     var by = {}; STAGES.forEach(function (s) { by[s] = []; });
-    state.cards.forEach(function (c) { if (by[c['상태']]) by[c['상태']].push(c); });
+    state.cards.forEach(function (c) { if (by[c['상태']] && !isPassed(c)) by[c['상태']].push(c); });
     var ym = kstToday().slice(0, 7);
     $('sWait').textContent = by['소재 대기'].length; $('sWork').textContent = by['작업중'].length; $('sPub').textContent = by['발행 대기'].length;
     $('sDone').textContent = by['발행 완료'].filter(function (c) { return String(c['발행일'] || '').slice(0, 7) === ym; }).length;
@@ -623,6 +659,7 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
     list('stPub', by['발행 대기'], '발행 기다리는 콘텐츠가 없어요.');
     list('stWork', by['작업중'], '작업중인 콘텐츠가 없어요.');
     list('stWait', by['소재 대기'], '소재 대기 카드가 없어요.', 15);
+    list('stPass', passedCards, '');
   }
 
   function findCard(id) { return (state.cards || []).find(function (c) { return String(c.id) === String(id); }); }
@@ -673,6 +710,7 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
     var b = e.target.closest('[data-do]'); if (!b || b.disabled) return;
     var act = b.getAttribute('data-do'), id = b.getAttribute('data-id');
     if (act === 'close') return closeSheet();
+    if (act === 'pass') { closeSheet(); return setPassed(id, true); }
     if (act === 'draft') return doMove(id, '작업중', { requestDraft: true }, b);
     if (act === 'work') return doMove(id, '작업중', {}, b);
     if (act === 'pubwait') return doMove(id, '발행 대기', {}, b);
@@ -851,7 +889,7 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
     if (!state.cards) { $('railSum').innerHTML = '<div style="grid-column:1/-1" class="empty">' + esc(state.boardErr || '불러오는 중…') + '</div>'; return; }
     var ym = t.slice(0, 7), cnt = { '소재 대기': 0, '작업중': 0, '발행 대기': 0 }, done = 0;
     state.cards.forEach(function (c) {
-      var st = c['상태']; if (cnt[st] != null) cnt[st]++;
+      var st = c['상태']; if (cnt[st] != null && !isPassed(c)) cnt[st]++;
       if (st === '발행 완료' && String(c['발행일'] || '').slice(0, 7) === ym) done++;
     });
     $('railSum').innerHTML = '<div><b>' + cnt['소재 대기'] + '</b><span>소재 대기</span></div><div><b>' + cnt['작업중'] + '</b><span>작업중</span></div>' +
@@ -878,6 +916,8 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
     var p = e.target.closest('[data-prop]'); if (p) return setProposal(p.getAttribute('data-prop'), p.getAttribute('data-st'), p);
     var s = e.target.closest('[data-style]'); if (s) return setStyle(s.getAttribute('data-style'), s.getAttribute('data-st'), s);
     var m = e.target.closest('[data-move]'); if (m) return askMove(m.getAttribute('data-move'));
+    var ps = e.target.closest('[data-pass]'); if (ps) return askPass(ps.getAttribute('data-pass'));
+    var up = e.target.closest('[data-unpass]'); if (up) return setPassed(up.getAttribute('data-unpass'), false);
   });
 
   function renderAll() { renderApprove(); renderContent(); renderCal(); renderMe(); }

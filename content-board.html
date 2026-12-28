@@ -928,6 +928,7 @@ a{color:inherit;text-decoration:none}
   <section class="toolbar" aria-label="필터 및 검색">
     <div class="toolbar-top">
       <input id="searchInput" name="card-search-q" type="search" autocomplete="off" data-lpignore="true" data-form-type="other" readonly class="search-input" placeholder="소재 제목, 제목 후보, 본문, 태그, 분류, 코멘트 검색..." aria-label="카드 검색">
+      <button id="togglePassedBtn" type="button" class="btn-sm" hidden></button>
       <button id="resetFilterBtn" type="button" class="btn-sm" hidden>필터 초기화</button>
     </div>
     <div class="filter-rows">
@@ -2000,9 +2001,31 @@ a{color:inherit;text-decoration:none}
   /* ==========================================================================
    * 필터 & 렌더링
    * ========================================================================== */
+  // 패스한 카드(추천이유 맨 앞 "[넘김 날짜]")는 평소 숨기고, [패스한 소재 보기]를 켰을 때만 원래 칸에 보여 줍니다.
+  let showPassed = false;
+  const PASS_MARK_RE = /^\[넘김[^\]]*\]\s*/;
+  const isPassedCard = c => c['상태'] !== '발행 완료' && PASS_MARK_RE.test(String(c['추천이유'] || ''));
+  const boardCards = () => showPassed ? cards : cards.filter(c => !isPassedCard(c));
+
+  async function restorePassedCard(cardId) {
+    const card = cards.find(c => c.id === cardId);
+    if (!card) return;
+    setSyncDot('syncing');
+    try {
+      const res = await apiCall('update', { id: cardId, '추천이유': String(card['추천이유'] || '').replace(PASS_MARK_RE, '') });
+      replaceCardInMemory(res.card);
+      setSyncDot('connected');
+      renderAll();
+      showToast(`'${card['상태']}' 칸으로 되살렸습니다`);
+    } catch (err) {
+      setSyncDot('error');
+      showToast(err.message || '되살리지 못했습니다');
+    }
+  }
+
   function getFilteredCards() {
     const q = searchQuery.trim().toLowerCase();
-    return cards.filter(c => {
+    return boardCards().filter(c => {
       if (filterChannel !== 'ALL' && c['채널'] !== filterChannel) return false;
       if (filterFormat !== 'ALL' && c['형식'] !== filterFormat) return false;
       if (!q) return true;
@@ -2020,26 +2043,31 @@ a{color:inherit;text-decoration:none}
     // 채널 카운트 (형식·검색 제외 전체 대비 또는 현재 기준 -> 전체 대비가 직관적)
     const chCounts = {};
     const fmtCounts = {};
-    for (const c of cards) {
+    const shown = boardCards();
+    for (const c of shown) {
       chCounts[c['채널']] = (chCounts[c['채널']] || 0) + 1;
       fmtCounts[c['형식']] = (fmtCounts[c['형식']] || 0) + 1;
     }
 
     $('channelFilterBar').innerHTML = [
-      `<button type="button" class="pill${filterChannel === 'ALL' ? ' active' : ''}" data-f-ch="ALL">전체 <span class="cnt">${cards.length}</span></button>`,
+      `<button type="button" class="pill${filterChannel === 'ALL' ? ' active' : ''}" data-f-ch="ALL">전체 <span class="cnt">${shown.length}</span></button>`,
       ...CHANNELS.map(ch =>
         `<button type="button" class="pill${filterChannel === ch ? ' active' : ''}" data-f-ch="${esc(ch)}">${esc(ch)} <span class="cnt">${chCounts[ch] || 0}</span></button>`
       )
     ].join('');
 
     $('formatFilterBar').innerHTML = [
-      `<button type="button" class="pill${filterFormat === 'ALL' ? ' active' : ''}" data-f-fmt="ALL">전체 <span class="cnt">${cards.length}</span></button>`,
+      `<button type="button" class="pill${filterFormat === 'ALL' ? ' active' : ''}" data-f-fmt="ALL">전체 <span class="cnt">${shown.length}</span></button>`,
       ...FORMATS.map(fmt =>
         `<button type="button" class="pill${filterFormat === fmt ? ' active' : ''}" data-f-fmt="${esc(fmt)}">${esc(fmt)} <span class="cnt">${fmtCounts[fmt] || 0}</span></button>`
       )
     ].join('');
 
     const hasFilter = filterChannel !== 'ALL' || filterFormat !== 'ALL' || searchQuery.trim() !== '';
+    const passedCount = cards.filter(isPassedCard).length;
+    if (!passedCount) showPassed = false;
+    $('togglePassedBtn').hidden = !passedCount;
+    $('togglePassedBtn').textContent = showPassed ? '패스한 소재 숨기기' : `패스한 소재 보기 ${passedCount}`;
     $('resetFilterBtn').hidden = !hasFilter;
   }
 
@@ -2074,14 +2102,15 @@ a{color:inherit;text-decoration:none}
     const reason = (c['추천이유'] || '').trim();
     const myComment = (c['한줄코멘트'] || '').trim();
     const keywords = parseKeywordList(c['키워드후보']).slice(0, 3);
-    const showAiQuick = isAi && c['상태'] === '소재 대기';
+    const passed = isPassedCard(c);
+    const showAiQuick = isAi && c['상태'] === '소재 대기' && !passed;
     const draftBadge = renderDraftBadgeHtml(c);
     const dateLabel = c['상태'] === '발행 완료' && c['발행일']
       ? `발행 ${shortDate(c['발행일'])}`
       : `수정 ${shortDate(c['수정일'] || c['생성일'])}`;
 
     return `
-      <article class="k-card${isAi ? ' is-ai' : ''}" draggable="true" data-card-id="${esc(c.id)}">
+      <article class="k-card${isAi ? ' is-ai' : ''}" draggable="${!passed}" data-card-id="${esc(c.id)}">
         <div class="k-card-top">
           ${isAi ? '<span class="ai-badge">✨ AI 추천</span>' : ''}
           ${sourceAgent ? `<span class="agent-badge">📨 ${esc(sourceAgent)} 보고</span>` : ''}
@@ -2101,6 +2130,11 @@ a{color:inherit;text-decoration:none}
             ${hasPubUrl ? `<a class="k-ind pub" href="${esc(c['발행URL'])}" target="_blank" rel="noopener noreferrer" data-stop-open="1">🔗 게시글 ↗</a>` : ''}
           </div>
         ` : ''}
+        ${passed ? `
+          <div class="k-ai-actions" data-stop-open="1">
+            <button type="button" class="btn-ai-pass" data-restore="${esc(c.id)}">패스한 소재 · 되살리기</button>
+          </div>
+        ` : ''}
         ${showAiQuick ? `
           <div class="k-ai-actions" data-stop-open="1">
             <button type="button" class="btn-ai-pick" data-ai-pick="${esc(c.id)}">이걸로 작업 →</button>
@@ -2109,7 +2143,7 @@ a{color:inherit;text-decoration:none}
         ` : ''}
         <div class="k-foot">
           <span class="k-date">${esc(dateLabel)}</span>
-          <div class="k-moves" data-stop-open="1">
+          <div class="k-moves" data-stop-open="1"${passed ? ' style="display:none"' : ''}>
             <button type="button" class="move-btn" data-move-id="${esc(c.id)}" data-move-to="${esc(prevStatus)}" ${prevStatus ? '' : 'disabled'} title="${prevStatus ? prevStatus + '(으)로 이동' : ''}">←</button>
             <button type="button" class="move-btn" data-move-id="${esc(c.id)}" data-move-to="${esc(nextStatus)}" ${nextStatus ? '' : 'disabled'} title="${nextStatus ? nextStatus + '(으)로 이동' : ''}">→</button>
           </div>
@@ -2126,10 +2160,11 @@ a{color:inherit;text-decoration:none}
       grouped[st].push(c);
     }
 
-    $('tabBoardCount').textContent = cards.length;
-    $('boardSummaryMeta').textContent = filtered.length === cards.length
-      ? `전체 ${cards.length}건 · 발행 완료 ${grouped['발행 완료'].length}건`
-      : `필터 ${filtered.length} / 전체 ${cards.length}건`;
+    const total = boardCards().length;
+    $('tabBoardCount').textContent = total;
+    $('boardSummaryMeta').textContent = filtered.length === total
+      ? `전체 ${total}건 · 발행 완료 ${grouped['발행 완료'].length}건`
+      : `필터 ${filtered.length} / 전체 ${total}건`;
 
     // 모바일 상태 탭
     $('mobileStageTabs').innerHTML = STATUSES.map(st => `
@@ -4108,6 +4143,7 @@ a{color:inherit;text-decoration:none}
       searchQuery = e.target.value;
       renderAll();
     });
+    $('togglePassedBtn').addEventListener('click', () => { showPassed = !showPassed; renderAll(); });
     $('resetFilterBtn').addEventListener('click', () => {
       filterChannel = 'ALL';
       filterFormat = 'ALL';
@@ -4146,6 +4182,13 @@ a{color:inherit;text-decoration:none}
       if (pickBtn) {
         e.stopPropagation();
         moveCardStatus(pickBtn.dataset.aiPick, '작업중');
+        return;
+      }
+      const restoreBtn = e.target.closest('[data-restore]');
+      if (restoreBtn) {
+        e.stopPropagation();
+        restoreBtn.disabled = true;
+        restorePassedCard(restoreBtn.dataset.restore).finally(() => { restoreBtn.disabled = false; });
         return;
       }
       const passBtn = e.target.closest('[data-ai-pass]');
@@ -4941,7 +4984,7 @@ a{color:inherit;text-decoration:none}
         showToast('다시 쓰기를 요청했어요. 글과 사진이 새로 준비돼요.');
         await loadBoard(false);
       } else if (action === 'skip' && card) {
-        if (!window.confirm('이 소재는 넘기고 다른 소재로 새로 만들까요?\n(넘긴 카드는 전체 보드의 소재 대기에 남아 있어요)')) return;
+        if (!window.confirm('이 소재는 넘기고 다른 소재로 새로 만들까요?\n(넘긴 카드는 전체 보드의 [패스한 소재 보기]에 남아 있어요)')) return;
         await apiCall('update', { id: card.id, '추천이유': `[넘김 ${tdKstDate()}] ${tdStrip(card['추천이유'])}`.trim() });
         await apiCall('move', { id: card.id, '상태': '소재 대기' });
         const next = tdChooseNext(card.id);
