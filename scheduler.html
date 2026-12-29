@@ -704,6 +704,13 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
     var st = c['상태'], nx = NEXT[st], passed = isPassed(c), id = esc(c.id);
     var btns = passed ? '<button class="btn" data-unpass="' + id + '">되살리기</button>'
       : nx ? '<button class="btn ' + nx[1] + '" data-move="' + id + '">' + nx[0] + '</button>' + (st === '작업중' ? '' : '<button class="btn pass" data-pass="' + id + '">pass</button>') : '';
+    if (!passed && st === '발행 대기') {
+      var ch = ({ '블로그': 'blog', '인스타': 'insta', '페이스북': 'insta', '유튜브': 'shorts' })[c['채널'] || '블로그'];
+      var cardParam = encodeURIComponent(c.id);
+      var ready = ch && String(c['본문'] || '').trim();
+      var href = ready ? 'content-room.html#done&card=' + cardParam + '&channel=' + ch : 'content-board.html#card=' + cardParam;
+      btns = '<a class="btn go" href="' + esc(href) + '" target="_blank" rel="noopener">' + (ready ? '발행하기 ↗' : '원고·이미지 확인 ↗') + '</a>' + btns;
+    }
     var meta = [passed ? st : '', c['채널'], c['형식'], c['등록자'] ? '등록 ' + c['등록자'] : '', c['수정일'] ? '수정 ' + shortDate(c['수정일']) : ''].filter(Boolean).map(esc).join(' · ');
     var draft = c['초안상태'] ? ' <span class="tag amber">초안 ' + esc(c['초안상태']) + '</span>' : '';
     return '<div class="item"><div class="t">' + esc(c['소재제목'] || '제목 없음') + draft + '</div>' +
