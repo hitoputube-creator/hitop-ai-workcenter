@@ -444,7 +444,7 @@
   function renderDone() {
     var v = $('view-done');
     if (!S.loaded) { v.innerHTML = loadingHtml; return; }
-    var rd = readyCards(), dn = doneCards(), c = S.cards.find(function (x) { return x.id === ui.doneId && hasBody(x); }) || rd[0];
+    var rd = readyCards(), dn = doneCards(), c = current();
     var h = '';
     var few = rd.slice(0, PER), cut = !ui.allReady && rd.length > PER && (!c || published(c) || few.indexOf(c) >= 0);
     h += '<div class="cols done"><section class="col-ready"><h1 class="side-t">올릴 글 ' + rd.length + '</h1><div class="list ready-list">' +
@@ -453,7 +453,7 @@
       h += '<details class="posted"' + (c && published(c) || ui.posted ? ' open' : '') + '><summary>올린 기록 ' + dn.length + '</summary><div class="recent">' + dn.slice(0, 30).map(function (x) {
         return '<button type="button" data-act="openDone" data-id="' + esc(x.id) + '"><span>' + esc(shortDate(x['발행일']) || '날짜 없음') + '</span><span>' + esc(titleOf(x)) + '</span></button>'; }).join('') + '</div></details>';
     }
-    h += '</section>' + (c ? panel(c) : '<div class="panel empty">오늘 화면에서 소재를 하나 골라 보세요.</div>') + '</div>';
+    h += '</section>' + (c ? panel(c) : ui.doneId ? '<div class="panel empty">선택한 원고를 찾지 못했거나 본문이 아직 없어요. <a class="ghost" href="./content-board.html#card=' + encodeURIComponent(ui.doneId) + '">해당 카드 확인</a></div>' : '<div class="panel empty">오늘 화면에서 소재를 하나 골라 보세요.</div>') + '</div>';
     v.innerHTML = h;
     var pd = v.querySelector('.posted'); if (pd) pd.addEventListener('toggle', function () { ui.posted = pd.open; });
     if (c) { seen(c.id); loadThumbs(c); }
@@ -656,7 +656,7 @@
   }
 
   /* ================= 누르기 ================= */
-  function current() { return S.cards.find(function (x) { return x.id === ui.doneId && hasBody(x); }) || readyCards()[0]; }
+  function current() { return ui.doneId ? S.cards.find(function (x) { return x.id === ui.doneId && hasBody(x); }) : readyCards()[0]; }
   async function act(b) {
     var a = b.dataset.act, c = current(), id = b.dataset.id, r;
     if (a === 'close') return closeSheet();
@@ -673,7 +673,7 @@
     if (a === 'moreRows') { ui.limit += 50; return renderLibBody(); }
     if (a === 'addMake' || a === 'addKeep') return submitAdd(a === 'addKeep', b);
     if (a === 'copy') return copy(COPY[b.dataset.copy][1](c), COPY[b.dataset.copy][0] + '을(를) 복사했어요');
-    if (a === 'copyBody') { await copy(plain(c), '본문을 복사했어요. 네이버 글쓰기에 붙여넣으세요'); window.open('https://blog.naver.com/GoBlogWrite.naver', '_blank', 'noopener'); return; }
+    if (a === 'copyBody') { if (!c) return toast('선택한 원고를 찾지 못했어요'); if (await copy(plain(c), '본문을 복사했어요. 네이버 글쓰기에 붙여넣으세요')) window.open('https://blog.naver.com/GoBlogWrite.naver', '_blank', 'noopener'); return; }
     if (a === 'markDone') return ask('올린 글로 기록할까요?', '올린 글 주소 (몰라도 돼요)', '올렸어요', 'markDone2', true);
     if (a === 'redraft') return ask('어떻게 고쳐 쓸까요?', '한 줄로 적어 주세요 (비우면 새로 써요)', '다시 쓰기', 'redraft2', true);
     if (a === 'drop') return ask('이 글은 안 쓸까요?', '올릴 글 목록에서 빠져요. 글은 지워지지 않고 예전 콘텐츠 보드의 소재 대기에 남아요.', '목록에서 빼기', 'drop2');
@@ -707,7 +707,7 @@
     } catch (e) { toast(e.message || '처리하지 못했어요'); }
     if (b.isConnected) b.disabled = false;
   }
-  function setHash() { try { history.replaceState(null, '', ui.tab === 'today' ? location.pathname : '#' + (ui.tab === 'lib' && ui.seg === 'all' ? 'all' : ui.tab)); } catch (e) {} }
+  function setHash() { try { history.replaceState(null, '', ui.tab === 'today' ? location.pathname : '#' + (ui.tab === 'lib' && ui.seg === 'all' ? 'all' : ui.tab) + (ui.tab === 'done' && ui.doneId ? '&card=' + encodeURIComponent(ui.doneId) + '&channel=' + encodeURIComponent(ui.channel) : '')); } catch (e) {} }
 
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act],[data-row],[data-tab],[data-seg],[data-chip],[data-channel]');
@@ -718,7 +718,7 @@
     else if (d.tab) { closeSheet(); ui.tab = d.tab; setHash(); render(); window.scrollTo({ top: 0 }); }
     else if (d.seg) { ui.seg = d.seg; ui.chip = 'ALL'; ui.past = false; ui.limit = 30; setHash(); renderLibBody(); if (b.closest('.foot')) window.scrollTo({ top: 0 }); }
     else if (d.chip) { ui.chip = d.chip; ui.limit = 30; renderLibBody(); }
-    else if (d.channel) { ui.channel = d.channel; renderDone(); }
+    else if (d.channel) { ui.channel = d.channel; setHash(); renderDone(); }
   });
   document.addEventListener('change', function (e) {
     if (e.target.dataset && e.target.dataset.all) { ui.all[e.target.dataset.all] = e.target.value; ui.limit = 30; var k = e.target.dataset.all; renderLibBody(); var f = $('libBody').querySelector('[data-all=' + k + ']'); if (f) f.focus(); return; }
@@ -737,5 +737,11 @@
 
   var hs = (location.hash || '').slice(1); if (hs === 'lib' || hs === 'done') ui.tab = hs;
   if (hs === 'all') { ui.tab = 'lib'; ui.seg = 'all'; }
+  if (hs.indexOf('done&') === 0) {
+    var dp = new URLSearchParams(hs.slice(5)), card = dp.get('card'), channel = dp.get('channel');
+    ui.tab = 'done';
+    if (card) ui.doneId = card;
+    if (['blog', 'insta', 'shorts'].indexOf(channel) >= 0) ui.channel = channel;
+  }
   render(); loadAll();
 })();
