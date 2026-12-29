@@ -931,11 +931,11 @@ h1{margin:4px 0 2px;font-size:24px;font-weight:900;letter-spacing:-.02em}
   async function loadContracts() {
     var t = kstToday(), to = addDays(t, 14);
     try {
-      var r = await sb.from('contracts').select('id,location,deal_type,lessee_name,start_date,mid_payment_date')
+      var r = await sb.from('contracts').select('id,location,deal_type,lessee_name,start_date,mid_payment_date,status')
         .is('deleted_at', null)
         .or('and(start_date.gte.' + t + ',start_date.lte.' + to + '),and(mid_payment_date.gte.' + t + ',mid_payment_date.lte.' + to + ')')
         .limit(200);
-      state.contracts = r.error ? [] : (r.data || []);
+      state.contracts = r.error ? [] : (r.data || []).filter(function (c) { return c.status !== 'done'; });
       state.contractsErr = r.error ? '계약 일정을 불러오지 못했어요.' : '';
     } catch (e) { state.contracts = []; state.contractsErr = '계약 일정을 불러오지 못했어요.'; }
   }
