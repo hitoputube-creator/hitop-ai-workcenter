@@ -1,6 +1,132 @@
 {
-  "updatedAt": "2026-12-28T00:37:55.102Z",
+  "updatedAt": "2026-12-29T03:29:11.923Z",
   "days": [
+    {
+      "date": "2026-12-29",
+      "items": [
+        {
+          "id": "2026-12-29_github_1",
+          "date": "2026-12-29",
+          "source": "github",
+          "name": "the-shop/mitnc",
+          "url": "https://github.com/the-shop/mitnc",
+          "stars": 25868,
+          "language": "Open Source",
+          "topics": [],
+          "koTitle": "대기업의 AI 독점 방지 및 공정한 오픈소스 활용 라이선스",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "독점적 AI 연구 제한을 막는 새로운 오픈소스 라이선스",
+          "summary": "MIT 라이선스 기반에 비대칭적 AI 연구 제한이나 VIP 게이트를 강제하는 통제 그룹을 배제하는 새로운 오픈소스 라이선스 규격입니다.",
+          "features": [
+            "MIT 라이선스의 기본 자유로움 유지",
+            "대형 기술 기업의 비대칭적 AI 연구 제한 방지",
+            "오픈소스 생태계의 공정한 활용 보장"
+          ],
+          "howToUse": "로컬 AI 툴이나 자동화 오픈소스를 도입할 때 개발자나 기업의 독점적 제한 없이 안전하게 가져다 쓸 수 있는지 라이선스 정책을 검토할 때 참고합니다. 하이탑부동산의 로컬 AI 비용 절감 및 업무 자동화 도구 도입 시 법적 안정성을 확보하는 데 도움이 됩니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-29_github_2",
+          "date": "2026-12-29",
+          "source": "github",
+          "name": "starixs/StarDive",
+          "url": "https://github.com/starixs/StarDive",
+          "stars": 1151,
+          "language": "Python",
+          "topics": [
+            "ai-agent",
+            "chinese",
+            "computer-use",
+            "desktop-agent",
+            "doubao"
+          ],
+          "koTitle": "오픈소스 데스크톱 AI 에이전트 StarDive",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "Ollama와 연동하는 로컬 음성·화면 AI 에이전트",
+          "summary": "macOS와 Windows에서 음성과 화면 제어가 가능한 OpenAI Skydive의 오픈소스 대안입니다. Ollama를 통해 로컬 환경에서 무료로 실행할 수 있습니다.",
+          "features": [
+            "네이티브 음성 및 화면 AI 에이전트 기능",
+            "Ollama 및 MCP(Model Context Protocol) 완벽 연동",
+            "배경 AX 및 Agent Island를 통한 직관적인 데스크톱 제어"
+          ],
+          "howToUse": "로컬 Ollama와 연동해 비용 부담 없이 음성으로 부동산 통합 계산기 웹앱 조작이나 매물 관리 데이터 입력을 자동화할 수 있습니다. 반복적인 블로그 포스팅 초안 작성이나 유튜브·쇼츠 대본 기획 시 로컬 AI 비서로 활용해 업무 효율을 극대화합니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-29_github_3",
+          "date": "2026-12-29",
+          "source": "github",
+          "name": "geliatikah/robrun",
+          "url": "https://github.com/geliatikah/robrun",
+          "stars": 1056,
+          "language": "CSS",
+          "topics": [
+            "rob-run-cheat-overlay"
+          ],
+          "koTitle": "멀티 플랫폼 게임 환경 최적화 및 유틸리티 도구",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "무료 오픈소스 멀티 플랫폼 게임 유틸리티",
+          "summary": "다양한 인기 게임 플랫폼에서 사용자 경험을 향상시키기 위해 설계된 강력한 무료 유틸리티 도구입니다.",
+          "features": [
+            "다양한 플랫폼 지원",
+            "게임 경험 향상 유틸리티 기능",
+            "무료 오픈소스 제공"
+          ],
+          "howToUse": "부동산 중개 업무와 직접적인 연관성은 낮으나, 게임 관련 쇼츠 콘텐츠나 취미 부대 작업 시 참고용 유틸리티로 살펴볼 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-29_github_4",
+          "date": "2026-12-29",
+          "source": "github",
+          "name": "Lavenderbytreat/Lossless-Scaling-Desktop",
+          "url": "https://github.com/Lavenderbytreat/Lossless-Scaling-Desktop",
+          "stars": 1043,
+          "language": "HTML",
+          "topics": [
+            "lossless-scal-download",
+            "lossless-scaling-3-dlss4-unl-2026",
+            "lossless-scaling-git-version",
+            "lossless-scaling-patched"
+          ],
+          "koTitle": "Lossless Scaling 무손실 업스케일링 데스크탑",
+          "category": "이미지 · 디자인",
+          "highlight": "화질 저하 없는 이미지 및 영상 리사이징",
+          "summary": "다양한 포맷과 알고리즘을 지원하여 어떤 해상도에서도 화질 손실 없이 이미지와 비디오를 확대하고 변환하는 데스크탑 애플리케이션입니다.",
+          "features": [
+            "화질 저하 없는 이미지 및 비디오 무손실 리사이징",
+            "다양한 파일 포맷 및 업스케일링 알고리즘 지원",
+            "모든 해상도에서 선명한 결과물 보장 및 멀티플랫폼 지원"
+          ],
+          "howToUse": "유튜브 영상 제작이나 네이버 블로그 포스팅용 부동산 매물 이미지를 고해상도로 선명하게 리사이징할 때 활용할 수 있습니다. 쇼츠 썸네일이나 상가 견적서에 들어가는 고품질 시각 자료를 깨짐 없이 제작하는 데 유용합니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-29_huggingface_5",
+          "date": "2026-12-29",
+          "source": "huggingface",
+          "name": "r3gm/wan2-2-fp8da-aoti-preview",
+          "url": "https://huggingface.co/spaces/r3gm/wan2-2-fp8da-aoti-preview",
+          "stars": 3385,
+          "language": "gradio",
+          "topics": [
+            "gradio",
+            "mcp-server"
+          ],
+          "koTitle": "Wan2.2 FP8 영상 생성 AI 스페이스 미리보기",
+          "category": "영상 · 쇼츠",
+          "highlight": "고품질 AI 영상 생성 모델의 실시간 체험",
+          "summary": "최신 고성능 영상 생성 AI인 Wan2.2 모델을 웹에서 간편하게 테스트하고 미리보기할 수 있는 Hugging Face 스페이스입니다.",
+          "features": [
+            "텍스트 및 이미지 기반 고품질 영상 생성",
+            "웹 브라우저를 통한 간편한 실시간 테스트",
+            "최적화된 FP8 가중치 적용으로 효율성 향상"
+          ],
+          "howToUse": "파주·운정 지역의 특색 있는 상가나 아파트 매물 홍보용 숏폼 영상을 제작할 때, 고품질 배경 비주얼이나 시네마틱 쇼츠 소스를 빠르고 트렌디하게 뽑아내는 용도로 활용할 수 있습니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        }
+      ]
+    },
     {
       "date": "2026-12-28",
       "items": [
