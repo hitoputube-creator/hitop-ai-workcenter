@@ -1,6 +1,141 @@
 {
-  "updatedAt": "2026-12-29T03:29:11.923Z",
+  "updatedAt": "2026-12-30T01:46:41.006Z",
   "days": [
+    {
+      "date": "2026-12-30",
+      "items": [
+        {
+          "id": "2026-12-30_github_1",
+          "date": "2026-12-30",
+          "source": "github",
+          "name": "andrew-babo/gflow4ai",
+          "url": "https://github.com/andrew-babo/gflow4ai",
+          "stars": 2071,
+          "language": "TypeScript",
+          "topics": [
+            "ai-agents",
+            "chatgpt",
+            "claude",
+            "cursor",
+            "desktop-app"
+          ],
+          "koTitle": "Claude·ChatGPT로 이미지/영상 자동 생성하는 GFlow for AI",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "구글 계정 연동 무료 AI 이미지·영상 스튜디오",
+          "summary": "Claude, ChatGPT, Cursor 등의 AI 에이전트와 연동하여 사용자의 구글 계정으로 고품질 이미지와 영상을 무료로 생성할 수 있는 오픈소스 Windows 데스크톱 스튜디오입니다.",
+          "features": [
+            "Claude, ChatGPT, Cursor 등 다양한 AI 에이전트 연동 지원",
+            "사용자 소유의 구글 플로우(Google Flow) 계정을 활용한 비용 절감",
+            "MCP 및 REST API 기반의 원활한 이미지 및 비디오 생성"
+          ],
+          "howToUse": "유튜브 쇼츠와 네이버 블로그에 올릴 부동산 매물 홍보용 이미지와 홍보 영상을 AI 에이전트로 자동 제작할 수 있습니다. Cursor 연동을 통해 로컬 개발 환경에서 비용 부담 없이 콘텐츠 제작 자동화 파이프라인을 구축하는 데 활용합니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-30_github_2",
+          "date": "2026-12-30",
+          "source": "github",
+          "name": "AgentlyLabs/OpenFactory",
+          "url": "https://github.com/AgentlyLabs/OpenFactory",
+          "stars": 1185,
+          "language": "JavaScript",
+          "topics": [
+            "agents-md",
+            "claude-code",
+            "codex",
+            "coding-agents",
+            "software-factory"
+          ],
+          "koTitle": "오픈팩토리: 여러 AI를 하나의 터미널에서 협업시키는 표준",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "유료 구독 AI들을 연동해 상호 검증하는 개발 에이전트",
+          "summary": "Claude Code, Codex, Grok 등 이미 구독 중인 다양한 AI를 하나의 터미널에서 연결하여, 한 AI가 코딩하고 다른 AI가 검토하는 효율적인 협업 환경을 제공하는 오픈소스 프로젝트입니다.",
+          "features": [
+            "다양한 AI 모델(Claude, Codex, Grok 등) 통합 연동",
+            "하나의 터미널에서 에이전트 간 역할 분담(구현 및 리뷰)",
+            "기존에 지불 중인 AI 플랜을 활용하여 추가 비용 절감"
+          ],
+          "howToUse": "하이탑부동산에서 운영 중인 부동산 통합 계산기 및 매물관리 웹앱의 고도화 작업과 기능 수정 시, 여러 AI 에이전트를 동시에 활용해 코드 작성과 검수를 자동화함으로써 개발 시간을 단축할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-30_github_3",
+          "date": "2026-12-30",
+          "source": "github",
+          "name": "FogTsuchikage/Lossless-Scaling-Desktop",
+          "url": "https://github.com/FogTsuchikage/Lossless-Scaling-Desktop",
+          "stars": 1108,
+          "language": "HTML",
+          "topics": [
+            "lossless-scal-download",
+            "lossless-scaling-3-dlss4-unl-2026",
+            "lossless-scaling-git-version",
+            "lossless-scaling-patched"
+          ],
+          "koTitle": "무손실 이미지 및 비디오 리사이징 데스크톱 앱",
+          "category": "이미지 · 디자인",
+          "highlight": "화질 저하 없는 고화질 리사이징 툴",
+          "summary": "다양한 포맷과 알고리즘을 지원하여 어떤 해상도에서도 화질 손실 없이 이미지와 비디오를 확대 및 리사이징할 수 있는 데스크톱 애플리케이션입니다.",
+          "features": [
+            "화질 저하 없는 이미지 및 비디오 리사이징",
+            "다양한 포맷 및 확장 알고리즘 지원",
+            "모든 해상도에서 선명한 결과물 보장"
+          ],
+          "howToUse": "유튜브 숏폼 및 네이버 블로그 포스팅에 사용하는 고해상도 매물 사진과 홍보 배너 이미지를 화질 저하 없이 리사이징하여 콘텐츠 퀄리티를 높이는 데 활용할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-30_github_4",
+          "date": "2026-12-30",
+          "source": "github",
+          "name": "AliSharjeell/BUADive",
+          "url": "https://github.com/AliSharjeell/BUADive",
+          "stars": 1004,
+          "language": "Rust",
+          "topics": [
+            "ai-agent",
+            "computer-use",
+            "computer-vision",
+            "desktop-automation",
+            "local-first"
+          ],
+          "koTitle": "러스트로 만든 초고속 로컬 컴퓨터 제어 AI 에이전트",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "로컬 퍼스트 환경에서 구동되는 초고속 컴퓨터 제어",
+          "summary": "Rust로 구축된 울트라 패스트 컴퓨터 유즈 AI 에이전트로, 작업 중 음성 피드백과 실시간 개입이 가능합니다.",
+          "features": [
+            "Rust 기반의 극도로 빠른 컴퓨터 화면 제어 및 자동화",
+            "작업 진행 중 음성 소통 및 실시간 피드백 기능",
+            "작업 도중 사용자의 즉각적인 개입 및 방향 전환 가능"
+          ],
+          "howToUse": "반복적인 부동산 포털 매물 등록, 블로그 및 쇼츠용 자료 수집 등 PC 상의 반복 업무를 사람처럼 빠르게 처리하도록 자동화하여 로컬 비용 절감과 업무 효율 극대화에 활용할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-30_huggingface_5",
+          "date": "2026-12-30",
+          "source": "huggingface",
+          "name": "akhaliq/anycoder",
+          "url": "https://huggingface.co/spaces/akhaliq/anycoder",
+          "stars": 3339,
+          "language": "docker",
+          "topics": [
+            "docker"
+          ],
+          "koTitle": "텍스트로 웹앱과 코드를 즉시 생성하는 AI",
+          "category": "AI · 자동화",
+          "highlight": "텍스트 입력만으로 웹앱과 UI를 즉시 생성",
+          "summary": "간단한 명령어(프롬프트) 입력만으로 웹 애플리케이션의 코드와 인터페이스를 실시간으로 만들어주는 AI 도구입니다.",
+          "features": [
+            "자연어 기반 웹 애플리케이션 즉시 생성",
+            "실시간 UI 코드 프리뷰 및 수정 지원",
+            "개발 지식 없이도 웹툴 프로토타입 제작 가능"
+          ],
+          "howToUse": "부동산 통합 계산기나 상가견적서 웹앱을 고도화할 때, 아이디어를 빠르게 웹 UI 코드로 구현해보고 개발 시간을 단축하는 데 활용할 수 있습니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        }
+      ]
+    },
     {
       "date": "2026-12-29",
       "items": [
