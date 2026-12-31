@@ -1,6 +1,135 @@
 {
-  "updatedAt": "2026-12-30T01:46:41.006Z",
+  "updatedAt": "2026-12-31T01:30:26.453Z",
   "days": [
+    {
+      "date": "2026-12-31",
+      "items": [
+        {
+          "id": "2026-12-31_github_1",
+          "date": "2026-12-31",
+          "source": "github",
+          "name": "DeadInternetStudios/wet-pixels",
+          "url": "https://github.com/DeadInternetStudios/wet-pixels",
+          "stars": 2010,
+          "language": "Python",
+          "topics": [
+            "2d-graphics",
+            "agent-skills",
+            "ai-agents",
+            "aseprite",
+            "claude-code"
+          ],
+          "koTitle": "AI 에이전트와 파이썬으로 동적 조명 픽셀 아트 제작",
+          "category": "이미지 · 디자인",
+          "highlight": "AI 에이전트 연동 실시간 3D 조명 픽셀아트",
+          "summary": "AI 에이전트와 파이썬을 활용해 게임 엔진 등에서 실시간 3D 조명과 날씨 효과가 적용된 픽셀 아트를 손쉽게 제작하고 다룰 수 있는 툴킷입니다.",
+          "features": [
+            "AI 에이전트 스킬 및 파이썬 툴킷 제공",
+            "실시간 3D 조명 및 날씨 효과 지원",
+            "Godot 등 게임 엔진 및 그래픽 작업 연동"
+          ],
+          "howToUse": "부동산 블로그 포스팅이나 유튜브 쇼츠 영상 제작 시, 시선을 끄는 독창적인 픽셀 아트 기반의 썸네일이나 비주얼 소스를 AI와 함께 빠르게 제작하여 콘텐츠 차별화에 활용할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-31_github_2",
+          "date": "2026-12-31",
+          "source": "github",
+          "name": "nassim-arifette/mobile-runner",
+          "url": "https://github.com/nassim-arifette/mobile-runner",
+          "stars": 1194,
+          "language": "Rust",
+          "topics": [
+            "adb",
+            "ai-agents",
+            "android-emulator",
+            "appium",
+            "cross-platform"
+          ],
+          "koTitle": "컴퓨터에서 안드로이드와 아이폰을 동시에 실행하고 AI로 테스트",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "PC에서 안드로이드·아이폰 동시 실행 및 AI 테스트",
+          "summary": "내 컴퓨터에서 안드로이드와 아이폰을 나란히 띄워 직접 조작하거나 AI 에이전트를 통해 앱을 테스트할 수 있는 크로스플랫폼 도구입니다.",
+          "features": [
+            "안드로이드 에뮬레이터 및 아이폰 동시 구동",
+            "직접 터치 및 마우스 조작 지원",
+            "AI 에이전트를 활용한 교차 플랫폼 자동 테스트"
+          ],
+          "howToUse": "직접 개발·운영 중인 부동산 통합 계산기와 매물관리 웹앱이 안드로이드와 아이폰 모바일 환경에서 정상 작동하는지 한 번에 테스트하고 검증하는 데 유용하게 활용할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-31_github_3",
+          "date": "2026-12-31",
+          "source": "github",
+          "name": "Spynovastaple/Lossless-Scaling-Desktop",
+          "url": "https://github.com/Spynovastaple/Lossless-Scaling-Desktop",
+          "stars": 1154,
+          "language": "HTML",
+          "topics": [
+            "lossless-scal-download",
+            "lossless-scaling-3-dlss4-unl-2026",
+            "lossless-scaling-git-version",
+            "lossless-scaling-patched"
+          ],
+          "koTitle": "로스리스 스케일링 데스크탑 무손실 이미지·영상 변환",
+          "category": "이미지 · 디자인",
+          "highlight": "화질 저하 없는 고화질 이미지 및 영상 리사이징",
+          "summary": "다양한 포맷과 알고리즘을 지원하여 어떤 해상도에서도 품질 저하 없이 이미지와 영상을 선명하게 크기 조절할 수 있는 애플리케이션입니다.",
+          "features": [
+            "화질 손실 없는 무손실 이미지 및 동영상 리사이징",
+            "다양한 포맷 및 최신 알고리즘 지원",
+            "모든 플랫폼에서 일정한 선명도 보장"
+          ],
+          "howToUse": "유튜브 숏폼 영상과 네이버 블로그에 업로드할 부동산 매물 사진·배너를 고화질 그대로 압축·리사이징하여 로딩 속도를 최적화하고 시각적 완성도를 높이는 데 바로 활용할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2026-12-31_github_4",
+          "date": "2026-12-31",
+          "source": "github",
+          "name": "gwevans/skills",
+          "url": "https://github.com/gwevans/skills",
+          "stars": 1019,
+          "language": "Open Source",
+          "topics": [],
+          "koTitle": "코딩 에이전트 역량 강화를 위한 스킬 툴킷",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "AI 코딩 에이전트의 실무 능력을 높이는 오픈소스 스킬 모음",
+          "summary": "AI 코딩 에이전트가 더 정확하고 전문적인 코드를 작성할 수 있도록 다양한 지침과 기능을 제공하는 오픈소스 스킬 모음입니다.",
+          "features": [
+            "코딩 에이전트용 맞춤형 스킬 및 프롬프트 제공",
+            "개발 및 반복 업무 효율화 지원",
+            "다양한 에이전트 워크플로우 확장 가능"
+          ],
+          "howToUse": "운영 중인 부동산 통합 계산기와 상가견적서 웹앱의 코드를 AI 에이전트로 유지보수하고 기능 고도화할 때 프롬프트와 지침으로 활용하여 개발 시간과 로컬 AI 비용을 크게 절감할 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2026-12-31_huggingface_5",
+          "date": "2026-12-31",
+          "source": "huggingface",
+          "name": "selfit-camera/Omni-Image-Editor",
+          "url": "https://huggingface.co/spaces/selfit-camera/Omni-Image-Editor",
+          "stars": 3093,
+          "language": "gradio",
+          "topics": [
+            "gradio"
+          ],
+          "koTitle": "옴니 이미지 에디터: AI 기반 고도화된 이미지 편집 도구",
+          "category": "이미지 · 디자인",
+          "highlight": "웹에서 즉시 실행하는 다기능 AI 이미지 편집",
+          "summary": "다양한 AI 모델을 활용해 이미지를 손쉽게 편집하고 보정할 수 있는 허깅페이스 인기 웹 스페이스입니다.",
+          "features": [
+            "직관적인 Gradio 기반 웹 인터페이스",
+            "AI 기반 고도화된 이미지 편집 및 변환",
+            "설치 없이 브라우저에서 즉시 사용 가능"
+          ],
+          "howToUse": "파주·운정 지역 매물 사진의 화질을 개선하거나 블로그 포스팅 및 유튜브 쇼츠 썸네일에 들어갈 완성도 높은 이미지를 빠르고 손쉽게 제작하는 데 활용할 수 있습니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        }
+      ]
+    },
     {
       "date": "2026-12-30",
       "items": [
