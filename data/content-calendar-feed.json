@@ -1,10 +1,15 @@
 {
- "updatedAt": "2026-12-31T07:14:47.383Z",
- "errors": [
-  "hitop/shorts: HTTP 503 https://www.youtube.com/feeds/videos.xml?channel_id=UCzEyJQMtDDpUZHNBLVNTIeQ",
-  "nadu/shorts: HTTP 503 https://www.youtube.com/feeds/videos.xml?channel_id=UCc88rE2XszsULezBuyhCHQw"
- ],
+ "updatedAt": "2026-12-31T15:41:40.500Z",
+ "errors": [],
  "items": [
+  {
+   "id": "hitop:shorts:8p3QHUMZRGs",
+   "page": "hitop",
+   "channel": "shorts",
+   "date": "2026-12-31",
+   "title": "구글이 파주에 온다? 2.8조 AI 데이터센터, 월롱 공장·토지 시장은?",
+   "url": "https://www.youtube.com/shorts/8p3QHUMZRGs"
+  },
   {
    "id": "hitop:blog:https://blog.naver.com/newpajucity/224534402769",
    "page": "hitop",
