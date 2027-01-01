@@ -1,6 +1,143 @@
 {
-  "updatedAt": "2026-12-31T01:30:26.453Z",
+  "updatedAt": "2027-01-01T01:48:17.823Z",
   "days": [
+    {
+      "date": "2027-01-01",
+      "items": [
+        {
+          "id": "2027-01-01_github_1",
+          "date": "2027-01-01",
+          "source": "github",
+          "name": "vunokfertoas/codex-jailbreak",
+          "url": "https://github.com/vunokfertoas/codex-jailbreak",
+          "stars": 1982,
+          "language": "PowerShell",
+          "topics": [
+            "ai-jailbreak",
+            "codex",
+            "codex-cli",
+            "codex-jailbreak",
+            "jailbreak"
+          ],
+          "koTitle": "로컬 AI 코딩 클라이언트 원클릭 프롬프트 주입기",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "원클릭 스크립트로 다양한 로컬 AI 기능 제한 해제",
+          "summary": "Codex, Claude, Cursor 등 로컬 AI 프로그래밍 클라이언트에 한 번의 클릭으로 탈옥(Jailbreak) 명령어를 주입하는 Electron 기반 데스크톱 도구입니다.",
+          "features": [
+            "Codex, Claude, Cursor 등 주요 AI 클라이언트 지원",
+            "Electron 기반 직관적인 그래픽 인터페이스 제공",
+            "복잡한 설정 없이 원클릭 스크립트로 간편 주입"
+          ],
+          "howToUse": "부동산 통합 계산기나 상가 견적서 웹앱 개발 시 활용하는 AI 코딩 도구의 응답 제한을 해제하여, 복잡한 기능 구현 코드를 더 빠르게 작성하고 업무 자동화 스크립트를 효율적으로 고도화할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2027-01-01_github_2",
+          "date": "2027-01-01",
+          "source": "github",
+          "name": "colombo-77/Trapman",
+          "url": "https://github.com/colombo-77/Trapman",
+          "stars": 1361,
+          "language": "JavaScript",
+          "topics": [
+            "ai-agents",
+            "ai-security",
+            "cyber-deception",
+            "cybersecurity",
+            "deception"
+          ],
+          "koTitle": "Trapman: AI 공격 에이전트를 차단하는 무한 허니팟 미로",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "악성 AI 에이전트를 속이고 차단하는 보안 솔루션",
+          "summary": "AI 공격 에이전트들을 가두어 혼란스럽게 만드는 끝없는 허니팟 미로 시스템입니다. 악성 봇이나 자동화된 에이전트의 접근으로부터 웹앱과 시스템을 보호합니다.",
+          "features": [
+            "AI 공격 에이전트를 유인하는 무한 허니팟 미로 구축",
+            "자동화된 봇과 악성 스크래핑 시도 탐지 및 차단",
+            "사이버 위협에 대한 지능형 디셉션(기만) 보안 제공"
+          ],
+          "howToUse": "부동산 통합 계산기와 매물관리 웹앱 운영 시 악성 봇의 무단 스크래핑이나 자동화된 공격 시도를 방어하는 데 응용할 수 있습니다. 로컬 AI 및 웹 서비스 운영 과정에서 보안성을 높이기 위한 디셉션 방어선으로 검토해 볼 수 있습니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2027-01-01_github_3",
+          "date": "2027-01-01",
+          "source": "github",
+          "name": "farrashaykar/not-just-x",
+          "url": "https://github.com/farrashaykar/not-just-x",
+          "stars": 1173,
+          "language": "JavaScript",
+          "topics": [
+            "agent-skills",
+            "ai-writing",
+            "anti-slop",
+            "chinese",
+            "claude-code-plugin"
+          ],
+          "koTitle": "AI 글쓰기 낌새 지우고 자연스러운 사람 어조로 바꾸는 툴",
+          "category": "AI · 자동화",
+          "highlight": "블로그·유튜브 스크립트의 AI 투를 자연스러운 사람 글로 변환",
+          "summary": "AI 특유의 뻔하고 기계적인 표현(슬랍)을 제거하고, 팩트와 고유한 목소리를 유지한 채 자연스러운 한국어 문장으로 다듬어주는 AI 글쓰기 교정 스킬입니다.",
+          "features": [
+            "기계적인 AI 말투 및 반복 패턴 실시간 감지 및 제거",
+            "원문의 핵심 팩트와 작성자의 고유한 톤앤매너 유지",
+            "고비용 프론티어 모델 없이 가볍게 구동 가능한 효율성"
+          ],
+          "howToUse": "네이버 블로그 포스팅이나 유튜브 쇼츠 대본을 작성할 때 이 스킬을 적용하면, AI가 쓴 티가 나는 뻔한 문구를 없애고 파주 운정 지역 고객들의 공감을 이끌어내는 자연스럽고 신뢰감 가는 부동산 콘텐츠로 즉시 탈바꿈시킬 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2027-01-01_github_4",
+          "date": "2027-01-01",
+          "source": "github",
+          "name": "realMatthewhsu/folkbench-mcp",
+          "url": "https://github.com/realMatthewhsu/folkbench-mcp",
+          "stars": 1073,
+          "language": "TypeScript",
+          "topics": [
+            "agent-skills",
+            "ai-api",
+            "api-pricing",
+            "api-relay",
+            "claude-api"
+          ],
+          "koTitle": "AI API 중转站 및 비용 비교 MCP 서버",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "가성비 좋은 AI API 중계소 비교 및 가격 산출",
+          "summary": "Claude, GPT 등 AI API 중계소의 가격,可用率, 속도를 비교하여 가장 저렴하고 안정적인 AI 서비스를 찾을 수 있는 MCP 서버입니다.",
+          "features": [
+            "AI API 중계소 추천 및 순위 제공",
+            "토큰 사용량 기준 API 가격 비교 및 비용 산출",
+            "Claude Code, Cursor 등 다양한 AI 툴 연동 지원"
+          ],
+          "howToUse": "로컬 AI 및 외부 API 비용을 최적화할 때 활용할 수 있으며, 부동산 업무 자동화 에이전트 구축 시 가장 저렴하고 성능 좋은 AI API를 선택하는 데 유용합니다.",
+          "difficulty": "개발자용"
+        },
+        {
+          "id": "2027-01-01_huggingface_5",
+          "date": "2027-01-01",
+          "source": "huggingface",
+          "name": "not-lain/background-removal",
+          "url": "https://huggingface.co/spaces/not-lain/background-removal",
+          "stars": 3036,
+          "language": "gradio",
+          "topics": [
+            "gradio",
+            "mcp-server"
+          ],
+          "koTitle": "AI 배경 제거 오픈소스 스페이스",
+          "category": "이미지 · 디자인",
+          "highlight": "웹에서 즉시 실행 가능한 고성능 배경 제거",
+          "summary": "AI를 활용해 이미지의 배경을 깔끔하게 제거해 주는 인기 허깅페이스 스페이스입니다. 별도의 프로그램 설치 없이 웹 브라우저에서 바로 처리할 수 있습니다.",
+          "features": [
+            "고정밀 AI 기반 자동 배경 분리",
+            "웹 인터페이스(Gradio) 기반 즉시 사용",
+            "MCP 서버 연동 지원"
+          ],
+          "howToUse": "유튜브 썸네일, 네이버 블로그 포스팅용 매물 사진, 쇼츠 영상 소스 제작 시 인물이나 건물의 배경을 1초 만에 누끼(따기) 처리할 수 있어 콘텐츠 제작 속도가 크게 향상됩니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        }
+      ]
+    },
     {
       "date": "2026-12-31",
       "items": [
