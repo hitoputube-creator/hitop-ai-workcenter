@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1E3A5F">
+<meta name="robots" content="noindex,nofollow">
+<title>지역 통계자료 가이드 | 하이탑 업무센터</title>
+<link rel="icon" href="./hitop-logo.png?v=20261201" type="image/png">
+<link rel="apple-touch-icon" href="./hitop-logo.png?v=20261201">
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<script src="admin-guard.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="auth.js?v=20261209-ai1"></script>
+<link rel="stylesheet" href="hitop-header.css?v=20261223-hitop-all1">
+<link rel="stylesheet" href="hitop-research.css?v=20261224-2">
+<style>
+.guide{max-width:1160px;padding:22px 0 64px}
+.guide h1{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;font-size:clamp(24px,3vw,32px);line-height:1.25;font-weight:800;letter-spacing:-.035em}
+.guide a{text-underline-offset:3px}
+.guide .lead{color:var(--ink-2);font-size:14.5px;margin:7px 0 0}
+.guide .hero{padding:22px 25px;border:1px solid #DFE7F0;border-radius:15px;background:#fff;border-top:4px solid var(--brand)}
+.kicker{display:flex;flex-wrap:wrap;align-items:center;gap:7px;color:var(--brand);font-weight:700;font-size:12px;margin:0 0 7px}
+.kicker .stamp{font-weight:500;color:var(--mist)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 8px;margin:14px 0 0}
+.badge{display:inline-flex;align-items:center;max-width:100%;border-radius:6px;font-size:11.5px;line-height:1.45;padding:4px 7px;font-weight:700;overflow-wrap:break-word}
+.badge.ready{color:#166534;background:#DCFCE7}.badge.api{color:#174572;background:#DCEBFD}.badge.file{color:#305C63;background:#E0F2F1}.badge.official{color:#305C63;background:#E0F2F1}.badge.manual{color:#475569;background:#E9EDF2}.badge.private{color:#895509;background:#FFF2D7}
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.summary article{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.summary b{font-size:14px;display:block;color:var(--brand);margin-bottom:5px}
+.summary p{margin:0;color:var(--ink-2);font-size:13px}
+.flowbox{margin:16px 0;background:#fff;border:1px solid var(--line);border-radius:13px;padding:16px}
+.flowbox h2{font-size:17px;color:var(--brand);margin:0 0 10px}
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.flow article{background:var(--soft);border-radius:9px;padding:12px;border:1px solid #EDF1F5}
+.flow h3{margin:0 0 6px;font-size:14px;color:var(--brand)}
+.flow ol{margin:0;padding-left:20px;color:var(--ink-2);font-size:13px}
+.flow li+li{margin-top:4px}
+.guide-filter{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:20px 0 10px}
+.guide-filter input{flex:1 1 240px;min-width:0;min-height:42px;padding:9px 13px;border:1px solid var(--line2);border-radius:9px;background:#fff}
+.guide-filter label{font-weight:700;font-size:13px;color:var(--brand)}
+.guide-filter select{border-radius:9px;border:1px solid var(--line2);background:#fff;padding:10px 12px;font:inherit;max-width:100%;min-height:42px}
+.guide-result{margin:0 0 10px;color:var(--mist);font-size:13px}
+.guide-jump{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+.guide-jump a{display:block;border-radius:7px;padding:6px 10px;background:#E8EDF4;color:var(--brand);font-weight:600;font-size:13px;text-decoration:none}
+.guide-jump a:hover{background:#D8E2EE}
+.guide-section{scroll-margin-top:80px;margin:22px 0}
+.group-heading{padding-left:10px;border-left:3px solid #C9A84C;margin:0 0 10px}
+.group-heading h2{font-size:18px;color:var(--brand);line-height:1.35}
+.group-heading p{margin:4px 0 0;font-size:13px;color:var(--mist)}
+.source-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.source-card{display:flex;flex-direction:column;min-width:0;padding:15px 16px;border-radius:12px;border:1px solid var(--line);background:#fff}
+.source-top{display:flex;align-items:flex-start;flex-wrap:wrap;gap:6px 8px;margin-bottom:8px}
+.source-card h3{margin:0;font-size:15px;color:var(--ink);line-height:1.5;font-weight:750}
+.source-card p{margin:0 0 7px;font-size:13px;color:var(--ink-2)}
+.source-card p b{font-weight:700;color:var(--brand)}
+.source-card .lim{color:var(--mist);font-size:12.5px}
+.source-link{margin-top:auto;display:block;width:100%;padding:8px 10px;background:#F1F5FA;border-radius:8px;border:1px solid #E1E9F1;color:var(--brand);font-size:13px;line-height:1.45;font-weight:700;text-decoration:none;overflow-wrap:anywhere}
+.source-link:hover{background:#E3EDF8}
+.source-link small{display:block;color:var(--mist);font-weight:500;font-size:11px;word-break:break-all;margin-top:2px}
+.safety{margin:24px 0 0;padding:16px;border-left:4px solid #C9A84C;background:#fff;border-radius:0 12px 12px 0}
+.safety h2{font-size:16px;color:var(--brand);margin-bottom:8px}.safety ul{margin:0;padding-left:20px;color:var(--ink-2);font-size:13px}.safety li+li{margin-top:6px}
+.guide footer{font-size:12px;color:var(--mist);margin-top:15px}
+.guide [hidden]{display:none!important}
+@media(max-width:760px){.guide{padding-top:14px}.guide .hero{padding:17px}.summary,.flow{grid-template-columns:1fr}.source-grid{grid-template-columns:minmax(0,1fr)}.source-card{padding:14px}.guide-filter select{flex:1 1 145px}.guide-filter label{flex:0 0 auto}.guide-jump a{font-size:12px}.guide-filter input{font-size:16px;flex-basis:100%}.source-link{min-height:40px}.guide .lead{font-size:14px}}
+@media print{.guide-filter,.guide-jump,.hh-bar{display:none}.guide{width:100%;max-width:none;padding:0}.source-card{break-inside:avoid}.source-grid{grid-template-columns:1fr}.source-link{background:white}.summary,.flow{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header class="hh-bar" id="commonHeader">
+<a class="hh-brand" href="./index.html" title="업무센터 홈"><span class="hh-mark" aria-hidden="true"></span><span class="hh-text"><span class="hh-name">지역 통계자료</span><span class="hh-sub">파주시 · 경기도 공식 통계</span></span></a>
+<nav class="hh-actions" aria-label="상단 메뉴"><a class="hh-btn" href="./shop-data-guide.html">상가 조사 자료</a><a class="hh-btn" href="./index.html">업무센터</a></nav>
+</header>
+<main class="in guide">
+<section class="hero" aria-label="가이드 소개"><p class="kicker">하이탑 지역 통계자료실 <span class="stamp">공식 출처 확인: 2027.01.01</span></p>
+<h1>파주시 · 경기도 지역 통계자료</h1>
+<p class="lead">상가·공장·창고·택지·주거 상담에 활용할 수 있는 공식 자료 21개를 모았습니다. 자료의 기준일과 지역 단위를 확인한 뒤 비교하세요.</p>
+<div class="legend"><span class="badge manual">공식 사이트 직접 조회</span><span class="badge file">통계표·보고서·파일</span><span class="badge api">API 후보 · 미연동</span></div></section>
+<section class="summary" aria-label="자료 사용 상태">
+<article><b>파주시청 통계</b><p>읍면동 인구·세대, 사업체와 제조업, 주택·교통 등 공식 수치를 확인합니다. 월별 통계와 연간 보고서를 구분합니다.</p></article>
+<article><b>경기도 지역 비교</b><p>파주와 김포·고양 등 비교지역의 인구, 사업체, 지역경제, 생활지표를 같은 기준으로 검토합니다.</p></article>
+<article><b>생활이동·소비 자료</b><p>공개 상황판에서 이동인구·소비 흐름을 살펴봅니다. 통신·카드 기반 추정치이며 모든 지점의 전수 자료는 아닙니다.</p></article>
+</section>
+<section class="flowbox" aria-labelledby="flow-heading"><h2 id="flow-heading">상담에 활용하는 방법</h2><div class="flow">
+<article><h3>상가·사무실</h3><ol><li>행정동 연령·세대와 사업체수 확인</li><li>생활이동·소비 상황판에서 같은 기간 비교</li><li>상권 반경, 업종, 역 출입구는 현장으로 보완</li></ol></article>
+<article><h3>공장·창고·산업단지</h3><ol><li>광업·제조업조사와 사업체·종사자 추이 확인</li><li>파주·김포 시군 비교와 교통자료 검색</li><li>등록공장·창고 건축물 자료 및 도로 조건 별도 검증</li></ol></article>
+<article><h3>택지·주거·지역 소식</h3><ol><li>읍면동 인구·세대·연령 및 주택 지표 비교</li><li>통계연보에서 토지·교통·주택 변화 확인</li><li>개별 필지 개발조건은 공식 지구계획·건축물대장 등 별도 확인</li></ol></article>
+</div></section>
+<div class="guide-filter" role="search" aria-label="통계자료 검색"><label for="guideSearch">자료 검색</label><input id="guideSearch" type="search" placeholder="예: 인구, 제조업, 소비, 주택, API" autocomplete="off"><label for="guideType">자료 방식</label><select id="guideType"><option value="all">전체</option><option value="manual">직접 조회·도표</option><option value="file">통계표·보고서·파일</option><option value="api">API 후보</option></select></div>
+<p class="guide-result" id="guideCount" role="status" aria-live="polite">21개 사이트 · 아래 항목 클릭 시 새 창으로 열립니다.</p>
+<nav class="guide-jump" aria-label="통계 분류 바로가기"><a href="#paju">파주시 공식 통계</a><a href="#ggstats">경기도 시군 비교·통계</a><a href="#flowstats">경기도 생활이동·소비 및 상권</a><a href="#datasets">공개 파일·API 활용</a></nav>
+<section class="guide-section" id="paju" aria-labelledby="paju-heading">
+<div class="group-heading"><h2 id="paju-heading">01. 파주시 공식 통계</h2><p>파주시청 통계자료: 읍면동과 연도별 변화부터 확인합니다.</p></div>
+<div class="source-grid">
+<article class="source-card" data-kind="manual"><div class="source-top"><h3>파주시 통계 종합</h3><span class="badge manual">공식 포털</span></div><p><b>활용</b> 현재 공개된 인구 현황과 통계 보고서, 분야별 통계로 들어가는 출발점.</p><p class="lim"><b>확인</b> 최신 월말과 연간 기준을 확인. 상가·주거·택지·공장 수요를 살필 때 공통으로 활용.</p><a class="source-link" href="https://stat.paju.go.kr/" target="_blank" rel="noopener noreferrer">공식 자료 열기 <span aria-hidden="true">↗</span><small>stat.paju.go.kr/</small></a></article>
+<article class="source-card" data-kind="manual"><div class="source-top"><h3>읍면동별 인구·세대</h3><span class="badge manual">월별 KOSIS 연결</span></div><p><b>활용</b> 운정·교하·금촌 등 행정동별 인구, 세대수, 5세 연령대와 세대별 인구 조회.</p><p class="lim"><b>확인</b> 월말 주민등록 집계. 외국인 포함 여부 확인. 유동인구·법정동·상권 반경과 다름. 연결 통계표의 다운로드 메뉴 확인.</p><a class="source-link" href="https://stat.paju.go.kr/content.do?key=2207251326841" target="_blank" rel="noopener noreferrer">공식 자료 열기 <span aria-hidden="true">↗</span><small>stat.paju.go.kr/content.do?key=2207251326841</small></a></article>
+<article class="source-card" data-kind="file"><div class="source-top"><h3>주민등록인구통계 보고서</h3><span class="badge file">연간 통계표</span></div><p><b>활용</b> 읍면동별 세대·인구, 연령별 인구, 외국인 통계를 비교해 가족·고령층·청년 배후수요를 가늠.</p><p class="lim"><b>확인</b> 연간 자료로 연도 선택 후 표 다운로드. 행정동 개편 전후 단위를 맞추고 실제 상권 고객 수로 해석하지 않음.</p><a class="source-link" href="https://stat.paju.go.kr/reprt/list.do?bbsCtgrySn=2&amp;key=2207251396025" target="_blank" rel="noopener noreferrer">공식 자료 열기 <span aria-hidden="true">↗</span><small>stat.paju.go.kr/reprt/list.do?bbsCtgrySn=2&amp;key=2207251396025</small></a></article>
+<article class="source-card" data-kind="file"><div class="source-top"><h3>파주시 사업체조사</h3><span class="badge file">연간 통계표</span></div><p><b>활용</b> 제조업, 음식점, 소매업, 사업서비스 등 산업분류별 읍면동 사업체수·종사자수를 비교. 공장 및 사무실 수요의 배경 자료.</p><p class="lim"><b>확인</b> 연간 조사로 공표 시차 있음. 사업체수는 등록공장이나 건물수와 다름. 2025년 기준 자료 공표 예정 안내는 2027년 상반기. 최신 원문 확인.</p><a class="source-link" href="https://stat.paju.go.kr/reprt/list.do?bbsCtgrySn=3&amp;key=2207251402686" target="_blank" rel="noopener noreferrer">공식 자료 열기 <span aria-hidden="true">↗</span><small>stat.paju.go.kr/reprt/list.do?bbsCtgrySn=3&amp;key=2207251402686</small></a></article>
+<article class="source-card" data-kind="manual"><div class="source-top"><h3>사업체 통계 도표</h3><span class="badge manual">연간 시각화</span></div><p><b>활용</b> 사업체·종사자 장기 추이와 업종 구성을 빠르게 비교해 상담 및 지역 소식에 활용.</p><p class="lim"><b>확인</b> 기준연도·산업분류 확인. 읍면동별 세부 수치는 사업체조사 통계표를 우선 사용.</p><a class="source-link" href="https://stat.paju.go.kr/chart/bsnesCntnts.do?key=2207251358473" target="_blank" rel="noopener noreferrer">공식 자료 열기 <span aria-hidden="true">↗</span><small>stat.paju.go.kr/chart/bsnesCntnts.do?key=2207251358473</small></a></article>
+<article class="source-card" data-kind="file"><div class="source-top"><h3>파주시 광업·제조업조사</h3><span class="badge file">연간 통계표</span></div><p><b>활용</b> 제조업 분포, 고용, 출하액·생산액·부가가치 등 산업 활동 규모를 확인하여 산단·공장·창고 입지 설명에 활용.</p><p class="lim"><b>확인</b> 공표 시차 및 종사자수 조사대상 범위(10인 이상 표 등)를 확인. 등록공장·창고 건축물 전체 목록이 아님.</p><a class="source-link" href="https://stat.paju.go.kr/reprt/list.do?bbsCtgrySn=4&amp;key=2207251406523" target="_blank" rel="noopener noreferrer">공식 자료 열기 <span aria-hidden="true">↗</span><small>stat.paju.go.kr/reprt/list.do?bbsCtgrySn=4&amp;key=2207251406523</small></a></article>
+<article class="source-card" data-kind="file"><div class="source-top"><h3>파주통계연보</h3><span class="badge file">연간 보고서·통계표</span></div><p><b>활용</b> 토지, 인구, 사업체, 산업, 주택·건설, 교통 등 종합적인 지역 현황을 연도별로 비교.</p><p class="lim"><b>확인</b> 발간 연도와 각 표 통계 기준연도가 다를 수 있음. 개별 토지 인허가나 매물 가능 여부 판단 자료는 아님.</p><a class="source-link" href="https://stat.paju.go.kr/reprt/list.do?bbsCtgrySn=1&amp;key=2207251383385" target="_blank" rel="noopener noreferrer">공식 자료 열기 <span aria-hidden="true">↗</span><small>stat.paju.go.kr/reprt/list.do?bbsCtgrySn=1&amp;key=2207251383385</small></a></article>
+<article class="source-card" data-kind="manual"><div class="source-top"><h3>파주시 주택 통계 도표</h3><span class="badge manual">연간 시각화</span></div><p><b>활용</b> 주택 관련 지역 장기 변화 자료를 확인해 단독택지·주거 수요 설명에 활용.</p><p class="lim"><b>확인</b> 주택 지표의 정의·기준연도를 확인하고, 미건축 필지나 현재 매물 수로 환산하지 않음.</p><a class="source-link" href="https://stat.paju.go.kr/chart/houseCntnts.do?key=2207251359694" target="_blank" rel="noopener noreferrer">공식 자료 열기 <span aria-hidden="true">↗</span><small>stat.paju.go.kr/chart/houseCntnts.do?key=2207251359694</small></a></article>
+<article class="source-card" data-kind="file"><div class="source-top"><h3>파주시 특화통계·사회조사</h3><span class="badge file">조사 보고서</span></div><p><b>활용</b> 청년사회경제실태·일자리인식·생활 여건을 통한 인구구조와 생활수요 변화 참고.</p><p class="lim"><b>확인</b> 표본조사·조사대상·시점을 확인. 표본 결과를 특정 고객 또는 개별 점포 수요로 단정하지 않음.</p><a class="source-link" href="https://stat.paju.go.kr/reprt/list.do?bbsCtgrySn=6&amp;key=2207251414045" target="_blank" rel="noopener noreferrer">공식 자료 열기 <span aria-hidden="true">↗</span><small>stat.paju.go.kr/reprt/list.do?bbsCtgrySn=6&amp;key=2207251414045</small></a></article>
+</div></section>
+<section class="guide-section" id="ggstats" aria-labelledby="ggstats-heading">
+<div class="group-heading"><h2 id="ggstats-heading">02. 경기도 시군 비교·통계</h2><p>파주와 김포·고양 등 주변 시군을 같은 기준으로 비교합니다.</p></div>
+<div class="source-grid">
+<article class="source-card" data-kind="manual"><div class="source-top"><h3>경기데이터드림</h3><span class="badge manual">공식 통합 포털</span></div><p><b>활용</b> 경기도·31개 시군 데이터, 통계, 시각화 및 API 안내의 출발점.</p><p class="lim"><b>확인</b> 각 메뉴의 기준연월·제공형식·이용조건 확인.</p><a class="source-link" href="https://data.gg.go.kr/portal/mainPage.do" target="_blank" rel="noopener noreferrer">공식 자료 열기 <span aria-hidden="true">↗</span><small>data.gg.go.kr/portal/mainPage.do</small></a></article>
+<article class="source-card" data-kind="file"><div class="source-top"><h3>생활밀착형 지표 비교</h3><span class="badge file">연도별 비교·엑셀</span></div><p><b>활용</b> 파주·김포·고양 등 지역 및 지표를 선택해 연도별 통계와 증감 비교. 엑셀 다운로드 메뉴 제공.</p><p class="lim"><b>확인</b> 시군 단위 통계 중심. 같은 연도·단위로 비교하고 개별 상권 반경 자료와 섞지 않음.</p><a class="source-link" href="https://data.gg.go.kr/portal/adjust/lifeIndicatorPage.do" target="_blank" rel="noopener noreferrer">공식 자료 열기 <span aria-hidden="true">↗</span><small>data.gg.go.kr/portal/adjust/lifeIndicatorPage.do</small></a></article>
+<article class="source-card" data-kind="manual"><div class="source-top"><h3>통계로 보는 이달의 경기도</h3><span class="badge manual">정기 통계 현황</span></div><p><b>활용</b> 도 전체 인구·경제·사회 동향을 확인하여 지역 시장 관련 뉴스와 시황의 배경 자료로 활용.</p><p class="lim"><b>확인</b> 지표별 갱신월 다름. 도 전체 추세가 파주의 추세와 같다고 단정하지 않음.</p><a class="source-link" href="https://data.gg.go.kr/portal/stat/ggday/statsggPage.do" target="_blank" rel="noopener noreferrer">공식 자료 열기 <span aria-hidden="true">↗</span><small>data.gg.go.kr/portal/stat/ggday/statsggPage.do</small></a></article>
+<article class="source-card" data-kind="file"><div class="source-top"><h3>경기도 통계DB</h3><span class="badge file">통계표 조회</span></div><p><b>활용</b> 시군별 인구·사업체·주택·산업·지역경제(GRDP) 등 선택 자료 비교.</p><p class="lim"><b>확인</b> 각 통계표 연도·공간 단위·다운로드 가능 여부 확인. 지역내총생산은 임대·매매수익과 다름.</p><a class="source-link" href="https://data.gg.go.kr/portal/stat/tblInfo/tblInfoListPage.do" target="_blank" rel="noopener noreferrer">공식 자료 열기 <span aria-hidden="true">↗</span><small>data.gg.go.kr/portal/stat/tblInfo/tblInfoListPage.do</small></a></article>
+<article class="source-card" data-kind="file"><div class="source-top"><h3>경기도 통계보고서</h3><span class="badge file">공식 보고서</span></div><p><b>활용</b> 도 및 시군 전반의 공식 연간 통계 및 보고서 검색·원문 참고.</p><p class="lim"><b>확인</b> 발간일과 실제 기준 기간 구분. 자료별 파일 형태와 이용조건 확인.</p><a class="source-link" href="https://data.gg.go.kr/portal/stat/dataMng/publicationPage.do?infId=2" target="_blank" rel="noopener noreferrer">공식 자료 열기 <span aria-hidden="true">↗</span><small>data.gg.go.kr/portal/stat/dataMng/publicationPage.do?infId=2</small></a></article>
+<article class="source-card" data-kind="file"><div class="source-top"><h3>우리 지역 데이터 찾기</h3><span class="badge file">지역별 개방자료 검색</span></div><p><b>활용</b> 파주·김포·고양의 교통·산업·주거·생활시설 관련 공개자료 검색.</p><p class="lim"><b>확인</b> 자료별 제공범위와 갱신 주기가 다름. 파주시 데이터가 없으면 다른 시군 수치를 대체사용하지 않음.</p><a class="source-link" href="https://data.gg.go.kr/portal/data/village/searchVillagePage.do" target="_blank" rel="noopener noreferrer">공식 자료 열기 <span aria-hidden="true">↗</span><small>data.gg.go.kr/portal/data/village/searchVillagePage.do</small></a></article>
+</div></section>
+<section class="guide-section" id="flowstats" aria-labelledby="flowstats-heading">
+<div class="group-heading"><h2 id="flowstats-heading">03. 경기도 생활이동·소비 및 상권</h2><p>주거 인구와 실제 이동·소비 자료를 구분해서 입지에 적용합니다.</p></div>
+<div class="source-grid">
+<article class="source-card" data-kind="manual"><div class="source-top"><h3>경기도 생활이동소비 분석 상황판</h3><span class="badge manual">월별 공개 상황판</span></div><p><b>활용</b> 통신 및 카드 자료 기반의 지역별 이동 방향·시간대·소비 특성 분석. 상가 및 사무실 배후수요 비교.</p><p class="lim"><b>확인</b> 일 단위 분석 결과를 월말 등 일정 시점에 공개. 지표 정의와 파주·비교지역 제공 범위, 최신월 확인. 추정·표본 기반으로 개별 점포 실제 매출 아님.</p><a class="source-link" href="https://data.gg.go.kr/portal/lifeMove.do" target="_blank" rel="noopener noreferrer">공식 자료 열기 <span aria-hidden="true">↗</span><small>data.gg.go.kr/portal/lifeMove.do</small></a></article>
+<article class="source-card" data-kind="manual"><div class="source-top"><h3>경기도 실시간 방문소비 현황지도</h3><span class="badge manual">실시간 지도 참고</span></div><p><b>활용</b> 도 주요지점 방문 집중도와 소비 흐름을 파악하여 상권 접근 및 현장 조사 보완.</p><p class="lim"><b>확인</b> 공식 안내상 방문 5분·소비 1시간 단위. 실제 지도에서 대상 지점·갱신시각을 확인. 전체 파주 지점/실제 전수 매출을 보장하지 않음.</p><a class="source-link" href="https://data.gg.go.kr/portal/crowedMgt.do" target="_blank" rel="noopener noreferrer">공식 자료 열기 <span aria-hidden="true">↗</span><small>data.gg.go.kr/portal/crowedMgt.do</small></a></article>
+<article class="source-card" data-kind="file"><div class="source-top"><h3>경기도 전통시장 추정매출 현황</h3><span class="badge file">공개자료 · 추정치</span></div><p><b>활용</b> 전통시장별 추정매출 자료를 확인하여 해당 시장 상권의 상대적 흐름 참고.</p><p class="lim"><b>확인</b> 전통시장 대상 자료이며 운정역 전체 일반상가를 대표하지 않음. 기준일·수록 시장·추정 방법·파일 제공형식 확인.</p><a class="source-link" href="https://data.gg.go.kr/portal/data/service/selectServicePage.do?infId=06D4667D3FDFDBBA473F39829679&amp;infSeq=1" target="_blank" rel="noopener noreferrer">공식 자료 열기 <span aria-hidden="true">↗</span><small>data.gg.go.kr/portal/data/service/selectServicePage.do?infId=06D4667D3FDFDBBA473F39829679&amp;infSeq=1</small></a></article>
+<article class="source-card" data-kind="manual"><div class="source-top"><h3>경기도 생활이동·소비 서비스 안내</h3><span class="badge manual">공식 보도자료</span></div><p><b>활용</b> 도청이 설명한 데이터 원천, 상황판·현황지도 기능과 이용 범위 확인.</p><p class="lim"><b>확인</b> 2025년 발표 안내이므로 최신 운영 상태·갱신 시기는 실제 상황판과 비교.</p><a class="source-link" href="https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&amp;number=65919" target="_blank" rel="noopener noreferrer">공식 자료 열기 <span aria-hidden="true">↗</span><small>gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&amp;number=65919</small></a></article>
+</div></section>
+<section class="guide-section" id="datasets" aria-labelledby="datasets-heading">
+<div class="group-heading"><h2 id="datasets-heading">04. 공개 파일·API 활용</h2><p>자동 수집이 아닌 공식 다운로드 및 추후 연동 검토 경로입니다.</p></div>
+<div class="source-grid">
+<article class="source-card" data-kind="file"><div class="source-top"><h3>경기데이터드림 데이터셋</h3><span class="badge file">공식 파일·API 후보</span></div><p><b>활용</b> 검색어: 산업단지, 공장등록, 창고, 건축물, 교통, 버스 승하차, 주민등록, 카드 소비, 생활이동인구. 제공유형을 확인하여 원본 저장.</p><p class="lim"><b>확인</b> Sheet·Chart·Map·File·API 등 데이터별로 다름. 파주 수록 여부, 기준일, 라이선스, 공개 필드 확인. 현재 하이탑에 자동 연결되지 않음.</p><a class="source-link" href="https://data.gg.go.kr/portal/data/dataset/searchDatasetPage.do" target="_blank" rel="noopener noreferrer">공식 자료 열기 <span aria-hidden="true">↗</span><small>data.gg.go.kr/portal/data/dataset/searchDatasetPage.do</small></a></article>
+<article class="source-card" data-kind="api"><div class="source-top"><h3>경기데이터드림 OpenAPI</h3><span class="badge api">API 소개·미연동</span></div><p><b>활용</b> 공개 API 중 필요한 데이터셋의 인증키, 요청 형식, 좌표·행정구역 및 응답 스키마를 확인.</p><p class="lim"><b>확인</b> 데이터별 승인·호출한도·비용·이용조건을 확인 후 서버에서만 키 사용. 하이탑 도구의 자동연동 또는 실응답 검증은 아직 하지 않음.</p><a class="source-link" href="https://data.gg.go.kr/portal/openapi/introPage.do" target="_blank" rel="noopener noreferrer">공식 자료 열기 <span aria-hidden="true">↗</span><small>data.gg.go.kr/portal/openapi/introPage.do</small></a></article>
+</div></section>
+<p id="guideEmpty" hidden>조건에 맞는 자료가 없습니다. 검색어 또는 자료 방식 조건을 바꿔주세요.</p>
+<section class="safety" aria-labelledby="safe-heading"><h2 id="safe-heading">자료의 올바른 해석과 자동연동 상태</h2><ul>
+<li>이 페이지는 공식 통계 출처 모음입니다. 새 통계의 자동 수집 또는 하이탑 DB 연동은 아직 하지 않았습니다. 파일을 내려받거나 API를 확인하는 경로를 제공합니다.</li>
+<li>경기데이터드림 공개 상황판과 별도로 생활인구·소비매출·부동산 등 분석모델은 공식 홈페이지에 공무원 전용으로 표시되어 있습니다. 별도 권한을 얻지 않은 상태에서 접근하지 않습니다. 공개 상황판은 등록된 공식 링크로 연결하되, 내부 지도 렌더링 및 모든 지역 제공 여부는 추가 확인이 필요합니다.</li>
+<li>자료 기준년월, 조회일, 집계 단위(행정동·법정동·시군·상권 반경), 통계 정의, 외국인·추정/표본 포함 여부를 기록합니다. 다른 공간 기준의 수치를 더하거나 단순 비교하지 않습니다.</li>
+<li>거주하는 인구와 방문·이동하는 인구는 다른 개념입니다. 카드자료는 현금 포함 전체 실제 매출이나 개별 점포 매출을 보장하지 않습니다. 사업체수는 등록공장과 건축물 동수, 공실률과 다릅니다.</li>
+<li>고객정보, 연락처, 소유주 정보 등은 사용하지 않습니다. 공개 통계라도 이용조건과 재배포 권리를 점검하고 출처를 표시합니다.</li>
+</ul></section><footer>출처는 파주시·경기도 공식 사이트입니다. 자료의 갱신주기, 내려받기·API 제공 및 서비스 상세 운영은 사이트에서 직접 확인합니다.</footer>
+</main>
+<script>
+(function(){
+  'use strict';
+  var q=document.getElementById('guideSearch'),t=document.getElementById('guideType'),n=document.getElementById('guideCount'),e=document.getElementById('guideEmpty'),sections=document.querySelectorAll('.guide-section');
+  function refresh(){
+    var query=q.value.trim().toLocaleLowerCase('ko-KR'),kind=t.value,count=0;
+    sections.forEach(function(section){
+      var visible=0;
+      section.querySelectorAll('.source-card').forEach(function(card){
+        var matchKind=kind==='all'||card.dataset.kind===kind||(kind==='manual'&&card.dataset.kind==='official');
+        var match=matchKind&&(!query||card.textContent.toLocaleLowerCase('ko-KR').indexOf(query)>=0);
+        card.hidden=!match;
+        if(match){visible++;count++;}
+      });
+      section.hidden=visible===0;
+    });
+    n.textContent=count+'개 사이트 · 아래 항목 클릭 시 새 창으로 열립니다.';
+    e.hidden=count!==0;
+  }
+  q.addEventListener('input',refresh);t.addEventListener('change',refresh);
+  document.querySelectorAll('.guide-jump a').forEach(function(a){a.addEventListener('click',function(){q.value='';t.value='all';refresh();});});
+})();
+</script>
+</body>
+</html>
