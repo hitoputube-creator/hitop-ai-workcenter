@@ -1,9 +1,55 @@
 {
- "updatedAt": "2027-01-01T03:11:05.609Z",
- "errors": [
-  "hitop/shorts: HTTP 503 https://www.youtube.com/feeds/videos.xml?channel_id=UCzEyJQMtDDpUZHNBLVNTIeQ"
- ],
+ "updatedAt": "2027-01-01T11:47:08.414Z",
+ "errors": [],
  "items": [
+  {
+   "id": "hitop:shorts:RgDE4qR-q0o",
+   "page": "hitop",
+   "channel": "shorts",
+   "date": "2027-01-01",
+   "title": "GTX 운정중앙역 지하주차장, 새해부터 유료입니다. 환승하면 하루 최대 3,000원 ★확정 | 하이탑부동산",
+   "url": "https://www.youtube.com/shorts/RgDE4qR-q0o"
+  },
+  {
+   "id": "hitop:shorts:kPE5XhN8PXs",
+   "page": "hitop",
+   "channel": "shorts",
+   "date": "2027-01-01",
+   "title": "파주 GTX-H·KTX, 국가계획에 올랐습니다. 그런데 '추가검토'가 무슨 뜻일까요? | 하이탑부동산",
+   "url": "https://www.youtube.com/shorts/kPE5XhN8PXs"
+  },
+  {
+   "id": "hitop:shorts:fDe9bGsVk5Q",
+   "page": "hitop",
+   "channel": "shorts",
+   "date": "2027-01-01",
+   "title": "파주 월롱에 2조 8,588억 AI 데이터센터 — \"구글이 쓴다?\" 보도 팩트체크부터 월롱 공장·토지 시세까지 총정리 | 하이탑부동산",
+   "url": "https://www.youtube.com/shorts/fDe9bGsVk5Q"
+  },
+  {
+   "id": "hitop:shorts:DkfBdA-l6EE",
+   "page": "hitop",
+   "channel": "shorts",
+   "date": "2027-01-01",
+   "title": "파주에 자율주행버스가 다닙니다, 운정중앙역에서 야당역까지 — '파주로' 12월 30일부터 시민 탑승 | 하이탑부동산",
+   "url": "https://www.youtube.com/shorts/DkfBdA-l6EE"
+  },
+  {
+   "id": "hitop:shorts:-cacijVauaM",
+   "page": "hitop",
+   "channel": "shorts",
+   "date": "2027-01-01",
+   "title": "운정 사시는 분, 이제 인천공항 갈 때 갈아타지 마세요 — 5800번 공항버스, 1월 1일 첫차부터 | 하이탑부동산",
+   "url": "https://www.youtube.com/shorts/-cacijVauaM"
+  },
+  {
+   "id": "hitop:shorts:_sJWbgYrGE4",
+   "page": "hitop",
+   "channel": "shorts",
+   "date": "2027-01-01",
+   "title": "파주에 GTX 타는 곳이 하나 더? 운정테크노밸리 승하차시설, 지금 어디까지 왔나 | 하이탑부동산",
+   "url": "https://www.youtube.com/shorts/_sJWbgYrGE4"
+  },
   {
    "id": "hitop:shorts:8p3QHUMZRGs",
    "page": "hitop",
