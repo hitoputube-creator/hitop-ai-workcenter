@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1E3A5F">
+<meta name="robots" content="noindex,nofollow">
+<title>상가·상권 자료 출처 가이드 | 하이탑 업무센터</title>
+<link rel="icon" href="./hitop-logo.png?v=20261201" type="image/png">
+<link rel="apple-touch-icon" href="./hitop-logo.png?v=20261201">
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<script src="admin-guard.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="auth.js?v=20261209-ai1"></script>
+<link rel="stylesheet" href="hitop-header.css?v=20261223-hitop-all1">
+<link rel="stylesheet" href="hitop-research.css?v=20261224-2">
+<style>
+.guide{max-width:1160px;padding:22px 0 64px}
+.guide h1{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;font-size:clamp(24px,3vw,32px);line-height:1.25;font-weight:800;letter-spacing:-.035em}
+.guide a{text-underline-offset:3px}
+.guide .lead{color:var(--ink-2);font-size:14.5px;margin:7px 0 0}
+.guide .hero{padding:22px 25px;border:1px solid #DFE7F0;border-radius:15px;background:#fff;border-top:4px solid var(--brand)}
+.kicker{display:flex;flex-wrap:wrap;align-items:center;gap:7px;color:var(--brand);font-weight:700;font-size:12px;margin:0 0 7px}
+.kicker .stamp{font-weight:500;color:var(--mist)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 8px;margin:14px 0 0}
+.badge{display:inline-flex;align-items:center;max-width:100%;border-radius:6px;font-size:11.5px;line-height:1.45;padding:4px 7px;font-weight:700;overflow-wrap:break-word}
+.badge.ready{color:#166534;background:#DCFCE7}.badge.api{color:#174572;background:#DCEBFD}.badge.file{color:#305C63;background:#E0F2F1}.badge.official{color:#305C63;background:#E0F2F1}.badge.manual{color:#475569;background:#E9EDF2}.badge.private{color:#895509;background:#FFF2D7}
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.summary article{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.summary b{font-size:14px;display:block;color:var(--brand);margin-bottom:5px}
+.summary p{margin:0;color:var(--ink-2);font-size:13px}
+.flowbox{margin:16px 0;background:#fff;border:1px solid var(--line);border-radius:13px;padding:16px}
+.flowbox h2{font-size:17px;color:var(--brand);margin:0 0 10px}
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.flow article{background:var(--soft);border-radius:9px;padding:12px;border:1px solid #EDF1F5}
+.flow h3{margin:0 0 6px;font-size:14px;color:var(--brand)}
+.flow ol{margin:0;padding-left:20px;color:var(--ink-2);font-size:13px}
+.flow li+li{margin-top:4px}
+.guide-filter{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:20px 0 10px}
+.guide-filter input{flex:1 1 240px;min-width:0;min-height:42px;padding:9px 13px;border:1px solid var(--line2);border-radius:9px;background:#fff}
+.guide-filter label{font-weight:700;font-size:13px;color:var(--brand)}
+.guide-filter select{border-radius:9px;border:1px solid var(--line2);background:#fff;padding:10px 12px;font:inherit;max-width:100%;min-height:42px}
+.guide-result{margin:0 0 10px;color:var(--mist);font-size:13px}
+.guide-jump{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+.guide-jump a{display:block;border-radius:7px;padding:6px 10px;background:#E8EDF4;color:var(--brand);font-weight:600;font-size:13px;text-decoration:none}
+.guide-jump a:hover{background:#D8E2EE}
+.guide-section{scroll-margin-top:80px;margin:22px 0}
+.group-heading{padding-left:10px;border-left:3px solid #C9A84C;margin:0 0 10px}
+.group-heading h2{font-size:18px;color:var(--brand);line-height:1.35}
+.group-heading p{margin:4px 0 0;font-size:13px;color:var(--mist)}
+.source-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.source-card{display:flex;flex-direction:column;min-width:0;padding:15px 16px;border-radius:12px;border:1px solid var(--line);background:#fff}
+.source-top{display:flex;align-items:flex-start;flex-wrap:wrap;gap:6px 8px;margin-bottom:8px}
+.source-card h3{margin:0;font-size:15px;color:var(--ink);line-height:1.5;font-weight:750}
+.source-card p{margin:0 0 7px;font-size:13px;color:var(--ink-2)}
+.source-card p b{font-weight:700;color:var(--brand)}
+.source-card .lim{color:var(--mist);font-size:12.5px}
+.source-link{margin-top:auto;display:block;width:100%;padding:8px 10px;background:#F1F5FA;border-radius:8px;border:1px solid #E1E9F1;color:var(--brand);font-size:13px;line-height:1.45;font-weight:700;text-decoration:none;overflow-wrap:anywhere}
+.source-link:hover{background:#E3EDF8}
+.source-link small{display:block;color:var(--mist);font-weight:500;font-size:11px;word-break:break-all;margin-top:2px}
+.safety{margin:24px 0 0;padding:16px;border-left:4px solid #C9A84C;background:#fff;border-radius:0 12px 12px 0}
+.safety h2{font-size:16px;color:var(--brand);margin-bottom:8px}.safety ul{margin:0;padding-left:20px;color:var(--ink-2);font-size:13px}.safety li+li{margin-top:6px}
+.guide footer{font-size:12px;color:var(--mist);margin-top:15px}
+.guide [hidden]{display:none!important}
+@media(max-width:760px){.guide{padding-top:14px}.guide .hero{padding:17px}.summary,.flow{grid-template-columns:1fr}.source-grid{grid-template-columns:minmax(0,1fr)}.source-card{padding:14px}.guide-filter select{flex:1 1 145px}.guide-filter label{flex:0 0 auto}.guide-jump a{font-size:12px}.guide-filter input{font-size:16px;flex-basis:100%}.source-link{min-height:40px}.guide .lead{font-size:14px}}
+@media print{.guide-filter,.guide-jump,.hh-bar{display:none}.guide{width:100%;max-width:none;padding:0}.source-card{break-inside:avoid}.source-grid{grid-template-columns:1fr}.source-link{background:white}.summary,.flow{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header class="hh-bar" id="commonHeader">
+  <a class="hh-brand" href="./index.html" title="업무센터 홈"><span class="hh-mark" aria-hidden="true"></span><span class="hh-text"><span class="hh-name">상가·상권 자료 가이드</span><span class="hh-sub">조사 출처 · 활용법</span></span></a>
+  <nav class="hh-actions" aria-label="상단 메뉴"><a class="hh-btn" href="./shop-research.html">상가 조사</a><a class="hh-btn" href="./index.html">업무센터</a></nav>
+</header>
+<main class="in guide">
+  <section class="hero" aria-label="가이드 소개">
+    <p class="kicker">하이탑 상가 상담 자료실 <span class="stamp">출처·연계 상태 확인: 2027.01.01</span></p>
+    <h1>상가·상권 분석 사이트 가이드</h1>
+    <p class="lead">매매·임대 조건, 입지와 경쟁 업종을 검토할 때 필요한 공식·민간 사이트 33개를 한곳에서 찾습니다. 각 항목의 <b>활용 방법</b>과 <b>자동화 가능 여부</b>를 확인하고 사이트를 바로 열어보세요.</p>
+    <div class="legend" aria-label="데이터 상태 구분"><span class="badge ready">실자료 확보 완료</span><span class="badge api">API 가능 · 승인/실측 필요</span><span class="badge file">공식 파일 · 미연동</span><span class="badge manual">직접 확인</span><span class="badge private">민간 호가·추정 참고</span></div>
+  </section>
+  <section class="summary" aria-label="현재 하이탑 활용 상태">
+    <article><b>현재 확보한 실자료</b><p>국토부 상업·업무용 매매 CSV, 파주시 2025~2026년. 계약일 기준 자료이며 정기 자동 갱신 상태는 아닙니다. 최근 신고·해제는 원문 재조회로 보완합니다.</p></article>
+    <article><b>다음 연동 후보</b><p>소진공 상가업소 API/파일, 한국부동산원 통계 API 등 공개 경로를 확인했습니다. 현재 미연동이며 서비스 승인·응답 검증·이용조건 확인이 선행되어야 합니다.</p></article>
+    <article><b>현장 확인이 필요한 자료</b><p>임대 호가, 권리금, 점포별 추정 매출, 빈 호실, 실제 이동 동선은 자동으로 확정할 수 없습니다. 수동 조사 후 상담 기록에 구분해 적습니다.</p></article>
+  </section>
+  <section class="flowbox" aria-labelledby="flow-heading">
+    <h2 id="flow-heading">상담할 때 이 순서로 확인하세요</h2>
+    <div class="flow">
+      <article><h3>매매 사례 비교</h3><ol><li>같은 법정동·정확 지번, 집합/일반 구분</li><li>같은 용도·층·전용면적군, 최근 12~24개월 기준</li><li>해제·지분거래 제외, 3건 미만은 참고만</li><li>전용 평당가 = 거래금액(만원) ÷ 전용㎡ × 3.305785</li></ol></article>
+      <article><h3>임대 조건 비교</h3><ol><li>현재 호가와 실제 상담·계약 사례 분리</li><li>보증금·월세(VAT 별도)·관리비·권리금 각각 확인</li><li>같은 층/용도/전용면적의 조건을 비교</li><li>현장 공실·입점과 광고 최신성 확인</li></ol></article>
+      <article><h3>입지·상권 비교</h3><ol><li>대상 상가 중심점을 지도에서 확인</li><li>동일 반경/주행거리와 기준연도로 배후수요 비교</li><li>경쟁업종·역 출입구·동선·주차·배후시설 대조</li><li>추정매출은 추정으로 표시하고 현장으로 보완</li></ol></article>
+    </div>
+  </section>
+  <div class="guide-filter" role="search" aria-label="가이드 사이트 검색"><label for="guideSearch">사이트 검색</label><input id="guideSearch" type="search" placeholder="예: 실거래가, 공실률, 업체, 권리금" autocomplete="off"><label for="guideType">자료 방식</label><select id="guideType"><option value="all">전체</option><option value="ready">확보 완료</option><option value="api">API 가능</option><option value="file">공식 파일·통계 자료</option><option value="manual">직접 확인</option><option value="private">민간 참고</option></select></div>
+  <p class="guide-result" id="guideCount" role="status" aria-live="polite">33개 사이트 · 아래 항목 클릭 시 새 창으로 열립니다.</p>
+  <nav class="guide-jump" aria-label="조사 분야 바로가기"><a href="#sale">매매가격 · 계약 검증</a><a href="#place">입지 · 생활권 · 지도</a><a href="#business">입점 업체 · 경쟁 업종</a><a href="#rent">임대 호가 · 권리금 · 건물 시세</a><a href="#stats">파주 통계 · 수요 확인</a><a href="#special">경매 · 공매 · 공급 공고</a></nav>
+<section class="guide-section" id="sale" aria-labelledby="sale-heading">
+  <div class="group-heading"><h2 id="sale-heading">01. 매매가격 · 계약 검증</h2><p>국토부 실거래가를 기준으로, 건축물대장·토지·등기를 순서대로 확인합니다.</p></div>
+  <div class="source-grid">
+    <article class="source-card" data-kind="official">
+      <div class="source-top"><h3>국토교통부 실거래가 공개시스템</h3><span class="badge official">실거래 조회</span></div>
+      <p><b>활용</b> 상업·업무용 매매 계약의 지번, 용도, 층, 면적, 신고가 확인.</p><p class="lim"><b>확인</b> 일반 건물 지번 일부 가림, 호실·개별 상가 임대료는 공개되지 않음. 해제 및 지분거래는 별개 표시.</p>
+      <a class="source-link" href="https://rt.molit.go.kr/" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>rt.molit.go.kr/</small></a>
+    </article>
+    <article class="source-card" data-kind="ready">
+      <div class="source-top"><h3>국토부 상업·업무용 CSV</h3><span class="badge ready">공식 원본 확보 완료</span></div>
+      <p><b>활용</b> 상업/업무용 → 매매 → 계약일 → 경기도/파주시 → CSV 다운. 시도별 1회 최대 1년.</p><p class="lim"><b>확인</b> 파주 2025~2026년 원본 확보(2027.01.01 확인). 자동 갱신이 아닌 파일 기반 자료. 신고·해제 반영에 따라 재조회 필요.</p>
+      <a class="source-link" href="https://rt.molit.go.kr/pt/xls/xls.do" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>rt.molit.go.kr/pt/xls/xls.do</small></a>
+    </article>
+    <article class="source-card" data-kind="api">
+      <div class="source-top"><h3>국토부 상업·업무용 매매 API</h3><span class="badge api">기존 조회 기능 · 승인 검증 필요</span></div>
+      <p><b>활용</b> 시군구 5자리(파주 41480)와 계약년월 6자리로 월별 매매 데이터 조회.</p><p class="lim"><b>확인</b> 기존 하이탑 조회 기능은 서버 연결 코드 있음. 이 API의 인증·응답 실측, 24개월 자동 수집은 별도 확인. 키는 서버에서만 사용.</p>
+      <a class="source-link" href="https://www.data.go.kr/data/15126463/openapi.do" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>www.data.go.kr/data/15126463/openapi.do</small></a>
+    </article>
+    <article class="source-card" data-kind="manual">
+      <div class="source-top"><h3>토지이음</h3><span class="badge manual">직접 열람</span></div>
+      <p><b>활용</b> 주소 입력 → 용도지역·지구, 행위제한, 지구단위계획 확인.</p><p class="lim"><b>확인</b> 일반 규정과 필지별 규제는 별개. 확정적 영업·건축 가능 여부는 허가부서 확인.</p>
+      <a class="source-link" href="https://www.eum.go.kr/" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>www.eum.go.kr/</small></a>
+    </article>
+    <article class="source-card" data-kind="manual">
+      <div class="source-top"><h3>세움터 건축물대장</h3><span class="badge manual">직접 발급 · 기존 조회 기능</span></div>
+      <p><b>활용</b> 주용도·층별 용도·면적·주차·사용승인일·위반건축물 여부 확인.</p><p class="lim"><b>확인</b> 기존 상가 조사에 건물 조회 기능은 있으나 계약 전 최신 발급본 대조 필요. 자동 조회가 실패하면 직접 확인.</p>
+      <a class="source-link" href="https://cloud.eais.go.kr/" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>cloud.eais.go.kr/</small></a>
+    </article>
+    <article class="source-card" data-kind="manual">
+      <div class="source-top"><h3>인터넷등기소</h3><span class="badge manual">직접 열람 · 발급</span></div>
+      <p><b>활용</b> 소유권·근저당·신탁 여부 및 권리관계 확인.</p><p class="lim"><b>확인</b> 유료 열람·발급이나 로그인 필요할 수 있음. 개인정보·등기부는 내부에서만 필요한 범위 확인.</p>
+      <a class="source-link" href="https://www.iros.go.kr/" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>www.iros.go.kr/</small></a>
+    </article>
+  </div>
+</section>
+<section class="guide-section" id="place" aria-labelledby="place-heading">
+  <div class="group-heading"><h2 id="place-heading">02. 입지 · 생활권 · 지도</h2><p>같은 중심점과 반경으로 인구·시설·경쟁 점포를 비교하고 실제 동선을 확인합니다.</p></div>
+  <div class="source-grid">
+    <article class="source-card" data-kind="private">
+      <div class="source-top"><h3>네이버지도</h3><span class="badge private">민간 지도 · 수동</span></div>
+      <p><b>활용</b> 출입구, 건물 내 입점업체, 거리뷰, 역·주차장·주변 시설을 확인.</p><p class="lim"><b>확인</b> 지도 화면/이미지 무단 복제·저장·외부 배포 금지. 현장과 업데이트 시점 차이 확인.</p>
+      <a class="source-link" href="https://map.naver.com/" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>map.naver.com/</small></a>
+    </article>
+    <article class="source-card" data-kind="private">
+      <div class="source-top"><h3>카카오맵</h3><span class="badge private">민간 지도 · 수동</span></div>
+      <p><b>활용</b> 주소·도로 접근, 로드뷰·스카이뷰, 도보 이동경로 확인.</p><p class="lim"><b>확인</b> 직선거리와 실제 도보 거리는 다름. 표시·영상 자료 이용약관 확인.</p>
+      <a class="source-link" href="https://map.kakao.com/" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>map.kakao.com/</small></a>
+    </article>
+    <article class="source-card" data-kind="manual">
+      <div class="source-top"><h3>SGIS 생활권역 통계지도</h3><span class="badge manual">공식 지도 · 수동 분석</span></div>
+      <p><b>활용</b> 지점 지정 후 주행시간·거리·반경 기준으로 인구·가구·주택·사업체·종사자 범위를 조회.</p><p class="lim"><b>확인</b> 선택 연도·영역 기준 기록. 비밀보호 처리로 격자 합계와 총계 차이 가능; 실제 유동인구가 아님.</p>
+      <a class="source-link" href="https://sgis.mods.go.kr/view/catchmentArea/main" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>sgis.mods.go.kr/view/catchmentArea/main</small></a>
+    </article>
+    <article class="source-card" data-kind="manual">
+      <div class="source-top"><h3>SGIS 업종통계지도</h3><span class="badge manual">공식 지도 · 수동 분석</span></div>
+      <p><b>활용</b> 생활밀접업종별 업체 수, 개업수, 종사자수, 인구 및 매출 관련 지표 비교.</p><p class="lim"><b>확인</b> 지표별 기준연도·공간범위 확인. 개별 점포 실제 매출로 해석하지 않기.</p>
+      <a class="source-link" href="https://sgis.mods.go.kr/view/indrStats/indrStatsMap" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>sgis.mods.go.kr/view/indrStats/indrStatsMap</small></a>
+    </article>
+    <article class="source-card" data-kind="manual">
+      <div class="source-top"><h3>경기도 상권분석지원</h3><span class="badge manual">경기도 공식 서비스 · 수동 분석</span></div>
+      <p><b>활용</b> 주소·업종·관심영역으로 상권 비교. 업종·소비·매출·인구·지역 지표, 배후지 및 점포이력 참고.</p><p class="lim"><b>확인</b> 월·분기 기준과 추정/가공 여부 확인. 카드 추정값과 실제 신고매출 구분. 별도 서비스 조건·권한 확인.</p>
+      <a class="source-link" href="https://policy.gbsa.or.kr/map/trdArea.do" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>policy.gbsa.or.kr/map/trdArea.do</small></a>
+    </article>
+    <article class="source-card" data-kind="manual">
+      <div class="source-top"><h3>소상공인365</h3><span class="badge manual">공식 사이트 · 수동 분석</span></div>
+      <p><b>활용</b> 상권과 경쟁업종, 추정 매출·인구·입지 관련 상권 보고서 확인.</p><p class="lim"><b>확인</b> 점포별 실제 매출 아님. 반경·기간·업종을 동일 조건으로 비교. 화면·보고서 이용조건 확인.</p>
+      <a class="source-link" href="https://bigdata.sbiz.or.kr/" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>bigdata.sbiz.or.kr/</small></a>
+    </article>
+  </div>
+</section>
+<section class="guide-section" id="business" aria-labelledby="business-heading">
+  <div class="group-heading"><h2 id="business-heading">03. 입점 업체 · 경쟁 업종</h2><p>업소 위치와 개폐업 자료를 결합해 경쟁점 분포를 보고, 호실은 현장 확인으로 보완합니다.</p></div>
+  <div class="source-grid">
+    <article class="source-card" data-kind="api">
+      <div class="source-top"><h3>소진공 상가(상권)정보 API</h3><span class="badge api">공개 API · 미연동</span></div>
+      <p><b>활용</b> 상가업소번호, 상호, 표준·상권업종코드, 주소, 좌표. 행정동·반경·영역별 업소 조회 가능.</p><p class="lim"><b>확인</b> 공공데이터포털 인증키·해당 서비스 승인 및 데이터 기준일 확인 후 자동화 가능. 현재 하이탑에 미연동. 실매출·정확한 호실은 보장하지 않음.</p>
+      <a class="source-link" href="https://www.data.go.kr/data/15012005/openapi.do" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>www.data.go.kr/data/15012005/openapi.do</small></a>
+    </article>
+    <article class="source-card" data-kind="file">
+      <div class="source-top"><h3>소진공 상가(상권)정보 CSV</h3><span class="badge file">공식 파일 · 미연동</span></div>
+      <p><b>활용</b> 영업 중인 전국 상가업소의 주소·업종·좌표. 경기도 파일을 이용해 파주시 및 반경별 업종 분류 가능.</p><p class="lim"><b>확인</b> 분기 갱신. 누락·폐업 반영 시차 유의. 추정 호실과 실제 입점 여부는 현장 확인.</p>
+      <a class="source-link" href="https://www.data.go.kr/data/15083033/fileData.do" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>www.data.go.kr/data/15083033/fileData.do</small></a>
+    </article>
+    <article class="source-card" data-kind="file">
+      <div class="source-top"><h3>인허가 업소 자료</h3><span class="badge file">공식 데이터 · 종류별 확인</span></div>
+      <p><b>활용</b> 음식점·학원·병원 등 개별 업종 인허가 자료에서 개업·폐업 후보와 주소 확인.</p><p class="lim"><b>확인</b> 서비스별 파일/API·권한이 다름. 인허가 업종만 포함되며 일반 소매·전체 업소와 동일하지 않음.</p>
+      <a class="source-link" href="https://www.data.go.kr/tcs/dss/selectDataSetList.do?keyword=%EC%9D%B8%ED%97%88%EA%B0%80" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>www.data.go.kr/tcs/dss/selectDataSetList.do?keyword=%EC%9D%B8%ED%97%88%EA%B0%80</small></a>
+    </article>
+    <article class="source-card" data-kind="private">
+      <div class="source-top"><h3>오픈업</h3><span class="badge private">민간 추정 · 수동</span></div>
+      <p><b>활용</b> 개별 점포·상권 매출 추정치 참고.</p><p class="lim"><b>확인</b> 실제 세무 신고나 거래 장부가 아님. 비공개 산식·회원 기능·재사용 조건 별도 확인.</p>
+      <a class="source-link" href="https://www.openub.com/" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>www.openub.com/</small></a>
+    </article>
+    <article class="source-card" data-kind="private">
+      <div class="source-top"><h3>나이스비즈맵</h3><span class="badge private">민간 추정 · 수동</span></div>
+      <p><b>활용</b> 업종별 매출 및 상권 분석 자료 참고.</p><p class="lim"><b>확인</b> 평균·추정 지표의 기준기간, 표본 확인. 제공 범위와 요금은 직접 확인.</p>
+      <a class="source-link" href="https://www.nicebizmap.co.kr/" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>www.nicebizmap.co.kr/</small></a>
+    </article>
+  </div>
+</section>
+<section class="guide-section" id="rent" aria-labelledby="rent-heading">
+  <div class="group-heading"><h2 id="rent-heading">04. 임대 호가 · 권리금 · 건물 시세</h2><p>실거래와 현재 광고 호가를 섞지 말고, 같은 층·면적·용도로 비교합니다.</p></div>
+  <div class="source-grid">
+    <article class="source-card" data-kind="private">
+      <div class="source-top"><h3>네이버페이 부동산</h3><span class="badge private">민간 호가 · 수동</span></div>
+      <p><b>활용</b> 현재 상가·사무실 매물 보증금, 월세, 면적, 층·위치 비교.</p><p class="lim"><b>확인</b> 실거래가 아님. 중복·만료·호실 미기재 가능. 자동 수집·저장·재가공 시 약관과 별도 권한 확인.</p>
+      <a class="source-link" href="https://land.naver.com/" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>land.naver.com/</small></a>
+    </article>
+    <article class="source-card" data-kind="private">
+      <div class="source-top"><h3>네모</h3><span class="badge private">민간 호가 · 수동</span></div>
+      <p><b>활용</b> 상가·사무실 임대 조건, 보증금·월세·권리금 참고.</p><p class="lim"><b>확인</b> 광고·호가 자료로 실계약과 구분. 매물 유효 여부와 재사용 조건 확인.</p>
+      <a class="source-link" href="https://www.nemoapp.kr/" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>www.nemoapp.kr/</small></a>
+    </article>
+    <article class="source-card" data-kind="private">
+      <div class="source-top"><h3>점포라인</h3><span class="badge private">민간 권리금 · 수동</span></div>
+      <p><b>활용</b> 운영 점포 양도·권리금 등 업종별 매물 참고.</p><p class="lim"><b>확인</b> 권리금은 광고 조건이며 실제 성사금액 아님. 시설·영업권·바닥권리 등 구분.</p>
+      <a class="source-link" href="https://www.jumpoline.com/" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>www.jumpoline.com/</small></a>
+    </article>
+    <article class="source-card" data-kind="private">
+      <div class="source-top"><h3>디스코</h3><span class="badge private">민간 지도 · 수동</span></div>
+      <p><b>활용</b> 실거래·경매·건축물 등 필지 및 건물 참고 정보.</p><p class="lim"><b>확인</b> 가격 근거는 국토부 원문과 대조. 범위·이용약관 확인.</p>
+      <a class="source-link" href="https://www.disco.re/" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>www.disco.re/</small></a>
+    </article>
+    <article class="source-card" data-kind="private">
+      <div class="source-top"><h3>밸류맵</h3><span class="badge private">민간 지도 · 수동</span></div>
+      <p><b>활용</b> 토지·상업용 건물 거래 사례와 입지 지표 참고.</p><p class="lim"><b>확인</b> 개별 지표의 출처·기준일 및 추정 여부 확인. 원자료와 대조.</p>
+      <a class="source-link" href="https://www.valueupmap.com/" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>www.valueupmap.com/</small></a>
+    </article>
+    <article class="source-card" data-kind="private">
+      <div class="source-top"><h3>부동산플래닛</h3><span class="badge private">민간 분석 · 수동</span></div>
+      <p><b>활용</b> 건물·토지 거래 사례, 노후도 등 지도 분석 참고.</p><p class="lim"><b>확인</b> 공식 실거래와 가공 결과 구분. 무단 데이터·이미지 수집·배포 금지.</p>
+      <a class="source-link" href="https://www.bdsplanet.com/" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>www.bdsplanet.com/</small></a>
+    </article>
+    <article class="source-card" data-kind="manual">
+      <div class="source-top"><h3>한국부동산원 R-ONE</h3><span class="badge manual">공식 통계 · 직접 조회</span></div>
+      <p><b>활용</b> 상업용부동산 임대동향조사의 공실률·임대료·투자수익률 등 분기 지표.</p><p class="lim"><b>확인</b> 공표 권역 및 상가 규모별 통계. 개별 건물 공실률·실제 임대계약 금액 아님.</p>
+      <a class="source-link" href="https://www.reb.or.kr/r-one/" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>www.reb.or.kr/r-one/</small></a>
+    </article>
+    <article class="source-card" data-kind="api">
+      <div class="source-top"><h3>한국부동산원 부동산통계 API</h3><span class="badge api">공개 API · 미연동</span></div>
+      <p><b>활용</b> R-ONE 공표 통계 중 상업용 임대동향조사 및 부동산 거래현황 조회 서비스.</p><p class="lim"><b>확인</b> 서비스 인증·통계 코드·기간·지역 범위 확인 후 연결 가능. 현재 호출·승인 미검증.</p>
+      <a class="source-link" href="https://www.data.go.kr/data/15134761/openapi.do" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>www.data.go.kr/data/15134761/openapi.do</small></a>
+    </article>
+  </div>
+</section>
+<section class="guide-section" id="stats" aria-labelledby="stats-heading">
+  <div class="group-heading"><h2 id="stats-heading">05. 파주 통계 · 수요 확인</h2><p>배후 인구와 장기 수요를 보완합니다. 통계 기준일이 다르면 같은 시점으로 착각하지 않도록 합니다.</p></div>
+  <div class="source-grid">
+    <article class="source-card" data-kind="manual">
+      <div class="source-top"><h3>국가통계포털 KOSIS</h3><span class="badge manual">공식 통계 · 직접 조회</span></div>
+      <p><b>활용</b> 인구 이동, 가구, 사업체 수·종사자 등 국가통계.</p><p class="lim"><b>확인</b> 표별 통계 정의, 공표 시기·행정경계 확인. 자료·API 자동화는 별도 확인.</p>
+      <a class="source-link" href="https://kosis.kr/" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>kosis.kr/</small></a>
+    </article>
+    <article class="source-card" data-kind="file">
+      <div class="source-top"><h3>파주시 월별 인구·세대수</h3><span class="badge file">공식 파일 · 미연동</span></div>
+      <p><b>활용</b> 읍면동 인구와 세대수 추이 비교.</p><p class="lim"><b>확인</b> 행정동 기준과 법정동·역 반경은 다름. 파일 기준일과 신규 입주 확인.</p>
+      <a class="source-link" href="https://www.data.go.kr/data/3035484/fileData.do" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>www.data.go.kr/data/3035484/fileData.do</small></a>
+    </article>
+    <article class="source-card" data-kind="file">
+      <div class="source-top"><h3>파주시 연령별 인구</h3><span class="badge file">공식 통계 자료 · 미연동</span></div>
+      <p><b>활용</b> 읍면동별 연령 구성. 학원·병원·생활 업종 수요 참고.</p><p class="lim"><b>확인</b> 연령별 인구가 곧 방문 고객 수는 아님.</p>
+      <a class="source-link" href="https://stat.paju.go.kr/reprt/list.do?key=2207251396025&amp;bbsCtgrySn=2" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>stat.paju.go.kr/reprt/list.do?key=2207251396025&amp;bbsCtgrySn=2</small></a>
+    </article>
+    <article class="source-card" data-kind="file">
+      <div class="source-top"><h3>파주시 사업체조사</h3><span class="badge file">공식 통계 자료 · 미연동</span></div>
+      <p><b>활용</b> 산업·지역별 사업체와 종사자 등 공표자료 확인.</p><p class="lim"><b>확인</b> 조사 기준연도와 통계 공표일 확인. 현재 영업 중인 개별 점포 자료와 다름.</p>
+      <a class="source-link" href="https://stat.paju.go.kr/reprt/list.do?key=2207251402686&amp;bbsCtgrySn=3" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>stat.paju.go.kr/reprt/list.do?key=2207251402686&amp;bbsCtgrySn=3</small></a>
+    </article>
+    <article class="source-card" data-kind="file">
+      <div class="source-top"><h3>파주시 창업 업종별 분석</h3><span class="badge file">공식 파일 · 미연동</span></div>
+      <p><b>활용</b> 업종별 창업·영업 기간 관련 공공자료 확인.</p><p class="lim"><b>확인</b> 기간과 집계 정의를 확인. 재료만으로 생존율을 추정하지 않음.</p>
+      <a class="source-link" href="https://www.data.go.kr/data/15175834/fileData.do" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>www.data.go.kr/data/15175834/fileData.do</small></a>
+    </article>
+  </div>
+</section>
+<section class="guide-section" id="special" aria-labelledby="special-heading">
+  <div class="group-heading"><h2 id="special-heading">06. 경매 · 공매 · 공급 공고</h2><p>입지 및 가격 참고용 특수거래는 일반 시장 거래와 별도로 표시합니다.</p></div>
+  <div class="source-grid">
+    <article class="source-card" data-kind="manual">
+      <div class="source-top"><h3>대한민국 법원 경매정보</h3><span class="badge manual">공식 사이트 · 직접 조회</span></div>
+      <p><b>활용</b> 상가 경매 물건, 감정평가서, 매각물건명세서·일정 확인.</p><p class="lim"><b>확인</b> 감정가·최저가·낙찰가는 일반 매매 실거래와 분리. 현황·권리관계 직접 확인.</p>
+      <a class="source-link" href="https://www.courtauction.go.kr/" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>www.courtauction.go.kr/</small></a>
+    </article>
+    <article class="source-card" data-kind="manual">
+      <div class="source-top"><h3>온비드</h3><span class="badge manual">공식 사이트 · 직접 조회</span></div>
+      <p><b>활용</b> 공공자산 공매, 상가 입찰 공고·결과 확인.</p><p class="lim"><b>확인</b> 입찰·계약 조건, 진행 상태 직접 확인. 일반 매매와 구별.</p>
+      <a class="source-link" href="https://www.onbid.co.kr/" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>www.onbid.co.kr/</small></a>
+    </article>
+    <article class="source-card" data-kind="manual">
+      <div class="source-top"><h3>LH 청약플러스</h3><span class="badge manual">공식 사이트 · 직접 조회</span></div>
+      <p><b>활용</b> LH 상가·상업용지 공급공고, 자격·일정·개찰결과 확인.</p><p class="lim"><b>확인</b> 공급가·낙찰가·계약 여부 분리. 공고 원문·최신 정정 공고 대조.</p>
+      <a class="source-link" href="https://apply.lh.or.kr/" target="_blank" rel="noopener noreferrer">사이트 열기 <span aria-hidden="true">↗</span><small>apply.lh.or.kr/</small></a>
+    </article>
+  </div>
+</section>
+  <p id="guideEmpty" hidden>조건에 맞는 사이트가 없습니다. 검색어 또는 자료 방식 조건을 바꿔주세요.</p>
+  <section class="safety" aria-labelledby="safe-heading"><h2 id="safe-heading">자료를 상담에 활용하기 전 확인할 것</h2><ul>
+    <li>출처·조회일·자료 기준년월·지표 정의·반경/공간범위를 기록합니다. 실거래가, 현재 호가, 통계, 추정치, 현장 확인값은 서로 다르게 표시하세요.</li>
+    <li>국토부 거래자료는 호실을 공개하지 않습니다. 정확한 법정동·지번이라도 건물 후보이며, 동일 호실의 거래로 단정하지 않습니다. 마스킹된 지번은 건물에 연결하지 않습니다.</li>
+    <li>일반건축물 연면적, 집합건축물 전용면적, 토지면적은 기준이 다릅니다. 평당가 산정 시 같은 면적 기준끼리 비교합니다.</li>
+    <li>공공기관 자체 보고서·법정 신고원본의 활용 조건 및 출처를 먼저 확인합니다. 국토부 계약일 기준 CSV의 집계 결과를 외부 공표할 때 신고일 기준 공식통계로 오인시키지 않습니다.</li>
+    <li>공식 사이트의 화면·지도·이미지와 민간 자료도 별도 권리/이용약관·개인정보 제한이 적용될 수 있습니다. 무단 크롤링, 자동 수집·저장, 원본 화면 배포는 하지 않습니다. 필요 권한을 받은 경우에만 해당 범위에서 연동·활용합니다.</li>
+  </ul></section>
+  <footer>연결 상태는 현재 확인 기준이며 변경될 수 있습니다. 로그인, 유료 기능, API 승인이나 최신 자료 여부는 각 서비스에서 확인해 주세요. 이 가이드는 공개 사이트 링크와 조회 방법만 담습니다.</footer>
+</main>
+<script>
+(function(){
+  'use strict';
+  var q=document.getElementById('guideSearch'),t=document.getElementById('guideType'),n=document.getElementById('guideCount'),e=document.getElementById('guideEmpty'),sections=document.querySelectorAll('.guide-section');
+  function refresh(){
+    var query=q.value.trim().toLocaleLowerCase('ko-KR'),kind=t.value,count=0;
+    sections.forEach(function(section){
+      var visible=0;
+      section.querySelectorAll('.source-card').forEach(function(card){
+        var matchKind=kind==='all'||card.dataset.kind===kind||(kind==='manual'&&card.dataset.kind==='official');
+        var match=matchKind&&(!query||card.textContent.toLocaleLowerCase('ko-KR').indexOf(query)>=0);
+        card.hidden=!match;
+        if(match){visible++;count++;}
+      });
+      section.hidden=visible===0;
+    });
+    n.textContent=count+'개 사이트 · 아래 항목 클릭 시 새 창으로 열립니다.';
+    e.hidden=count!==0;
+  }
+  q.addEventListener('input',refresh);t.addEventListener('change',refresh);
+  document.querySelectorAll('.guide-jump a').forEach(function(a){a.addEventListener('click',function(){q.value='';t.value='all';refresh();});});
+})();
+</script>
+</body>
+</html>
