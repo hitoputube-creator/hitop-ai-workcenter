@@ -1,6 +1,8 @@
 {
- "updatedAt": "2026-12-31T15:41:40.500Z",
- "errors": [],
+ "updatedAt": "2027-01-01T03:11:05.609Z",
+ "errors": [
+  "hitop/shorts: HTTP 503 https://www.youtube.com/feeds/videos.xml?channel_id=UCzEyJQMtDDpUZHNBLVNTIeQ"
+ ],
  "items": [
   {
    "id": "hitop:shorts:8p3QHUMZRGs",
