@@ -8,7 +8,7 @@
  *                       보드의 해당 카드를 '발행 완료' + 게시 주소·날짜로 기록
  *   2) 오늘의 글 선정 : 진행 중인 '오늘의 글'이 없으면 소재 대기 카드에서 1개를 골라
  *                       작업중으로 옮기고 초안 작성을 요청 (초안은 Apps Script가 10분 내 작성)
- *   3) 이미지 자동 생성: 초안이 끝난 '오늘의 글'에 썸네일 1 + 본문 이미지 2장을 만들어
+ *   3) 이미지 자동 생성: 초안이 끝난 '오늘의 글'에 썸네일 1 + 본문 카드뉴스 4장을 만들어
  *                       하단에 "하이탑부동산 031-949-8969"를 넣고 카드에 첨부 → '발행 대기'
  *
  *   2-2) 올리기 전 검사 : 다 쓴 글의 숫자·날짜·법령을 출처와 맞춰 보고 신호등을 붙임
@@ -21,7 +21,7 @@
 
 import { pathToFileURL } from 'node:url';
 import { generateText, imageModelCandidates } from './gemini-models.mjs';
-import { stepDerivatives } from './content-board-derivatives.mjs';
+import { stepDerivatives, makeScript } from './content-board-derivatives.mjs';
 import { selfTest, stepReview } from './content-board-review.mjs';
 import Review from '../content-review-core.js';
 
@@ -418,7 +418,8 @@ export function drawFooter(ctx, w, h, barH) {
   ctx.fillText('TEL', right - numW - Math.round(phoneSize * 0.35), cy + 1);
 }
 
-export async function composeImage(photo, { width, height, headline = null }) {
+export async function composeImage(photo, { width, height, headline = null, body = '', editorial = false }) {
+  if (editorial) return renderEditorialCard(photo, {width, height, headline, body, cover: !body});
   const { createCanvas, loadImage } = await loadCanvas();
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext('2d');
@@ -473,6 +474,98 @@ export async function composeImage(photo, { width, height, headline = null }) {
 
   drawFooter(ctx, width, height, barH);
   return canvas.encode('jpeg', 88);
+}
+
+// 하이탑 블로그·인스타 공통 편집 디자인: 사진은 배경만, 한글·숫자는 실제 폰트로 합성.
+export const EDITORIAL_COLORS = { paper: '#FFFFFF', navy: '#102D49', teal: '#007F78', mint: '#E1F3F0', muted: '#506579', line: '#B5DEDA' };
+
+function editorialWrap(ctx, value, maxWidth) {
+  const lines = []; let line = '';
+  for (const word of String(value || '').trim().split(/\s+/).filter(Boolean)) {
+    const next = line ? line + ' ' + word : word;
+    if (ctx.measureText(next).width <= maxWidth) { line = next; continue; }
+    if (line) lines.push(line);
+    line = '';
+    for (const ch of word) {
+      if (line && ctx.measureText(line + ch).width > maxWidth) { lines.push(line); line = ''; }
+      line += ch;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+function editorialText(ctx, value, x, y, maxWidth, maxHeight, { size = 64, min = 28, font = 'PretendardXB', color = EDITORIAL_COLORS.navy, leading = 1.22, center = false } = {}) {
+  let lines, step;
+  do {
+    ctx.font = `${size}px ${font}`;
+    lines = editorialWrap(ctx, value, maxWidth);
+    step = Math.ceil(size * leading);
+    if (lines.length * step <= maxHeight || size <= min) break;
+    size -= 2;
+  } while (true);
+  if (lines.length * step > maxHeight) throw new Error('카드 문구가 지정된 영역보다 깁니다.');
+  ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  const top = center ? y+Math.round((maxHeight-lines.length*step)/2) : y;
+  lines.forEach((l,i) => ctx.fillText(l,x,top+i*step));
+  return lines.length*step;
+}
+export function editorialPhotoRect(width, height, cover = false) {
+  const p = Math.round(width*0.052);
+  return cover
+    ? { x:p, y:Math.round(height*0.42), w:width-2*p, h:Math.round(height*0.43) }
+    : { x:Math.round(width*0.635), y:Math.round(height*0.30), w:width-Math.round(width*0.635)-p, h:Math.round(height*0.49) };
+}
+export async function renderEditorialCard(photo, { width=1080, height=1080, headline, body='', cover=false, contact=false, tag='파주·운정 부동산 정보' }) {
+  const { createCanvas, loadImage } = await loadCanvas();
+  const cv=createCanvas(width,height), ctx=cv.getContext('2d'), c=EDITORIAL_COLORS;
+  const p=Math.round(width*.052);
+  ctx.fillStyle=c.paper;ctx.fillRect(0,0,width,height);
+  ctx.fillStyle=c.teal;ctx.fillRect(p,p,72,8);
+  editorialText(ctx,tag,p,p+26,width-2*p,65,{size:32,min:24,font:'PretendardBold',color:c.teal});
+  const titleY=Math.round(height*.125);
+  const titleH=Math.round(height*(cover?.27:.165));
+  editorialText(ctx, Array.isArray(headline)?headline.join(' '):headline,p,titleY,width-2*p,titleH,{size:cover?104:78,min:44});
+  ctx.fillStyle=c.line;ctx.fillRect(p,Math.round(height*(cover?.40:.285)),width-2*p,4);
+  let img=null;
+  if(photo) { try { img=await loadImage(photo); } catch { /* optional illustrative photo */ } }
+  const r=editorialPhotoRect(width,height,cover);
+  if(img && !contact){
+    const scale=Math.max(r.w/img.width,r.h/img.height);
+    ctx.save();roundRect(ctx,r.x,r.y,r.w,r.h,18);ctx.clip();
+    ctx.drawImage(img,r.x+(r.w-img.width*scale)/2,r.y+(r.h-img.height*scale)/2,img.width*scale,img.height*scale);ctx.restore();
+    ctx.font='24px PretendardMed';ctx.textAlign='right';ctx.textBaseline='top';ctx.fillStyle=c.muted;
+    ctx.fillText('AI 연출 이미지',r.x+r.w,r.y+r.h+10);
+  }
+  if(!cover){
+    const panelW = img&&!contact ? r.x-p-28 : width-2*p;
+    const panelY=r.y, panelH=Math.round(height*.53);
+    ctx.fillStyle=c.mint;roundRect(ctx,p,panelY,panelW,panelH,20);ctx.fill();
+    const inset=32;
+    // 원문에 실제로 쓰인 수치만 크게 강조하고 원래 문장도 그대로 유지합니다.
+    const metric=String(body).match(/(?:최대\s*|최소\s*|약\s*|연간\s*|연\s*)?\d[\d,.]*(?:\s*[억만천백]\s*\d[\d,.]*)*(?:\s*[억만천백])?\s*(?:가구|호|세대|개월|년|회|%|㎡|평|원|곳|개)/)?.[0];
+    const metricH=metric ? 116 : 0;
+    if(metric) editorialText(ctx,metric,p+inset,panelY+inset,panelW-2*inset,metricH,{size:84,min:46,color:c.teal});
+    editorialText(ctx,body,p+inset,panelY+inset+metricH,panelW-2*inset,panelH-2*inset-metricH,{size:52,min:30,font:'PretendardMed',leading:1.28,color:c.navy,center:!metric});
+  } else if(!img) {
+    ctx.fillStyle=c.mint;roundRect(ctx,r.x,r.y,r.w,r.h,20);ctx.fill();
+    editorialText(ctx,body||'핵심 내용과 확인할 사항',r.x+40,r.y+40,r.w-80,r.h-80,{size:58,min:34,color:c.teal});
+  }
+  // 로고처럼 과도하게 크게 쓰지 않는 하단 고정 서명.
+  const fy=Math.round(height*.91);
+  ctx.fillStyle=c.line;ctx.fillRect(p,fy,width-2*p,3);
+  ctx.fillStyle=c.navy;ctx.font='30px PretendardMed';ctx.textBaseline='middle';ctx.textAlign='right';
+  ctx.fillText(`${BRAND_NAME}  |  TEL ${BRAND_PHONE}`,width-p,fy+(height-fy)/2);
+  return cv.encode('jpeg',92);
+}
+
+// 영상에서 새 카드의 실제 사진 영역만 잘라 사용 (글자가 겹치는 것을 방지).
+export async function editorialPhotoOnly(buffer, cover=false) {
+  const { createCanvas, loadImage }=await loadCanvas();
+  const img=await loadImage(buffer);
+  const r=editorialPhotoRect(img.width,img.height,cover);
+  const cv=createCanvas(r.w,r.h);
+  cv.getContext('2d').drawImage(img,r.x,r.y,r.w,r.h,0,0,r.w,r.h);
+  return cv.encode('jpeg',90);
 }
 
 export function roundRect(ctx, x, y, w, h, r) {
@@ -676,36 +769,37 @@ async function stepPick(cards) {
 }
 
 async function stepImages(cards) {
-  const targets = activePicks(cards).filter(c => c['초안상태'] === '완료' && String(c['본문'] || '').trim() && !hasImages(c));
+  const targets = activePicks(cards).filter(c => {
+    if(c['초안상태'] !== '완료' || !String(c['본문'] || '').trim() || Review.signal(c).level === 'stop') return false;
+    const imgs=blogImages(c);
+    return !imgs.length || (c['상태']!=='발행 대기' && imgs.every(x=>/_카드뉴스\.jpg$/.test(String(x.name||''))) && imgs.length<5);
+  });
   for (const card of targets) {
     const prompts = parseImagePrompts(card['이미지프롬프트']);
-    while (prompts.length < 3) {
-      prompts.push({ role: prompts.length === 0 ? '썸네일' : `본문 이미지 ${prompts.length}`, prompt: `Paju Unjeong New Town, South Korea: ${firstTitle(card)}` });
-    }
-    console.log(`[이미지] "${card['소재제목']}" — ${prompts.length}장 생성`);
+    console.log(`[이미지] "${card['소재제목']}" — 썸네일 1장 + 본문 카드뉴스 4장`);
     if (DRY_RUN) continue;
-    const headline = await geminiHeadline(card);
-    let uploaded = 0;
-    for (let i = 0; i < prompts.length; i++) {
-      const isThumb = i === 0;
+    const script = await makeScript(card);
+    const sections=script.cards.slice(0,4);
+    const specs=[{title:script.coverTitle,body:'',cover:true},...sections.map(c=>({title:c.title,body:c.body,cover:false}))];
+    const existing=new Set(blogImages(card).map(x=>x.name));
+    let uploaded=existing.size;
+    for(let i=0;i<specs.length;i++){
+      const spec=specs[i];
+      const name=i===0?'01_썸네일_카드뉴스.jpg':`0${i+1}_본문이미지${i}_카드뉴스.jpg`;
+      if(existing.has(name)) continue;
       try {
-        const photo = await geminiImage(prompts[i].prompt, isThumb ? '1:1' : '4:3', `${card['소재제목'] || ''} / ${firstTitle(card)}`);
-        const jpg = await composeImage(photo, isThumb
-          ? { width: 1080, height: 1080, headline }
-          : { width: 1200, height: 900 });
-        const name = isThumb ? '01_썸네일.jpg' : `0${i + 1}_본문이미지${i}.jpg`;
-        await callBoardApi('uploadImage', {
-          id: card.id, fileName: name, mimeType: 'image/jpeg',
-          base64Data: Buffer.from(jpg).toString('base64')
-        }, 90000);
+        const topic=Array.isArray(spec.title)?spec.title.join(' '):spec.title;
+        // 기존 초안의 사진 프롬프트는 참고만 하고, 각 카드의 내용에 맞는 별도 사진 생성.
+        const prompt=`Create a distinct realistic editorial illustration for the specific section: "${topic}". Subject: ${spec.body||firstTitle(card)}. No text. Not a photograph of an identifiable building or proof of an actual project. ${prompts[i]?.prompt||''}`;
+        const photo=await geminiImage(prompt,i===0?'16:9':'3:4',topic);
+        const jpg=await renderEditorialCard(photo,{headline:spec.title,body:spec.body,cover:spec.cover});
+        await callBoardApi('uploadImage',{id:card.id,fileName:name,mimeType:'image/jpeg',base64Data:Buffer.from(jpg).toString('base64')},90000);
         uploaded++;
         console.log(`  ✓ ${name}`);
-      } catch (err) {
-        console.warn(`  ✗ ${prompts[i].role} 실패: ${err.message}`);
-      }
+      } catch(err) { console.warn(`  ✗ 카드 ${i+1} 실패: ${err.message}`); }
     }
-    if (uploaded > 0) {
-      await callBoardApi('move', { id: card.id, '상태': '발행 대기' });
+    if(uploaded>=specs.length && uploaded>0){
+      await callBoardApi('move',{id:card.id,'상태':'발행 대기'});
       console.log(`[이미지] 완료 → 발행 대기 (${uploaded}장)`);
     }
   }
