@@ -19,7 +19,7 @@ import path from 'node:path';
 import { generateText, ttsModelCandidates } from './gemini-models.mjs';
 import {
   BRAND_NAME, BRAND_PHONE, blogImages, firstTitle,
-  loadCanvas, drawFooter, roundRect, callBoardApi
+  loadCanvas, drawFooter, roundRect, callBoardApi, renderEditorialCard, editorialPhotoOnly
 } from './content-board-autopilot.mjs';
 
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
@@ -103,7 +103,7 @@ export function cleanScene(sc, lines, card) {
 
 export async function makeScript(card) {
   if (!GEMINI_API_KEY) return fallbackScript(card);
-  const prompt = `너는 파주·운정 "하이탑부동산"(공인중개사 23년차)의 콘텐츠 편집자다.
+  const prompt = `너는 파주·운정 "하이탑부동산"(공인중개사 ${Number(new Date(Date.now()+9*3600000).toISOString().slice(0,4))-2003}년 경력)의 콘텐츠 편집자다.
 아래 블로그 글을 바탕으로 (1) 인스타 카드뉴스와 (2) 30초 유튜브 쇼츠 원고를 만든다.
 규칙: 글에 있는 사실만 쓴다. 숫자·날짜·법령은 글과 똑같이. 계획·구상 단계 사업은 "추진 중", "계획" 표현을 지킨다.
 과장·투자권유("무조건", "대박", "확정 수익") 금지. 담백하고 믿음직한 말투.
@@ -116,7 +116,7 @@ ${String(card['본문'] || '').slice(0, 6000)}
 JSON만 반환:
 {
   "coverTitle": ["표지 큰 제목 1줄(4~11자)", "2줄(4~11자)"],
-  "cards": [ {"title": "카드 소제목(8~18자)", "body": "핵심 설명 2~3문장(60~110자)"} ] (정확히 4개),
+  "cards": [ {"title": "카드 소제목(8~18자, 본문의 서로 다른 주제)", "body": "핵심 설명 1~2문장(35~80자). 중요 수치와 단위, 적용 대상, 계획/확정 구분을 원문 그대로 유지"} ] (정확히 4개),
   "hook": {"caption": ["첫 장면 큰 글자 1줄(4~10자)", "2줄(4~10자)"], "narration": "시청자를 붙잡는 첫 문장(25~40자)"},
   "scenes": [ 정확히 4개. 각 장면은 아래 중 하나. 모든 장면에 caption과 narration은 반드시 넣는다.
     {"type": "photo", "caption": ["화면 큰 글자 1줄(4~10자)", "2줄(0~10자)"], "narration": "읽을 문장(30~50자)"},
@@ -126,7 +126,7 @@ JSON만 반환:
   ] — 숫자가 핵심인 장면은 number, 조건·과제·체크포인트는 list, 지역 이동·위치는 pin, 나머지는 photo. number는 글에 실제로 나온 숫자만, 없으면 쓰지 말 것. 4개 중 photo는 1~2개만.
   "outro": "마무리 한 문장(25~40자, 하이탑부동산 블로그·상담 안내)"
 }
-첫 장면(hook) 규칙: 제목이 약속한 핵심을 첫 장면에서 바로 보여준다. 제목에 금액·숫자·지역·기한이 있으면 그 값을 hook.caption에 그대로 넣는다(글에 있는 값만).
+정책의 전국적 추진과 해당 지역의 실제 적용·선정 여부를 반드시 구분. 일부 공실만으로 시설 전체나 개별 호실의 용도전환이 가능하다고 단정하지 않음. 정책의 범위·건물별 제약·미확인 조건을 삭제하지 않는다.\n카드 4개 순서: 핵심 소식, 세부 조건·숫자, 지역 또는 독자에게 미칠 영향, 확인사항. 사실상 맞지 않는 항목은 본문의 실제 소제목으로 대체.\n첫 장면(hook) 규칙: 제목이 약속한 핵심을 첫 장면에서 바로 보여준다. 제목에 금액·숫자·지역·기한이 있으면 그 값을 hook.caption에 그대로 넣는다(글에 있는 값만).
 "끝까지 보세요", "알려드릴게요"처럼 핵심을 뒤로 미루는 말, 답 없는 질문만 던지는 첫 장면은 금지.`;
   try {
     const data = await generateText(GEMINI_API_KEY, {
@@ -198,109 +198,13 @@ function drawPhotoCrop(ctx, img, x, y, w, h, zoom = 1, shiftY = 0) {
  * ========================================================================== */
 
 export async function renderCardNews(script, photos) {
-  const { createCanvas, loadImage } = await loadCanvas();
-  const W = 1080, H = 1350, barH = 116, pad = 84;
-  const imgs = [];
-  for (const p of photos) { try { imgs.push(await loadImage(p)); } catch { /* skip */ } }
-  const out = [];
-  const total = 2 + script.cards.length;
-
-  const newCanvas = () => { const cv = createCanvas(W, H); return [cv, cv.getContext('2d')]; };
-  const pageNo = (ctx, n, dark = false) => {
-    ctx.font = '30px PretendardBold';
-    ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = dark ? 'rgba(255,255,255,0.7)' : C.mist;
-    ctx.fillText(`${n} / ${total}`, W - pad, 112);
-  };
-
-  // ① 표지
-  {
-    const [cv, ctx] = newCanvas();
-    ctx.fillStyle = C.ivory; ctx.fillRect(0, 0, W, H);
-    const photoH = Math.round(H * 0.56);
-    if (imgs[0]) drawPhotoCrop(ctx, imgs[0], 0, 0, W, photoH);
-    else { ctx.fillStyle = '#C9D6C5'; ctx.fillRect(0, 0, W, photoH); }
-    const g = ctx.createLinearGradient(0, photoH - 220, 0, photoH);
-    g.addColorStop(0, 'rgba(247,244,238,0)'); g.addColorStop(1, 'rgba(247,244,238,1)');
-    ctx.fillStyle = g; ctx.fillRect(0, photoH - 220, W, 220);
-    // 꼬리표
-    ctx.font = '32px PretendardBold';
-    const tag = script.coverTop;
-    const tw = ctx.measureText(tag).width + 52;
-    ctx.fillStyle = 'rgba(255,255,255,0.94)'; roundRect(ctx, pad - 10, 70, tw, 64, 32); ctx.fill();
-    ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText(tag, pad + 16, 103);
-    // 제목
-    let size = 112;
-    const lines = script.coverTitle;
-    const fits = s => { ctx.font = `${s}px PretendardXB`; return lines.every(l => ctx.measureText(l).width <= W - pad * 2); };
-    while (size > 60 && !fits(size)) size -= 4;
-    ctx.font = `${size}px PretendardXB`; ctx.textBaseline = 'alphabetic';
-    const startY = photoH + 60 + size;
-    lines.forEach((l, i) => {
-      ctx.fillStyle = i === lines.length - 1 ? C.coral : C.ink;
-      ctx.fillText(l, pad, startY + i * Math.round(size * 1.18));
-    });
-    ctx.font = '34px PretendardMed'; ctx.fillStyle = C.mist;
-    ctx.fillText('옆으로 넘겨서 보세요 →', pad, H - barH - 60);
-    drawFooter(ctx, W, H, barH);
-    out.push(await cv.encode('jpeg', 90));
+  const out=[];
+  out.push(await renderEditorialCard(photos[0],{width:1080,height:1350,headline:script.coverTitle,cover:true}));
+  for(let i=0;i<script.cards.length;i++){
+    const card=script.cards[i];
+    out.push(await renderEditorialCard(photos[i%Math.max(photos.length,1)],{width:1080,height:1350,headline:card.title,body:card.body}));
   }
-
-  // ②~⑤ 본문 카드
-  for (let i = 0; i < script.cards.length; i++) {
-    const card = script.cards[i];
-    const [cv, ctx] = newCanvas();
-    ctx.fillStyle = C.ivory; ctx.fillRect(0, 0, W, H);
-    pageNo(ctx, i + 2);
-    // 번호
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    ctx.font = '120px PretendardXB'; ctx.fillStyle = C.coral;
-    ctx.fillText(String(i + 1).padStart(2, '0'), pad, 230);
-    ctx.fillStyle = C.coral; ctx.fillRect(pad, 268, 96, 8);
-    // 소제목
-    ctx.font = '76px PretendardXB'; ctx.fillStyle = C.ink;
-    const tLines = wrapText(ctx, card.title, W - pad * 2).slice(0, 3);
-    let y = 400;
-    tLines.forEach(l => { ctx.fillText(l, pad, y); y += 96; });
-    // 설명
-    y += 40;
-    ctx.font = '46px PretendardMed'; ctx.fillStyle = C.ink2;
-    const bLines = wrapText(ctx, card.body, W - pad * 2).slice(0, 7);
-    bLines.forEach(l => { ctx.fillText(l, pad, y); y += 76; });
-    // 작은 사진 띠 (있으면)
-    const img = imgs[(i % Math.max(1, imgs.length - 1)) + 1] || imgs[0];
-    const stripY = Math.max(y + 30, H - barH - 300);
-    if (img && stripY < H - barH - 150) {
-      ctx.save(); roundRect(ctx, pad, stripY, W - pad * 2, H - barH - 60 - stripY, 28); ctx.clip();
-      drawPhotoCrop(ctx, img, pad, stripY, W - pad * 2, H - barH - 60 - stripY);
-      ctx.restore();
-    }
-    drawFooter(ctx, W, H, barH);
-    out.push(await cv.encode('jpeg', 90));
-  }
-
-  // ⑥ 마무리 (상담 안내)
-  {
-    const [cv, ctx] = newCanvas();
-    ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, H);
-    pageNo(ctx, total, true);
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    ctx.font = '40px PretendardBold'; ctx.fillStyle = C.coral;
-    ctx.fillText('파주·운정 23년, 현장에서 답합니다', pad, 360);
-    ctx.font = '96px PretendardXB'; ctx.fillStyle = C.white;
-    ctx.fillText('궁금한 점은', pad, 500);
-    ctx.fillText('편하게 물어보세요', pad, 616);
-    ctx.fillStyle = 'rgba(255,255,255,0.12)'; roundRect(ctx, pad, 720, W - pad * 2, 260, 32); ctx.fill();
-    ctx.font = '44px PretendardBold'; ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    ctx.fillText(BRAND_NAME, pad + 48, 800);
-    ctx.font = '92px PretendardXB'; ctx.fillStyle = C.white;
-    ctx.fillText(BRAND_PHONE, pad + 48, 912);
-    ctx.font = '38px PretendardMed'; ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    ctx.fillText(`자세한 글은 블로그에서 · ${BLOG_LABEL}`, pad, 1080);
-    drawFooter(ctx, W, H, barH);
-    out.push(await cv.encode('jpeg', 90));
-  }
+  out.push(await renderEditorialCard(null,{width:1080,height:1350,headline:'궁금한 점은 편하게 물어보세요',body:'자세한 내용은 하이탑부동산 블로그에서 확인하세요. '+BLOG_LABEL,contact:true,tag:'하이탑부동산 상담 안내'}));
   return out;
 }
 
@@ -657,6 +561,7 @@ export async function stepDerivatives(picks, { dryRun = false } = {}) {
   // v2: 쇼츠(인포그래픽 모션) + 릴스 4:5. 예전(v1) 카드는 카드뉴스는 두고 영상만 새로 만듦
   const targets = picks.filter(c => {
     if (c['초안상태'] !== '완료' || !String(c['본문'] || '').trim() || blogImages(c).length === 0) return false;
+    if (blogImages(c).every(x=>/_카드뉴스\.jpg$/.test(String(x.name||''))) && c['상태']!=='발행 대기') return false;
     const mk = parseAutoMark(c);
     return !mk || !('v2' in mk);
   });
@@ -668,7 +573,7 @@ export async function stepDerivatives(picks, { dryRun = false } = {}) {
     // 썸네일(제목 글자가 박힌 사진)은 빼고 본문 사진만 사용, 본문 사진이 없을 때만 썸네일
     const bodyImgs = blogImages(card).filter(img => !/썸네일/.test(String(img.name || '')));
     for (const img of (bodyImgs.length ? bodyImgs : blogImages(card))) {
-      try { photos.push(await fetchBoardImage(img.fileId)); } catch (err) { console.warn(`  사진 불러오기 실패: ${err.message}`); }
+      try { const b=await fetchBoardImage(img.fileId); photos.push(/_카드뉴스\.jpg$/.test(String(img.name||''))?await editorialPhotoOnly(b,/썸네일/.test(String(img.name||''))):b); } catch (err) { console.warn(`  사진 불러오기 실패: ${err.message}`); }
     }
     const script = await makeScript(card);
     console.log(`  장면: ${script.scenes.map(s => s.type).join(', ')}`);
