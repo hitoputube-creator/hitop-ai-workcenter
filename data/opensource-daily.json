@@ -1,6 +1,139 @@
 {
-  "updatedAt": "2027-01-01T01:48:17.823Z",
+  "updatedAt": "2027-01-02T01:50:06.930Z",
   "days": [
+    {
+      "date": "2027-01-02",
+      "items": [
+        {
+          "id": "2027-01-02_github_1",
+          "date": "2027-01-02",
+          "source": "github",
+          "name": "anomalyco/bleed",
+          "url": "https://github.com/anomalyco/bleed",
+          "stars": 2118,
+          "language": "Open Source",
+          "topics": [
+            "blood",
+            "design-tool",
+            "graphics-editor",
+            "local-first",
+            "mcp"
+          ],
+          "koTitle": "브라우저에서 바로 쓰는 무료 올인원 디자인 툴, Bleed",
+          "category": "이미지 · 디자인",
+          "highlight": "로그인 없는 무료 웹 기반 디자인·그래픽 에디터",
+          "summary": "브라우저 창 하나에서 레이아웃 편집, 사진 보정, 실시간 셰이더, 코드 작성을 한 번에 처리할 수 있는 로컬 퍼스트 디자인 도구입니다.",
+          "features": [
+            "로그인 및 계정 생성 없는 즉시 무료 사용",
+            "하나의 캔버스에서 레이아웃과 사진 편집 동시 지원",
+            "에이전트 및 디자이너를 위한 코드 및 그래픽 통합 툴"
+          ],
+          "howToUse": "유튜브 썸네일이나 인스타그램 쇼츠용 마케팅 이미지를 별도의 무거운 프로그램 설치 없이 브라우저에서 빠르게 제작하고 편집할 수 있습니다. 로컬 중심(Local-first) 환경이라 부동산 홍보 시각 자료를 안전하고 간편하게 만들 때 유용합니다.",
+          "difficulty": "쉬움 (웹 바로 실행)"
+        },
+        {
+          "id": "2027-01-02_github_2",
+          "date": "2027-01-02",
+          "source": "github",
+          "name": "yasirnoori/unslop-dashboard",
+          "url": "https://github.com/yasirnoori/unslop-dashboard",
+          "stars": 1186,
+          "language": "CSS",
+          "topics": [],
+          "koTitle": "대시보드 디자인을 세련되게 바꿔주는 클로드 스킬",
+          "category": "에이전트 · 업무자동화",
+          "highlight": "어설픈 대시보드를 전문가 수준으로 즉시 개선",
+          "summary": "AI가 대충 만들어준 엉성한(vibecoded) 대시보드 UI를 깔끔하고 세련된 디자인으로 자동 변환해 주는 Claude skill 도구입니다.",
+          "features": [
+            "Claude를 통한 대시보드 UI/UX 자동 리디자인",
+            "개발 중인 웹앱의 시각적 완성도 즉시 향상",
+            "별도의 디자인 작업 없이 전문가 수준의 인터페이스 구현"
+          ],
+          "howToUse": "하이탑부동산에서 자체 운영 중인 부동산 통합 계산기나 매물관리 웹앱의 UI를 전문가 수준으로 빠르게 개선할 때 유용합니다. 어설픈 대시보드 화면을 깔끔하게 다듬어 고객과 중개법인 방문객에게 더 신뢰감 주는 웹 환경을 제공할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2027-01-02_github_3",
+          "date": "2027-01-02",
+          "source": "github",
+          "name": "Momentumicompact/Lossless-Scaling-Desktop",
+          "url": "https://github.com/Momentumicompact/Lossless-Scaling-Desktop",
+          "stars": 1150,
+          "language": "HTML",
+          "topics": [
+            "lossless-scal-download",
+            "lossless-scaling-3-dlss4-unl-2026",
+            "lossless-scaling-git-version",
+            "lossless-scaling-patched"
+          ],
+          "koTitle": "로스리스 스케일링 데스크탑 무손실 이미지·영상 확장",
+          "category": "이미지 · 디자인",
+          "highlight": "화질 저하 없는 멀티포맷 무손실 리사이징",
+          "summary": "다양한 형식과 알고리즘을 지원하여 어떤 해상도에서도 품질 손실 없이 이미지와 영상을 깔끔하게 확대·조절해주는 데스크탑 어플리케이션입니다.",
+          "features": [
+            "화질 저하 없는 이미지 및 영상 무손실 리사이징",
+            "다양한 파일 포맷 및 고급 스케일링 알고리즘 지원",
+            "플랫폼 전반에 걸친 고해상도 선명도 유지"
+          ],
+          "howToUse": "유튜브 썸네일이나 인스타그램 쇼츠용 세로형 홍보 영상, 네이버 블로그에 업로드할 고화질 매물 사진의 해상도를 화질 저하 없이 변환할 때 유용하게 활용할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2027-01-02_github_4",
+          "date": "2027-01-02",
+          "source": "github",
+          "name": "destacalestari56/wan-motion-review",
+          "url": "https://github.com/destacalestari56/wan-motion-review",
+          "stars": 979,
+          "language": "Open Source",
+          "topics": [
+            "image-to-video",
+            "text-to-video-generation",
+            "video-generation",
+            "wan-nsfw",
+            "wan2-2"
+          ],
+          "koTitle": "Wan 2.1 기반 무료 AI 이미지 및 현실적 영상 생성 도구 모음",
+          "category": "영상 · 쇼츠",
+          "highlight": "무료 로컬 기반 AI 영상 제작 대안",
+          "summary": "텍스트와 이미지를 활용해 고품질의 현실적인 영상을 생성할 수 있는 오픈소스 및 무료 AI 도구 정보를 정리한 가이드 프로젝트입니다.",
+          "features": [
+            "Image-to-Video 변환 기능",
+            "Text-to-Video 생성 지원",
+            "최신 Wan2.2 및 관련 오픈소스 모델 가이드"
+          ],
+          "howToUse": "파주 운정 지역의 아파트 단지 전경이나 상가 매물의 이미지를 이 도구의 Image-to-Video 기능으로 움직이는 영상으로 변환하여, 유튜브 쇼츠나 네이버 블로그 홍보용 숏폼 콘텐츠로 차별화된 마케팅에 즉시 활용할 수 있습니다.",
+          "difficulty": "보통 (설치/연동)"
+        },
+        {
+          "id": "2027-01-02_github_5",
+          "date": "2027-01-02",
+          "source": "github",
+          "name": "pandaJS404/ViewRS",
+          "url": "https://github.com/pandaJS404/ViewRS",
+          "stars": 975,
+          "language": "Rust",
+          "topics": [
+            "ai-metadata",
+            "batch-convert",
+            "cross-platform",
+            "desktop-app",
+            "exif"
+          ],
+          "koTitle": "ViewRS: 초경량 GPU 가속 크로스플랫폼 이미지 뷰어",
+          "category": "이미지 · 디자인",
+          "highlight": "용량 7MB·RAM 30MB의 압도적인 초경량 고성능 뷰어",
+          "summary": "Rust와 GPUI 기반으로 제작되어 RAW, SVG, AVIF 등 24가지 포맷을 빠르게 지원하는 초경량 GPU 가속 이미지 뷰어입니다. 네이티브 OCR 및 EXIF/AI 메타데이터 추출, 일괄 변환 기능을 제공합니다.",
+          "features": [
+            "7MB 미만의 초소형 설치 파일 및 30MB 수준의 극저 메모리 사용량",
+            "네이티브 OCR 기능 및 EXIF/AI 메타데이터 분석 지원",
+            "RAW, SVG, JXL, AVIF 등 24가지 다양한 이미지 포맷 즉시 렌더링"
+          ],
+          "howToUse": "부동산 블로그와 유튜브 쇼츠 제작에 사용하는 방대한 현장 매물 사진과 고해상도 상가 도면을 지연 없이 빠르게 검토하고 일괄 변환할 수 있습니다. 이미지 내 포함된 텍스트를 OCR로 즉시 추출하여 매물 설명이나 태그 작성 업무를 효율화하는 데 활용합니다.",
+          "difficulty": "쉬움 (원클릭/스킬)"
+        }
+      ]
+    },
     {
       "date": "2027-01-01",
       "items": [
